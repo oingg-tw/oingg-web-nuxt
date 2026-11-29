@@ -52,7 +52,8 @@ const groups = computed(() => axes.value.map(axis => ({
       period: found.metric.fields.length > 1 ? formatPeriodLabel(found.field.period) : null,
       to: stockMetricPath(code.value, component.fieldId),
       value: component.value === null ? nullReasonShortText(component.nullReason) : formatScreenerValue(component.value, found.metric.unit, component.fieldId, found.metric.options),
-      percentile: percentileText(component.percentile),
+      // 整數，跟圖、答句、上面六列的表一樣（2026-11-29 電腦版方案 1）。null 是沒用在排名
+      percentile: component.percentile === null ? '－' : percentileLabel(component.percentile),
       lowerIsHigher: component.order === 'asc'
     }]
   })
@@ -118,18 +119,19 @@ const guide = computed(() => [
             <SharedChartLegend :groups="SIX_DIMENSIONS_LEGEND" />
             <StockSixDimensionsRadar :axes="axes" :label="sixDimensionsAriaLabel(stockShortName, axes)" />
           </SharedChartCard>
-          <SharedTable :label="`${stockShortName}六個面向的百分位${asOf ? `（${asOf}）` : ''}`">
+          <!-- 位置的表頭是 0／50／100 的刻度，對齊底下的橫條；「位置」只給報讀 -->
+          <SharedTable :label="`${stockShortName}六個面向的百分位${asOf ? `（${asOf}）` : ''}`" table-class="stock-six-dimensions-page__axes" :scrollable="false">
             <thead>
               <tr>
                 <th scope="col">面向</th>
                 <th scope="col" class="seo-table__num">百分位</th>
-                <th scope="col">位置</th>
+                <th scope="col" class="stock-six-dimensions-page__position"><span class="visually-hidden">位置</span><span class="stock-six-dimensions-page__scale" aria-hidden="true"><span>0</span><span>50</span><span>100</span></span></th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="axis in axes" :key="axis.code">
                 <th scope="row">{{ axis.label }}</th>
-                <td class="seo-table__num">{{ axis.value === null ? sixDimensionMissingLabel(axis.nullReason) : percentileText(axis.value) }}</td>
+                <td class="seo-table__num">{{ percentileLabel(axis.value, axis.nullReason) }}</td>
                 <td class="stock-six-dimensions-page__position">
                   <span v-if="axis.value !== null" class="stock-six-dimensions-page__track" aria-hidden="true"><span :style="{ width: `${axis.value}%` }" /></span>
                   <template v-else>{{ sixDimensionNullText(axis.nullReason) }}</template>
@@ -158,7 +160,7 @@ const guide = computed(() => [
           <tr class="stock-six-dimensions-page__group">
             <th colspan="3" scope="rowgroup">
               {{ axis.label }}<template v-if="scope">（{{ scope }}）</template>
-              <span class="stock-six-dimensions-page__group-value">{{ axis.value === null ? `${sixDimensionMissingLabel(axis.nullReason)}${sixDimensionNullText(axis.nullReason) ? `：${sixDimensionNullText(axis.nullReason)}` : ''}` : percentileText(axis.value) }}</span>
+              <span class="stock-six-dimensions-page__group-value">{{ axis.value === null ? `${sixDimensionMissingLabel(axis.nullReason)}${sixDimensionNullText(axis.nullReason) ? `：${sixDimensionNullText(axis.nullReason)}` : ''}` : percentileLabel(axis.value) }}</span>
             </th>
           </tr>
           <tr v-for="row in rows" :key="row.key">
@@ -192,19 +194,42 @@ const guide = computed(() => [
   gap: 16px;
 }
 
+/* 電腦版方案 1（2026-11-29，使用者：「six-dimensions 在六個面向各排在哪裡 在電腦版也可以設計下嗎? 也是看起來歪歪的」，選「方案1等高」；
+   設計圖 https://claude.ai/artifact/TeSqpyrgKn1qbbMqVQjqwJ）：原本對半分、各自照內容高，圖 418、表 302，表的下緣懸空。改成左窄右寬、
+   兩張一樣高（表格六列平均撐開）。圖卡至少 384px：扣掉內距 352，軸名才放得回圖的兩旁 */
 @container (min-width: 720px) {
   .stock-six-dimensions-page__overview-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
+    grid-template-columns: minmax(384px, 5fr) minmax(0, 7fr);
+  }
+
+  /* 圖卡自己帶 16px 的下邊距（SharedChartCard），並排時會算進這一列，表格卡片就比圖卡高 16px */
+  .stock-six-dimensions-page__overview-grid > .shared-chart-card {
+    margin-bottom: 0;
+  }
+
+  :deep(.stock-six-dimensions-page__axes) {
+    height: 100%;
   }
 }
 
-/* 位置那一欄的橫條：0 到 100，中間一條虛線是 50。只是輔助，數字在前一欄 */
+/* 位置的表頭：0、50、100 三格，50 正對橫條中間那條虛線（中間一格置中，兩旁等寬） */
+.stock-six-dimensions-page__scale {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--el-text-color-secondary);
+}
+
+.stock-six-dimensions-page__scale > :last-child {
+  text-align: right;
+}
+
+/* 位置那一欄的橫條：0 到 100，中間一條虛線是 50。只是輔助，數字在前一欄；寬度跟著欄（原本最寬 180px，對半分的時候看不太出差別） */
 .stock-six-dimensions-page__track {
   position: relative;
   display: block;
   min-width: 4rem;
-  max-width: 11.25rem;
   height: 10px;
   border-radius: 5px;
   background: var(--el-fill-color);
@@ -226,8 +251,9 @@ const guide = computed(() => [
   border-left: 2px dashed var(--el-text-color-secondary);
 }
 
-/* 算不出來的原因寫在位置那一欄與分組列，句子可以折行（表格的格子預設不折） */
+/* 算不出來的原因寫在位置那一欄與分組列，句子可以折行（表格的格子預設不折）；這一欄吃掉剩下的寬度，面向與百分位照內容寬 */
 .stock-six-dimensions-page__position {
+  width: 100%;
   white-space: normal;
 }
 
