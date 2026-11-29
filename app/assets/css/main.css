@@ -1090,6 +1090,22 @@ html .el-calendar-table td.is-selected {
   }
 }
 
+/* 標題列會折成兩行以上的（選股策略的一組、除權息月覽的一天）：箭頭放在左邊 23px 的留白裡（箭頭 7px＋左右 3px＋間距 10px），對齊第一行，
+   不佔 flex 的一格。佔一格的時候，放不下的名稱、標籤、預覽折到下一行，從箭頭的位置開始，比上一行的字凸出去（2026-11-29，使用者：
+   「選股策略手機版看起來歪歪的」）。舊瀏覽器沒有 lh 單位，用 24px 行高算好的 18.5px */
+.app-disclosure--wrap > summary {
+  position: relative;
+  flex-wrap: wrap;
+  padding-left: 23px;
+}
+
+.app-disclosure--wrap > summary::before {
+  position: absolute;
+  left: 0;
+  top: 18.5px;
+  top: calc(10px + (1lh - 7px) / 2);
+}
+
 /* 原生下拉選單的外觀（2026-10-20，使用者截圖「symbol-table__select 這個元件樣式好像跑掉了」：黑色系統箭頭、6px 圓角、實線邊框，
    跟旁邊 el-select 長得不一樣）。用原生的是因為手機上會跳系統的選擇器、免 JS、SSR 不用佔位；外觀照 el-select：同一個框（內陰影
    1px、4px 圓角）、灰色箭頭（Element 的 ArrowDown，#7f8690 對淺色／深色底都過 3:1）、hover 深一階、聚焦主色。高度 44px：三處都在

@@ -183,7 +183,7 @@ const stockText = (row: ExDividendRow) => (row.stockPerShare ? `每千股 ${Numb
       <p class="ex-search__result" role="status">{{ searchResult }}</p>
       <ul v-if="shownDays.length" class="ex-days">
         <li v-for="day in shownDays" :key="day.date">
-          <details class="app-disclosure ex-day" :open="!!needle">
+          <details class="app-disclosure app-disclosure--wrap ex-day" :open="!!needle">
             <summary>
               <span class="ex-day__date">{{ dayLabel(day.date) }}</span>
               <span class="ex-day__count">{{ day.count }} 檔</span>
@@ -474,7 +474,6 @@ html.dark .ex-bar {
 }
 
 .ex-day > summary {
-  flex-wrap: wrap;
   column-gap: 12px;
   row-gap: 2px;
   font-variant-numeric: tabular-nums;
@@ -503,11 +502,10 @@ html.dark .ex-bar {
   margin: 0 0 12px;
 }
 
-/* 窄螢幕：名字固定在第二行，跟日期對齊（箭頭 13px＋間距 12px） */
+/* 窄螢幕：名字固定在第二行，跟日期對齊（箭頭在左邊的留白裡，app-disclosure--wrap） */
 @media not all and (min-width: 768px) {
   .ex-day__preview {
     flex-basis: 100%;
-    padding-left: 25px;
   }
 }
 

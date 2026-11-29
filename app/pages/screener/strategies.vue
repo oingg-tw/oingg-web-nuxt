@@ -90,7 +90,7 @@ const GUIDE = [
     <StockQuestionSection v-for="group in groups" :id="group.category" :key="group.category" :question="group.category" :answer="group.line">
       <div class="app-card strategies-page__card">
         <div v-for="item in group.items" :id="item.slug" :key="item.id" class="strategies-row">
-          <details class="app-disclosure strategies-row__more" :open="openSlug === item.slug">
+          <details class="app-disclosure app-disclosure--wrap strategies-row__more" :open="openSlug === item.slug">
             <summary>
               <h3 class="strategies-row__name">{{ item.name }}</h3>
               <el-tag v-if="item.isDefault" size="small" effect="light" disable-transitions>篩選頁預設</el-tag>
@@ -149,21 +149,9 @@ const GUIDE = [
   min-width: 0;
 }
 
-/* 名稱一行、條件另起一行，都從左邊 23px 起（箭頭 7px＋左右 3px＋間距 10px）。箭頭放在這段留白裡、不佔 flex 的一格：佔一格的時候名稱是
-   第二格，放不下就整個換到箭頭底下（320 寬的長名稱），換行的「篩選頁預設」也從箭頭的位置開始，比名稱與條件凸出去
-  （2026-11-29，使用者：「選股策略手機版看起來歪歪的」） */
+/* 名稱一行、條件另起一行，都從左邊 23px 起：箭頭在留白裡（app-disclosure--wrap），檔數與展開的說明也縮 23px */
 .strategies-row__more > summary {
-  position: relative;
-  flex-wrap: wrap;
   row-gap: 2px;
-  padding-left: 23px;
-}
-
-/* 箭頭對齊名稱的第一行：上留白 10px＋（名稱的行高 − 箭頭 7px）÷ 2 */
-.strategies-row__more > summary::before {
-  position: absolute;
-  top: calc(10px + (1.0625rem * 1.5 - 7px) / 2);
-  left: 0;
 }
 
 /* 折行的名稱兩行差不多長：320 寬的「高殖利率＋財務體質＋低淨值／比」第二行只剩一個字 */
