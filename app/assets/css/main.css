@@ -1040,7 +1040,8 @@ html .el-calendar-table td.is-selected {
 
 /* 收起來的 <details>（持股頁的計算方式、各檔數字、逐月報酬、持股特色的計算方式；除權息月覽的每一天）。2026-10-08 起靠原生三角形表示
    可以展開（三處各寫 display:flex 時三角形不見，看起來像普通標題）；2026-10-21 換成自己畫的箭頭（使用者：「計算方式看起來就像是沒設計過」——
-   原生的是黑色小三角，大小、顏色都跟站上不搭）：收起來朝右、展開朝下，跟著字的顏色；文字段落的行寬留在好讀的範圍 */
+   原生的是黑色小三角，大小、顏色都跟站上不搭）：收起來朝右、展開朝下，跟著字的顏色。裡面的文字跟頁面其他段落一樣用滿寬度：原本限 72ch，
+   電腦版 1145px 寬的內容區只用到 621px，一行斷在「報酬與大／盤」，看起來像被截掉（2026-11-29，使用者：「holdings/risk 計算方式 文字 在電腦版似乎被截斷了」） */
 .app-disclosure > summary {
   display: flex;
   align-items: center;
@@ -1081,12 +1082,6 @@ html .el-calendar-table td.is-selected {
   outline: 2px solid var(--el-color-primary);
   outline-offset: 2px;
   border-radius: 4px;
-}
-
-/* 只限制文字的行寬；各檔數字、逐月報酬裡面是表格，照舊全寬 */
-.app-disclosure > ul,
-.app-disclosure > p {
-  max-width: 72ch;
 }
 
 @media (prefers-reduced-motion: reduce) {
