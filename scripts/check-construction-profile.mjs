@@ -1,5 +1,5 @@
 // 建材營造卡片（app/utils/construction-profile.ts）：放哪幾組、每組的列、卡片前的一句。樣本是 2026-11-29 本機數據中台
-// GET /companies/construction-profile 的真實回應（2542 建商、2535 建商兼營造、2546 營造、2504 建材、5508 判斷不了）。
+// GET /companies/construction-profile 的真實回應（2542 建商、2535 建商兼營造、2546 營造、2504 建材、5508 判斷不了：公開觀測站 11-29 深夜補了它的營建存貨細項，之後 DEV 判成建商，這一份留著當判斷不了的樣本）。
 // Run: node scripts/check-construction-profile.mjs（pnpm selfcheck 會跑）
 import assert from 'node:assert/strict'
 import { fixedRateText, formatMoney } from '../shared/utils/number-format.ts'
