@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Check, Plus, Search } from '@element-plus/icons-vue'
 import type { StockNavNode } from '~/utils/stock-page-nav'
+import type { ConstructionCard } from '~/utils/construction-profile'
 // /stock/{code}/metrics — 這檔股票的指標目錄。
 //
 // 2026-09-27 改版（「先捨棄『這家公司賺不賺錢？』這種分類…以淨值為母項，底下再區分出 組成 成長率
@@ -61,7 +62,13 @@ const slugOf = (node: StockNavNode) => node.to!('_').split('/').pop()!
 // 只列這家公司用得到的（2026-11-29，使用者：「metrics 頁面的分類好好整理下，這對新手來說夠直覺嗎?」）：原本每一家都列全部 100 項，
 // 台積電看得到資本適足率、兆豐金看得到毛利率與存貨週轉天數，點進去只有一句「不適用」。不適用由數據中台判斷（not-applicable，
 // 兆豐金 43 項、台積電 6 項），加上上市櫃別決定的幾頁。等它回來才畫（await），清單不會在載入後縮短；讀不到就全部列，等於改版前
-const { data: notApplicable } = await useFetch(() => `/api/stock/${code.value}/not-applicable`, { default: () => [] as string[] })
+// 建材營造業的專屬卡片一起讀（2026-11-29，使用者：「做，塞進metrics頁面」）：伺服器把不是建材營造業（上游 404）回成 null，其他公司
+// 這一段就不畫；讀不到也不畫，不擋整頁的目錄
+const [{ data: notApplicable }, { data: construction }] = await Promise.all([
+  useFetch(() => `/api/stock/${code.value}/not-applicable`, { default: () => [] as string[] }),
+  useFetch<ConstructionCard | null>(() => `/api/stock/${code.value}/construction-card`, { default: () => null })
+])
+const constructionText = computed(() => (construction.value ? constructionAnswer(construction.value.profile, construction.value.metrics) : null))
 const hidden = computed(() => new Set([...notApplicable.value, ...marketHiddenSlugs(profile.value?.market)]))
 const hiddenLinks = computed(() => STOCK_METRIC_INDEX.flatMap(group => group.children ?? []).filter(link => hidden.value.has(slugOf(link))))
 
@@ -173,6 +180,16 @@ const { breadcrumbs } = useStockPageSeo({
     :breadcrumbs="breadcrumbs"
     :footer="{ sources: [] }"
   >
+    <!-- 建材營造業：目錄之前先一張專屬卡片（設計圖 https://claude.ai/artifact/X139So953faKx6cQZr8MY7 的「放在哪」） -->
+    <StockQuestionSection
+      v-if="construction && constructionText"
+      id="stock-construction-card"
+      :question="`${stockShortName}（${code}）這類${constructionKindText(construction.profile)}，先看哪幾個數字？`"
+      :answer="constructionText"
+    >
+      <StockConstructionCard :card="construction" :short-name="stockShortName" />
+    </StockQuestionSection>
+
     <StockQuestionSection
       id="stock-metric-index"
       :question="`${stockShortName}（${code}）有哪些數字可以看？`"
