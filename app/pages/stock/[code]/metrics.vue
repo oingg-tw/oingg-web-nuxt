@@ -426,6 +426,17 @@ const { breadcrumbs } = useStockPageSeo({
   font-weight: 600;
 }
 
+/* 一條左緣（2026-11-29，同一句「歪歪的」）：箭頭跟卡片的左緣切齊，類名、母項名、說明句都跟表格裡的字對齊，17px＝卡片框線 1px＋內距 16px。
+   .app-disclosure 的箭頭佔 13px、跟字隔 10px，類名原本在 23px，底下的母項名卻在 0，像反過來的階梯 */
+.stock-metric-index-page__group > summary {
+  gap: 4px;
+}
+
+.stock-metric-index-page__subgroup-title,
+.stock-metric-index-page__group-body > .stock-answer {
+  padding-left: 17px;
+}
+
 /* 期別表：說明要折行（.seo-table 預設不折），手機才不會整張左右捲；例子在種類下面一行、灰一階 */
 .stock-metric-index-page__periods th,
 .stock-metric-index-page__periods td {
@@ -493,8 +504,12 @@ const { breadcrumbs } = useStockPageSeo({
   }
 }
 
+/* height：沒有釘選鈕的列（填權填息、轉投資…）也留按鈕的高度，原本 43px 夾在 67px 之間，一張表高高低低。content-box：48px 是按鈕本身，
+   內距另外加，跟有按鈕的列一樣高 */
 .stock-metric-index-page__pin-cell {
   width: 1%;
+  box-sizing: content-box;
+  height: 48px;
   white-space: nowrap;
   text-align: right;
 }
@@ -508,6 +523,8 @@ const { breadcrumbs } = useStockPageSeo({
      本身就是一個 td——結果「已釘選」在 88px 的按鈕裡折成兩行，那一列跟著變高（實測 65px vs 48px）。
      min-width 是地板不是天花板，所以 nowrap 之後按鈕會自己長到裝得下。 */
   white-space: nowrap;
+  /* 不坐在文字基線上：基線下面那一截會讓有按鈕的列比沒按鈕的高 1px */
+  vertical-align: middle;
   gap: 6px;
   /* ≥48px 是本站的觸控底線，比 WCAG 的 24×24 高。 */
   min-height: 48px;
@@ -560,8 +577,12 @@ const { breadcrumbs } = useStockPageSeo({
   white-space: normal;
 }
 
+/* 指標名一欄固定寬（2026-11-29，使用者：「metrics 這個畫面看下去是不是有些地方歪歪的?」）：原本每張表照自己最長的名字（width: 1%），
+   說明欄的起點一張一個（377～539px），同一類疊好幾張表就成了鋸齒。13.5rem 裝得下最長的「近 3 年 現金流量股利保障倍數」（13.4rem，
+   2330、2886、2882、2548、1293 量的，五家合起來是全部 100 項），48px 是左右內距（儲存格的寬含內距）；搜尋結果的名字後面還有母項名，
+   nowrap 讓那張表自己撐寬 */
 .stock-metric-index-page__links th[scope='row'] {
-  width: 1%;
+  width: calc(13.5rem + 48px);
   white-space: nowrap;
   padding-right: 32px;
 }
