@@ -92,7 +92,7 @@ const guide = [
     :breadcrumbs="breadcrumbs"
     :footer="footer"
   >
-    <StockQuestionSection id="stock-cyclicality" :question="`${stockShortName}有多符合景氣循環股的特徵？`" :answer="answer">
+    <StockQuestionSection id="stock-cyclicality" class="stock-cyclicality-page__table-section" :question="`${stockShortName}有多符合景氣循環股的特徵？`" :answer="answer">
       <SharedTable v-if="hasRows" :label="`${stockShortName}景氣循環度的四項特徵${asOf ? `（${asOf}）` : ''}`" table-class="stock-cyclicality-page__table">
         <template v-if="value !== null" #header>
           <StockCyclicalityPosition :value="value" :sector="sector" />
@@ -157,12 +157,23 @@ const guide = [
   color: var(--el-text-color-secondary);
 }
 
-/* 名稱比那一項的標題縮進 8px（離卡片邊 24px），看得出是那一項的；手機上名稱那一欄窄，縮多了會折成三行 */
+/* 名稱比那一項的標題縮進 8px（離卡片邊 24px），看得出是那一項的；手機上名稱那一欄窄，縮多了會折成三行。段落寬到 720px 起縮兩個字，
+   同個股輪廓的組成指標（2026-11-30） */
 :deep(.stock-cyclicality-page__table) .stock-cyclicality-page__measure {
   width: 100%;
   padding-left: 24px;
   font-weight: 400;
   color: var(--el-text-color-regular);
+}
+
+.stock-cyclicality-page__table-section {
+  container-type: inline-size;
+}
+
+@container (min-width: 720px) {
+  :deep(.stock-cyclicality-page__table) .stock-cyclicality-page__measure {
+    padding-left: calc(16px + 2em);
+  }
 }
 
 /* 個股頁的圖比卡片高：圖面 14rem（手機 12rem 也看得清十個點） */

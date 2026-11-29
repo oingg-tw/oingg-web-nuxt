@@ -145,6 +145,7 @@ const guide = computed(() => [
     <StockQuestionSection
       v-if="data"
       id="stock-six-dimensions-components"
+      class="stock-six-dimensions-page__components-section"
       question="每個面向看的是哪些數字？"
       :answer="componentsAnswer"
     >
@@ -278,5 +279,17 @@ const guide = computed(() => [
 :deep(.stock-six-dimensions-page__components) .stock-six-dimensions-page__name {
   width: 100%;
   white-space: normal;
+}
+
+/* 組成指標比它的面向縮兩個字，看得出哪些指標在哪個面向底下（2026-11-30，使用者：「電腦板上面可以用文字內推的方式 用來表示段落區分嗎?」）。
+   段落寬到 720px（全站表格換版面的那個數字）才縮：手機上名稱已經折成兩三行，再縮會更長。景氣循環度的表縮一樣多 */
+.stock-six-dimensions-page__components-section {
+  container-type: inline-size;
+}
+
+@container (min-width: 720px) {
+  :deep(.stock-six-dimensions-page__components) .stock-six-dimensions-page__name {
+    padding-left: calc(16px + 2em);
+  }
 }
 </style>
