@@ -159,7 +159,7 @@ const partsLegend = computed(() => [{ items: parts.value.map(part => ({ name: pa
   position: absolute;
   inset: 4px 0;
   border-radius: 2px;
-  background: var(--el-fill-color);
+  background: var(--app-track-bg);
 }
 
 .financial-card__fill {

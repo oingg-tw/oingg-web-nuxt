@@ -197,7 +197,7 @@ const contractBars = computed(() => {
   position: relative;
   height: 12px;
   border-radius: 6px;
-  background: var(--el-fill-color);
+  background: var(--app-track-bg);
 }
 
 .construction-card__track > span {

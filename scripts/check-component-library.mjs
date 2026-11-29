@@ -3,6 +3,7 @@
 //   2. 卡片只有一種畫法（.app-card 或 <el-card>）：有實線框又有卡片圓角的規則，不是讀 --el-card-* 就要寫在 CONTROLS 並說明理由
 //   3. 分隔線不用控制項的 3:1 深灰：那是輸入框、按鈕的外框，分隔線是 --app-divider（theme.css）
 //   4. --el-bg-color 當底色只給外殼（SHELL）：卡片是 --app-card-bg，控制項是 --el-fill-color-blank（2026-11-06，使用者：「每個元件的背景顏色怎麼決定的?」）
+//   5. 深色模式的表頭、分組列與長條的底（--app-table-head-bg、--app-table-group-bg、--app-track-bg）比卡片亮：分組列比卡片暗就像表格破了洞（2026-11-30，個股輪廓）
 // 不開瀏覽器，跑在 pnpm selfcheck。
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative } from 'node:path'
@@ -83,6 +84,16 @@ for (const file of walk(ROOT).filter(path => /\.(vue|css)$/.test(path))) {
       if (/^1px solid var\(--el-border-color(-lighter)?\)/.test(declarations[`border-${side}`] ?? '')) problems.push(`${rel}  ${selector}：分隔線用 --app-divider`)
     }
   }
+}
+
+// 相對亮度（WCAG）：深色的表頭、分組列、長條的底要比卡片亮，卡片色改了要跟著重挑
+const luminance = hex => [0, 2, 4].map(at => parseInt(hex.slice(at, at + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((sum, c, index) => sum + c * [0.2126, 0.7152, 0.0722][index], 0)
+const darkBlock = readFileSync(join(ROOT, 'assets/css/theme.css'), 'utf8').match(/^html\.dark \{([\s\S]*?)^\}/m)?.[1] ?? ''
+const darkHex = name => darkBlock.match(new RegExp(`${name}:\\s*#([0-9a-fA-F]{6});`))?.[1]
+const card = darkHex('--app-card-bg')
+for (const name of ['--app-table-head-bg', '--app-table-group-bg', '--app-track-bg']) {
+  const band = darkHex(name)
+  if (!band || !card || luminance(band) <= luminance(card)) problems.push(`assets/css/theme.css  html.dark：${name}（${band ?? '沒有'}）要比 --app-card-bg（${card ?? '沒有'}）亮`)
 }
 
 if (problems.length) {

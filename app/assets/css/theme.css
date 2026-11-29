@@ -55,6 +55,13 @@ html.dark {
   --app-divider: #3a3a3a;
   --app-surface-border: #414243;
   --app-table-head-bg: #353535;
+  /* 表格的分組列（面向、繳款狀態、除權息類型那一列）跟表頭同一個方向，比卡片亮一階：對卡片 1.087:1，同淺色分組列對白卡片的 1.083:1。原本讀
+     --el-fill-color-lighter，深色是 Element 的 #1d1d1d，比卡片暗，分組列像表格破了洞（2026-11-30，使用者：「six-dimensions 這邊深色主題的
+     UIUX識別難易度似乎比淺色更困難？」）。過去的日子、持股展開的明細是往下沉的面，照舊讀 --el-fill-color-lighter：淺色兩者同色，深色方向相反 */
+  --app-table-group-bg: #303030;
+  /* 長條沒填滿的那一段（個股輪廓的位置、景氣循環度、建材營造與金融卡片的長條）：對卡片 1.21:1，同淺色 #eee9de 對白卡片。原本讀 --el-fill-color，
+     深色 #303030 只有 1.087:1，看不出長條到 100 在哪（同日） */
+  --app-track-bg: #373737;
 }
 
 /* 深色模式的實心按鈕字色：Element Plus 把 primary 按鈕與選中的 radio-button 寫死白字，而本站深色的七個主色都是為了「當文字」挑的
@@ -123,6 +130,8 @@ html:not(.dark) {
   --app-divider: #e6dfd2;
   --app-surface-border: #d9d1c2;
   --app-table-head-bg: #efe8da;
+  --app-table-group-bg: var(--el-fill-color-lighter);
+  --app-track-bg: var(--el-fill-color);
   /* 卡片底色（2026-10-23，使用者：「圖表卡片 統一 但我認為統一成白底好」）：圖表卡片（el-card）與表格卡片（SharedTable）同一個白，
      壓在暖白頁面上；框、圓角也同一套（element-plus.css、main.css 的「全站表格」） */
   --app-card-bg: #ffffff;

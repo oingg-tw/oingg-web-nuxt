@@ -232,7 +232,7 @@ const guide = computed(() => [
   min-width: 4rem;
   height: 10px;
   border-radius: 5px;
-  background: var(--el-fill-color);
+  background: var(--app-track-bg);
 }
 
 .stock-six-dimensions-page__track > span {
@@ -258,7 +258,7 @@ const guide = computed(() => [
 }
 
 :deep(.stock-six-dimensions-page__components) .stock-six-dimensions-page__group > th {
-  background: var(--el-fill-color-lighter);
+  background: var(--app-table-group-bg);
   font-weight: 600;
   white-space: normal;
 }

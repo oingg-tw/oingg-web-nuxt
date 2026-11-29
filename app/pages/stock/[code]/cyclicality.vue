@@ -139,7 +139,7 @@ const guide = [
 }
 
 :deep(.stock-cyclicality-page__table) .stock-cyclicality-page__group > * {
-  background: var(--el-fill-color-lighter);
+  background: var(--app-table-group-bg);
   font-weight: 600;
 }
 

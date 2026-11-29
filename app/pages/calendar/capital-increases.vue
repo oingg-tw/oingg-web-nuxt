@@ -140,7 +140,7 @@ const GUIDE = [
 
 /* 繳款狀態那一列用淡底跟資料列分開 */
 .capital-increases__table .capital-increases__group > th {
-  background: var(--el-fill-color-lighter);
+  background: var(--app-table-group-bg);
   font-weight: 600;
 }
 

@@ -547,7 +547,7 @@ watch(view, current => {
 
 /* 組的那一列（類型、股利期間）用淡底跟資料列分開；名稱欄吃掉剩下的寬度、可以折行，數字欄照內容寬 */
 .dividend-calendar-day__table .dividend-calendar-day__group > th {
-  background: var(--el-fill-color-lighter);
+  background: var(--app-table-group-bg);
   font-weight: 600;
 }
 

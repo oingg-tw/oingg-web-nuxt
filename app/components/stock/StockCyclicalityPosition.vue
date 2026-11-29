@@ -65,7 +65,7 @@ defineProps<{ value: number, sector: CyclicalitySector | null, compact?: boolean
   position: absolute;
   inset: 5px 0;
   border-radius: 3px;
-  background: var(--el-fill-color);
+  background: var(--app-track-bg);
 }
 
 .cycle-position__tick {
