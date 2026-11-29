@@ -6,8 +6,9 @@
 export const MARGIN_CAP = 100
 export const MARGIN_CAP_METRICS = new Set(['grossMargin', 'operatingMargin', 'netProfitMargin'])
 // 圖例裡的這一句越短越好（2026-11-29，使用者看 3260 的杜邦分析：「文字太多了 折到第二行就認知負擔略大了」）：17 個字的「超出多數期別的範圍
-//（原數字見表格）」把圖例擠到第二行。箭頭已經畫在邊上，這裡只說超出、數字在哪
-export const MARGIN_CAP_NOTE = '超過 ±100%，數字見表格'
+//（原數字見表格）」把圖例擠到第二行（1280 寬以下）。箭頭已經畫在邊上，原數字在提示框與下面的表格，這裡只說超出：杜邦圖的圖例一行 742px，
+// 1100 寬的卡片（763px）放得下，1024 寬照圖例的規則換行
+export const MARGIN_CAP_NOTE = '超過 ±100%'
 
 export interface MarginBounds { min?: number, max?: number }
 
@@ -32,7 +33,7 @@ export function cappedPoint(value: number, bounds: MarginBounds | null): { value
 // 稅後淨利率 +379%／−487%，±100% 的上限還是讓 ROE（2%～39%）只佔五分之一高。這一軸的值（ROE 與稅後淨利率）取四分位距外推 3 倍
 //（Tukey 的極端值界線）以內的範圍，往外留一點空間、取整到好讀的刻度；界線外的點畫在邊上、換成箭頭（cappedPoint）。
 // 沒有離群值（多數公司）就不截。邊界只決定這一段怎麼畫，提示框與表格照舊是原數字
-export const FENCE_NOTE = '超出範圍，數字見表格'
+export const FENCE_NOTE = '超出範圍'
 
 export function fenceBounds(values: number[]): MarginBounds | null {
   if (values.length < 4) return null
