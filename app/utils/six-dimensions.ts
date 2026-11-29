@@ -2,14 +2,14 @@
 // 一家公司在六件事上各排在上市櫃公司的哪個位置。數字與每個組成指標的百分位都是數據中台算好的（GET /companies/radar-breakdown，
 // 經業務中台），這裡只排版：固定的軸序、雷達圖的座標、答句。算法在數據中台 crates/domain/src/market/radar.rs，2026-11-27 核對過：
 // 每支組成指標轉成越大越好、在上市櫃普通股裡排百分位（同分取中間，最低 0、最高 100），至少一半有值才平均，平均再排一次全體百分位；
-// 價值型的三支在同產業裡排。所以畫面寫「百分位 N」，不寫「高過 N% 的公司」（同分的是一大群），也不寫強弱好壞。
+// 價值風格的三支在同產業裡排。所以畫面寫「百分位 N」，不寫「高過 N% 的公司」（同分的是一大群），也不寫強弱好壞。
 // scripts/check-six-dimensions.mjs 直接 import 這個檔案，所以不寫 import
 
 export interface RadarComponent {
   fieldId: string
   order: 'asc' | 'desc'
   negativeLast: boolean
-  // sector：跟同產業比（價值型的三支）；market：跟全部上市櫃公司比
+  // sector：跟同產業比（價值風格的三支）；market：跟全部上市櫃公司比
   scope: 'market' | 'sector'
   value: number | string | null
   knowledgeDate: string | null
@@ -32,12 +32,13 @@ export interface RadarBreakdown {
 
 // 六個軸的順序與名稱固定（詞彙表「六面向」那一列）：每家公司的形狀才比得起來。上游多給的不畫、少給的當沒有值
 // 「價值型」原本叫「價值」（2026-11-27 使用者：「2330 六面向 價值 16 感覺像甚麼爛股票 名稱可以換換嗎?」，選「價值型」）：這一軸量的是股價相對
-// 淨值、營收、營業現金流的倍數低不低，16 是股價倍數比多數同業高，不是公司差；「價值型」跟選股策略頁的分類同一個詞，讀成「不是價值股」
+// 淨值、營收、營業現金流的倍數低不低，16 是股價倍數比多數同業高，不是公司差；「價值型」跟選股策略頁的分類同一個詞，讀成「不是價值股」。
+// 2026-11-29 改成「價值風格」（使用者：「個股輪廓 價值型 改成四個字」，其他五個都是四個字）：意思照舊，「風格」就是選股策略頁「價值型」那一類
 export const SIX_DIMENSIONS = [
   { code: 'growthMomentumPercentile', label: '成長動能' },
   { code: 'priceTrendPercentile', label: '價格趨勢' },
   { code: 'fundamentalImprovementPercentile', label: '體質改善' },
-  { code: 'valuePercentile', label: '價值型' },
+  { code: 'valuePercentile', label: '價值風格' },
   { code: 'financialSafetyPercentile', label: '財務安全' },
   { code: 'shareholderReturnPercentile', label: '股東回饋' }
 ] as const
@@ -59,7 +60,7 @@ export interface SixDimensionAxis {
 
 // 不適用的面向（2026-11-27 晚上起，數據中台說是使用者看過回測第二十四輪後定的；使用者 11-28 在這裡照這個前提要了三角形，見
 // sixDimensionChartAxes）：金融保險業與異業合併格式申報的公司（和泰車、新纖、中纖、三商）只看成長動能、價格趨勢、股東回饋，體質改善、
-// 價值型、財務安全整個面向是 not_applicable_industry。這種面向不列組成指標：上游還是會帶組成（富邦金的股價淨值比 1.67 倍），但沒有排名，
+// 價值風格、財務安全整個面向是 not_applicable_industry。這種面向不列組成指標：上游還是會帶組成（富邦金的股價淨值比 1.67 倍），但沒有排名，
 // 列出來只是數字配一格「－」
 const NOT_APPLICABLE = 'not_applicable_industry'
 
@@ -87,7 +88,7 @@ export function sixDimensionScopeText(axis: Pick<SixDimensionAxis, 'components'>
   return axis.components.length > 0 && axis.components.every(component => component.scope === 'sector') ? '跟同產業比' : ''
 }
 
-// 明細表之後那一段的比較對象：價值型跟同產業比，其餘跟全部上市櫃公司比。都從資料來，組成改了跟著改
+// 明細表之後那一段的比較對象：價值風格跟同產業比，其餘跟全部上市櫃公司比。都從資料來，組成改了跟著改
 export function sixDimensionScopeNote(axes: Pick<SixDimensionAxis, 'label' | 'components'>[]): string {
   const sector = axes.filter(axis => sixDimensionScopeText(axis)).map(axis => axis.label)
   return sector.length ? `${sector.join('、')}的指標跟同產業的公司比（同產業不到 5 家的跟全部上市櫃公司比）。其餘跟全部上市櫃公司比。` : ''
@@ -100,7 +101,7 @@ export const sixDimensionMissingLabel = (nullReason: string | null | undefined):
 export const percentileLabel = (value: number | null, nullReason?: string | null): string => (value === null ? sixDimensionMissingLabel(nullReason) : String(Math.round(value)))
 
 // 一個面向為什麼沒有值（數據中台 2026-11-27）：not_applicable_industry 是整個面向不適用（見上面 NOT_APPLICABLE；原本寫「組成指標不適用於
-// 這個產業」，但價值型的股價淨值比對金融股明明有數字，而且和泰車的產業是汽車工業）。格子已經寫「不適用」，這裡只補「依產業或財報格式」
+// 這個產業」，但價值風格的股價淨值比對金融股明明有數字，而且和泰車的產業是汽車工業）。格子已經寫「不適用」，這裡只補「依產業或財報格式」
 //（使用者 2026-11-28 照建議選的；原本是全站這個原因碼的「依產業別」，對和泰車、新纖、中纖、三商不準：它們是因為用異業合併格式申報，
 // 不是因為產業）：是哪些公司寫在頁面最後的定義，一句話不在三列各寫一遍。扣掉歷史不足的之後不到一半是 insufficient_history
 //（剛掛牌的價格趨勢、月營收不滿一年的成長動能）；其餘是 missing_input。不認得的原因只寫無法計算，不猜
@@ -175,7 +176,8 @@ export function sixDimensionsAnswer(axes: (Pick<SixDimensionAxis, 'label' | 'val
   const highest = known.reduce((best, axis) => (axis.value > best.value ? axis : best))
   const lowest = known.reduce((best, axis) => (axis.value < best.value ? axis : best))
   if (known.length === 1) return `六個面向裡只有${highest.label}算得出來，百分位 ${percentileLabel(highest.value)}。${dateText}`
-  if (highest.value === lowest.value) return `${known.length === axes.length ? '六個面向' : `算得出來的 ${known.length} 個面向`}的百分位都是 ${percentileLabel(highest.value)}。${missingText}${dateText}`
+  // 照畫面上的數字比：100 與 99.6 都寫成 100，不會一個叫最高、一個叫最低
+  if (percentileLabel(highest.value) === percentileLabel(lowest.value)) return `${known.length === axes.length ? '六個面向' : `算得出來的 ${known.length} 個面向`}的百分位都是 ${percentileLabel(highest.value)}。${missingText}${dateText}`
   return `六個面向裡，${highest.label}的百分位 ${percentileLabel(highest.value)}，最高；${lowest.label}的百分位 ${percentileLabel(lowest.value)}，最低。${missingText}${dateText}`
 }
 

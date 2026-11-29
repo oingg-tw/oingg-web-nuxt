@@ -6,7 +6,7 @@ import { SIX_DIMENSIONS, percentileLabel, percentileText, radarGeometry, radarSl
 const axis = (metricCode, value, nullReason = null) => ({ metricCode, value, nullReason, components: [] })
 // 上游的順序亂掉、多給一支、少給一支：照固定的六個軸排，沒有的當沒有值
 const axes = sixDimensionAxes({ axes: [axis('valuePercentile', 22.7), axis('growthMomentumPercentile', 82.4), axis('somethingElse', 50), axis('priceTrendPercentile', 91.3), axis('fundamentalImprovementPercentile', null, 'missing_input'), axis('financialSafetyPercentile', 73.5)] })
-assert.deepEqual(axes.map(item => [item.label, item.value, item.nullReason]), [['成長動能', 82.4, null], ['價格趨勢', 91.3, null], ['體質改善', null, 'missing_input'], ['價值型', 22.7, null], ['財務安全', 73.5, null], ['股東回饋', null, null]])
+assert.deepEqual(axes.map(item => [item.label, item.value, item.nullReason]), [['成長動能', 82.4, null], ['價格趨勢', 91.3, null], ['體質改善', null, 'missing_input'], ['價值風格', 22.7, null], ['財務安全', 73.5, null], ['股東回饋', null, null]])
 assert.deepEqual(sixDimensionAxes(null).map(item => item.value), [null, null, null, null, null, null])
 assert.equal(SIX_DIMENSIONS.length, 6)
 // 不列進篩選器的那份名單（replaced-metrics.ts，使用者 2026-11-27「不要列進篩選器」）跟這裡是同樣六支
@@ -33,10 +33,10 @@ assert.equal(sixDimensionNullText('insufficient_history'), '組成指標的歷�
 assert.equal(sixDimensionNullText('something_new'), '')
 assert.equal(sixDimensionNullText(null), '')
 
-// 比較對象：價值型的三支跟同產業比，其餘跟全部上市櫃公司比（金融保險業分類比那一套 2026-11-27 同一天上線又拿掉）
+// 比較對象：價值風格的三支跟同產業比，其餘跟全部上市櫃公司比（金融保險業分類比那一套 2026-11-27 同一天上線又拿掉）
 const part = scope => ({ fieldId: 'x.Q', order: 'desc', negativeLast: false, scope, value: 1, knowledgeDate: null, percentile: 50, nullReason: null })
 const scoped = (label, scope) => ({ label, value: 50, components: [part(scope), part(scope)] })
-assert.equal(sixDimensionScopeText(scoped('價值型', 'sector')), '跟同產業比')
+assert.equal(sixDimensionScopeText(scoped('價值風格', 'sector')), '跟同產業比')
 assert.equal(sixDimensionScopeText(scoped('成長動能', 'market')), '')
 // 沒有組成、比較對象混在一起、不認得的比較對象（舊快取裡的 financialType）都不寫
 assert.equal(sixDimensionScopeText({ components: [] }), '')
@@ -48,8 +48,8 @@ const applicability = sixDimensionAxes({ axes: [withParts('valuePercentile', nul
 assert.deepEqual(applicability.map(item => item.components.length), [2, 0, 2, 0, 0, 0])
 assert.equal(sixDimensionScopeText(applicability[3]), '')
 assert.equal(sixDimensionScopeNote(applicability), '成長動能、體質改善的指標跟同產業的公司比（同產業不到 5 家的跟全部上市櫃公司比）。其餘跟全部上市櫃公司比。')
-const general = [scoped('成長動能', 'market'), scoped('價值型', 'sector'), scoped('財務安全', 'market')]
-assert.equal(sixDimensionScopeNote(general), '價值型的指標跟同產業的公司比（同產業不到 5 家的跟全部上市櫃公司比）。其餘跟全部上市櫃公司比。')
+const general = [scoped('成長動能', 'market'), scoped('價值風格', 'sector'), scoped('財務安全', 'market')]
+assert.equal(sixDimensionScopeNote(general), '價值風格的指標跟同產業的公司比（同產業不到 5 家的跟全部上市櫃公司比）。其餘跟全部上市櫃公司比。')
 assert.equal(sixDimensionScopeNote([scoped('成長動能', 'market')]), '')
 
 // 座標：第一個軸正上方、順時針；100 落在最外圈、0 落在中心
@@ -71,7 +71,7 @@ assert.equal(missing.fill.split('M').length - 1, 4)
 assert.ok(!missing.line.includes('NaN') && !missing.fill.includes('null'))
 // 金融股只畫適用的三個面向（使用者 2026-11-28「雷達圖要是只有三個面向解釋就改成三角形吧」）：三個軸隔 120 度，三段連成一個三角形；
 // 圖比六邊形扁（底邊在 50），軸名放上、右下、左下
-const financialAxes = [['成長動能', 82.4], ['價格趨勢', 91.3], ['體質改善', null], ['價值型', null], ['財務安全', null], ['股東回饋', 38.2]].map(([label, value]) => ({ label, value, nullReason: value === null ? 'not_applicable_industry' : null }))
+const financialAxes = [['成長動能', 82.4], ['價格趨勢', 91.3], ['體質改善', null], ['價值風格', null], ['財務安全', null], ['股東回饋', 38.2]].map(([label, value]) => ({ label, value, nullReason: value === null ? 'not_applicable_industry' : null }))
 const chartAxes = sixDimensionChartAxes(financialAxes)
 assert.deepEqual(chartAxes.map(item => item.label), ['成長動能', '價格趨勢', '股東回饋'])
 const triangle = radarGeometry(chartAxes.map(item => item.value), 100)
@@ -95,30 +95,33 @@ assert.deepEqual([lone.dots[0], lone.line, lone.fill], [[0, -50], '', ''])
 assert.deepEqual(radarGeometry([null, null, null, null, null, null], 100).dots, [null, null, null, null, null, null])
 
 // 答句：最高與最低；算不出來的說出來；至多 80 字（卡片之前的文字，全站規則）
-const sample = [['成長動能', 82.4], ['價格趨勢', 91.3], ['體質改善', 64.1], ['價值型', 22.7], ['財務安全', 73.5], ['股東回饋', 38.2]].map(([label, value]) => ({ label, value }))
-assert.equal(sixDimensionsAnswer(sample, '2026-11-26'), '六個面向裡，價格趨勢的百分位 91，最高；價值型的百分位 23，最低。資料日期 2026-11-26。')
+const sample = [['成長動能', 82.4], ['價格趨勢', 91.3], ['體質改善', 64.1], ['價值風格', 22.7], ['財務安全', 73.5], ['股東回饋', 38.2]].map(([label, value]) => ({ label, value }))
+assert.equal(sixDimensionsAnswer(sample, '2026-11-26'), '六個面向裡，價格趨勢的百分位 91，最高；價值風格的百分位 23，最低。資料日期 2026-11-26。')
 // 金融股：三個面向不適用，跟算不出來的分開說
-const financial = sample.map(item => (['體質改善', '價值型', '財務安全'].includes(item.label) ? { ...item, value: null, nullReason: 'not_applicable_industry' } : item))
+const financial = sample.map(item => (['體質改善', '價值風格', '財務安全'].includes(item.label) ? { ...item, value: null, nullReason: 'not_applicable_industry' } : item))
 const financialAnswer = sixDimensionsAnswer(financial, '2026-11-26')
-assert.equal(financialAnswer, '六個面向裡，價格趨勢的百分位 91，最高；股東回饋的百分位 38，最低。體質改善、價值型、財務安全不適用。資料日期 2026-11-26。')
+assert.equal(financialAnswer, '六個面向裡，價格趨勢的百分位 91，最高；股東回饋的百分位 38，最低。體質改善、價值風格、財務安全不適用。資料日期 2026-11-26。')
 // 缺兩個角、原因是算不出來的
 const missingTwo = sixDimensionsAnswer(sample.map(item => (['體質改善', '財務安全'].includes(item.label) ? { ...item, value: null, nullReason: 'missing_input' } : item)), '2026-11-26')
-assert.equal(missingTwo, '六個面向裡，價格趨勢的百分位 91，最高；價值型的百分位 23，最低。體質改善、財務安全算不出來。資料日期 2026-11-26。')
+assert.equal(missingTwo, '六個面向裡，價格趨勢的百分位 91，最高；價值風格的百分位 23，最低。體質改善、財務安全算不出來。資料日期 2026-11-26。')
 // 最長的情況也在 80 字以內：缺三個、名稱最長；剛掛牌的金融股（三個不適用，再一個算不出來，數字都是三位）
 const worst = sixDimensionsAnswer(sample.map(item => (['成長動能', '體質改善', '財務安全'].includes(item.label) ? { ...item, value: null } : item)), '2026-11-26')
 assert.ok([...worst].length <= 80, `${[...worst].length} 字：${worst}`)
 const newFinancial = sixDimensionsAnswer(financial.map(item => (item.label === '價格趨勢' ? { ...item, value: null, nullReason: 'insufficient_history' } : item.label === '成長動能' ? { ...item, value: 100 } : item.label === '股東回饋' ? { ...item, value: 99.6 } : item)), '2026-11-26')
-assert.equal(newFinancial, '六個面向裡，成長動能的百分位 100，最高；股東回饋的百分位 100，最低。體質改善、價值型、財務安全不適用。價格趨勢算不出來。資料日期 2026-11-26。')
-assert.ok([...newFinancial].length <= 80, `${[...newFinancial].length} 字：${newFinancial}`)
+// 100 與 99.6 畫面上都是 100：寫「都是」，不寫一個最高、一個最低
+assert.equal(newFinancial, '算得出來的 2 個面向的百分位都是 100。體質改善、價值風格、財務安全不適用。價格趨勢算不出來。資料日期 2026-11-26。')
+// 數字不同時最長的一句（100 對 99；名稱都是四個字，2026-11-29 價值型改成價值風格之後）
+const longest = sixDimensionsAnswer(financial.map(item => (item.label === '價格趨勢' ? { ...item, value: null, nullReason: 'insufficient_history' } : item.label === '成長動能' ? { ...item, value: 100 } : item.label === '股東回饋' ? { ...item, value: 99 } : item)), '2026-11-26')
+assert.ok([...longest].length <= 80, `${[...longest].length} 字：${longest}`)
 assert.ok([...financialAnswer].length <= 80)
 // 只有一個、全部一樣、一個都沒有
 assert.equal(sixDimensionsAnswer(sample.map((item, index) => ({ ...item, value: index === 1 ? 91.3 : null })), '2026-11-26'), '六個面向裡只有價格趨勢算得出來，百分位 91。資料日期 2026-11-26。')
 assert.equal(sixDimensionsAnswer(sample.map(item => ({ ...item, value: 50 })), null), '六個面向的百分位都是 50。')
 assert.equal(sixDimensionsAnswer(sample.map(item => ({ ...item, value: null })), '2026-11-26'), null)
 // 同分時最高取前面的軸、最低也取前面的，不會同一個
-assert.equal(sixDimensionsAnswer([{ label: '成長動能', value: 80 }, { label: '價格趨勢', value: 80 }, { label: '價值型', value: 20 }, { label: '財務安全', value: 20 }], null), '六個面向裡，成長動能的百分位 80，最高；價值型的百分位 20，最低。')
+assert.equal(sixDimensionsAnswer([{ label: '成長動能', value: 80 }, { label: '價格趨勢', value: 80 }, { label: '價值風格', value: 20 }, { label: '財務安全', value: 20 }], null), '六個面向裡，成長動能的百分位 80，最高；價值風格的百分位 20，最低。')
 
-assert.equal(sixDimensionsAriaLabel('範例', financial), '範例個股輪廓雷達圖：成長動能 82、價格趨勢 91、體質改善 不適用、價值型 不適用、財務安全 不適用、股東回饋 38')
-assert.equal(sixDimensionsAriaLabel('範例', sample.map(item => (item.label === '體質改善' ? { ...item, value: null, nullReason: 'missing_input' } : item))), '範例個股輪廓雷達圖：成長動能 82、價格趨勢 91、體質改善 無法計算、價值型 23、財務安全 74、股東回饋 38')
+assert.equal(sixDimensionsAriaLabel('範例', financial), '範例個股輪廓雷達圖：成長動能 82、價格趨勢 91、體質改善 不適用、價值風格 不適用、財務安全 不適用、股東回饋 38')
+assert.equal(sixDimensionsAriaLabel('範例', sample.map(item => (item.label === '體質改善' ? { ...item, value: null, nullReason: 'missing_input' } : item))), '範例個股輪廓雷達圖：成長動能 82、價格趨勢 91、體質改善 無法計算、價值風格 23、財務安全 74、股東回饋 38')
 
 console.log('PASS: six dimensions')
