@@ -114,26 +114,37 @@ export const cachedNotApplicable = defineCachedFunction(
   { name: 'stock-not-applicable', getKey: (symbol: string) => symbol, ...swrCache(TTL_FUNDAMENTALS, TTL_STATIC) }
 )
 
-// 建材營造卡片（2026-11-29，/stock/{code}/metrics 最上面）：數據中台的卡片端點（經業務中台，只給產業 14，其他 404 not_construction_industry）
-// 加上型錄指標各自的最新一期（CONSTRUCTION_METRIC_FIELDS），一次讀好。404 是不是建材營造業，回 null；其他錯照丟，交給頁面的讀取失敗
-interface LatestMetric { value: number | null, nullReason: string | null, period: string | null }
+// 產業專屬卡片（2026-11-29，/stock/{code}/metrics 最上面）：數據中台的卡片端點（經業務中台；建材營造只給產業 14、金融只給產業 17，
+// 其他 404）加上型錄指標各自的最新一期，一次讀好。404 是不是那個產業，回 null；其他錯照丟，交給頁面（讀不到就不畫）
+interface LatestMetric { value: number | null, nullReason: string | null, period: string | null, bankNames?: string[] }
+type SectorCard = { profile: unknown, metrics: Record<string, LatestMetric> } | null
+
+async function sectorCard(symbol: string, path: 'construction-profile' | 'financial-profile', fields: Record<string, readonly string[]>): Promise<SectorCard> {
+  const profile = await businessFetch<unknown>(`/stocks/${symbol}/${path}`)
+    .catch((error: { statusCode?: number }) => { if (error?.statusCode === 404) return null; throw error })
+  if (!profile) return null
+  const metrics: Record<string, LatestMetric> = {}
+  await Promise.all(Object.entries(fields).map(async ([timeframe, codes]) => {
+    const { entries } = await cachedMetricsHistory(symbol, timeframe as MetricsHistoryTimeframe, [...codes], 4)
+    for (const code of codes) {
+      // 往前找到這一支有值的最新一期（集團資本適足率只有第二、第四季）
+      const entry = [...entries].reverse().find(item => item.values[code])
+      const cell = entry?.values[code] ?? null
+      const bankNames = (cell as { bankNames?: string[] } | null)?.bankNames
+      metrics[code] = { value: cell?.value ?? null, nullReason: cell?.nullReason ?? null, period: entry?.fiscalQuarter ? `${entry.fiscalYear} Q${entry.fiscalQuarter}` : null, ...(bankNames ? { bankNames } : {}) }
+    }
+  }))
+  return { profile, metrics }
+}
+
 export const cachedConstructionCard = defineCachedFunction(
-  async (symbol: string): Promise<{ profile: unknown, metrics: Record<string, LatestMetric> } | null> => {
-    const profile = await businessFetch<unknown>(`/stocks/${symbol}/construction-profile`)
-      .catch((error: { statusCode?: number }) => { if (error?.statusCode === 404) return null; throw error })
-    if (!profile) return null
-    const metrics: Record<string, LatestMetric> = {}
-    await Promise.all(Object.entries(CONSTRUCTION_METRIC_FIELDS).map(async ([timeframe, codes]) => {
-      const { entries } = await cachedMetricsHistory(symbol, timeframe as MetricsHistoryTimeframe, [...codes], 4)
-      for (const code of codes) {
-        const entry = [...entries].reverse().find(item => item.values[code])
-        const cell = entry?.values[code] ?? null
-        metrics[code] = { value: cell?.value ?? null, nullReason: cell?.nullReason ?? null, period: entry?.fiscalQuarter ? `${entry.fiscalYear} Q${entry.fiscalQuarter}` : null }
-      }
-    }))
-    return { profile, metrics }
-  },
+  (symbol: string): Promise<SectorCard> => sectorCard(symbol, 'construction-profile', CONSTRUCTION_METRIC_FIELDS),
   { name: 'stock-construction-card', getKey: (symbol: string) => symbol, ...swrCache(TTL_FUNDAMENTALS, TTL_STATIC) }
+)
+
+export const cachedFinancialCard = defineCachedFunction(
+  (symbol: string): Promise<SectorCard> => sectorCard(symbol, 'financial-profile', FINANCIAL_METRIC_FIELDS),
+  { name: 'stock-financial-card', getKey: (symbol: string) => symbol, ...swrCache(TTL_FUNDAMENTALS, TTL_STATIC) }
 )
 
 // 河流圖的最後一點（2026-11-01，使用者選「摘要用圖的最新一點」）：指標頁、徽章頁的答句跟圖同一個數字。只要 current，抓 1 年最省；
