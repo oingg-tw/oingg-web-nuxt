@@ -23,18 +23,21 @@ const [{ data: counts }, { data: catalog }] = await Promise.all([
   useFetch<MetricCatalog>('/api/hub/metrics', { key: 'hub-metrics', default: () => ({ categories: [] }) })
 ])
 const countOf = (slug: string) => counts.value.find(item => item.slug === slug)?.count ?? null
+const conditionsOf = (item: ScreenerTemplateWithSlug) => templateConditions(item.filters, catalog.value?.categories ?? [])
+// 每一組都有的條件（業務中台 0039 起的「市場別 包含 上市、上櫃」）在頁首的一句寫一次，列裡不重複
+const shared = computed(() => sharedConditions(available.value.map(item => conditionsOf(item).map(conditionText))))
 
 const groups = computed(() => strategyGroups(available.value).map(group => ({
   category: group.category,
   line: STRATEGY_CATEGORY_LINES[group.category] ?? null,
   items: group.items.map((item) => {
-    const conditions = templateConditions(item.filters, catalog.value?.categories ?? [])
+    const conditions = conditionsOf(item)
     return {
       id: item.id,
       name: item.name,
       isDefault: item.isDefault,
       slug: item.slug!,
-      conditions: conditions.map(conditionText).join('・'),
+      conditions: conditions.map(conditionText).filter(text => !shared.value.includes(text)).join('・'),
       metricLinks: conditions.flatMap(row => (row.metricPage ? [{ to: row.metricPage, label: row.label }] : [])),
       intro: strategyIntro(item.description),
       count: countOf(item.slug!)
@@ -42,7 +45,7 @@ const groups = computed(() => strategyGroups(available.value).map(group => ({
   })
 })))
 const total = computed(() => groups.value.reduce((sum, group) => sum + group.items.length, 0))
-const lead = computed(() => (total.value ? `${total.value} 組篩選條件${groups.value.length > 1 ? `，分成 ${groups.value.length} 類` : ''}。點名稱看出處，點「套用」直接打開普通股篩選。` : null))
+const lead = computed(() => (total.value ? `${total.value} 組篩選條件${groups.value.length > 1 ? `，分成 ${groups.value.length} 類` : ''}${shared.value.length ? `，每組都有「${shared.value.join('・')}」` : ''}。點名稱看出處，點「套用」直接打開普通股篩選。` : null))
 
 // 舊的條件說明頁轉過來帶 #代稱：那一組展開。伺服器畫的是收起來的，掛上之後才打開；打開只往下長，不推動上面
 const openSlug = ref<string | null>(null)
@@ -94,7 +97,7 @@ const GUIDE = [
             <summary>
               <h3 class="strategies-row__name">{{ item.name }}</h3>
               <el-tag v-if="item.isDefault" size="small" effect="light" disable-transitions>篩選頁預設</el-tag>
-              <span class="strategies-row__conditions">{{ item.conditions }}</span>
+              <span v-if="item.conditions" class="strategies-row__conditions">{{ item.conditions }}</span>
             </summary>
             <p v-if="item.intro" class="strategies-row__text">{{ item.intro }}</p>
             <p v-if="item.metricLinks.length" class="strategies-row__text">

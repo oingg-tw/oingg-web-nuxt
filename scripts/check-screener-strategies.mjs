@@ -1,6 +1,6 @@
 // 選股策略頁的分段與出處說明（app/utils/screener-strategies.ts）。Run: node scripts/check-screener-strategies.mjs
 import assert from 'node:assert/strict'
-import { conditionText, rangeText, strategyGroups, strategyIntro, strategyLead } from '../app/utils/screener-strategies.ts'
+import { conditionText, rangeText, sharedConditions, strategyGroups, strategyIntro, strategyLead } from '../app/utils/screener-strategies.ts'
 import { findScreenerOption } from '../app/utils/screener-value.ts'
 import { minusSign } from '../shared/utils/number-format.ts'
 
@@ -57,5 +57,11 @@ assert.equal(conditionText({ label: 'ROE', period: '近四季', range: '≥ 17%'
 assert.equal(conditionText({ label: '財務體質評分', period: '1年', range: '≥ 7' }).replaceAll(WJ, ''), '財務體質評分（1年）≥ 7')
 assert.equal(conditionText({ label: '本益比', period: '', range: '0 到 20 倍' }), '本益比 0 到 20 倍')
 assert.equal(conditionText({ label: '投資風格九宮格：規模', period: '', range: '包含 大型' }), '投資風格九宮格：規模 包含 大型')
+
+// 每一組都有的條件只在頁首寫一次；一組的時候不算共同
+assert.deepEqual(sharedConditions([['ROE ≥ 17%', '市場別 包含 上市、上櫃'], ['本益比 0～20 倍', '市場別 包含 上市、上櫃']]), ['市場別 包含 上市、上櫃'])
+assert.deepEqual(sharedConditions([['ROE ≥ 17%', '市場別 包含 上市、上櫃'], ['本益比 0～20 倍']]), [])
+assert.deepEqual(sharedConditions([['ROE ≥ 17%', '市場別 包含 上市、上櫃']]), [])
+assert.deepEqual(sharedConditions([]), [])
 
 console.log('PASS: screener strategies')

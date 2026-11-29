@@ -56,6 +56,10 @@ export function templateConditions(filters: TemplateFilter[], categories: Parame
 export const conditionText = (condition: Pick<TemplateCondition, 'label' | 'period' | 'range'>): string =>
   condition.period ? `${condition.label}\u2060${glued(`（${condition.period}）`)}${condition.range}` : `${condition.label} ${condition.range}`
 
+// 每一組都有的同一條條件（業務中台 0039 起每組最後都是「市場別 包含 上市、上櫃」）：頁首寫一次、列裡不寫，同排行榜每一列共用的日期只寫一次。
+// 只有一組時不算共同，那是它自己的條件
+export const sharedConditions = (rows: string[][]): string[] => (rows.length > 1 ? (rows[0] ?? []).filter(text => rows.every(row => row.includes(text))) : [])
+
 // 每一類的一句白話（2026-11-26 方案 D；類別是業務中台的，照數據中台第十一輪的投資風格）。不寫買賣，也避開 compliance-words 的字；
 // 對不到的類別（改名、新增）不寫，段落照樣有標題
 export const STRATEGY_CATEGORY_LINES: Record<string, string> = {
