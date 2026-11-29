@@ -93,7 +93,7 @@ export function groupCapital(profile: FinancialProfile, metrics: Record<string, 
   return { value: latest.value, period: latest.period }
 }
 
-// 有東西可以放才有卡片：金控類型或淨收益組成至少一樣（證券商兩段都不適用，沒有卡片）
+// 有東西可以放才有卡片：金控類型或淨收益組成至少一樣（證券商、用一般業格式申報的四家 reportingFormat other 兩段都不適用，沒有卡片）
 export const hasFinancialCard = (profile: FinancialProfile | null | undefined): boolean => Boolean(profile && (profile.financialHoldingType.value || compositionParts(profile).length))
 
 // 卡片前的一句（至多 80 字）：金控寫類型與那一類的占比；不是金控寫淨收益最大的一項
