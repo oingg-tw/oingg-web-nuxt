@@ -3,8 +3,11 @@ import { CircleClose } from '@element-plus/icons-vue'
 import type { Component } from 'vue'
 import type { PeriodOption, RangePreset } from '~/composables/screener/useFilterSchema'
 
+// 方案 A（2026-11-29，使用者：「設定範圍 這個彈窗 看起來髒髒的 請出設計」，選「設定範圍採用方案A」；設計圖
+// https://claude.ai/artifact/TeSqpyrgKn1qbbMqVQjqwJ）：標題只剩指標名（彈窗的標題，ScreenerConditionPanel），重置搬到頁尾；
+// 一欄標籤（期別、常用、條件）一欄控制項；期別是分段切換；常用範圍在條件上面，數字是它填的；條件寫成一句「大於［下限 17 %］」，
+// 輸入框不要 −／＋，標籤與單位都在框裡；出處只寫一行小字
 const props = defineProps<{
-  fieldLabel: string
   // Every period variant of this same field (see periodSiblingsOf in useFilterSchema.ts) —
   // just one entry for a field with no real period choice, in which case the switcher below
   // doesn't render at all (nothing to switch to). The indicator dialog no longer asks for a
@@ -56,7 +59,7 @@ type RangeMode = 'above' | 'below' | 'between' | 'outside' | 'equal'
 // "outside a range"), so that one uses an icon instead. Rendered in a fixed-width column
 // (see .range-editor__mode-glyph) so the label text after it lines up row to row — a
 // plain string like "↔ 之間" left that to each glyph's own natural character width,
-// which is exactly why the text was coming out staggered.
+// which is exactly why the text was coming out staggered. 只畫在下拉的選項裡：選好之後框裡只寫「大於」（方案 A）
 const MODE_OPTIONS: { value: RangeMode; label: string; symbol?: string; icon?: Component }[] = [
   { value: 'above', label: '大於', symbol: '>' },
   { value: 'below', label: '小於', symbol: '<' },
@@ -76,7 +79,6 @@ function modeOf(lower: number | null, upper: number | null, excluded: boolean): 
 const deriveMode = (): RangeMode => modeOf(min.value, max.value, exclude.value)
 
 const mode = ref<RangeMode>(deriveMode())
-const activeOption = computed(() => MODE_OPTIONS.find(option => option.value === mode.value))
 
 // ScreenerConditionPill.vue's own popover/dialog isn't actually recreated on every open —
 // reported live ("看到 1.5 打開卻是沒資料" — the pill's own text already reflects a real
@@ -168,207 +170,211 @@ function reset() {
   mode.value = 'between'
   emit('reset')
 }
+// 「重置」在面板的頁尾（方案 A），由 ScreenerConditionPanel 呼叫
+defineExpose({ reset })
 </script>
 
 <template>
+  <!-- 一欄標籤、一欄控制項（標籤 aria-hidden：每個控制項自己有名稱）。手機也是這兩欄，標籤短（兩個字） -->
   <div class="range-editor">
-    <div class="range-editor__header">
-      <span class="range-editor__title">{{ props.fieldLabel }}</span>
-      <button type="button" class="range-editor__reset" @click="reset">重置</button>
-    </div>
-    <div class="range-editor__divider" />
-    <div class="range-editor__body">
-      <div v-if="periods.length > 1" class="range-editor__periods">
-        <button
-          v-for="option in periods"
-          :key="option.fieldId"
-          type="button"
-          class="hub-chip"
-          :aria-pressed="option.fieldId === currentFieldId"
-          @click="emit('update:fieldId', option.fieldId)"
-        >{{ option.label }}</button>
-      </div>
+    <template v-if="periods.length > 1">
+      <span class="range-editor__label" aria-hidden="true">期別</span>
+      <!-- 期別是「選一個」，用全站的分段切換（.app-radio-fill），不是一排晶片 -->
+      <el-radio-group
+        :model-value="currentFieldId ?? ''"
+        class="range-editor__periods app-radio-fill"
+        aria-label="期別"
+        @update:model-value="value => emit('update:fieldId', String(value))"
+      >
+        <el-radio-button v-for="option in periods" :key="option.fieldId" :value="option.fieldId">{{ option.label }}</el-radio-button>
+      </el-radio-group>
+    </template>
 
-      <template v-if="categorical">
-        <!-- 類別型：先選包含或排除，再勾項目。fieldset／legend 讓朗讀器知道這組勾選框在問什麼 -->
-        <el-radio-group v-model="categoricalMode" class="range-editor__include" aria-label="包含或排除">
-          <el-radio-button value="include">包含</el-radio-button>
-          <el-radio-button value="exclude">排除</el-radio-button>
-        </el-radio-group>
-        <fieldset class="range-editor__options">
-          <legend class="range-editor__label">{{ exclude ? '排除這些項目' : '只要這些項目' }}</legend>
-          <!-- aria-label 要自己給：Element Plus 預設念「checkbox-group」 -->
-          <el-checkbox-group v-model="checkedValues" class="range-editor__option-list" :aria-label="exclude ? '排除這些項目' : '只要這些項目'">
-            <el-checkbox v-for="option in options ?? []" :key="option.value" :value="option.value" class="range-editor__option">{{ option.label }}<template v-if="option.count != null">（{{ option.count }}）</template></el-checkbox>
-          </el-checkbox-group>
-        </fieldset>
-        <p v-if="currentFieldId === LATEST_QUARTER_FIELD" class="range-editor__hint">最新一季在季度結束時就換新，這時多數公司還沒公布財報，只勾這一季家數會很少。要看多數公司，請連前一季一起勾。</p>
-      </template>
-
-      <template v-else>
-      <!-- 看得見的標籤（2026-10-07 a11y 盤點：原本只有 placeholder「起／迄／數值」，運算子選單沒有名稱） -->
+    <template v-if="categorical">
+      <!-- 類別型：先選包含或排除，再勾項目。fieldset／legend 讓朗讀器知道這組勾選框在問什麼 -->
       <span class="range-editor__label" aria-hidden="true">條件</span>
-      <el-select v-model="mode" class="range-editor__mode" popper-class="range-editor__mode-dropdown" aria-label="條件">
-        <template #prefix>
-          <span class="range-editor__mode-glyph">
-            <el-icon v-if="activeOption?.icon"><component :is="activeOption.icon" /></el-icon>
-            <span v-else>{{ activeOption?.symbol }}</span>
-          </span>
-        </template>
-        <el-option v-for="option in MODE_OPTIONS" :key="option.value" :value="option.value" :label="option.label">
-          <div class="range-editor__mode-option">
-            <span class="range-editor__mode-glyph">
-              <el-icon v-if="option.icon"><component :is="option.icon" /></el-icon>
-              <span v-else>{{ option.symbol }}</span>
-            </span>
-            <span>{{ option.label }}</span>
-          </div>
-        </el-option>
-      </el-select>
+      <el-radio-group v-model="categoricalMode" class="range-editor__include" aria-label="包含或排除">
+        <el-radio-button value="include">包含</el-radio-button>
+        <el-radio-button value="exclude">排除</el-radio-button>
+      </el-radio-group>
+      <span class="range-editor__label" aria-hidden="true">項目</span>
+      <fieldset class="range-editor__options">
+        <legend class="visually-hidden">{{ exclude ? '排除這些項目' : '只要這些項目' }}</legend>
+        <!-- aria-label 要自己給：Element Plus 預設念「checkbox-group」 -->
+        <el-checkbox-group v-model="checkedValues" class="range-editor__option-list" :aria-label="exclude ? '排除這些項目' : '只要這些項目'">
+          <el-checkbox v-for="option in options ?? []" :key="option.value" :value="option.value" class="range-editor__option">{{ option.label }}<template v-if="option.count != null">（{{ option.count }}）</template></el-checkbox>
+        </el-checkbox-group>
+        <p v-if="currentFieldId === LATEST_QUARTER_FIELD" class="range-editor__hint">最新一季在季度結束時就換新，這時多數公司還沒公布財報，只勾這一季家數會很少。要看多數公司，請連前一季一起勾。</p>
+      </fieldset>
+    </template>
 
-      <div v-if="mode === 'equal'" class="range-editor__values">
-        <label class="range-editor__field"><span class="range-editor__label">數值</span><span class="range-editor__input-row"><el-input-number v-model="equalValue" class="range-editor__input" /><span v-if="unit" class="range-editor__unit">{{ unit }}</span></span></label>
-      </div>
-      <div v-else class="range-editor__values">
-        <label v-if="mode !== 'below'" class="range-editor__field"><span class="range-editor__label">下限</span><span class="range-editor__input-row"><el-input-number v-model="min" class="range-editor__input" /><span v-if="unit" class="range-editor__unit">{{ unit }}</span></span></label>
-        <span v-if="mode === 'between' || mode === 'outside'" class="range-editor__sep">～</span>
-        <label v-if="mode !== 'above'" class="range-editor__field"><span class="range-editor__label">上限</span><span class="range-editor__input-row"><el-input-number v-model="max" class="range-editor__input" /><span v-if="unit" class="range-editor__unit">{{ unit }}</span></span></label>
-      </div>
-      <div v-if="presets?.length" class="range-editor__presets" role="group" aria-label="常用範圍">
-        <span class="range-editor__label" aria-hidden="true">常用範圍</span>
-        <div class="range-editor__preset-list">
-          <button v-for="preset in presets" :key="preset.label" type="button" class="hub-chip" :aria-pressed="activePreset === preset" @click="applyPreset(preset)">{{ preset.label }}</button>
+    <template v-else>
+      <!-- 常用範圍在條件上面：新增條件時預設的那一顆已經按下，下面的數字是它填的。底下一行固定在：按下的寫出處（只寫出處；數據中台的補充太長），
+           沒按下的寫它會做什麼——這一行不會一下有一下沒有，下面的條件不會跟著跳 -->
+      <template v-if="presets?.length">
+        <span class="range-editor__label" aria-hidden="true">常用</span>
+        <div class="range-editor__presets" role="group" aria-label="常用範圍">
+          <div class="range-editor__preset-list">
+            <button v-for="preset in presets" :key="preset.label" type="button" class="hub-chip" :aria-pressed="activePreset === preset" @click="applyPreset(preset)">{{ preset.label }}</button>
+          </div>
+          <p class="range-editor__hint">{{ activePreset ? `出處：${activePreset.source}` : '按下就填進下面的條件' }}</p>
         </div>
-        <p v-if="activePreset" class="range-editor__hint">{{ activePreset.source }}{{ activePreset.note ? `；${activePreset.note}` : '' }}</p>
-      </div>
       </template>
-    </div>
+
+      <!-- 看得見的標籤（2026-10-07 a11y 盤點：原本只有 placeholder「起／迄／數值」，運算子選單沒有名稱）：條件在左欄，下限、上限、數值寫在框裡 -->
+      <span class="range-editor__label" aria-hidden="true">條件</span>
+      <div class="range-editor__condition">
+        <el-select v-model="mode" class="range-editor__mode" popper-class="range-editor__mode-dropdown" aria-label="條件">
+          <el-option v-for="option in MODE_OPTIONS" :key="option.value" :value="option.value" :label="option.label">
+            <div class="range-editor__mode-option">
+              <span class="range-editor__mode-glyph">
+                <el-icon v-if="option.icon"><component :is="option.icon" /></el-icon>
+                <span v-else>{{ option.symbol }}</span>
+              </span>
+              <span>{{ option.label }}</span>
+            </div>
+          </el-option>
+        </el-select>
+        <div class="range-editor__values" :class="{ 'range-editor__values--pair': mode === 'between' || mode === 'outside' }">
+          <el-input-number v-if="mode === 'equal'" v-model="equalValue" class="range-editor__input" :controls="false" align="left" aria-label="數值">
+            <template #prefix><span class="range-editor__label">數值</span></template>
+            <template v-if="unit" #suffix><span class="range-editor__unit">{{ unit }}</span></template>
+          </el-input-number>
+          <template v-else>
+            <el-input-number v-if="mode !== 'below'" v-model="min" class="range-editor__input" :controls="false" align="left" aria-label="下限">
+              <template #prefix><span class="range-editor__label">下限</span></template>
+              <template v-if="unit" #suffix><span class="range-editor__unit">{{ unit }}</span></template>
+            </el-input-number>
+            <span v-if="mode === 'between' || mode === 'outside'" class="range-editor__sep" aria-hidden="true">～</span>
+            <el-input-number v-if="mode !== 'above'" v-model="max" class="range-editor__input" :controls="false" align="left" aria-label="上限">
+              <template #prefix><span class="range-editor__label">上限</span></template>
+              <template v-if="unit" #suffix><span class="range-editor__unit">{{ unit }}</span></template>
+            </el-input-number>
+          </template>
+        </div>
+      </div>
+    </template>
   </div>
 </template>
 
 <style scoped>
-/* Sets the floor for everything in here that doesn't have its own more specific
-   font-size — el-dialog's body itself doesn't otherwise guarantee 16px. Fills the dialog's
-   own width (set on the el-dialog in ScreenerConditionPill.vue) rather than the fixed
-   260px this used when it lived in an el-popover instead. */
+/* 兩欄的格子：標籤欄照字寬（兩個字），控制項欄吃掉剩下的；列與列之間 20px，比一列裡面（晶片與出處 6px）寬，看得出哪個標籤管哪一列。
+   字的底線：el-dialog 的內容區不保證 16px */
 .range-editor {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 20px 12px;
+  align-items: start;
   width: 100%;
   font-size: 1rem;
+  /* 輸入框（el-input 的高度跟著這個變數）44px，跟晶片、分段、按鈕一樣；rem 跟著外觀設定的字級（同 element-plus.css 的 2rem） */
+  --el-component-size: 2.75rem;
 }
 
-.range-editor__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.range-editor__title {
-  font-weight: 600;
-  color: var(--el-text-color-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
+/* 標籤跟右邊第一列的控制項（44px）對齊在同一條中線 */
 .range-editor__label {
+  line-height: 44px;
   color: var(--el-text-color-regular);
 }
 
-.range-editor__field {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.range-editor__input-row {
-  display: flex;
+.range-editor__periods :deep(.el-radio-button__inner),
+.range-editor__include :deep(.el-radio-button__inner) {
+  min-height: 44px;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.range-editor__input-row > .range-editor__input {
-  flex: 1;
-  min-width: 0;
+  justify-content: center;
+  font-size: 1rem;
 }
 
 .range-editor__presets {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
 }
 
+/* 期別以外的晶片照全站（.hub-chip），一列 8px */
 .range-editor__preset-list {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.range-editor__unit {
-  flex-shrink: 0;
-  color: var(--el-text-color-regular);
-}
-
-.range-editor__field :deep(.el-input-number) {
-  width: 100%;
-}
-
-.range-editor__mode :deep(.el-select__wrapper),
-.range-editor__field :deep(.el-input__wrapper) {
-  min-height: 44px;
-}
-
-.range-editor__reset {
-  min-height: 44px;
-  flex-shrink: 0;
-  border: none;
-  background: transparent;
-  padding: 4px 8px;
-  font-size: 1rem;
+.range-editor__hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
   color: var(--el-text-color-secondary);
-  cursor: pointer;
-  border-radius: var(--el-border-radius-base);
 }
 
-.range-editor__reset:hover {
-  background: var(--el-fill-color-light);
-  color: var(--el-color-primary);
-}
-
-.range-editor__divider {
-  height: 1px;
-  background: var(--el-border-color-lighter);
-}
-
-.range-editor__body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* 期別是全站的晶片（.hub-chip，選中的實心主色），一列 8px（2026-11-08：原本自己畫、間距 6px） */
-.range-editor__periods {
+/* 條件一句話：下拉（7rem）＋輸入框。放不下時輸入框換到下一行：一格的時候 8rem 就夠（手機也同一行），兩格（之間、之外）要 16rem */
+.range-editor__condition {
+  container-type: inline-size;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
+}
+
+/* 兩格在條件欄不到 15rem 時上下排（320 寬的手機條件欄 229px：並排每格 98px，扣掉框裡的「下限」與「%」，17 只剩「1」）。
+   各格自己有「下限」「上限」，上下排就不用「～」 */
+@container not (min-width: 15rem) {
+  .range-editor__values--pair {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .range-editor__values--pair .range-editor__sep {
+    display: none;
+  }
+
+  .range-editor__values--pair .range-editor__input {
+    flex: none;
+  }
 }
 
 .range-editor__mode {
-  width: 100%;
+  flex: none;
+  width: 7rem;
 }
 
-/* el-select's own "default" size still renders at 14px — not teleported, so reachable
-   with :deep(). Its dropdown IS teleported to <body>, out of this component's scoped
-   styles entirely; that's what popper-class + the matching global rule below is for. */
-.range-editor__mode :deep(.el-select__wrapper),
-.range-editor__mode :deep(.el-select__placeholder) {
+.range-editor__values {
+  display: flex;
+  flex: 1 1 8rem;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.range-editor__values--pair {
+  flex-basis: 16rem;
+}
+
+.range-editor__input {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}
+
+.range-editor__input :deep(.el-input__inner) {
   font-size: 1rem;
+}
+
+/* 框裡的標籤（下限、上限、數值）與單位：次要文字色，標籤跟數字隔一點 */
+.range-editor__input :deep(.el-input__prefix-inner) .range-editor__label {
+  margin-right: 8px;
+  line-height: normal;
+  font-size: 0.875rem;
+  color: var(--el-text-color-secondary);
+}
+
+.range-editor__unit {
+  color: var(--el-text-color-secondary);
+}
+
+.range-editor__sep {
+  flex-shrink: 0;
+  color: var(--el-text-color-secondary);
 }
 
 /* Fixed-width column so the label text starts at the same x position on every row,
@@ -390,34 +396,7 @@ function reset() {
   gap: 8px;
 }
 
-.range-editor__values {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-}
-
-.range-editor__input {
-  flex: 1;
-  min-width: 0;
-}
-
-.range-editor__input :deep(.el-input__inner) {
-  font-size: 1rem;
-}
-
-.range-editor__sep {
-  flex-shrink: 0;
-  color: var(--el-text-color-secondary);
-}
-
-/* 類別型：包含／排除兩顆按鈕與勾選清單。勾選項目每一列 ≥44px 高，觸控好按 */
-.range-editor__include :deep(.el-radio-button__inner) {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  font-size: 1rem;
-}
-
+/* 類別型的勾選清單。勾選項目每一列 ≥44px 高，觸控好按 */
 .range-editor__options {
   container-type: inline-size;
   margin: 0;
@@ -432,12 +411,11 @@ function reset() {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 16px;
-  margin-top: 4px;
 }
 
-@container (min-width: 520px) {
+@container (min-width: 440px) {
   .range-editor__option-list {
-    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
   }
 }
 
@@ -460,12 +438,6 @@ function reset() {
   line-height: 1.4;
   white-space: normal;
 }
-
-.range-editor__hint {
-  margin: 0;
-  color: var(--el-text-color-regular);
-  line-height: 1.5;
-}
 </style>
 
 <style>
@@ -473,5 +445,11 @@ function reset() {
    :deep()) selector rooted in this component can never reach it. */
 .range-editor__mode-dropdown .el-select-dropdown__item {
   font-size: 1rem;
+}
+
+/* 條件下拉 44px：全站把 .el-select__wrapper 定成 min-height: 2rem !important（element-plus.css，跟著字級），電腦上是 32px，原本這裡的
+   44px 一直沒套上（旁邊的輸入框、晶片、按鈕都是 44px）。要蓋過它也得 !important，選擇器多一層 */
+.range-editor .el-select__wrapper {
+  min-height: 2.75rem !important;
 }
 </style>

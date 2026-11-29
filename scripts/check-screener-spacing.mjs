@@ -57,7 +57,8 @@ const openPanel = page => page.evaluate(() => {
   const b = body.getBoundingClientRect()
   const style = getComputedStyle(body)
   const rect = (el) => { const r = el.getBoundingClientRect(); return { name: el.textContent.trim().slice(0, 10), left: r.left, right: r.right, top: r.top, bottom: r.bottom } }
-  const buttons = [...dialog.querySelectorAll('.el-dialog__footer .el-button')].filter(el => el.getClientRects().length).map(rect)
+  // 重置刻意放在頁尾最左邊（2026-11-29 設定範圍方案 A），不跟其他按鈕量 8px
+  const buttons = [...dialog.querySelectorAll('.el-dialog__footer .el-button:not(.condition-panel__reset)')].filter(el => el.getClientRects().length).map(rect)
   return {
     title: dialog.querySelector('.el-dialog__title')?.textContent.trim() ?? '',
     titleLeft: dialog.querySelector('.el-dialog__title').getBoundingClientRect().left - d.left,
@@ -65,7 +66,8 @@ const openPanel = page => page.evaluate(() => {
     contentRight: d.right - (b.right - parseFloat(style.paddingRight)),
     footerRight: buttons.length ? d.right - Math.max(...buttons.map(button => button.right)) : null,
     buttons,
-    chips: [...dialog.querySelectorAll('.range-editor__periods > button')].map(rect)
+    // 期別 2026-11-29 改成分段切換（方案 A），晶片只剩常用範圍
+    chips: [...dialog.querySelectorAll('.range-editor__preset-list > button')].map(rect)
   }
 })
 
@@ -88,7 +90,7 @@ async function checkPanel(page, key, label, open) {
   if (!near(panel.contentRight, INSET)) fail(key, `${where}：內容離右邊 ${panel.contentRight.toFixed(1)}px，應為 ${INSET}px`)
   if (panel.footerRight !== null && !near(panel.footerRight, panel.contentRight)) fail(key, `${where}：頁尾按鈕離右邊 ${panel.footerRight.toFixed(1)}px，內容是 ${panel.contentRight.toFixed(1)}px`)
   checkSpacing(key, `${where}的頁尾`, panel.buttons)
-  checkSpacing(key, `${where}的期別`, panel.chips, { vertical: false })
+  checkSpacing(key, `${where}的常用範圍`, panel.chips, { vertical: false })
   await page.keyboard.press('Escape')
   await page.waitForTimeout(500)
 }

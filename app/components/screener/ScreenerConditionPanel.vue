@@ -60,11 +60,13 @@ watch(liveStep, async (now, before) => {
 // 類別型條件（2026-10-15）第二步是勾選項目，不是設數字範圍
 const metric = computed(() => (props.slot?.fieldId ? locateFieldInSchema(props.categories, props.slot.fieldId)?.metric ?? null : null))
 const categorical = computed(() => metric.value?.kind === 'categorical')
+// 設定範圍那一步的標題就是指標名（2026-11-29 方案 A：原本「設定範圍」底下又一列指標名＋重置，中間一條深灰線）
 const title = computed(() => {
   if (step.value === 'list') return '篩選條件'
-  if (step.value === 'range') return categorical.value ? '選擇項目' : '設定範圍'
+  if (step.value === 'range') return props.slot?.fieldLabel || (categorical.value ? '選擇項目' : '設定範圍')
   return '選擇篩選指標'
 })
+const editor = ref<{ reset: () => void } | null>(null)
 const periods = computed(() => periodSiblingsOf(props.categories, props.slot?.fieldId ?? null))
 // 常用範圍只給這個期別適用的（RangePreset.timeframes）
 const presets = computed(() => {
@@ -104,6 +106,7 @@ const formId = useId()
     />
     <form v-else-if="slot" :id="formId" @submit.prevent="emit('done')">
       <ScreenerRangeEditor
+        ref="editor"
         v-model:min="slot.min"
         v-model:max="slot.max"
         v-model:exclude="slot.exclude"
@@ -112,7 +115,6 @@ const formId = useId()
         :options="metric?.options ?? []"
         :unit="unit"
         :presets="presets"
-        :field-label="slot.fieldLabel ?? ''"
         :periods="periods"
         :current-field-id="slot.fieldId"
         :visible="open"
@@ -132,8 +134,13 @@ const formId = useId()
     </template>
     <template v-else-if="step === 'range'" #footer>
       <div class="condition-panel__footer">
-        <el-button size="large" @click="emit('back')">上一步：換指標</el-button>
-        <el-button type="primary" size="large" native-type="submit" :form="formId">完成</el-button>
+        <!-- 重置在頁尾最左邊、文字鈕（方案 A）：很少用，又跟「完成」分開 -->
+        <el-button text type="primary" size="large" class="condition-panel__reset" @click="editor?.reset()">重置</el-button>
+        <!-- 上一步與完成是一組：320 寬放不下三顆時整組換到下一行，不會只把「完成」擠下去 -->
+        <div class="condition-panel__actions">
+          <el-button size="large" @click="emit('back')">上一步：換指標</el-button>
+          <el-button type="primary" size="large" native-type="submit" :form="formId">完成</el-button>
+        </div>
       </div>
     </template>
     <template v-else-if="step === 'pick' && listVisible" #footer>
@@ -146,6 +153,20 @@ const formId = useId()
 
 <style>
 /* Unscoped: el-dialog teleports to <body>. 面板本身（貼底／置中）的樣式在 main.css 的 .condition-panel（2026-11-24 搬過去） */
+
+/* 重置在最左邊，字跟內容的左緣對齊（文字鈕的 8px 內距用負的 margin 退回去，按得到的範圍不變）。main.css 的
+   html .condition-panel__footer .el-button 把 margin 歸零，這裡要比它多一層 */
+html .condition-panel__footer .condition-panel__reset {
+  margin-left: -8px;
+  margin-right: auto;
+  padding-inline: 8px;
+}
+
+.condition-panel__actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
 @media (min-width: 768px) {
   /* 選指標本體在大面板裡拿掉 720px 上限、每欄拉高（同 SharedMetricColumnPicker 的桌機大小） */
   .el-dialog.condition-panel .indicator-dialog {

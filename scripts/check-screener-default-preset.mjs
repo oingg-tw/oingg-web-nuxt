@@ -45,7 +45,8 @@ await hit.click()
 await page.waitForTimeout(800)
 const field = page.locator('.indicator-dialog__field:visible').first()
 if (await field.count()) { await field.click(); await page.waitForTimeout(800) }
-const fields = () => page.locator('.range-editor .range-editor__field').evaluateAll(list => list.map(field => `${field.querySelector('.range-editor__label')?.textContent}=${field.querySelector('input')?.value}`).join('、'))
+// 2026-11-29 方案 A：下限、上限寫在輸入框裡（.el-input-number 的 prefix），不再有 .range-editor__field
+const fields = () => page.locator('.range-editor .el-input-number').evaluateAll(list => list.map(field => `${field.querySelector('.range-editor__label')?.textContent}=${field.querySelector('input')?.value}`).join('、'))
 const pressed = await page.locator('.range-editor .hub-chip[aria-pressed="true"]').allInnerTexts()
 check(pressed.length === 1 && pressed[0] === '1.81～2.99', '新增條件先按下預設', pressed.join('、'))
 check(await fields() === '下限=1.81、上限=2.99', '條件是「之間」，上下限兩格都填好', await fields())

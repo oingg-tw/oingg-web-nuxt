@@ -264,15 +264,15 @@ for (const [label, group, addName] of [['我的篩選', savedGroup, '新增篩�
     await page.waitForTimeout(600)
     await page.locator('.indicator-dialog__metric').filter({ has: page.locator('.indicator-dialog__metric-label', { hasText: /^(ROE|股東權益報酬率)$/ }) }).first().click()
     const editor = await waitFor(page.locator('.condition-panel .range-editor'), 15000)
-    // 期別是全站的晶片（2026-11-08 起 .hub-chip，原本的 .range-editor__period 拿掉了）
-    const periods = page.locator('.condition-panel .range-editor__periods .hub-chip')
+    // 期別是分段切換（2026-11-29 設定範圍方案 A；之前是 .hub-chip 晶片）
+    const periods = page.locator('.condition-panel .range-editor__periods .el-radio-button')
     const labels = (await periods.allTextContents()).map(text => text.trim())
     expect('換期別', 'ROE 可以換單季、近四季、年度', editor.ok && ['單季', '近四季', '年度'].every(label => labels.includes(label)), labels.join('／') || '沒有期別按鈕')
     if (labels.includes('單季')) {
       const quarter = periods.filter({ hasText: '單季' })
       await quarter.click()
       await page.waitForTimeout(300)
-      expect('換期別', '按「單季」就換過去', await quarter.getAttribute('aria-pressed') === 'true')
+      expect('換期別', '按「單季」就換過去', await quarter.locator('input').isChecked())
       const sent = sentBodies.length
       // 同上一段：輸入框按 Enter 就是「完成」，面板關掉、馬上查
       const input = page.locator('.condition-panel input[role="spinbutton"]').first()
