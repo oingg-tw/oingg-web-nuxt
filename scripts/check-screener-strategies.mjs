@@ -47,9 +47,14 @@ assert.equal(rangeText({ field: 'pbRatio.EOD', min: 0, max: 1.5, exclude: false 
 assert.equal(rangeText({ field: 'beta.1Y_1D', min: null, max: 0.8, exclude: false }, ''), '≤\u00A00.8')
 assert.equal(rangeText({ field: 'distanceFrom52wHigh.1Y', min: -20, max: -5, exclude: false }, '%'), '−20～−5%')
 assert.equal(rangeText({ field: 'roe.TTM', min: null, max: null, exclude: true, values: [] }, '%'), '排除：有值即可')
+// 兩個字以上的單位不會折成「百分／點」
+assert.equal(rangeText({ field: 'revenueYoyAcceleration3m.M', min: 5, max: null, exclude: false }, '百分點'), '≥\u00A05\u00A0百\u2060分\u2060點')
 
-// 名稱底下那一行：有期間寫在括號裡，只有每日的（期間是空字串）不寫
-assert.equal(conditionText({ label: 'ROE', period: '近四季', range: '≥ 17%' }), 'ROE（近四季）≥ 17%')
+// 名稱底下那一行：有期間寫在括號裡，只有每日的（期間是空字串）不寫。「（期間）」跟名稱最後一個字之間、括號裡每個字之間都是
+// 不斷行的連接字元（U+2060），一行不會從「（」開始，也不會斷在括號裡；看得到的字不變
+const WJ = '\u2060'
+assert.equal(conditionText({ label: 'ROE', period: '近四季', range: '≥ 17%' }), `ROE${WJ}（${WJ}近${WJ}四${WJ}季${WJ}）≥ 17%`)
+assert.equal(conditionText({ label: '財務體質評分', period: '1年', range: '≥ 7' }).replaceAll(WJ, ''), '財務體質評分（1年）≥ 7')
 assert.equal(conditionText({ label: '本益比', period: '', range: '0 到 20 倍' }), '本益比 0 到 20 倍')
 assert.equal(conditionText({ label: '投資風格九宮格：規模', period: '', range: '包含 大型' }), '投資風格九宮格：規模 包含 大型')
 

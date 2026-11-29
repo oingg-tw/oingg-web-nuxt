@@ -17,9 +17,13 @@ export interface TemplateCondition {
   metricPage: string | null
 }
 
+// 不斷行的連接字元（U+2060，看不見）把每個字黏起來：conditionText 的「（期間）」、rangeText 兩個字以上的單位
+const glued = (text: string) => [...text].join('\u2060')
+
 // 符號、數字、單位之間是不斷行空白：一行條件折行時「≥」「−15%」「倍」不會落單（2026-11-26 方案 D 的成長突破折成「≥」換行「−15%」）
 export function rangeText(filter: TemplateFilter, unit: string, options?: Parameters<typeof findScreenerOption>[0]): string {
-  const suffix = unit === '%' ? '%' : unit ? `\u00A0${unit}` : ''
+  // 兩個字以上的單位字與字之間也不斷（營收加速的「5 百分／點」，2026-11-29）
+  const suffix = unit === '%' ? '%' : unit ? `\u00A0${glued(unit)}` : ''
   // 類別條件寫選項的名稱，「包含／排除」同篩選頁的條件膠囊；對不到選項的照原值
   if (filter.values?.length) return `${filter.exclude ? '排除' : '包含'} ${filter.values.map(value => findScreenerOption(options, value)?.label ?? String(value)).join('、')}`
   // 兩端都有寫「0～1.5 倍」，同條件膠囊的「～」；負的界線用「−」（成長突破的「距 52 週高點 ≥ −15%」，2026-11-24）
@@ -46,9 +50,11 @@ export function templateConditions(filters: TemplateFilter[], categories: Parame
   })
 }
 
-// 名稱底下那一行的一個條件（2026-11-26 方案 D）：「ROE（近四季）≥ 17%」，沒有期間的「本益比 0 到 20 倍」
+// 名稱底下那一行的一個條件（2026-11-26 方案 D）：「ROE（近四季）≥ 17%」，沒有期間的「本益比 0 到 20 倍」。
+// 「（期間）」用不斷行的連接字元（U+2060，看不見）黏在名稱最後一個字上：手機上一行從「（」開始時，全形括號的左半是空的，那一行看起來
+// 多縮了半格（2026-11-29，使用者：「選股策略手機版看起來歪歪的」；CSS 的 text-spacing-trim 能修，但 Safari 不支援）
 export const conditionText = (condition: Pick<TemplateCondition, 'label' | 'period' | 'range'>): string =>
-  condition.period ? `${condition.label}（${condition.period}）${condition.range}` : `${condition.label} ${condition.range}`
+  condition.period ? `${condition.label}\u2060${glued(`（${condition.period}）`)}${condition.range}` : `${condition.label} ${condition.range}`
 
 // 每一類的一句白話（2026-11-26 方案 D；類別是業務中台的，照數據中台第十一輪的投資風格）。不寫買賣，也避開 compliance-words 的字；
 // 對不到的類別（改名、新增）不寫，段落照樣有標題

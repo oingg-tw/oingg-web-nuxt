@@ -149,22 +149,34 @@ const GUIDE = [
   min-width: 0;
 }
 
-/* 名稱一行、條件另起一行，跟名稱對齊（箭頭 7px＋左右 3px＋間距 10px＝23px） */
+/* 名稱一行、條件另起一行，都從左邊 23px 起（箭頭 7px＋左右 3px＋間距 10px）。箭頭放在這段留白裡、不佔 flex 的一格：佔一格的時候名稱是
+   第二格，放不下就整個換到箭頭底下（320 寬的長名稱），換行的「篩選頁預設」也從箭頭的位置開始，比名稱與條件凸出去
+  （2026-11-29，使用者：「選股策略手機版看起來歪歪的」） */
 .strategies-row__more > summary {
+  position: relative;
   flex-wrap: wrap;
   row-gap: 2px;
+  padding-left: 23px;
 }
 
+/* 箭頭對齊名稱的第一行：上留白 10px＋（名稱的行高 − 箭頭 7px）÷ 2 */
+.strategies-row__more > summary::before {
+  position: absolute;
+  top: calc(10px + (1.0625rem * 1.5 - 7px) / 2);
+  left: 0;
+}
+
+/* 折行的名稱兩行差不多長：320 寬的「高殖利率＋財務體質＋低淨值／比」第二行只剩一個字 */
 .strategies-row__name {
   margin: 0;
   font-size: 1.0625rem;
   line-height: 1.5;
   font-weight: 600;
+  text-wrap: balance;
 }
 
 .strategies-row__conditions {
   flex-basis: 100%;
-  padding-left: 23px;
   font-weight: 400;
   line-height: 1.6;
   color: var(--el-text-color-secondary);
@@ -178,9 +190,10 @@ const GUIDE = [
   color: var(--el-text-color-regular);
 }
 
+/* 檔數與「套用」對齊同一條基線：置中的時候檔數的大數字把「符合」「檔」往下擠，跟「套用」差 2px */
 .strategies-row__count {
   grid-area: count;
-  align-self: center;
+  align-self: baseline;
   margin: 0;
   padding-left: 23px;
   white-space: nowrap;
@@ -196,6 +209,7 @@ const GUIDE = [
 
 .strategies-row__apply {
   grid-area: apply;
+  align-self: baseline;
   justify-self: end;
   display: inline-flex;
   align-items: center;
@@ -212,15 +226,15 @@ const GUIDE = [
 }
 
 @container (min-width: 600px) {
+  /* 名稱、檔數、「套用」對齊同一條基線 */
   .strategies-row {
     grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas: 'more count apply';
-    align-items: start;
+    align-items: baseline;
     padding: 0 20px;
   }
 
   .strategies-row__count {
-    align-self: start;
     padding-left: 0;
     line-height: 44px;
   }
