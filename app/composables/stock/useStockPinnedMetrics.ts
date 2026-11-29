@@ -67,6 +67,8 @@ export const PINNED_METRIC_LIMIT = 12
 // 2026-11-27 六面向的雷達圖排第二（使用者：「指標速覽 會是雷達圖」「雷達圖放進預設」，再問「預設第二張如何?」），跟基本資料同一列
 //（什麼公司、在上市櫃公司裡排在哪裡）。多了一張之後配股配息往前跟本益比同一列（貴不貴、配多少），ROE 與每股盈餘照舊同一列
 //（它們比別的卡片高），負債比率最後
+// 2026-11-29 景氣循環度放進預設（使用者：「卡片放進預設」）：排最後，跟負債比率同一列（安不安全、是不是景氣循環股）。興櫃不畫
+//（LISTED_ONLY_KINDS），金融保險業與建材營造業的卡片寫不適用的原因
 export const DEFAULT_PINNED_METRIC_SLUGS = [
   'profile',
   'six-dimensions',
@@ -74,7 +76,8 @@ export const DEFAULT_PINNED_METRIC_SLUGS = [
   'dividend',
   'roe',
   'eps',
-  'debt-ratio'
+  'debt-ratio',
+  'cyclicality'
 ] as const
 
 // 上次登入時帳號裡的那一份記在 cookie（2026-10-23，使用者：「stock/1795 重新整理的時候 sidebar 會彈跳展開 因為我塞了不少選項」）：
