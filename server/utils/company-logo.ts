@@ -38,6 +38,9 @@ interface ManifestImage {
   opaqueRatio?: number | null
   // Content hash — appended to the URL so a replaced file gets a new one. See getCompanyLogo.
   sha256?: string | null
+  // 有效高度（px，公開觀測站 2026-11-29，webp 才有）：照邊緣過渡的寬度折算，銳利的圖等於 height，小圖放大的（6753 標稱 160、實際 44）
+  // 比 height 小。null 是量不出來，照 height
+  effectiveHeight?: number | null
 }
 
 // 只列這裡讀到的欄位；manifest 本身（mops 產生）還有更多
@@ -66,6 +69,9 @@ export interface CompanyLogo {
   // than guessing a square.
   width: number | null
   height: number | null
+  // 最高畫多高（px）：圖的有效高度，再高就是把細節不夠的圖放大、會糊（2026-11-29，6753）。桌機的摘要卡片把 logo 撐滿卡片高（約 118px），
+  // 照這個值限高。向量圖沒有上限（null）
+  maxHeight: number | null
   // True when the artwork is near-white on transparency — it would be invisible on this app's own
   // light card. Artwork drawn for a site's dark footer, in other words: 4585 達明, 1736 喬山 and
   // 4968 立積 all come back at luminance ≈ 255 with opaqueRatio ≈ 0.2–0.5.
@@ -146,11 +152,20 @@ function isSquareEnough(image: ManifestImage): boolean {
   return Math.max(image.width, image.height) / Math.min(image.width, image.height) <= MAX_ASPECT_RATIO
 }
 
+// 有效的尺寸（2026-11-29，使用者說 6753 的 logo 糊）：標稱 192×192 的圖可能是網站後台把 66px 的原圖放大的，只看標稱像素抓不到。
+// 公開觀測站量了每張 webp 的邊緣有多銳利，折成 effectiveHeight；寬照同一個比例縮
+function effectiveSize(image: ManifestImage): { width: number, height: number } | null {
+  if (!image.width || !image.height) return null
+  const height = image.effectiveHeight ?? image.height
+  return { width: image.width * (height / image.height), height }
+}
+
 function isSharpEnough(image: ManifestImage): boolean {
   // Vector art is sharp at any size, and mops reports no dimensions for it.
   if (image.ext === 'svg') return true
-  if (!image.width || !image.height) return true
-  const scale = Math.min(BOX_HEIGHT / image.height, BOX_MAX_WIDTH / image.width)
+  const size = effectiveSize(image)
+  if (!size) return true
+  const scale = Math.min(BOX_HEIGHT / size.height, BOX_MAX_WIDTH / size.width)
   return 1 / scale >= MIN_RENDERED_DENSITY
 }
 
@@ -212,6 +227,7 @@ export async function getCompanyLogo(symbol: string, section: 'logos' | 'issuerL
     url: `${BUCKET}/${base}${image.name}${image.sha256 ? `?v=${image.sha256.slice(0, 12)}` : ''}`,
     width: image.width ?? null,
     height: image.height ?? null,
+    maxHeight: image.ext === 'svg' ? null : (effectiveSize(image)?.height ?? null),
     needsDarkBackdrop:
       measured.meanLuminance != null &&
       measured.opaqueRatio != null &&

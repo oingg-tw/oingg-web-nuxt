@@ -177,6 +177,7 @@ const qrDialogVisible = ref(false)
         :height="logo.height ?? undefined"
         class="summary-card__logo"
         :class="{ 'summary-card__logo--needs-dark': logo.needsDarkBackdrop }"
+        :style="logo.maxHeight ? { '--logo-max-height': `${logo.maxHeight}px` } : undefined"
         loading="lazy"
         decoding="async"
       >
@@ -646,12 +647,15 @@ html.dark .summary-card__favorite-btn.is-plain {
      `object-fit: contain` 保證不會變形：寬版商標（1,319 個裡有 443 個是寬高比 > 1.5 的字標）會被
      max-width 卡住、在變高的框裡垂直置中，不會被拉長。
      只在桌機做。手機版是單欄置中版面，logo 自己一列而不是跨列，stretch 會讓它吃掉整個 body。 */
+  /* 最高只畫到圖的有效高度（--logo-max-height，伺服器的 maxHeight；2026-11-29，使用者說 6753 的 logo 糊：標稱 160px、實際只有 44px 的細節，
+     撐滿卡片高就放大到快三倍）。min-height 也要一起限，不然 100% 會蓋過 max-height */
   .summary-card__logo {
     grid-column: 1;
     grid-row: 1 / -1;
     align-self: stretch;
     height: 0;
-    min-height: 100%;
+    min-height: min(100%, var(--logo-max-height, 100%));
+    max-height: var(--logo-max-height, none);
     max-width: 160px;
     margin-right: 16px;
   }
