@@ -23,6 +23,8 @@ const ROUTES = {
   // '/holdings/columns': { first: ['.columns-toolbar', '.sheet'], marker: '.sheet' },
   // 測試帳號沒有配息：上次 0 筆時讀的時候不畫月曆與表格
   '/holdings/dividends': { first: ['#dividends-title'], marker: '.dividends-page__footnote' },
+  // 今日摘要（2026-11-30）：四塊的標題從第一個畫面就在，頁尾的「這一頁怎麼整理的」最後畫好
+  '/holdings/today': { first: ['#holdings-today-held', '#holdings-today-watch'], marker: '.holdings-today__disclaimer' },
   '/holdings/risk': { first: ['#risk-ulcer-title'], marker: '.risk-page__body' },
   '/holdings/statistics': { first: ['#statistics-relative-title'], marker: '.statistics-page__body' },
   '/holdings/realized': { first: ['#realized-title'], marker: '#realized-title' },

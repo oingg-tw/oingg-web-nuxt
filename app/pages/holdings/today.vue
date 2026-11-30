@@ -1,0 +1,325 @@
+<script setup lang="ts">
+import type { DigestGroup, HoldingDigest } from '~/utils/holdings-digest'
+
+// 今日摘要（持股每日摘要，2026-11-30）。使用者定的四件事：持股管理的新一頁（首頁不動）、盯持股＋觀察清單、沒登入只放登入提示與全市場的
+// 連結、不分時段（每一塊寫資料到哪一天）。版面是設計第 14 版（https://claude.ai/artifact/TJ3RcSQYGqyM6cf3GKbiPy）：手機一欄，照持股今天→
+// 明天→這個月股利→觀察清單；電腦版兩欄（持股今天｜觀察清單、明天｜這個月股利），同一列的卡片等高、最高 24rem、多的在卡片裡捲
+//（HoldingsDigestTable）。說明只留服務操作的、表格沒有的（使用者：「只要服務UIUX就好」）。字怎麼寫在 utils/holdings-digest.ts
+useSeoMeta({ title: '今日摘要', robots: 'noindex, nofollow' })
+
+const authResolved = useAuthResolved()
+const request = useAuthedFetch()
+const { ledgerVersion } = useHoldings()
+const { holdingsScope, scopeQuery } = useHoldingsPortfolios()
+const { routeFor } = useStockSearch()
+// 伺服器算的台北日期：標題的日期從第一個畫面就在
+const today = useState('taipei-today', () => holdingsTaipeiDate())
+
+const digest = ref<HoldingDigest | null>(null)
+const pending = ref(false)
+const failed = ref(false)
+async function load() {
+  pending.value = true
+  failed.value = false
+  digest.value = await request<HoldingDigest>('/holdings/digest', { query: scopeQuery.value }).catch(() => null)
+  failed.value = digest.value === null
+  pending.value = false
+}
+// 誰＋哪個帳戶（持股跟著帳戶、觀察清單不跟）；帳本寫入後重讀
+watch([authResolved, holdingsScope, ledgerVersion], ([resolved, scope]) => {
+  if (!resolved) return
+  if (scope) void load()
+  else digest.value = null
+}, { immediate: true })
+
+const held = computed(() => digest.value?.holdings)
+const unavailable = (block: { nullReason: string | null } | undefined) => block?.nullReason === UPSTREAM_UNAVAILABLE
+// 整支讀不到，或其中一塊讀不到（數據中台的端點取不到）：交給全站的讀取失敗提示（會自動重讀），那一塊畫面上不說「沒有」
+const blockFailed = computed(() => !!digest.value && [held.value?.recentEvents, held.value?.nextTradeDateEvents, held.value?.dividendsThisMonth, digest.value.watchlist.peRatioRiverBands].some(unavailable))
+watchLoadFailure('holdings-today', () => failed.value || blockFailed.value, () => load())
+
+const asOf = computed(() => digest.value?.asOfDate ?? today.value)
+const sorted = <T extends { symbol: string }>(rows: T[]) => [...rows].sort((a, b) => a.symbol.localeCompare(b.symbol))
+const todayGroups = computed(() => groupBySymbol(paidTodayRows(held.value?.recentEvents.dividends ?? [], asOf.value)))
+const next = computed(() => nextDayWords(asOf.value, digest.value?.nextTradeDate ?? null))
+const nextGroups = computed(() => {
+  const block = held.value?.nextTradeDateEvents
+  const day = digest.value?.nextTradeDate
+  return block && day ? groupBySymbol(sorted([...exDateRows(block.dividends ?? [], day), ...paymentRows(block.capitalIncreases ?? [])])) : []
+})
+const month = computed(() => monthRows(held.value?.dividendsThisMonth.dividends ?? [], asOf.value))
+const riverEntries = computed(() => digest.value?.watchlist.peRatioRiverBands.entries ?? [])
+const watchGroups = computed(() => groupBySymbol(riverRows(riverEntries.value)))
+const watchNote = computed(() => closeDateNote(riverEntries.value))
+
+const symbols = computed(() => [...new Set([...todayGroups.value, ...nextGroups.value, ...watchGroups.value, ...month.value.rows].map(row => row.symbol))])
+const companyByCode = useCompanyLookup(() => symbols.value)
+const nameOf = (symbol: string) => companyByCode.value.get(symbol)?.name ?? symbol
+const linkOf = (symbol: string) => {
+  const entry = companyByCode.value.get(symbol)
+  return entry ? routeFor(entry) : securityPath(symbol)
+}
+
+// 沒事的時候一句話（2026-11-30 起第一版只有股利、增資與河道，句子只說這幾樣，不說「都沒事」）
+const heldCount = computed(() => held.value?.symbolCount)
+const todayQuiet = computed(() => (heldCount.value === 0 ? '你還沒有記錄持股。' : `今天你的${typeof heldCount.value === 'number' ? ` ${heldCount.value} 檔` : ''}持股沒有股利入帳。`))
+const nextQuiet = computed(() => (held.value?.nextTradeDateEvents.nullReason === 'trade_date_unknown'
+  ? '開休市日表還沒排到下一個交易日，這一塊先不列。'
+  : `${next.value.lead}你的股票沒有除權息或增資繳款。`))
+const monthQuiet = computed(() => `${month.value.monthText}沒有要入帳的現金股利。`)
+const watchQuiet = computed(() => {
+  const count = digest.value?.watchlist.symbolCount ?? 0
+  return count ? `觀察清單 ${count} 檔的本益比，今天沒有落在近 5 年河流圖的破底或底層。` : '觀察清單還沒有股票。'
+})
+
+// 骨架畫上次那麼多列（分組列加事件列；這個月股利加合計那一列），0＝上次沒事，讀的時候畫一句話的骨架
+const rowsOf = (groups: DigestGroup[]) => groups.reduce((sum, group) => sum + 1 + group.rows.length, 0)
+const hints = {
+  today: useLayoutHint('holdings-today-today', 3),
+  next: useLayoutHint('holdings-today-next', 2),
+  month: useLayoutHint('holdings-today-month', 3),
+  watch: useLayoutHint('holdings-today-watch', 2)
+}
+watch(digest, (value) => {
+  if (!value) return
+  hints.today.value = rowsOf(todayGroups.value)
+  hints.next.value = rowsOf(nextGroups.value)
+  hints.month.value = month.value.rows.length ? month.value.rows.length + 1 : 0
+  hints.watch.value = rowsOf(watchGroups.value)
+})
+</script>
+
+<template>
+  <HoldingsPageShell
+    title="今日摘要"
+    :title-note="shortDayLabel(today)"
+    guest-title="登入後，每天幫你盯持股和觀察清單"
+    guest-text="除權息與股利入帳、增資繳款、觀察清單的本益比位置，有事的才列出來。"
+    :pending="pending && !digest"
+  >
+    <template #guest>
+      <section class="holdings-today__guest" aria-labelledby="holdings-today-market">
+        <h2 id="holdings-today-market" class="holdings-today__title">先看全市場的</h2>
+        <ul class="hub-chip-list">
+          <li><NuxtLink to="/calendar" class="hub-chip">股東月曆</NuxtLink></li>
+          <li><NuxtLink to="/market/alerts" class="hub-chip">處置股與注意股</NuxtLink></li>
+          <li><NuxtLink to="/market/announcements" class="hub-chip">重大訊息</NuxtLink></li>
+        </ul>
+      </section>
+    </template>
+
+    <template #default="{ loading }">
+      <div class="holdings-today">
+        <div class="holdings-today__grid">
+          <section class="holdings-today__section holdings-today__section--held" aria-labelledby="holdings-today-held" :aria-busy="loading">
+            <h2 id="holdings-today-held" class="holdings-today__title">你的持股今天有什麼事？</h2>
+            <HoldingsDigestTable v-if="loading ? hints.today.value > 0 : todayGroups.length" label="你的持股今天有什麼事" :groups="todayGroups" :loading="loading" :skeleton-rows="hints.today.value" :name-of="nameOf" />
+            <p v-else-if="loading" class="holdings-today__quiet" aria-hidden="true"><span class="app-skeleton app-skeleton--flow">今天你的 12 檔持股沒有股利入帳。</span></p>
+            <p v-else-if="digest && !unavailable(held?.recentEvents)" class="holdings-today__quiet">{{ todayQuiet }}</p>
+          </section>
+
+          <section class="holdings-today__section holdings-today__section--next" aria-labelledby="holdings-today-next" :aria-busy="loading">
+            <h2 id="holdings-today-next" class="holdings-today__title">{{ next.title }}</h2>
+            <HoldingsDigestTable v-if="loading ? hints.next.value > 0 : nextGroups.length" label="下一個交易日有什麼事" :groups="nextGroups" :loading="loading" :skeleton-rows="hints.next.value" :name-of="nameOf" />
+            <p v-else-if="loading" class="holdings-today__quiet" aria-hidden="true"><span class="app-skeleton app-skeleton--flow">明天你的股票沒有除權息或增資繳款。</span></p>
+            <p v-else-if="digest && !unavailable(held?.nextTradeDateEvents)" class="holdings-today__quiet">{{ nextQuiet }}</p>
+          </section>
+
+          <section class="holdings-today__section holdings-today__section--month" aria-labelledby="holdings-today-month" :aria-busy="loading">
+            <h2 id="holdings-today-month" class="holdings-today__title">這個月領多少股利？</h2>
+            <SharedTable v-if="loading ? hints.month.value > 0 : month.rows.length" label="這個月入帳的股利" :scrollable="false" :ssr="false" class="holdings-today__month">
+              <thead>
+                <tr>
+                  <th scope="col">名稱</th>
+                  <th scope="col" class="seo-table__num">除息</th>
+                  <th scope="col" class="seo-table__num">入帳</th>
+                  <th scope="col" class="seo-table__num">預估（元）</th>
+                </tr>
+              </thead>
+              <tbody v-if="loading" aria-hidden="true">
+                <tr v-for="index in hints.month.value" :key="index">
+                  <th scope="row"><span class="app-skeleton app-skeleton--flow">範例電信</span></th>
+                  <td class="seo-table__num"><span class="app-skeleton app-skeleton--flow">12/11</span></td>
+                  <td class="seo-table__num"><span class="app-skeleton app-skeleton--flow">12/26</span></td>
+                  <td class="seo-table__num"><span class="app-skeleton app-skeleton--flow">3,600</span></td>
+                </tr>
+              </tbody>
+              <tbody v-else>
+                <tr v-for="(row, index) in month.rows" :key="index">
+                  <th scope="row" class="holdings-today__name"><NuxtLink :to="linkOf(row.symbol)">{{ nameOf(row.symbol) }}</NuxtLink></th>
+                  <td class="seo-table__num">{{ row.exText }}</td>
+                  <td class="seo-table__num">{{ row.payText }}</td>
+                  <td class="seo-table__num">{{ row.amountText }}</td>
+                </tr>
+                <tr class="holdings-today__total">
+                  <th scope="row" colspan="3">{{ month.monthText }}合計</th>
+                  <td class="seo-table__num">{{ month.total }}</td>
+                </tr>
+              </tbody>
+            </SharedTable>
+            <p v-else-if="loading" class="holdings-today__quiet" aria-hidden="true"><span class="app-skeleton app-skeleton--flow">12 月沒有要入帳的現金股利。</span></p>
+            <p v-else-if="digest && !unavailable(held?.dividendsThisMonth)" class="holdings-today__quiet">{{ monthQuiet }}</p>
+            <NuxtLink to="/holdings/dividends" class="hub-inline-link holdings-today__more">看全部股利 ›</NuxtLink>
+          </section>
+
+          <section class="holdings-today__section holdings-today__section--watch" aria-labelledby="holdings-today-watch" :aria-busy="loading">
+            <h2 id="holdings-today-watch" class="holdings-today__title">觀察清單有什麼事？</h2>
+            <HoldingsDigestTable v-if="loading ? hints.watch.value > 0 : watchGroups.length" label="觀察清單有什麼事" :groups="watchGroups" :loading="loading" :skeleton-rows="hints.watch.value" :name-of="nameOf" />
+            <p v-else-if="loading" class="holdings-today__quiet" aria-hidden="true"><span class="app-skeleton app-skeleton--flow">觀察清單 20 檔的本益比，今天沒有落在近 5 年河流圖的破底或底層。</span></p>
+            <p v-else-if="digest && !unavailable(digest.watchlist.peRatioRiverBands)" class="holdings-today__quiet">{{ watchQuiet }}</p>
+            <p v-if="!loading && watchNote" class="holdings-today__note">{{ watchNote }}</p>
+          </section>
+        </div>
+
+        <section class="holdings-today__how" aria-label="這一頁怎麼整理的">
+          <details class="app-disclosure">
+            <summary>這一頁怎麼整理的？</summary>
+            <ul class="holdings-today__how-list">
+              <li>持股列今天股利入帳的；「明天」是下一個交易日，照證交所的開休市日，列除權息與增資繳款。</li>
+              <li>預估金額是股數乘以每股，還沒扣匯費與二代健保補充保費；除權息用今天的持股估算。</li>
+              <li>「這個月領多少股利」照入帳日算，配息日程照除息日排。</li>
+              <li>觀察清單的本益比落在它近 5 年河流圖的破底或底層才列，只寫位置。</li>
+            </ul>
+          </details>
+          <p class="holdings-today__disclaimer">本頁整理公開資訊，不代表本站對個股的評等或投資建議。</p>
+        </section>
+      </div>
+    </template>
+  </HoldingsPageShell>
+</template>
+
+<style scoped>
+/* 卡片怎麼排看這一塊自己的寬度：720 是全站表格換成卡片的那個寬度，兩欄時一欄約 348px，四欄的股利表放得下 */
+.holdings-today {
+  container: holdings-today / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.holdings-today__grid,
+.holdings-today__guest {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.holdings-today__section,
+.holdings-today__guest {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.holdings-today__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.holdings-today__quiet {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.holdings-today__note,
+.holdings-today__disclaimer {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--el-text-color-secondary);
+}
+
+.holdings-today__more {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+/* 名稱會長（「範例高股息 ETF」）：折行，日期與金額不折 */
+.holdings-today__name {
+  white-space: normal;
+}
+
+.holdings-today__total > * {
+  font-weight: 600;
+}
+
+.holdings-today__how {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.holdings-today__how-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.7;
+  color: var(--el-text-color-regular);
+}
+
+/* 電腦版兩欄：第一排持股今天｜觀察清單，第二排明天｜這個月股利（DOM 照手機的順序；支援 reading-flow 的瀏覽器 Tab 照畫面的順序走）。
+   每一塊是標題、卡片、底下一行三列的 subgrid，同一排的標題、卡片、註腳對齊、卡片等高；兩排之間 8px 的空列，加上下 12px 的間距是 32 */
+@container holdings-today (min-width: 720px) {
+  .holdings-today__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, auto) 8px repeat(3, auto);
+    column-gap: 24px;
+    row-gap: 12px;
+    reading-flow: grid-rows;
+  }
+
+  .holdings-today__section {
+    display: grid;
+    grid-template-rows: subgrid;
+    row-gap: 12px;
+  }
+
+  .holdings-today__section--held {
+    grid-row: 1 / span 3;
+    grid-column: 1;
+  }
+
+  .holdings-today__section--watch {
+    grid-row: 1 / span 3;
+    grid-column: 2;
+  }
+
+  .holdings-today__section--next {
+    grid-row: 5 / span 3;
+    grid-column: 1;
+  }
+
+  .holdings-today__section--month {
+    grid-row: 5 / span 3;
+    grid-column: 2;
+  }
+
+  /* 這個月股利同事件表：最高 24rem、在卡片裡捲，表頭貼頂、合計貼底（overflow 蓋過 SharedTable 根元素 .shared-table 的 clip） */
+  .shared-table.holdings-today__month {
+    max-height: 24rem;
+    overflow-y: auto;
+  }
+
+  .holdings-today__month :deep(thead th) {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  .holdings-today__total > * {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: var(--app-card-bg);
+  }
+}
+</style>
