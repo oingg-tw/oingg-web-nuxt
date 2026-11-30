@@ -15,17 +15,17 @@ defineProps<{
 </script>
 
 <template>
-  <SharedTable :label="label" :scrollable="false" :ssr="false" class="digest-table">
+  <SharedTable :label="label" :scrollable="false" :ssr="false" class="digest-table" table-class="digest-table__table">
     <thead>
       <tr>
-        <th scope="col">事件</th>
+        <th scope="col" class="digest-table__kind">事件</th>
         <th scope="col">內容</th>
       </tr>
     </thead>
     <tbody v-if="loading" aria-hidden="true">
       <tr v-for="index in skeletonRows" :key="index">
         <td><span class="app-skeleton app-skeleton--flow">重大訊息</span></td>
-        <td class="digest-table__text"><span class="app-skeleton app-skeleton--flow">董事會決議配發現金股利每股 3 元</span></td>
+        <td class="digest-table__text"><span class="app-skeleton app-skeleton--flow">現金股利今天入帳</span></td>
       </tr>
     </tbody>
     <template v-else>
@@ -58,9 +58,22 @@ defineProps<{
   font-variant-numeric: tabular-nums;
 }
 
-/* 內容會長（「每股 1.2 元，你有 3,000 股，預估 3,600 元，12/26 入帳」）：折行，事件那一欄照全站表格不折 */
-.digest-table__text {
+/* 事件欄定寬（四個字：增資繳款、重大訊息）、內容欄拿剩下的：骨架換成資料時欄寬不跟著字變，內容不左右移（DEV 正式建置量到表頭左右移）。
+   之後的標籤比四個字長就在欄裡折行，不會蓋到內容。內容會長（「每股 1.2 元，你有 3,000 股，預估 3,600 元，12/26 入帳」）就折行 */
+.digest-table :deep(.digest-table__table) {
+  table-layout: fixed;
   width: 100%;
+}
+
+.digest-table__kind {
+  width: 4.25em;
+}
+
+.digest-table :deep(.digest-table__table) td:first-child {
+  white-space: normal;
+}
+
+.digest-table__text {
   white-space: normal;
 }
 
