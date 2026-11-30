@@ -11,7 +11,8 @@ const route = useRoute()
 // 釘選的指標頁（例如 /roe）也要寫出目前在哪一頁：原本只查 STOCK_NAV_ITEMS，所以那些頁的這條只剩「其他頁面」
 const activeLabel = computed(() => activeLabelFor(STOCK_NAV_ITEMS, props.code, route.path) ?? activeLabelFor(STOCK_METRIC_INDEX, props.code, route.path))
 
-// 自選指標可以拖曳排序（StockPageNavList 的 sortableItems），順序就是 pinnedSlugs，同步進帳號（useStockPinnedMetricsSync）
+// 自選指標可以拖曳排序（StockPageNavList 的 sortableItems），順序就是 pinnedSlugs，同步進帳號（useStockPinnedMetricsSync）。
+// 那一段不寫小標題、只畫分隔線，同 ETF 與類股的面向（2026-11-30，使用者：「Sidebar自選指標的四個字現在似乎略顯多餘」）
 const pinnedNodes = useStockPinnedMetricNodes()
 const { pinnedSlugs } = useStockPinnedMetrics()
 function reorderPinned(oldIndex: number, newIndex: number) {
@@ -25,10 +26,10 @@ function reorderPinned(oldIndex: number, newIndex: number) {
 
 <template>
   <AppBottomNav :current="activeLabel" label="個股頁面清單">
-    <StockPageNavList :code="code" :sortable-items="pinnedNodes" sortable-heading="自選指標" @reorder="reorderPinned" />
+    <StockPageNavList :code="code" :sortable-items="pinnedNodes" @reorder="reorderPinned" />
   </AppBottomNav>
 
   <AppNavRail label="個股頁面導覽（釘選）">
-    <StockPageNavList :code="code" :sortable-items="pinnedNodes" sortable-heading="自選指標" @reorder="reorderPinned" />
+    <StockPageNavList :code="code" :sortable-items="pinnedNodes" @reorder="reorderPinned" />
   </AppNavRail>
 </template>

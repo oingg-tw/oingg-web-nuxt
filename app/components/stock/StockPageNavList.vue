@@ -19,7 +19,7 @@ const props = withDefaults(defineProps<{
   // 可以拖曳排序的那一段（2026-10-18 抽成共用，使用者：「這邊的 sidebar 要跟個股瀏覽那邊的 sidebar 一樣可以拖曳排序，請抽出共用元件重複使用」）。
   // 排在 items 的骨幹列後面、trailing 列前面；順序存在哪裡由呼叫端決定（個股的自選指標存帳號，ETF 的面向存瀏覽器），這裡只回報誰搬到哪
   sortableItems?: StockNavNode[]
-  // 那一段的小標題（個股「自選指標」）；不給就只畫分隔線（ETF 的面向）
+  // 那一段的小標題（觀察清單的「清單」）；不給就只畫分隔線（ETF、類股的面向，2026-11-30 起個股的自選指標也是）
   sortableHeading?: string
 }>(), { code: '', items: () => STOCK_NAV_ITEMS, label: '個股頁面', sortableItems: () => [], sortableHeading: '' })
 
