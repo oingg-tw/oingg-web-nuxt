@@ -4,12 +4,11 @@ import type { EndorsementsGuarantees, LoansToOthers, RelatedPartyTransactions } 
 
 // 背書保證與資金貸與（2026-11-23，數據中台第 4 項；設計 https://claude.ai/artifact/BffXAybhLkibJSNAcRTDkz 的 4，使用者 11-22「按照建議
 // 執行」）：三段——替別人背書保證多少（兩條占淨值比的圖＋最新一期的明細）、借錢給別人多少、跟關係人交易有多大。占淨值比只算合併報表以外
-// 的對象，表格照列全部、標出集團內外。明細先列 10 筆（集團外在前），其餘按一下展開。金融保險業不適用：說一句、不收錄。金額千元
+// 的對象，表格照列全部、標出集團內外。明細全部列出、集團外在前（2026-11-30，使用者：「我認為直接展開比較合理」）。金融保險業不適用：說一句、不收錄。金額千元
 const route = useRoute()
 const code = computed(() => String(route.params.code))
 
 const TOPIC = '背書保證與資金貸與'
-const SHOWN = 10
 
 const { stock, profile, stockShortName, stockPending, summary } = useStockDetailSummary(code)
 // 四份一起抓，都經伺服器快取一天；等到了才換頁，資料晚到不會把版面往下推
@@ -47,7 +46,6 @@ const emptyAnswer = computed(() => (financial.value
   ? `${stockShortName.value}屬金融保險業，背書保證、資金貸與與關係人交易的比率不適用。`
   : `目前沒有${stockShortName.value}的背書保證與資金貸與資料。`))
 
-const expanded = reactive({ guarantees: false, loans: false })
 const guaranteeRows = computed(() => exposureOrder(guarantees.value?.rows ?? []))
 const loanRows = computed(() => exposureOrder(loans.value?.rows ?? []))
 const externalCount = (rows: { intraGroup: boolean | null }[]) => rows.filter(row => row.intraGroup !== true).length
@@ -116,7 +114,7 @@ const GUIDE = [
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(row, index) in expanded.guarantees ? guaranteeRows : guaranteeRows.slice(0, SHOWN)" :key="index">
+              <tr v-for="(row, index) in guaranteeRows" :key="index">
                 <th scope="row" class="stock-guarantees-page__name">{{ row.counterparty ?? '－' }}</th>
                 <td v-if="severalEndorsers" class="stock-guarantees-page__name">{{ row.endorser ?? '－' }}</td>
                 <td>{{ groupText(row.intraGroup) }}</td>
@@ -141,9 +139,6 @@ const GUIDE = [
               </tr>
             </tbody>
           </SharedTable>
-          <el-button v-if="guaranteeRows.length > SHOWN" text type="primary" class="stock-guarantees-page__more" :aria-expanded="expanded.guarantees" @click="expanded.guarantees = !expanded.guarantees">
-            {{ expanded.guarantees ? '收起' : `顯示其餘 ${guaranteeRows.length - SHOWN} 筆` }}
-          </el-button>
         </template>
       </StockQuestionSection>
       <StockQuestionSection v-if="loanText && loans" id="stock-guarantees-loans" :question="`${stockShortName}借錢給別人多少？`" :answer="loanText">
@@ -162,7 +157,7 @@ const GUIDE = [
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(row, index) in expanded.loans ? loanRows : loanRows.slice(0, SHOWN)" :key="index">
+              <tr v-for="(row, index) in loanRows" :key="index">
                 <th scope="row" class="stock-guarantees-page__name">{{ row.counterparty ?? '－' }}</th>
                 <td v-if="severalLenders" class="stock-guarantees-page__name">{{ row.lender ?? '－' }}</td>
                 <td>{{ groupText(row.intraGroup) }}</td>
@@ -186,9 +181,6 @@ const GUIDE = [
               </tr>
             </tbody>
           </SharedTable>
-          <el-button v-if="loanRows.length > SHOWN" text type="primary" class="stock-guarantees-page__more" :aria-expanded="expanded.loans" @click="expanded.loans = !expanded.loans">
-            {{ expanded.loans ? '收起' : `顯示其餘 ${loanRows.length - SHOWN} 筆` }}
-          </el-button>
         </template>
       </StockQuestionSection>
       <StockQuestionSection v-if="relatedText && related" id="stock-guarantees-related" :question="`${stockShortName}跟關係人交易有多大？`" :answer="relatedText">
@@ -230,11 +222,5 @@ const GUIDE = [
   .stock-guarantees-page__name {
     max-width: 9em;
   }
-}
-
-/* 「顯示其餘」貼著表格的卡片，靠左（段落是 16px 間距的直欄，按鈕預設會撐滿整列） */
-.stock-guarantees-page__more {
-  align-self: flex-start;
-  margin-top: -8px;
 }
 </style>

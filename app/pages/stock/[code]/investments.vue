@@ -3,13 +3,12 @@ import type { StockSeriesResponse } from '#shared/types/stock-series'
 import type { Investees, MainlandChinaInvestments } from '~/utils/investments'
 
 // 轉投資（2026-11-23，數據中台第 5 項；設計 https://claude.ai/artifact/BffXAybhLkibJSNAcRTDkz 的 5）：兩段——投資大陸多少（帳面占淨值比
-// 的圖＋最新一期的大陸被投資公司）、子公司與轉投資有哪些（使用者 11-23 選「要分」：分出子公司與關聯企業）。兩張明細都先列帳面最大的 10 家，
-// 其餘按一下展開。銀行與金控也有這兩張附註，照常顯示。金額千元
+// 的圖＋最新一期的大陸被投資公司）、子公司與轉投資有哪些（使用者 11-23 選「要分」：分出子公司與關聯企業）。兩張明細照帳面由大到小
+// 全部列出（2026-11-30，使用者：「為什麼要收起表格? 我認為直接展開比較合理」）。銀行與金控也有這兩張附註，照常顯示。金額千元
 const route = useRoute()
 const code = computed(() => String(route.params.code))
 
 const TOPIC = '轉投資'
-const SHOWN = 10
 
 const { stock, profile, stockShortName, stockPending, summary } = useStockDetailSummary(code)
 // 三份一起抓，都經伺服器快取一天；等到了才換頁，資料晚到不會把版面往下推
@@ -34,7 +33,6 @@ const investeesText = computed(() => (investees.value ? investeesAnswer(investee
 const hasRows = computed(() => !!(mainland.value?.investees.length || investees.value?.rows.length))
 const emptyAnswer = computed(() => `目前沒有${stockShortName.value}的轉投資資料。`)
 
-const expanded = reactive({ mainland: false, investees: false })
 const severalInvestors = computed(() => hasSeveral((investees.value?.rows ?? []).map(row => row.investor)))
 
 const description = computed(() => clampDescription(mainlandText.value
@@ -94,7 +92,7 @@ const GUIDE = [
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(row, index) in expanded.mainland ? mainland.investees : mainland.investees.slice(0, SHOWN)" :key="index">
+              <tr v-for="(row, index) in mainland.investees" :key="index">
                 <th scope="row" class="stock-investments-page__name">{{ row.investee ?? '－' }}</th>
                 <td class="stock-investments-page__text">{{ row.mainBusinesses ?? '－' }}</td>
                 <td class="seo-table__num">{{ percentText(row.ownershipPct) }}</td>
@@ -103,9 +101,6 @@ const GUIDE = [
               </tr>
             </tbody>
           </SharedTable>
-          <el-button v-if="mainland.investees.length > SHOWN" text type="primary" class="stock-investments-page__more" :aria-expanded="expanded.mainland" @click="expanded.mainland = !expanded.mainland">
-            {{ expanded.mainland ? '收起' : `顯示其餘 ${mainland.investees.length - SHOWN} 家` }}
-          </el-button>
         </template>
       </StockQuestionSection>
       <StockQuestionSection v-if="investeesText && investees" id="stock-investments-investees" :question="`${stockShortName}的子公司與轉投資有哪些？`" :answer="investeesText">
@@ -124,7 +119,7 @@ const GUIDE = [
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(row, index) in expanded.investees ? investees.rows : investees.rows.slice(0, SHOWN)" :key="index">
+              <tr v-for="(row, index) in investees.rows" :key="index">
                 <th scope="row" class="stock-investments-page__name">{{ row.investee ?? '－' }}</th>
                 <td v-if="severalInvestors" class="stock-investments-page__name">{{ row.investor ?? '－' }}</td>
                 <td>{{ investeeKindText(row.intraGroup) }}</td>
@@ -136,9 +131,6 @@ const GUIDE = [
               </tr>
             </tbody>
           </SharedTable>
-          <el-button v-if="investees.rows.length > SHOWN" text type="primary" class="stock-investments-page__more" :aria-expanded="expanded.investees" @click="expanded.investees = !expanded.investees">
-            {{ expanded.investees ? '收起' : `顯示其餘 ${investees.rows.length - SHOWN} 筆` }}
-          </el-button>
         </template>
       </StockQuestionSection>
     </template>
@@ -168,11 +160,5 @@ const GUIDE = [
   .stock-investments-page__name {
     max-width: 9em;
   }
-}
-
-/* 「顯示其餘」貼著表格的卡片，靠左（段落是 16px 間距的直欄，按鈕預設會撐滿整列） */
-.stock-investments-page__more {
-  align-self: flex-start;
-  margin-top: -8px;
 }
 </style>
