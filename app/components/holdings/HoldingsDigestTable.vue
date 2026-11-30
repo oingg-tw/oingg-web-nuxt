@@ -37,7 +37,7 @@ defineProps<{
         </tr>
         <tr v-for="(row, index) in group.rows" :key="index">
           <td>{{ row.label }}</td>
-          <td class="digest-table__text"><NuxtLink :to="row.to">{{ row.text }}</NuxtLink></td>
+          <td class="digest-table__text"><span v-if="row.tag" class="digest-table__tag">{{ row.tag }}</span><NuxtLink :to="row.to">{{ row.text }}</NuxtLink></td>
         </tr>
       </tbody>
     </template>
@@ -49,6 +49,17 @@ defineProps<{
 .digest-table .digest-table__group > th {
   font-weight: 600;
   background: var(--app-table-group-bg);
+}
+
+/* 重大訊息的負面事件類別：主旨前一個中性的小標籤，只描述是哪一類（不用紅色、不說好壞），同重大訊息頁（SharedAnnouncementList） */
+.digest-table__tag {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 0 6px;
+  border: 1px solid var(--el-border-color);
+  border-radius: 4px;
+  font-size: 0.875rem;
+  color: var(--el-text-color-regular);
 }
 
 .digest-table__code {
@@ -65,8 +76,9 @@ defineProps<{
   width: 100%;
 }
 
+/* 全站是 border-box：寬度連內距（左 16、右 12）一起算 */
 .digest-table__kind {
-  width: 4.25em;
+  width: calc(4.25em + 28px);
 }
 
 .digest-table :deep(.digest-table__table) td:first-child {

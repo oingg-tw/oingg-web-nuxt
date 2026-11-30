@@ -4,9 +4,10 @@ import type { PayingCapitalIncrease } from '~/utils/capital-increases'
 // 今日摘要（持股每日摘要，/holdings/today，2026-11-30；設計 https://claude.ai/artifact/TJ3RcSQYGqyM6cf3GKbiPy 第 14 版，使用者：「是確認了沒錯
 // 因為 設計風格一致 有質感 沒有過分留白 也不擁擠 也沒有重複資訊」）。資料是業務中台的 GET /holdings/digest（3ed0739，合約 HoldingDigest）：
 // 每一塊各自成敗，陣列是 null 時看 nullReason。第一版有今天入帳的股利、下一個交易日的除權息與增資繳款、這個月入帳的股利、觀察清單的
-// 河流圖位置；重大訊息、月營收、注意股、處置股、內部人申報、股東會等數據中台的批次端點上了再加（只增不改）。這支只把回應寫成畫面的字，
-// 不算日期、不算金額：今天、下一個交易日、入帳日都照業務中台。被 scripts/check-holdings-digest.mjs 直接 import，網站裡自動匯入的
-//（groupThousands、withExType、EX_TYPE_LABELS、RIVER_ZONE_NAMES、monthDay、shortDayLabel、增資那幾支）由它掛在 globalThis
+// 河流圖位置；第二版（67806cc，數據中台的 POST /stocks/events）加重大訊息、月營收、注意股、處置股、股東會與觀察清單的事件，觀察清單排除
+// 已持有的。內部人申報等公開觀測站回補完再加（只增不改）。這支只把回應寫成畫面的字，不算日期、不算金額：今天、前後一個交易日、入帳日、
+// 範圍都照業務中台。被 scripts/check-holdings-digest.mjs 直接 import，網站裡自動匯入的（groupThousands、formatMoney、withExType、
+// EX_TYPE_LABELS、RIVER_ZONE_NAMES、monthDay、shortDayLabel、negativeEventLabel、taipeiMinute、增資那幾支）由它掛在 globalThis
 
 // 股利每一筆同 GET /holdings/dividends（除權息日還沒拆成 exDate／exType）
 export type DigestDividend = Omit<HoldingDividendEvent, 'exDate' | 'exType'> & { exDividendDate: string | null; exRightsDate: string | null }
@@ -15,6 +16,32 @@ export interface DigestRiverBand {
   // peRatioRiverBand.5Y_1D：0 破底、1 底層
   peRatioRiverBand: number
   knowledgeDate: string | null
+  // 河流圖本益比（數據中台 riverPeRatio，2026-11-30）：河道判斷層級用的那個比值（收盤 ÷ 當天生效的近四季 EPS），跟位置永遠對得上；即時本益比的分母不同。
+  // 業務中台加進來之前沒有這一欄，收盤批次寫值之前是 null：沒有就只寫位置
+  riverPeRatio?: number | null
+}
+// 公告類四種（業務中台照轉數據中台的 POST /stocks/events，每一類是「資料到哪一天」加 entries；取不到時那一類是 null）
+export interface DigestAnnouncements {
+  // 負面事件分類到哪一刻（ISO、UTC），同個股重大訊息
+  classifiedThrough: string | null
+  entries: { symbol: string; announcementDate: string; announcedAt: string | null; subject: string | null; negativeEvent: string | null }[]
+}
+export interface DigestRevenues {
+  latestFirstSeenDate: string | null
+  latestGeneratedDate: string | null
+  // 營收千元；年增率 %（去年同月 ≤ 0 是 null）
+  entries: { symbol: string; yearMonth: string; currentMonthRevenue: number | null; yoyChangePct: number | null; firstSeenDate: string | null; generatedDate: string | null }[]
+}
+export interface DigestAttention { latestListDate: string | null; entries: { symbol: string; tradeDate: string; reason: string | null }[] }
+// status：active 處置中、upcoming 還沒開始（已結束的不列），新值照樣放行
+export interface DigestDisposition { latestListDate: string | null; entries: { symbol: string; startDate: string; endDate: string; status: string }[] }
+export interface DigestMeetings { latestGeneratedDate: string | null; entries: { symbol: string; meetingDate: string; meetingType: string }[] }
+export interface DigestStockEvents {
+  materialAnnouncements?: DigestAnnouncements | null
+  monthlyRevenues?: DigestRevenues | null
+  attentionStocks?: DigestAttention | null
+  dispositionStocks?: DigestDisposition | null
+  nullReason: string | null
 }
 export interface HoldingDigest {
   asOfDate: string
@@ -22,17 +49,21 @@ export interface HoldingDigest {
   nextTradeDate: string | null
   holdings: {
     symbolCount: number | null
-    recentEvents: { dividends: DigestDividend[] | null; nullReason: string | null }
-    nextTradeDateEvents: { dividends: DigestDividend[] | null; capitalIncreases: PayingCapitalIncrease[] | null; nullReason: string | null }
+    recentEvents: DigestStockEvents & { dividends: DigestDividend[] | null }
+    nextTradeDateEvents: { dividends: DigestDividend[] | null; capitalIncreases: PayingCapitalIncrease[] | null; shareholderMeetings?: DigestMeetings | null; nullReason: string | null }
     dividendsThisMonth: { dividends: DigestDividend[] | null; nullReason: string | null }
   }
   watchlist: {
+    // 範圍內沒持有的檔數；heldSymbolCount 是持有、所以移到持股那邊的檔數（帳本取不到時不排除、是 null）
     symbolCount: number
+    heldSymbolCount?: number | null
+    recentEvents?: DigestStockEvents
     peRatioRiverBands: { entries: DigestRiverBand[] | null; nullReason: string | null }
   }
 }
 
-export interface DigestRow { label: string; text: string; to: string }
+// tag：重大訊息的負面事件類別，畫在主旨前（同重大訊息頁的中性小標籤）
+export interface DigestRow { label: string; text: string; to: string; tag?: string | null }
 export interface DigestGroup { symbol: string; rows: DigestRow[] }
 
 // 讀不到（數據中台的端點取不到）交給全站的讀取失敗提示；開休市日表涵蓋不到是另一回事，那一塊自己說
@@ -98,7 +129,7 @@ export function paymentRows(rows: PayingCapitalIncrease[]): (DigestRow & { symbo
 // 觀察清單的本益比河流圖位置：只寫位置（使用者：破底與底層才列、照型錄的區間名稱），照觀察清單的順序
 export function riverRows(entries: DigestRiverBand[]): (DigestRow & { symbol: string })[] {
   return entries.flatMap(entry => (RIVER_ZONE_NAMES[entry.peRatioRiverBand]
-    ? [{ symbol: entry.symbol, label: '本益比', text: `在近 5 年河流圖的${RIVER_ZONE_NAMES[entry.peRatioRiverBand]}`, to: `/stock/${entry.symbol}/pe-ratio` }]
+    ? [{ symbol: entry.symbol, label: '本益比', text: `${typeof entry.riverPeRatio === 'number' ? `${entry.riverPeRatio.toFixed(2)} 倍，` : ''}在近 5 年河流圖的${RIVER_ZONE_NAMES[entry.peRatioRiverBand]}`, to: `/stock/${entry.symbol}/pe-ratio` }]
     : []))
 }
 
@@ -125,4 +156,55 @@ export function nextDayWords(today: string, next: string | null): { title: strin
 export function closeDateNote(entries: DigestRiverBand[]): string | null {
   const latest = entries.map(entry => entry.knowledgeDate).filter((day): day is string => !!day).sort().at(-1)
   return latest ? `收盤資料 ${monthDay(latest)}` : null
+}
+
+// 公告類四種，一檔裡的順序：處置股、注意股、重大訊息、月營收（先看要小心的）
+export function stockEventRows(events: DigestStockEvents | undefined): (DigestRow & { symbol: string })[] {
+  if (!events) return []
+  return [
+    ...(events.dispositionStocks?.entries ?? []).map(entry => ({
+      symbol: entry.symbol,
+      label: '處置股',
+      text: `${monthDay(entry.startDate)}～${monthDay(entry.endDate)} ${entry.status === 'upcoming' ? '將處置' : '處置中'}`,
+      to: securityPath(entry.symbol)
+    })),
+    ...(events.attentionStocks?.entries ?? []).map(entry => ({ symbol: entry.symbol, label: '注意股', text: `${monthDay(entry.tradeDate)} ${entry.reason ?? '列為注意股'}`, to: securityPath(entry.symbol) })),
+    ...(events.materialAnnouncements?.entries ?? []).map(entry => ({
+      symbol: entry.symbol,
+      label: '重大訊息',
+      text: entry.subject?.replace(/\s+/g, ' ').trim() || '（沒有主旨）',
+      to: `/stock/${entry.symbol}/announcements`,
+      tag: negativeEventLabel(entry.negativeEvent)
+    })),
+    ...(events.monthlyRevenues?.entries ?? []).map(entry => ({
+      symbol: entry.symbol,
+      label: '月營收',
+      text: [
+        `${Number(entry.yearMonth.slice(5, 7))} 月營收${entry.currentMonthRevenue === null ? '公布了' : ` ${formatMoney(entry.currentMonthRevenue * 1000)}`}`,
+        entry.yoyChangePct === null ? null : `${entry.yoyChangePct < 0 ? '年減' : '年增'} ${Math.abs(entry.yoyChangePct).toFixed(2)}%`
+      ].filter(Boolean).join('，'),
+      to: `/stock/${entry.symbol}/monthly-revenue`
+    }))
+  ]
+}
+
+// 下一個交易日開的股東會
+export function meetingRows(meetings: DigestMeetings | null | undefined): (DigestRow & { symbol: string })[] {
+  return (meetings?.entries ?? []).map(entry => ({
+    symbol: entry.symbol,
+    label: '股東會',
+    text: entry.meetingType === 'special' ? '股東臨時會' : entry.meetingType === 'regular' ? '股東常會' : '股東會',
+    to: `/stock/${entry.symbol}/profile`
+  }))
+}
+
+// 每一塊底下那一行：重大訊息到哪一刻、收盤資料（注意股與處置股的名單、河道位置）是哪一天；列出注意股或處置股時照全站規則寫交易所的出處
+//（2026-11-24，證交所網站使用條款第 8 條）
+export function eventsNote(events: DigestStockEvents | undefined, closeDates: (string | null | undefined)[] = []): { text: string | null; credit: string | null } {
+  const moment = taipeiMinute(events?.materialAnnouncements?.classifiedThrough)
+  const close = [...closeDates, events?.attentionStocks?.latestListDate, events?.dispositionStocks?.latestListDate].filter((day): day is string => !!day).sort().at(-1)
+  const parts = [moment ? `重大訊息到 ${monthDay(moment.slice(0, 10))} ${moment.slice(11)}` : null, close ? `收盤資料 ${monthDay(close)}` : null].filter(Boolean)
+  // 同篩選結果表的寫法（SharedMetricTable 的 sourceNote）：括號裡寫它出處的是哪幾種
+  const credited = [events?.attentionStocks?.entries.length ? '注意股' : null, events?.dispositionStocks?.entries.length ? '處置股' : null].filter(Boolean)
+  return { text: parts.length ? parts.join('・') : null, credit: credited.length ? `資料來源：臺灣證券交易所、證券櫃檯買賣中心（${credited.join('、')}）` : null }
 }
