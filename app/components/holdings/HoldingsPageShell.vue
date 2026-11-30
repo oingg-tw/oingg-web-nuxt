@@ -5,21 +5,18 @@
 // 各頁自己的資料載入（watch([authResolved, uid, range])）留在頁面裡，這裡只管「畫哪一層」與「還在不在讀」。
 const props = withDefaults(defineProps<{
   title: string
-  // 標題後面淡色的一段（今日摘要的日期「12/10（三）」，2026-11-30 使用者：「為什麼今日日期不放在標題裡就好 要自己站一行空間?」）
-  titleNote?: string
   subtitle?: string
   guestTitle: string
   guestText?: string
   // 頁面第一份資料還沒到。之後的重新讀取（換期間）照舊是頁面區塊自己的 v-loading
   pending?: boolean
-}>(), { titleNote: undefined, subtitle: undefined, guestText: '持股資料存在你的帳號裡，只有你看得到。', pending: false })
+}>(), { subtitle: undefined, guestText: '持股資料存在你的帳號裡，只有你看得到。', pending: false })
 
 // 內容的 slot 拿到 loading：還在讀（登入狀態未定、帳戶清單或頁面第一份資料還沒到）時，頁面照樣畫標題、說明、表頭，只把資料換成同樣大小
 // 的骨架（.app-skeleton）——2026-10-20 使用者：「載入之前，可以讓用戶看的出來畫面結構，確定自己沒跑錯地方」「然後不要閃動」。
 // 原本整塊換成一個轉圈，內容到齊才一起出來
 // 右上的動作區也拿得到（只有會員才是 true）：按鈕要從第一個畫面就在，手機上它們換行在標題下面，晚出現會把內容往下推
-// guest：訪客在登入提示底下多看到的（今日摘要的全市場連結）
-defineSlots<{ default?: (props: { loading: boolean }) => unknown; actions?: (props: { loading: boolean }) => unknown; guest?: () => unknown }>()
+defineSlots<{ default?: (props: { loading: boolean }) => unknown; actions?: (props: { loading: boolean }) => unknown }>()
 
 const authResolved = useAuthResolved()
 const currentUser = useCurrentUser()
@@ -53,7 +50,7 @@ const loading = computed(() => resolving.value || !ready.value || props.pending)
   <div class="app-page holdings-shell">
     <div class="holdings-shell__header">
       <div class="holdings-shell__heading">
-        <h1 class="app-page__title app-page__title--app">{{ props.title }}<span v-if="props.titleNote" class="holdings-shell__title-note">{{ props.titleNote }}</span></h1>
+        <h1 class="app-page__title app-page__title--app">{{ props.title }}</h1>
         <p v-if="props.subtitle" class="holdings-shell__subtitle">{{ props.subtitle }}</p>
       </div>
       <div v-if="$slots.actions" class="holdings-shell__actions"><slot name="actions" :loading="member && loading" /></div>
@@ -61,10 +58,7 @@ const loading = computed(() => resolving.value || !ready.value || props.pending)
 
     <HoldingsNav />
 
-    <template v-if="!member">
-      <SharedLoginPrompt :title="props.guestTitle" :text="props.guestText" />
-      <slot name="guest" />
-    </template>
+    <SharedLoginPrompt v-if="!member" :title="props.guestTitle" :text="props.guestText" />
 
     <slot v-else :loading="loading" />
   </div>
@@ -84,12 +78,6 @@ const loading = computed(() => resolving.value || !ready.value || props.pending)
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.holdings-shell__title-note {
-  margin-left: 0.5em;
-  font-weight: 400;
-  color: var(--el-text-color-secondary);
 }
 
 .holdings-shell__subtitle {

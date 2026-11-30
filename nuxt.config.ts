@@ -131,6 +131,8 @@ export default defineNuxtConfig({
     // 沒加：HSTS（DEV 的 .dev 網域瀏覽器本來就只走 HTTPS；正式站的網域定了再決定，瀏覽器會記住、收不回來）、限制 script 的完整 CSP（要先用 Report-Only 觀察）
     '/**': { headers: { 'x-frame-options': 'SAMEORIGIN', 'content-security-policy': "frame-ancestors 'self'; object-src 'none'; base-uri 'self'", 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } },
     '/screener': { redirect: { to: '/screener/common', statusCode: 301 } },
+    // 今日摘要 2026-11-30 從持股管理搬到我的股票（/holdings/today 只在 DEV 上了幾個小時）
+    '/holdings/today': { redirect: { to: '/today', statusCode: 301 } },
     // 用分數篩的四個範本 2026-11-10 拿掉（shared/utils/hub-slugs.ts 的 SCREENER_TEMPLATE_SLUGS），條件說明頁接回篩選頁
     '/screener/common/financial-resilience': { redirect: { to: '/screener/common', statusCode: 301 } },
     '/screener/common/earnings-quality': { redirect: { to: '/screener/common', statusCode: 301 } },

@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import type { DigestGroup, HoldingDigest } from '~/utils/holdings-digest'
 
-// 今日摘要（持股每日摘要，2026-11-30）。使用者定的四件事：持股管理的新一頁（首頁不動）、盯持股＋觀察清單、沒登入只放登入提示與全市場的
-// 連結、不分時段（每一塊寫資料到哪一天）。版面是設計第 14 版（https://claude.ai/artifact/TJ3RcSQYGqyM6cf3GKbiPy）：手機一欄，照持股今天→
-// 明天→這個月股利→觀察清單；電腦版兩欄（持股今天｜觀察清單、明天｜這個月股利），同一列的卡片等高、最高 24rem、多的在卡片裡捲
-//（HoldingsDigestTable）。說明只留服務操作的、表格沒有的（使用者：「只要服務UIUX就好」）。字怎麼寫在 utils/holdings-digest.ts
+// 今日摘要（持股每日摘要，2026-11-30）。使用者定的四件事：新的一頁（首頁不動）、盯持股＋觀察清單、沒登入只放登入提示與全市場的連結、
+// 不分時段（每一塊寫資料到哪一天）。同日從持股管理搬到頁首「我的股票」的第一個（使用者：「畢竟它包含了持股與watchlist的資訊」）：
+// 沒有側欄，持股看全部帳戶（帳戶切換是持股管理的）。版面是設計第 14 版（https://claude.ai/artifact/TJ3RcSQYGqyM6cf3GKbiPy）：手機一欄，
+// 照持股今天→明天→這個月股利→觀察清單；電腦版兩欄（持股今天｜觀察清單、明天｜這個月股利），同一列的卡片等高、最高 24rem、多的在
+// 卡片裡捲（HoldingsDigestTable）。說明只留服務操作的、表格沒有的（使用者：「只要服務UIUX就好」）。字怎麼寫在 utils/holdings-digest.ts
 useSeoMeta({ title: '今日摘要', robots: 'noindex, nofollow' })
 
 const authResolved = useAuthResolved()
+const currentUser = useCurrentUser()
+// 登入狀態還沒確定時畫骨架還是訪客卡：同持股與觀察清單各頁（useMemberGate）
+const { resolving, member } = useMemberGate()
 const request = useAuthedFetch()
 const { ledgerVersion } = useHoldings()
-const { holdingsScope, scopeQuery } = useHoldingsPortfolios()
 const { routeFor } = useStockSearch()
 // 伺服器算的台北日期：標題的日期從第一個畫面就在
 const today = useState('taipei-today', () => holdingsTaipeiDate())
@@ -21,16 +24,19 @@ const failed = ref(false)
 async function load() {
   pending.value = true
   failed.value = false
-  digest.value = await request<HoldingDigest>('/holdings/digest', { query: scopeQuery.value }).catch(() => null)
+  // 不帶 portfolioId＝全部帳戶（持股管理裡選的帳戶不影響這一頁）
+  digest.value = await request<HoldingDigest>('/holdings/digest').catch(() => null)
   failed.value = digest.value === null
   pending.value = false
 }
-// 誰＋哪個帳戶（持股跟著帳戶、觀察清單不跟）；帳本寫入後重讀
-watch([authResolved, holdingsScope, ledgerVersion], ([resolved, scope]) => {
+// 換人就重讀；帳本寫入後也重讀
+watch([authResolved, () => currentUser.value?.uid, ledgerVersion], ([resolved, uid]) => {
   if (!resolved) return
-  if (scope) void load()
+  if (uid) void load()
   else digest.value = null
 }, { immediate: true })
+// 還在讀：登入狀態未定，或第一份摘要還沒到（之後的重讀不畫骨架；讀不到交給讀取失敗提示）
+const loading = computed(() => resolving.value || (member.value && !digest.value && !failed.value))
 
 const held = computed(() => digest.value?.holdings)
 const unavailable = (block: { nullReason: string | null } | undefined) => block?.nullReason === UPSTREAM_UNAVAILABLE
@@ -141,14 +147,12 @@ watch([digest, namesReady], async ([value, ready]) => {
 </script>
 
 <template>
-  <HoldingsPageShell
-    title="今日摘要"
-    :title-note="shortDayLabel(today)"
-    guest-title="登入後，每天幫你盯持股和觀察清單"
-    guest-text="重大訊息、月營收、注意股與處置股、除權息與股利入帳，有事的才列出來。"
-    :pending="pending && !digest"
-  >
-    <template #guest>
+  <div class="app-page">
+    <!-- 日期放在標題裡（2026-11-30，使用者：「為什麼今日日期不放在標題裡就好 要自己站一行空間?」） -->
+    <h1 class="app-page__title app-page__title--app">今日摘要<span class="holdings-today__date">{{ shortDayLabel(today) }}</span></h1>
+
+    <template v-if="!member">
+      <SharedLoginPrompt title="登入後，每天幫你盯持股和觀察清單" text="重大訊息、月營收、注意股與處置股、除權息與股利入帳，有事的才列出來。" />
       <section class="holdings-today__guest" aria-labelledby="holdings-today-market">
         <h2 id="holdings-today-market" class="holdings-today__title">先看全市場的</h2>
         <ul class="hub-chip-list">
@@ -159,7 +163,7 @@ watch([digest, namesReady], async ([value, ready]) => {
       </section>
     </template>
 
-    <template #default="{ loading }">
+    <template v-else>
       <div ref="root" class="holdings-today">
         <div class="holdings-today__grid">
           <section class="holdings-today__section holdings-today__section--held" aria-labelledby="holdings-today-held" :aria-busy="loading || !namesReady">
@@ -286,7 +290,7 @@ watch([digest, namesReady], async ([value, ready]) => {
         </section>
       </div>
     </template>
-  </HoldingsPageShell>
+  </div>
 </template>
 
 <style scoped>
@@ -311,6 +315,12 @@ watch([digest, namesReady], async ([value, ready]) => {
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+}
+
+.holdings-today__date {
+  margin-left: 0.5em;
+  font-weight: 400;
+  color: var(--el-text-color-secondary);
 }
 
 .holdings-today__title {

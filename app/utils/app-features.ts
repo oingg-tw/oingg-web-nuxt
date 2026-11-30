@@ -1,4 +1,4 @@
-import { Calendar, Compass, Filter, GoldMedal, OfficeBuilding, PieChart, Star } from '@element-plus/icons-vue'
+import { Calendar, Compass, Filter, GoldMedal, Memo, OfficeBuilding, PieChart, Star } from '@element-plus/icons-vue'
 import { defineComponent, h, type Component } from 'vue'
 
 // 圖示（2026-11-09，使用者從 https://claude.ai/artifact/2o2bYgjRtHUbEsVmatFztG 選的）：導覽、篩選、觀察清單、外觀設定、產業索引不變；
@@ -51,6 +51,8 @@ const RANK: AppFeature = { key: 'rank', label: '排行', icon: Podium, to: '/ran
 // 產業索引（2026-10-21 由產業追蹤改名：「追蹤」像是能關注某個產業，點進去其實是 34 個類股的索引頁）；/industry/{類股} 也算它底下
 const INDUSTRIES: AppFeature = { key: 'industries', label: '產業索引', icon: OfficeBuilding, to: '/industries', match: '/industr' }
 // 觀察清單與持股管理相鄰：使用者明確指示這是兩個功能（追蹤 vs 真的持有、有股數與成本），擺在一起讓這個區分一眼看得出來
+// 今日摘要（2026-11-30，使用者：「今日摘要放到我的股票底下放在第一個 也就是從 持股管理抓出來 畢竟它包含了持股與watchlist的資訊」）
+const TODAY: AppFeature = { key: 'today', label: '今日摘要', icon: Memo, to: '/today' }
 const WATCHLIST: AppFeature = { key: 'watchlist', label: '觀察清單', icon: Star, to: '/watchlist' }
 const HOLDINGS: AppFeature = { key: 'holdings', label: '持股管理', icon: PieChart, to: '/holdings' }
 // 頁首沒放、只在手機圖示格的兩個（頁首 2026-09-19 收斂、09-22「總經特區從top nav移除」，桌機的入口在頁尾）。總經特區列在這裡而不只在
@@ -64,7 +66,7 @@ export const APP_NAV: (AppFeature | AppNavGroup)[] = [
   SITEMAP,
   CALENDAR,
   { key: 'find', label: '找股票', items: [SCREENER, RANK, INDUSTRIES] },
-  { key: 'mine', label: '我的股票', items: [WATCHLIST, HOLDINGS] }
+  { key: 'mine', label: '我的股票', items: [TODAY, WATCHLIST, HOLDINGS] }
 ]
 
 export const isNavGroup = (entry: AppFeature | AppNavGroup): entry is AppNavGroup => 'items' in entry
@@ -152,6 +154,7 @@ export const SITE_MAP: SiteMapGroup[] = [
     key: 'mine',
     label: '我想記下自己的股票',
     links: [
+      { ...TODAY, description: '持股與觀察清單今天有什麼事', requiresLogin: true },
       { ...WATCHLIST, description: '追蹤關心的股票，欄位自己選', requiresLogin: true },
       { ...HOLDINGS, description: '記下買賣，看持股、配息、報酬與風險', requiresLogin: true }
     ]
