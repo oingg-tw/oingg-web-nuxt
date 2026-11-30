@@ -12,7 +12,7 @@ export interface MaterialAnnouncement {
   clauseNo: number | null
   // 公告全文，原樣保留換行（\r\n）
   description: string
-  // 負面事件的類別（2026-11-24，公開觀測站分類；中文在 NEGATIVE_EVENT_LABELS）。不是負面事件、或晚於 classifiedThroughDate 還沒分類是 null
+  // 負面事件的類別（2026-11-24，公開觀測站分類；中文在 NEGATIVE_EVENT_LABELS）。不是負面事件、或晚於 classifiedThrough 還沒分類是 null
   negativeEvent?: string | null
 }
 
@@ -21,8 +21,6 @@ export interface MaterialAnnouncementsResponse {
   market: 'sii' | 'otc' | 'rotc'
   // 這個市場從哪一天開始有資料；null 是沒有來源（2026-11-24 起興櫃也有，三個市場都是 2016 年起）
   dataSince: string | null
-  // 負面事件分類到哪一天；比它新的公告還沒分類
-  classifiedThroughDate?: string | null
   // 分類到的時刻（2026-11-30，數據中台 1c99e504；ISO、UTC）：公開資訊觀測站最新一則的發言時刻，同一天比它晚、從兩所接來的還沒分類
   classifiedThrough?: string | null
   count: number

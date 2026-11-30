@@ -24,8 +24,8 @@ const total = computed(() => data.value?.count ?? 0)
 // 沒有來源（dataSince 是 null；2026-11-24 起三個市場都有，留著防上游哪天又沒有）：不畫空的卡片，說為什麼沒有
 const noSource = computed(() => !!data.value && data.value.dataSince === null)
 // 負面事件分類到的時刻（2026-11-30，數據中台 classifiedThrough）：同一天晚上從兩所接來的公告比它晚、還沒分類，只寫日期會讀成那天都分類了。
-// shortcut: 業務中台還沒轉 classifiedThrough 時照舊寫日期；數據中台拿掉 classifiedThroughDate 時這個退路跟著拿掉
-const classifiedThrough = computed(() => taipeiMinute(data.value?.classifiedThrough) ?? data.value?.classifiedThroughDate ?? null)
+// 業務中台 DEV、PRD 都照轉之後，舊的 classifiedThroughDate 不再讀（同日拿掉退路，數據中台好排拿掉）
+const classifiedThrough = computed(() => taipeiMinute(data.value?.classifiedThrough))
 // 列出來的這幾則裡標了負面事件的（還沒分類的是 null，不算）
 const negatives = computed(() => groups.value.flatMap(group => group.items).flatMap(item => negativeEventLabel(item.negativeEvent) ?? []))
 
