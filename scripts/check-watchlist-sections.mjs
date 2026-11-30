@@ -169,6 +169,23 @@ console.log('混合清單（1440）')
   check(state.oldApi === 0, '不再碰 /users/me/watchlist-columns')
   await shot(page, 'mixed-1440')
 
+  // 卡片拆框與表格換卡片同一個寬度（2026-11-30，使用者：「觀察清單 ui group好像間距跑掉了」：視窗 768 有捲軸時，容器 721px，卡片拆了框、
+  // 表格還是表格，工具列貼到邊）。視窗 750～790 一 px 一 px 掃，每一段都是有框⇔表格
+  const mismatched = []
+  for (let width = 750; width <= 790; width++) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.waitForTimeout(100)
+    const cards = await page.evaluate(() => [...document.querySelectorAll('.watchlist-table__card')].map((card) => {
+      const view = card.querySelector('.smt-table-view')
+      const framed = getComputedStyle(card).borderLeftWidth !== '0px'
+      return framed === (!!view && getComputedStyle(view).display !== 'none')
+    }))
+    if (!cards.length || cards.includes(false)) mismatched.push(width)
+  }
+  check(!mismatched.length, `視窗 750～790：每一段有框就是表格、沒框就是卡片（不合：${mismatched.join('、') || '無'}）`)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.waitForTimeout(300)
+
   // 備註與移除收進編輯
   check(await page.locator('.smt-table-view .smt-actions').count() === 0, '平常沒有備註、移除')
   await page.getByRole('button', { name: '編輯', exact: true }).click()

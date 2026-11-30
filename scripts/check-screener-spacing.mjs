@@ -154,6 +154,28 @@ for (const device of DEVICES) {
     await context.close()
   }
 }
+// 結果卡片拆框與表格換卡片要同一個寬度（2026-11-30，使用者：「觀察清單 ui group好像間距跑掉了」）：容器 720～721px 時卡片拆了框、
+// 裡面的表格還是表格，視窗 767～768 有捲軸就是一張沒有框、貼到邊的表格。視窗一 px 一 px 掃過去，有框⇔表格
+{
+  const key = `${ROUTES[0]} 750～790`
+  const context = await browser.newContext({ viewport: { width: 750, height: 900 } })
+  await context.route('**/*', request => (request.request().method() === 'GET' || /\/screener$|\/screener\/values/.test(request.request().url().replace(/\?.*/, ''))) ? request.continue() : request.abort())
+  const page = await context.newPage()
+  await page.goto(base + ROUTES[0], { waitUntil: 'networkidle', timeout: 180000 })
+  await page.locator('.screener-shell__results-card .smt-table-view, .screener-shell__results-card .smt-cards').first().waitFor({ state: 'attached', timeout: 60000 })
+  for (let width = 750; width <= 790; width++) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.waitForTimeout(100)
+    const card = await page.evaluate(() => {
+      const element = document.querySelector('.screener-shell__results-card')
+      const view = element?.querySelector('.smt-table-view')
+      return element && { framed: getComputedStyle(element).borderLeftWidth !== '0px', table: !!view && getComputedStyle(view).display !== 'none', width: element.getBoundingClientRect().width }
+    })
+    if (!card) fail(key, `${width}：找不到結果卡片`)
+    else if (card.framed !== card.table) fail(key, `視窗 ${width}（卡片 ${card.width}px）：${card.framed ? '有框卻是卡片' : '沒有框卻是表格'}`)
+  }
+  await context.close()
+}
 await browser.close()
 
 console.log(`篩選 UI 間距：${ROUTES.length} 頁 × ${DEVICES.length} 種寬度`)

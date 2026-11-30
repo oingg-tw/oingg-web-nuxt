@@ -372,6 +372,14 @@ function fromElOrder(order: 'ascending' | 'descending' | null): 'asc' | 'desc' |
   }
 }
 
+/* 容器 720～721px：卡片拆了框，裡面的表格量到的也是 720～721、還是表格，就成了沒有框的表格貼到邊（視窗 768、有捲軸時）。這兩 px 補回框線的
+   寬度，表格量到 718～719 換成卡片（觀察清單的 WatchlistTable 同一條） */
+@container (min-width: 720px) and (not (min-width: 722px)) {
+  .screener-shell__results-card {
+    padding-inline: 1px;
+  }
+}
+
 @container (min-width: 722px) {
   .screener-shell__results-card {
     padding-top: 16px;
