@@ -47,6 +47,9 @@ interface ManifestImage {
 interface ManifestEntry {
   origin: ManifestImage | null
   webp: ManifestImage | null
+  // SVG 的留邊版（公開觀測站 2026-11-30，使用者在它那邊選「點陣圖與 SVG 都補」，起因 6944、7738 在摘要卡片的白底塊上貼邊）：只改根元素的
+  // viewBox／width／height，內容四周補到內容長邊的 5%、太寬的裁掉；放在 webpBasePath 底下。只有需要裁或補的才有（58 家），沒有就用原檔
+  svg?: ManifestImage | null
   // Licence metadata, present on the entries mops did not take from the company's own site（2026-09-24）.
   license?: string | null
   licensePage?: string | null
@@ -205,12 +208,14 @@ export async function getCompanyLogo(symbol: string, section: 'logos' | 'issuerL
   // Kept anyway, because it is not a workaround for that bug — it is a true statement about which
   // file is better, and it happens to cost one ternary. If the upstream pipeline ever produces
   // those copies again, nothing here changes.
-  const image = entry.origin.ext === 'svg' ? entry.origin : (entry.webp ?? entry.origin)
+  // SVG 的原檔有留邊版（entry.svg）時用留邊版：同樣是向量，長寬比不變，只是四周多了邊
+  const image = entry.origin.ext === 'svg' ? (entry.svg ?? entry.origin) : (entry.webp ?? entry.origin)
   // Shape first: an SVG skips the sharpness gate by definition, but a vector wordmark is still
   // a wordmark — 2330's is 500×126.
   if (!isSquareEnough(image) || !isSharpEnough(image)) return null
 
-  const base = image === entry.webp ? manifest.webpBasePath : manifest.basePath
+  // 加工過的（webp、SVG 留邊版）都在 webpBasePath，原檔在 basePath
+  const base = image === entry.webp || image === entry.svg ? manifest.webpBasePath : manifest.basePath
   // Content-addressed cache buster（2026-09-24）. The bucket serves logo files with
   // `max-age=3600` and mops REUSES the filename when a company's mark changes — so when 台積電's
   // 500×126 wordmark was replaced by a 100×79 square one, Google's edge kept serving the old
