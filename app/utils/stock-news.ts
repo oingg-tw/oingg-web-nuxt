@@ -41,6 +41,8 @@ export function stockNewsAgo(publishedAt: string, now: number): string {
 export interface AnnouncementGroup<T = MaterialAnnouncement> {
   day: string
   prefix: '今天' | '昨天' | ''
+  // 組名「今天 11/30（一）」：兩頁與指標速覽的重大訊息卡片（2026-11-30）都畫這一個
+  label: string
   items: (T & { time: string })[]
 }
 
@@ -63,7 +65,10 @@ export function announcementGroups<T extends Pick<MaterialAnnouncement, 'announc
   const groups: AnnouncementGroup<T>[] = []
   for (const entry of entries) {
     const day = entry.announcementDate
-    if (groups.at(-1)?.day !== day) groups.push({ day, prefix: day === today ? '今天' : day === yesterday ? '昨天' : '', items: [] })
+    if (groups.at(-1)?.day !== day) {
+      const prefix = day === today ? '今天' : day === yesterday ? '昨天' : ''
+      groups.push({ day, prefix, label: `${prefix ? `${prefix} ` : ''}${shortDayLabel(day)}`, items: [] })
+    }
     groups.at(-1)!.items.push({ ...entry, subject: entry.subject.replace(/\r\n?/g, '\n'), description: entry.description.replace(/\r\n?/g, '\n'), time: entry.announcementTime?.slice(0, 5) ?? '' })
   }
   return groups

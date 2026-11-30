@@ -9,8 +9,7 @@ const { data, error, refresh } = await useFetch<{ items: MarketAnnouncement[] }>
 watchLoadFailure('market-material-announcements', () => error.value, refresh)
 
 const today = useState('taipei-today', () => holdingsTaipeiDate())
-const groups = computed(() => announcementGroups(data.value?.items ?? [], today.value)
-  .map(group => ({ ...group, label: `${group.prefix ? `${group.prefix} ` : ''}${shortDayLabel(group.day)}` })))
+const groups = computed(() => announcementGroups(data.value?.items ?? [], today.value))
 const count = computed(() => data.value?.items.length ?? 0)
 const answer = computed(() => {
   const first = groups.value[0]

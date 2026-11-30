@@ -6,6 +6,7 @@ import { chromium } from 'playwright'
 //   - 2891（金控）：每一支都要有卡——三率、流動資產這些拆不開的是空狀態卡，不是整格消失；杜邦分析畫 ROE、資產報酬率、權益乘數（2026-11-19）
 //   - 彈窗裡沒有純表格頁（填權填息、三大報表）
 //   - 近期新聞（2026-11-16 起能釘，不在預設）：2330 列出新聞，卡片不比旁邊的圖表卡高
+//   - 重大訊息（2026-11-30 起能釘，不在預設）：列出公告，卡片不比旁邊的圖表卡高，多的在卡片裡捲
 //   - 重新整理（2026-11-28）：每張卡片從伺服器的第一個畫面到畫好，高度都不動（上次畫好的高度記在 cookie，佔位照它畫）；
 //     第一次來，手機第一個畫面裡的基本資料與六面向也不動
 // 用法：先開伺服器（正式建置：PORT=3100 node --env-file=.env .output/server/index.mjs），
@@ -15,7 +16,7 @@ const baseUrl = process.env.QUICK_VIEW_CHECK_URL ?? 'http://localhost:3000'
 // 每種 kind 一支，列名同指標目錄（STOCK_METRIC_INDEX）。一次最多釘 12 支，所以分兩批
 const BATCHES = [
   ['本益比', '每股盈餘', 'ROE', '股東回饋組成', '營業費用組成', '現金殖利率', '月營收', '杜邦分析', '淨值從哪來', '財報三率', '償債能力比率', '現金循環的組成'],
-  ['淨值組成', '流動資產組成', '非流動資產組成', '負債組成', '現金流量的組成', '近期新聞', '個股輪廓', '景氣循環度']
+  ['淨值組成', '流動資產組成', '非流動資產組成', '負債組成', '現金流量的組成', '近期新聞', '重大訊息', '個股輪廓', '景氣循環度']
 ]
 const TABLE_ONLY = ['填權填息', '三大財務報表', '資產負債表', '損益表', '現金流量表']
 
@@ -46,8 +47,8 @@ const cardOf = (page, label) => page.locator('.stock-quick-view-page__grid > *')
 async function hasChart(card) {
   await card.scrollIntoViewIfNeeded().catch(() => {})
   // 近期新聞（2026-11-16 起能釘）不是圖：有新聞列表就算畫出來了。六面向（2026-11-27）是自己畫的雷達圖：有連線就算。
-  // 景氣循環度（2026-11-28）是自己畫的點與趨勢線：有年度的點就算
-  return (await card.locator('[role="img"] svg path').count()) >= 3 || (await card.locator('.cctl__seg').count()) > 0 || (await card.locator('.news-card__item').count()) > 0 || (await card.locator('.six-radar__line').count()) > 0 || (await card.locator('.cycle-trend__dot').count()) > 0
+  // 景氣循環度（2026-11-28）是自己畫的點與趨勢線：有年度的點就算。重大訊息（2026-11-30）同新聞：有公告列就算
+  return (await card.locator('[role="img"] svg path').count()) >= 3 || (await card.locator('.cctl__seg').count()) > 0 || (await card.locator('.news-card__item').count()) > 0 || (await card.locator('.announcement-list__item').count()) > 0 || (await card.locator('.six-radar__line').count()) > 0 || (await card.locator('.cycle-trend__dot').count()) > 0
 }
 
 async function waitFor(check, timeout = 45000) {
@@ -181,15 +182,20 @@ for (const { code, needChart } of [{ code: '2330', needChart: true }, { code: '2
       const dupontCard = cardOf(page, '杜邦分析')
       expect(code, '金控的杜邦分析畫出 ROE、資產報酬率、權益乘數', await waitFor(async () => await hasChart(dupontCard) && (await dupontCard.getByText('資產報酬率').count()) > 0 && (await dupontCard.getByText('稅後淨利率').count()) === 0))
     }
-    // 新聞卡跟圖表卡的骨架一樣高（StockNewsCard）：桌機兩欄時不把同一列撐高。量法同基本資料卡，先取消拉伸
-    if (labels.includes('近期新聞')) {
-      const [news, chart] = await Promise.all(['近期新聞', labels[0]].map(label => cardOf(page, label).evaluate((card) => {
+    // 新聞卡、重大訊息卡跟圖表卡的骨架一樣高（StockNewsCard、StockAnnouncementsCard）：桌機兩欄時不把同一列撐高。量法同基本資料卡，先取消拉伸
+    for (const listCard of ['近期新聞', '重大訊息'].filter(label => labels.includes(label))) {
+      const [list, chart] = await Promise.all([listCard, labels[0]].map(label => cardOf(page, label).evaluate((card) => {
         card.style.alignSelf = 'start'
         const height = Math.round(card.getBoundingClientRect().height)
         card.style.alignSelf = ''
         return height
       })))
-      expect(code, '新聞卡不比旁邊的圖表卡高', news <= chart, `${news} / ${chart}`)
+      expect(code, `${listCard}卡不比旁邊的圖表卡高`, list <= chart, `${list} / ${chart}`)
+    }
+    // 重大訊息卡多的公告在卡片裡捲，不是把卡片撐高（2026-11-30）
+    if (needChart && labels.includes('重大訊息')) {
+      const scroll = await cardOf(page, '重大訊息').locator('.announcements-card').evaluate(box => ({ scrolls: box.scrollHeight > box.clientHeight, overflow: getComputedStyle(box).overflowY }))
+      expect(code, '重大訊息卡在卡片裡捲', scroll.scrolls && scroll.overflow === 'auto', JSON.stringify(scroll))
     }
   }
   expect(code, '沒有頁面錯誤', pageErrors.length === 0, pageErrors.join(' | '))

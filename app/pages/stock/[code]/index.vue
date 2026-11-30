@@ -12,6 +12,7 @@ import type { StockSolvencyPageResponse } from '#shared/types/stock-solvency-pag
 import type { StockSeriesResponse } from '#shared/types/stock-series'
 import type { ShareholdingDistribution } from '#shared/types/screener-detail'
 import type { StockNewsResponse } from '#shared/types/stock-news'
+import type { MaterialAnnouncementsResponse } from '#shared/types/material-announcements'
 import type { RadarBreakdown } from '~/utils/six-dimensions'
 import type { CyclicalityBreakdown } from '~/utils/cyclicality'
 import type { RiverCellsByTimeframe, RiverLatest, RiverMissing } from '#shared/types/stock-metric-page'
@@ -205,13 +206,14 @@ const charts = computed(() => rows.value.flatMap(row => {
 type HeightHints = { n?: Record<string, number>, w?: Record<string, number> }
 const heightHints = useCookie<HeightHints | null>('layout-hint-quick-view', { maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
 // 預設的內容區高度（含上下內距 24；窄、寬）：圖卡是控制列 32＋間距 12＋圖 320；基本資料 8 列各 2.75rem；六面向、近期新聞與景氣循環度是它們自己的
-// 最小高度（.stock-quick-view-page__six、StockNewsCard 的 .news-card、StockCyclicalityCard 的 .cycle-card）；現金殖利率的控制列下面少 4，窄卡片上圖例另外佔 80（兩個固定的圖例）。
+// 最小高度（.stock-quick-view-page__six、StockNewsCard 的 .news-card、StockCyclicalityCard 的 .cycle-card），重大訊息是它固定的高度（StockAnnouncementsCard）；現金殖利率的控制列下面少 4，窄卡片上圖例另外佔 80（兩個固定的圖例）。
 // 其他折線圖的圖例折幾行看指標名稱，預設猜不準，第一次來會動一次、之後照記下來的
 const BODY_DEFAULTS: Partial<Record<QuickViewChart['kind'], [string, string]>> = {
   'profile': ['calc(8 * 2.75rem + 24px)', 'calc(8 * 2.75rem + 24px)'],
   'six-dimensions': ['396px', '384px'],
   'cyclicality': ['396px', '384px'],
   'news': ['396px', '384px'],
+  'announcements': ['396px', '384px'],
   'dividend': ['464px', '384px']
 }
 // cookie 是瀏覽器送來的：只收合理的數字，其餘當沒有
@@ -338,6 +340,7 @@ const PAGE_DATA: Record<Exclude<QuickViewChart['kind'], 'river' | 'metric' | 'pr
   'cash-cycle': 'series?page=cash-cycle',
   'holders': 'holders',
   'news': 'news',
+  'announcements': 'announcements',
   // 六面向（2026-11-27）與景氣循環度（11-28）不在 /api/stock 底下：數據中台算好的個股明細經快取轉發讀，跟那一頁同一支（pageUrl）
   'six-dimensions': 'radar-breakdown',
   'cyclicality': 'cyclicality-breakdown'
@@ -386,6 +389,7 @@ const solvencyData = usePageData<StockSolvencyPageResponse>('solvency')
 const cashCycleSeries = usePageData<StockSeriesResponse>('cash-cycle')
 const holdersData = usePageData<ShareholdingDistribution>('holders')
 const newsData = usePageData<StockNewsResponse>('news')
+const announcementsData = usePageData<MaterialAnnouncementsResponse>('announcements')
 // 六面向的雷達圖（2026-11-27，預設第二張）：六個軸照固定順序；一個都算不出來、興櫃（上游 404）或還沒有資料時卡片寫一句
 const sixDimensions = usePageData<RadarBreakdown>('six-dimensions')
 const sixAxes = computed(() => sixDimensionAxes(sixDimensions.value))
@@ -570,6 +574,9 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
         <StockNewsCard v-else-if="item.spec.kind === 'news'" :news="newsData" :loading="pageLoading('news')" :short-name="stockShortName" :today="taipeiToday">
           <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" value="" @remove="removeRow(item.slug, item.label)" /></template>
         </StockNewsCard>
+        <StockAnnouncementsCard v-else-if="item.spec.kind === 'announcements'" :announcements="announcementsData" :loading="pageLoading('announcements')" :short-name="stockShortName" :today="taipeiToday">
+          <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" value="" @remove="removeRow(item.slug, item.label)" /></template>
+        </StockAnnouncementsCard>
         <!-- 六面向是雷達圖（SVG），不是 ECharts：內容區跟其他卡片讀取中的佔位同高，圖載到了不會把版面推動 -->
         <SharedChartCard v-else-if="item.spec.kind === 'six-dimensions' && !pageLoading('six-dimensions')">
           <!-- 標題後面不接日期（2026-11-29）：那一格是別的卡片放最新數值的地方，粗體的日期讀起來像一個數；同基本資料、近期新聞，日期在六面向那一頁 -->

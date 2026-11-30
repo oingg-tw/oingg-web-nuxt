@@ -18,8 +18,7 @@ const { data, error, refresh } = await useFetch<MaterialAnnouncementsResponse>((
 watchLoadFailure(() => `stock-announcements:${code.value}`, () => error.value, refresh)
 // 伺服器算的「今天」帶到瀏覽器：今天／昨天的組名在 hydration 時不會不一樣
 const today = useState('taipei-today', () => holdingsTaipeiDate())
-const groups = computed(() => announcementGroups(data.value?.entries ?? [], today.value)
-  .map(group => ({ ...group, label: `${group.prefix ? `${group.prefix} ` : ''}${shortDayLabel(group.day)}` })))
+const groups = computed(() => announcementGroups(data.value?.entries ?? [], today.value))
 const shown = computed(() => groups.value.reduce((sum, group) => sum + group.items.length, 0))
 const total = computed(() => data.value?.count ?? 0)
 // 沒有來源（dataSince 是 null；2026-11-24 起三個市場都有，留著防上游哪天又沒有）：不畫空的卡片，說為什麼沒有

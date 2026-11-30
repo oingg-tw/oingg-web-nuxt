@@ -10,12 +10,14 @@ defineProps<{
   title: string
   hint?: string
   emptyText: string
+  // 指標速覽的重大訊息卡片（2026-11-30）：卡片與標題列由外面給，只畫清單；日期分組貼在外面捲動區的頂端
+  bare?: boolean
 }>()
 </script>
 
 <template>
-  <section class="app-card announcement-list" :aria-label="title">
-    <div class="announcement-list__head">
+  <section :class="bare ? 'announcement-list--bare' : 'app-card announcement-list'" :aria-label="title">
+    <div v-if="!bare" class="announcement-list__head">
       <h3 class="announcement-list__title">{{ title }}</h3>
       <span v-if="hint" class="announcement-list__hint">{{ hint }}</span>
     </div>
@@ -141,5 +143,17 @@ defineProps<{
   padding: 40px 16px;
   text-align: center;
   color: var(--el-text-color-secondary);
+}
+
+/* 卡片裡（bare）：捲動時看得到現在是哪一天；左右照卡片的內距，跟卡片標題切齊 */
+.announcement-list--bare .announcement-list__day {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.announcement-list--bare .announcement-list__day,
+.announcement-list--bare .announcement-list__item {
+  padding-inline: var(--el-card-padding, 20px);
 }
 </style>

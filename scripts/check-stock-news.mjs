@@ -2,6 +2,10 @@
 // Run: node scripts/check-stock-news.mjs
 import assert from 'node:assert/strict'
 import { stockNewsAgo, stockNewsGroups, announcementGroups, negativeEventLabel, NEGATIVE_EVENT_LABELS } from '../app/utils/stock-news.ts'
+import { shortDayLabel } from '../app/utils/dividend-event.ts'
+
+// 網站裡是自動匯入的
+Object.assign(globalThis, { shortDayLabel })
 
 const article = (publishedAt, title = publishedAt) => ({ title, source: '三立新聞網', link: `https://example.com/${title}`, publishedAt })
 const groups = stockNewsGroups([
@@ -35,6 +39,7 @@ const announced = announcementGroups([
   { market: 'sii', announcementDate: '2026-11-03', announcementTime: '09:00:00', announcedAt: null, factDate: null, generatedDate: null, subject: 'd\r\ne', clauseNo: null, description: '1.\r\n2.\r3.' }
 ], '2026-11-12')
 assert.deepEqual(announced.map(group => [group.day, group.prefix, group.items.map(item => item.time)]), [['2026-11-12', '今天', ['21:01']], ['2026-11-11', '昨天', ['16:09', '']], ['2026-11-03', '', ['09:00']]])
+assert.deepEqual(announced.map(group => group.label), ['今天 11/12（四）', '昨天 11/11（三）', '11/3（二）'], '組名：今天／昨天加日期與星期')
 // 換行一律 \n（伺服器畫的 HTML 會拿掉 \r，hydration 對不上）
 assert.equal(announced[2].items[0].subject, 'd\ne')
 assert.equal(announced[2].items[0].description, '1.\n2.\n3.')
