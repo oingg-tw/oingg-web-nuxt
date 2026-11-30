@@ -23,6 +23,8 @@ export interface MaterialAnnouncementsResponse {
   dataSince: string | null
   // 負面事件分類到哪一天；比它新的公告還沒分類
   classifiedThroughDate?: string | null
+  // 分類到的時刻（2026-11-30，數據中台 1c99e504；ISO、UTC）：公開資訊觀測站最新一則的發言時刻，同一天比它晚、從兩所接來的還沒分類
+  classifiedThrough?: string | null
   count: number
   limit: number
   offset: number

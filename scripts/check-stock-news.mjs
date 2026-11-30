@@ -1,7 +1,7 @@
 // app/utils/stock-news.ts：近期新聞依台北日期分組（今天／昨天）、台北時刻，24 小時內的「N 分鐘前／N 小時前」。
 // Run: node scripts/check-stock-news.mjs
 import assert from 'node:assert/strict'
-import { stockNewsAgo, stockNewsGroups, announcementGroups, negativeEventLabel, NEGATIVE_EVENT_LABELS } from '../app/utils/stock-news.ts'
+import { stockNewsAgo, stockNewsGroups, announcementGroups, negativeEventLabel, NEGATIVE_EVENT_LABELS, taipeiMinute } from '../app/utils/stock-news.ts'
 import { shortDayLabel } from '../app/utils/dividend-event.ts'
 
 // 網站裡是自動匯入的
@@ -40,6 +40,12 @@ const announced = announcementGroups([
 ], '2026-11-12')
 assert.deepEqual(announced.map(group => [group.day, group.prefix, group.items.map(item => item.time)]), [['2026-11-12', '今天', ['21:01']], ['2026-11-11', '昨天', ['16:09', '']], ['2026-11-03', '', ['09:00']]])
 assert.deepEqual(announced.map(group => group.label), ['今天 11/12（四）', '昨天 11/11（三）', '11/3（二）'], '組名：今天／昨天加日期與星期')
+// 分類到的時刻（2026-11-30，classifiedThrough 是 UTC）：換成台北時間到分鐘，過了台北午夜是隔天；讀不懂、沒有都是 null（頁面退回日期）
+assert.equal(taipeiMinute('2026-11-30T11:29:58.000Z'), '2026-11-30 19:29')
+assert.equal(taipeiMinute('2026-11-30T16:05:00Z'), '2026-12-01 00:05')
+assert.equal(taipeiMinute('not a date'), null)
+assert.equal(taipeiMinute(null), null)
+assert.equal(taipeiMinute(undefined), null)
 // 換行一律 \n（伺服器畫的 HTML 會拿掉 \r，hydration 對不上）
 assert.equal(announced[2].items[0].subject, 'd\ne')
 assert.equal(announced[2].items[0].description, '1.\n2.\n3.')

@@ -23,6 +23,9 @@ const shown = computed(() => groups.value.reduce((sum, group) => sum + group.ite
 const total = computed(() => data.value?.count ?? 0)
 // 沒有來源（dataSince 是 null；2026-11-24 起三個市場都有，留著防上游哪天又沒有）：不畫空的卡片，說為什麼沒有
 const noSource = computed(() => !!data.value && data.value.dataSince === null)
+// 負面事件分類到的時刻（2026-11-30，數據中台 classifiedThrough）：同一天晚上從兩所接來的公告比它晚、還沒分類，只寫日期會讀成那天都分類了。
+// shortcut: 業務中台還沒轉 classifiedThrough 時照舊寫日期；數據中台拿掉 classifiedThroughDate 時這個退路跟著拿掉
+const classifiedThrough = computed(() => taipeiMinute(data.value?.classifiedThrough) ?? data.value?.classifiedThroughDate ?? null)
 // 列出來的這幾則裡標了負面事件的（還沒分類的是 null，不算）
 const negatives = computed(() => groups.value.flatMap(group => group.items).flatMap(item => negativeEventLabel(item.negativeEvent) ?? []))
 
@@ -54,14 +57,15 @@ const { breadcrumbs } = useStockPageSeo({
 const footer = {
   sources: ['公開資訊觀測站 重大訊息', '臺灣證券交易所（2026）上市公司每日重大訊息', '證券櫃檯買賣中心（2026）上櫃公司每日重大訊息'],
   links: [{ to: 'https://data.gov.tw/license', label: '政府資料開放授權條款第 1 版', external: true }],
-  disclaimer: '以上重大訊息取自公開資訊觀測站；它還沒收進來的最近幾天，取自臺灣證券交易所與證券櫃檯買賣中心依政府資料開放授權條款第 1 版提供的開放資料。原文照錄，正式內容以公開資訊觀測站為準，不代表本站對此個股之評等或投資建議。'
+  disclaimer: '以上重大訊息取自公開資訊觀測站；它還沒收進來的最新幾則，取自臺灣證券交易所與證券櫃檯買賣中心依政府資料開放授權條款第 1 版提供的開放資料。原文照錄，正式內容以公開資訊觀測站為準，不代表本站對此個股之評等或投資建議。'
 }
-// 最近幾天的更新時間照兩所的寫：證交所的檔案每天約 05:24 換、06:20 抓（11-13 證交所確認）；櫃買的 14:00 換、14:10 抓（11-21 起），
-// 週末照常。興櫃只有公開資訊觀測站，出現的時間可能比上市、上櫃晚。負面事件的類別與分類日是數據中台的（公開觀測站分類）
+// 更新時間（2026-11-30 起，數據中台轉公開觀測站的確認）：公開資訊觀測站每天 07:30 收前一天整天、19:30 與 22:30 收當天的，上市、上櫃、
+// 興櫃都收；兩所只補比它最新一則還晚的（證交所 06:20 補前一晚 22:30 以後的，櫃買 14:10 平常用不到）。8～11 月平日的發言時刻：19:30 前
+// 94.6%、19:30～22:30 4.7%、22:30 以後 0.7%。數據中台把公開資訊觀測站最新一則的時刻快取一小時，加上這裡的快取，收到後約一兩個小時才出現
 const guide = computed(() => [
-  '重大訊息取自公開資訊觀測站，上市、上櫃、興櫃都有，從 2016 年起；公開資訊觀測站還沒收進來的最近幾天，上市的取自臺灣證券交易所、上櫃的取自證券櫃檯買賣中心。',
-  '上市的最近幾天每天早上約 6 點半更新，上櫃的每天下午約 2 點半更新，都是前一天的公告，所以今天發布的公告最快明天才會出現在這裡；興櫃的只取自公開資訊觀測站，出現的時間可能比上市、上櫃晚。',
-  `標成負面事件的有八種：${Object.values(NEGATIVE_EVENT_LABELS).join('、')}，由公開資訊觀測站依公告內容分類${data.value?.classifiedThroughDate ? `，目前分類到 ${data.value.classifiedThroughDate}，之後的公告還沒分類` : ''}。沒有標的公告不代表沒有影響。`,
+  '重大訊息取自公開資訊觀測站，上市、上櫃、興櫃都有，從 2016 年起；公開資訊觀測站還沒收進來的最新幾則，上市的取自臺灣證券交易所、上櫃的取自證券櫃檯買賣中心。',
+  '公開資訊觀測站每天晚上 7 點半、10 點半收當天的公告，隔天早上 7 點半再收一次前一天整天，收到後約一、兩個小時出現在這裡。8 到 11 月的平日，約 95% 的公告在晚上 7 點半前發出，當晚就看得到；晚上 10 點半以後發出的不到 1%，要等隔天早上，上市的約 6 點半先從證交所補上。',
+  `標成負面事件的有八種：${Object.values(NEGATIVE_EVENT_LABELS).join('、')}，由公開資訊觀測站依公告內容分類${classifiedThrough.value ? `，目前分類到 ${classifiedThrough.value} 的公告，之後的還沒分類` : ''}。沒有標的公告不代表沒有影響。`,
   '每則點開是公告全文，原文照錄；正式內容以公開資訊觀測站為準。這裡列最近 30 則，依發言時間由新到舊排列，時間是台灣時間。'
 ])
 </script>

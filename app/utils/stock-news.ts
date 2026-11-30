@@ -59,6 +59,12 @@ export const NEGATIVE_EVENT_LABELS: Record<string, string> = {
 }
 export const negativeEventLabel = (code: string | null | undefined): string | null => (code ? NEGATIVE_EVENT_LABELS[code] ?? null : null)
 
+// 台北時間到分鐘「2026-11-30 19:29」（重大訊息分類到的時刻，2026-11-30）；上游的字串讀不懂回 null
+export function taipeiMinute(iso: string | null | undefined): string | null {
+  const instant = Date.parse(iso ?? '')
+  return Number.isNaN(instant) ? null : new Date(instant + TAIPEI_OFFSET_MS).toISOString().slice(0, 16).replace('T', ' ')
+}
+
 // 主旨與全文的換行一律換成 \n（上游原樣給 \r\n）：伺服器畫出來的 HTML 裡 \r 會被瀏覽器拿掉，跟瀏覽器自己畫的對不上（hydration 不一致，2026-11-24）
 export function announcementGroups<T extends Pick<MaterialAnnouncement, 'announcementDate' | 'announcementTime' | 'subject' | 'description'>>(entries: T[], today: string): AnnouncementGroup<T>[] {
   const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)

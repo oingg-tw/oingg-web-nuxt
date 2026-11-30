@@ -32,7 +32,7 @@ useHubPageSeo({
   breadcrumbs
 })
 const GUIDE = [
-  '重大訊息取自公開資訊觀測站，上市、上櫃、興櫃都有；公開資訊觀測站還沒收進來的最近幾天，上市的取自臺灣證券交易所、上櫃的取自證券櫃檯買賣中心，所以今天發布的公告最快明天才會出現在這裡。',
+  '重大訊息取自公開資訊觀測站，上市、上櫃、興櫃都有；公開資訊觀測站還沒收進來的最新幾則，上市的取自臺灣證券交易所、上櫃的取自證券櫃檯買賣中心。公開資訊觀測站每天晚上 7 點半、10 點半收當天的公告，多數公告當晚就會出現在這裡；晚上 10 點半以後發出的要等隔天早上。',
   `標成負面事件的有八種：${Object.values(NEGATIVE_EVENT_LABELS).join('、')}，由公開資訊觀測站依公告內容分類；沒有標的公告不代表沒有影響。`,
   '這裡列全市場最近 50 則，依發言時間由新到舊；每則點開是全文，原文照錄，底下可以連到那家公司全部的重大訊息。正式內容以公開資訊觀測站為準。'
 ]
@@ -48,7 +48,7 @@ const GUIDE = [
       <p class="hub-answer">{{ answer }}</p>
       <SharedAnnouncementList v-if="data" :groups="groups" :title="`最新重大訊息・${count} 則`" empty-text="最近沒有重大訊息" />
       <p class="hub-answer hub-sources">
-        資料來源：公開資訊觀測站；最近幾天取自臺灣證券交易所、證券櫃檯買賣中心的開放資料（<a href="https://data.gov.tw/license" target="_blank" rel="noopener noreferrer" class="hub-inline-link">政府資料開放授權條款第 1 版（另開新視窗）</a>）。
+        資料來源：公開資訊觀測站；最新幾則取自臺灣證券交易所、證券櫃檯買賣中心的開放資料（<a href="https://data.gov.tw/license" target="_blank" rel="noopener noreferrer" class="hub-inline-link">政府資料開放授權條款第 1 版（另開新視窗）</a>）。
       </p>
     </section>
 
