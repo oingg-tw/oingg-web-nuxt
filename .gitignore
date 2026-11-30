@@ -42,3 +42,6 @@ lighthouse-report/
 
 # 建置時產生的第三方授權清單（scripts/third-party-licenses.mjs）
 public/third-party-licenses.txt
+
+# Claude Code 的本機設定（只給這台電腦用）
+.claude/settings.local.json
