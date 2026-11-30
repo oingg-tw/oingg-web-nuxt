@@ -33,8 +33,8 @@ const emit = defineEmits<{
 }>()
 
 interface IndicatorEntry {
-  // The field actually assigned on click — in hidePeriod mode, whichever period-variant
-  // ranks best (see periodSortRank), since the row itself no longer says which one.
+  // The field actually assigned on click — in hidePeriod mode, the metric's default period
+  // (defaultPeriodField: 河道位置 5 年, otherwise the best-ranked), since the row itself no longer says which one.
   fieldId: string
   fieldLabel: string
   // Every period-variant fieldId this row stands in for — just [fieldId] outside hidePeriod
@@ -191,12 +191,12 @@ function expandFields(fields: MetricField[], metricKey: string, metricName: stri
 // each labeled with a raw period code ("Q"/"TTM"/"Q_ANN") instead of the metric's real name.
 // There being nothing meaningful to group BY, this just collapses everything into the one row a
 // hidden-period mode is supposed to show, labeled with the metric's own name. The row's own
-// fieldId is whichever period ranks best (periodSortRank), so clicking it assigns a sensible
+// fieldId is the metric's default period (defaultPeriodField), so clicking it assigns a sensible
 // default; the range editor is where that gets refined afterward (see periodSiblingsOf in
 // useFilterSchema.ts).
 function collapseFields(fields: MetricField[], metricKey: string, metricName: string): IndicatorEntry[] {
   if (fields.length === 0) return []
-  const best = [...fields].sort((a, b) => periodSortRank(a.period) - periodSortRank(b.period))[0]!
+  const best = defaultPeriodField(metricKey, fields)!
   return [
     {
       fieldId: `${metricKey}.${best.key}`,

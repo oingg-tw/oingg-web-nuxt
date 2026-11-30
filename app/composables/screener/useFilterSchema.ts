@@ -267,11 +267,12 @@ const PERIOD_SORT_ORDER: Record<string, number> = {
   Q: 2,
   EOD: 3,
   FY: 4,
-  // 河道位置（2026-10-21）預設 5 年：跟河流圖預設的「近5年」是同一格位置。Beta 沒有 5Y_1D，它的預設照舊是 1Y_1D
-  '5Y_1D': 5,
-  '1Y_1D': 6,
-  '2Y_1D': 7,
-  '3Y_1D': 8,
+  // 幾年的期別照年數排（2026-11-30，使用者為潰瘍指數選「預設近 1 年」：按鈕原本排成「5年／1年／3年／10年」）。哪一個是預設看下面的
+  // DEFAULT_PERIODS：河道位置照舊 5 年，其餘落在最前面的近 1 年
+  '1Y_1D': 5,
+  '2Y_1D': 6,
+  '3Y_1D': 7,
+  '5Y_1D': 8,
   '10Y_1D': 9,
   '2Y_1W': 10,
   '3Y_1W': 11,
@@ -281,6 +282,12 @@ const PERIOD_SORT_ORDER: Record<string, number> = {
 
 export function periodSortRank(period: string): number {
   return PERIOD_SORT_ORDER[period] ?? Object.keys(PERIOD_SORT_ORDER).length
+}
+
+// 預設落在哪個期別：沒列的照排序最前面的那個。河道位置（2026-10-21）預設 5 年，跟河流圖預設的「近5年」是同一格位置
+const DEFAULT_PERIODS: Record<string, string> = { peRatioRiverBand: '5Y_1D', pbRatioRiverBand: '5Y_1D', psrRiverBand: '5Y_1D' }
+export function defaultPeriodField<T extends { period: string }>(metricKey: string, fields: T[]): T | undefined {
+  return fields.find(field => field.period === DEFAULT_PERIODS[metricKey]) ?? [...fields].sort((a, b) => periodSortRank(a.period) - periodSortRank(b.period))[0]
 }
 
 // 'snapshot'：特別股與 ETF 的欄位只有「最新」一個值（資料來源轉型錄時用的期別），沒有期別可標，也不是漏了對照
