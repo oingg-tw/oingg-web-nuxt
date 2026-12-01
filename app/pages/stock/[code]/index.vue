@@ -766,22 +766,16 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
 }
 
 /* 六面向的雷達圖卡片：內容區最少這麼高（窄 372、寬 360；這張卡片佔位的預設照這兩個數字，見 BODY_DEFAULTS，改這裡要一起改）、圖放中間。
-   圖最寬 11.75rem（188×214）：圖例兩行（52）加軸名兩列（94）加圖 214 是 368，放得進 372。卡片 320px 以上（360、375 寬的手機）圖例「百分位」
-   與「50：上市櫃公司的中間」放得進一行（量過要 260px，卡片內容 278 以上），圖放大到 13rem（208×237）：24＋94＋237 是 363（2026-11-29，使用者：
-   「六面向卡片手機版請微調」，原本 375 寬的卡片兩旁空一大塊）。寬卡片軸名在兩旁，圖照舊 11.75rem，342 放得進 360 */
+   窄卡片的圖最寬 13rem（208×237）：圖例一行（24）加間距 8 加軸名兩列（94）加圖 237 是 363，放得進 372（2026-11-29，使用者：「六面向卡片手機版
+   請微調」，原本 375 寬的卡片兩旁空一大塊）。320 寬的手機原本只給 11.75rem，因為圖例「50：上市櫃公司的中間」在那裡折成兩行；12-01 圖例只剩
+   「50」（使用者：「上市櫃公司的中間 文字說明請移除」），每種寬度都是一行。寬卡片軸名在兩旁，圖 11.75rem，342 放得進 360 */
 .stock-quick-view-page__six {
-  --six-radar-plot: 11.75rem;
+  --six-radar-plot: 13rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 8px;
   min-height: calc(44px + 8px + 320px);
-}
-
-@container (min-width: 320px) {
-  .stock-quick-view-page__six {
-    --six-radar-plot: 13rem;
-  }
 }
 
 @container (min-width: 520px) {
