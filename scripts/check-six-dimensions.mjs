@@ -1,7 +1,7 @@
 // 六面向（app/utils/six-dimensions.ts）：固定的軸序、雷達圖的座標（缺值的軸不連線）、答句。
 // Run: node scripts/check-six-dimensions.mjs（pnpm selfcheck 會跑）
 import assert from 'node:assert/strict'
-import { SIX_DIMENSIONS, percentileLabel, percentileText, radarGeometry, radarSlot, sixDimensionAxes, sixDimensionChartAxes, sixDimensionMissingLabel, sixDimensionNullText, sixDimensionScopeNote, sixDimensionScopeText, sixDimensionsAnswer, sixDimensionsAriaLabel } from '../app/utils/six-dimensions.ts'
+import { SIX_DIMENSIONS, percentileLabel, percentileText, radarGeometry, radarSlot, sixDimensionAxes, sixDimensionChartAxes, sixDimensionMissingLabel, sixDimensionNullText, sixDimensionScopeNote, sixDimensionScopeText, sixDimensionsAnswer, sixDimensionsAriaLabel, profileTotal, profileTotalText, profileTotalNullText } from '../app/utils/six-dimensions.ts'
 
 const axis = (metricCode, value, nullReason = null) => ({ metricCode, value, nullReason, components: [] })
 // 上游的順序亂掉、多給一支、少給一支：照固定的六個軸排，沒有的當沒有值
@@ -120,6 +120,20 @@ assert.equal(sixDimensionsAnswer(sample.map(item => ({ ...item, value: 50 })), n
 assert.equal(sixDimensionsAnswer(sample.map(item => ({ ...item, value: null })), '2026-11-26'), null)
 // 同分時最高取前面的軸、最低也取前面的，不會同一個
 assert.equal(sixDimensionsAnswer([{ label: '成長動能', value: 80 }, { label: '價格趨勢', value: 80 }, { label: '價值比率', value: 20 }, { label: '財務安全', value: 20 }], null), '六個面向裡，成長動能的百分位 80，最高；價值比率的百分位 20，最低。')
+
+// 總分（2026-12-01）：數據中台的 total，六個面向都有值才有。答句先寫總分；指標速覽卡片標題後面那一格沒有總分就空著；上游還沒帶這一格是 null
+const total = (value, nullReason = null) => ({ total: { metricCode: 'profileTotalPercentile', value, nullReason } })
+assert.deepEqual(profileTotal(total(72.35)), { value: 72.35, nullReason: null })
+assert.deepEqual(profileTotal(total(null, 'not_applicable_industry')), { value: null, nullReason: 'not_applicable_industry' })
+assert.deepEqual(profileTotal({}), { value: null, nullReason: null })
+assert.deepEqual(profileTotal(null), { value: null, nullReason: null })
+assert.equal(profileTotalText(total(72.5)), '總分 73')
+assert.equal(profileTotalText(total(null, 'missing_input')), '')
+assert.equal(profileTotalText({}), '')
+assert.equal(profileTotalNullText('not_applicable_industry'), '依產業或財報格式')
+assert.equal(profileTotalNullText('insufficient_history'), '有面向算不出來')
+assert.equal(sixDimensionsAnswer(sample, '2026-11-26', 72.35), '總分 72。六個面向裡，價格趨勢的百分位 91，最高；價值比率的百分位 23，最低。資料日期 2026-11-26。')
+assert.ok(sixDimensionsAnswer(sample.map(item => ({ ...item, value: item.label === '價格趨勢' ? 100 : item.value })), '2026-11-26', 100).length <= 80)
 
 assert.equal(sixDimensionsAriaLabel('範例', financial), '範例個股輪廓雷達圖：成長動能 82、價格趨勢 91、體質改善 不適用、價值比率 不適用、財務安全 不適用、股東回饋 38')
 assert.equal(sixDimensionsAriaLabel('範例', sample.map(item => (item.label === '體質改善' ? { ...item, value: null, nullReason: 'missing_input' } : item))), '範例個股輪廓雷達圖：成長動能 82、價格趨勢 91、體質改善 無法計算、價值比率 23、財務安全 74、股東回饋 38')

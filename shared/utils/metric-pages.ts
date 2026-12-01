@@ -387,7 +387,9 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   endorsementGuaranteeToEquity: 'guarantees', loansToOthersToEquity: 'guarantees', relatedPartySalesToRevenue: 'guarantees', relatedPartyPurchasesToCostOfRevenue: 'guarantees',
   mainlandChinaInvestmentToEquity: 'investments',
   // 景氣循環度的四支篩選欄位（2026-11-29，使用者選「兩個都做」：合成與三支單一數字）：景氣循環度頁的表格與圖寫的就是它們
-  cyclicalityPercentile: 'cyclicality', operatingMarginTrendDeviation: 'cyclicality', revenueMaxDrawdown: 'cyclicality', revenueMarketCorrelation: 'cyclicality'
+  cyclicalityPercentile: 'cyclicality', operatingMarginTrendDeviation: 'cyclicality', revenueMaxDrawdown: 'cyclicality', revenueMarketCorrelation: 'cyclicality',
+  // 個股輪廓總分（2026-12-01，使用者要它進篩選）：個股輪廓頁的答句與表格最後一列寫的就是它
+  profileTotalPercentile: 'six-dimensions'
 }
 
 export function metricPageSlug(metricCode: string): string | null {

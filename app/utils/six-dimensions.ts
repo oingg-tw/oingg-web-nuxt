@@ -28,6 +28,8 @@ export interface RadarBreakdown {
   symbol: string
   asOf: string | null
   axes: RadarAxis[]
+  // 總分（2026-12-01，見 profileTotal）。上游還沒帶這一格的快照沒有它
+  total?: { metricCode: string; value: number | null; nullReason: string | null } | null
 }
 
 // 六個軸的順序與名稱固定（詞彙表「六面向」那一列）：每家公司的形狀才比得起來。上游多給的不畫、少給的當沒有值
@@ -113,6 +115,21 @@ const NULL_TEXTS = new Map([
 ])
 export const sixDimensionNullText = (nullReason: string | null | undefined): string => NULL_TEXTS.get(nullReason ?? '') ?? ''
 
+// 總分（2026-12-01，使用者：「希望六面向可以合成數字，放在篩選，也放在個股輪廓卡片標題右邊當作總分」）：數據中台把六個面向等權平均，再換成
+// 上市櫃全體的百分位（radar-breakdown 的 total；篩選欄位 profileTotalPercentile.EOD）。所以它也是百分位、同分取中間，畫面寫「總分 N」、取整數。
+// 六個面向都有值才有：金融保險業與異業合併格式的公司是 not_applicable_industry（三個面向的平均跟六個的不是同一把尺，數據中台同日）；
+// 其餘是缺了哪個面向，原因上面六列已經寫了，這一格只說有面向算不出來
+export function profileTotal(breakdown: Pick<RadarBreakdown, 'total'> | null | undefined): { value: number | null; nullReason: string | null } {
+  const value = breakdown?.total?.value
+  return typeof value === 'number' && Number.isFinite(value) ? { value, nullReason: null } : { value: null, nullReason: breakdown?.total?.nullReason ?? null }
+}
+// 指標速覽卡片標題後面那一格（別的卡片放最新數值的地方）；沒有總分就空著，同景氣循環度
+export const profileTotalText = (breakdown: Pick<RadarBreakdown, 'total'> | null | undefined): string => {
+  const { value } = profileTotal(breakdown)
+  return value === null ? '' : `總分 ${percentileLabel(value)}`
+}
+export const profileTotalNullText = (nullReason: string | null | undefined): string => (nullReason === NOT_APPLICABLE ? sixDimensionNullText(NOT_APPLICABLE) : '有面向算不出來')
+
 // 第 k 個軸在半徑 r 的座標：第一個軸在正上方，順時針；原點是圖的中心
 function radarPoint(k: number, r: number, count: number): [number, number] {
   const angle = (-90 + (360 / count) * k) * Math.PI / 180
@@ -167,9 +184,11 @@ export function radarGeometry(values: (number | null)[], radius: number): RadarG
 }
 
 // 卡片之前那一句（至多 80 字）：最高與最低各在哪個位置；不適用與算不出來的面向分開說。一個都沒有回 null，由頁面寫原因
-export function sixDimensionsAnswer(axes: (Pick<SixDimensionAxis, 'label' | 'value'> & { nullReason?: string | null })[], asOf: string | null | undefined): string | null {
+export function sixDimensionsAnswer(axes: (Pick<SixDimensionAxis, 'label' | 'value'> & { nullReason?: string | null })[], asOf: string | null | undefined, total: number | null = null): string | null {
   const known = axes.filter((axis): axis is { label: string; value: number } => axis.value !== null)
   if (!known.length) return null
+  // 有總分就先寫總分（六個面向都有值才有，所以後面不會接「不適用／算不出來」）
+  if (total !== null) return `總分 ${percentileLabel(total)}。${sixDimensionsAnswer(axes, asOf)}`
   const labelsOf = (notApplicable: boolean) => axes.filter(axis => axis.value === null && (axis.nullReason === NOT_APPLICABLE) === notApplicable).map(axis => axis.label)
   const [notApplicable, missing] = [labelsOf(true), labelsOf(false)]
   const missingText = `${notApplicable.length ? `${notApplicable.join('、')}不適用。` : ''}${missing.length ? `${missing.join('、')}算不出來。` : ''}`
