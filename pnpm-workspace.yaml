@@ -19,14 +19,8 @@ allowBuilds:
 #   樹裡只有它用 tar。nft 只用 node-pre-gyp 的 find（pre-binding），會解壓縮的 install／package 指令是用到才 require，我們的建置與執行都不會
 #   載入 tar，換成 8.x 只是讓樹裡沒有受影響的版本。node-pre-gyp 改依賴 8 時刪掉
 # simple-git 不能這樣鎖：試過鎖 4.x，Nuxt devtools 用 3.x 的 default export，連 nuxt prepare 都失敗（2026-10-13）。
-# 沒有修補版的（node-forge、braces）不在這裡，等上游。
-# pnpm audit 先接受的（2026-10-27，使用者核准 Dependabot 檢查的修正）：每週的 .github/workflows/audit.yml 只對新的 high 失敗。
-# 不在伺服器打包裡（.output/server 搜不到），網站執行時碰不到：
-# - node-forge GHSA-86w9-cpqp-85rv：listhen（nitropack 開發伺服器的 HTTPS 憑證）帶進來，沒有修補版
-# 上游有修補版就刪掉
-auditConfig:
-  ignoreGhsas:
-    - GHSA-86w9-cpqp-85rv
+# 沒有修補版的不在這裡，等上游。真的要先接受的放 auditConfig.ignoreGhsas（2026-10-27 使用者核准的做法；每週的
+# .github/workflows/audit.yml 只對新的 high 失敗）。上一筆 node-forge GHSA-86w9-cpqp-85rv 在 1.4.1 有修補版，樹裡已是 1.4.4，2026-12-02 刪掉
 
 overrides:
   'undici@>=6 <6.29.1': ^6.29.1
