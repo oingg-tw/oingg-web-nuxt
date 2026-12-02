@@ -13,11 +13,14 @@ import type { LineIntent } from '~/utils/line-login'
 //     POST /auth/line/link，業務中台把這個 LINE 記到目前的帳號，之後用 LINE 登入就是這個帳號
 // revoked（2026-11-09，業務中台 48a1c34 的 401 line_link_revoked）：帳號綁定 LINE 之後撤銷過登入（改密碼、登出所有裝置），LINE 登入
 // 不發 token。用原本的方式登入、到帳號頁重新綁定就恢復——所以這一種不給「重新用 LINE 登入」，再試也一樣
+// expired（2026-12-02 改說法）：回來的登入接不上——這個瀏覽器沒有這次的 state（LINE App 自動登入失敗，或把人帶回別的瀏覽器），
+// 或業務中台換 code 回 401（code 用過、過期、自動登入失敗時的無效 code）。原本寫「登入連結只能用一次」，手機上 LINE App 的情況
+// 對不上。它的重試關掉 LINE 的自動登入（見 app/utils/line-login.ts）；取消與暫時失敗的重試照舊
 type Failure = 'cancelled' | 'expired' | 'unavailable' | 'signedOut' | 'alreadyLinked' | 'accountLinked' | 'lineAccount' | 'hasData' | 'reauth' | 'revoked'
 const FAILURES: Record<Failure, { title: string; detail: string }> = {
   cancelled: { title: '已取消 LINE 登入', detail: '沒有登入，也沒有存取你的 LINE 資料。' },
   revoked: { title: '這次沒辦法用 LINE 登入', detail: '這個帳號綁定 LINE 之後改過密碼或登出了所有裝置，為了安全，LINE 登入先停用。請改用原本的方式（Google 或電子郵件）登入，再到「帳號」重新綁定 LINE。' },
-  expired: { title: '這次登入已經失效', detail: '登入連結只能用一次，請重新登入。' },
+  expired: { title: '這次沒有完成 LINE 登入', detail: 'LINE App 的自動登入有時會失敗。請再試一次，這次改在 LINE 的網頁登入。' },
   unavailable: { title: '暫時無法完成登入', detail: '請稍後再試；一直失敗的話，可以先改用其他方式登入。' },
   signedOut: { title: '沒有綁定 LINE', detail: '要先登入原本的帳號，才能把 LINE 綁上去。' },
   alreadyLinked: { title: '沒有綁定 LINE', detail: '這個 LINE 已經綁在另一個帳號上了。' },
@@ -46,7 +49,7 @@ const failureText = computed(() => {
   if (!failure.value) return null
   if (!linking.value) return FAILURES[failure.value]
   if (failure.value === 'cancelled') return { title: '已取消綁定 LINE', detail: '沒有綁定，也沒有存取你的 LINE 資料。' }
-  if (failure.value === 'expired') return { title: '沒有綁定 LINE', detail: '這次的 LINE 連結已經失效，請重新綁定。' }
+  if (failure.value === 'expired') return { title: '沒有綁定 LINE', detail: 'LINE App 的自動登入有時會失敗。請再綁定一次，這次改在 LINE 的網頁登入。' }
   if (failure.value === 'unavailable') return { title: '暫時無法完成綁定', detail: '請稍後再試。' }
   return { title: '沒有綁定 LINE', detail: FAILURES[failure.value].detail }
 })
@@ -128,12 +131,12 @@ onMounted(async () => {
       <p class="line-login-page__detail" role="alert">{{ failureText.detail }}</p>
       <!-- 綁定那條：重試或回帳號頁（重新驗證、換帳號都在那裡做），不出現「改用其他方式登入」 -->
       <div v-if="linking" class="line-login-page__actions">
-        <el-button v-if="failure === 'cancelled' || failure === 'expired' || failure === 'unavailable'" type="primary" size="large" @click="startLineLogin(returnTo, 'link')">重新綁定 LINE</el-button>
+        <el-button v-if="failure === 'cancelled' || failure === 'expired' || failure === 'unavailable'" type="primary" size="large" @click="startLineLogin(returnTo, 'link', failure === 'expired')">重新綁定 LINE</el-button>
         <el-button size="large" @click="navigateTo(returnTo, { replace: true })">回到帳號</el-button>
       </div>
       <template v-else>
         <div class="line-login-page__actions">
-          <el-button v-if="failure !== 'revoked'" type="primary" size="large" @click="startLineLogin(returnTo)">重新用 LINE 登入</el-button>
+          <el-button v-if="failure !== 'revoked'" type="primary" size="large" @click="startLineLogin(returnTo, 'login', failure === 'expired')">重新用 LINE 登入</el-button>
           <el-button :type="failure === 'revoked' ? 'primary' : undefined" size="large" @click="openLoginDialog">改用其他方式登入</el-button>
         </div>
         <NuxtLink :to="returnTo" class="line-login-page__back">回到剛才的頁面</NuxtLink>

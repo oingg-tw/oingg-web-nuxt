@@ -5,6 +5,7 @@
 //     2026-11-29 起解除綁定也撤銷全部的登入（業務中台，紫隊 M1）：對話框先寫所有裝置都會登出，成功後這一台登出、回首頁
 //   - 登出所有裝置（2026-11-29，POST /users/me/sessions/revoke）：同一個對話框；成功送一次、這一台登出回首頁；401 reauth_required 在框裡要密碼
 //   - LINE 登入回呼頁的 401 line_link_revoked：說明改用原本的方式登入、再重新綁定，不給「重新用 LINE 登入」
+//   - LINE 登入回呼頁接不上（2026-12-02，手機上 LINE App 自動登入）：說明之後的重試帶 disable_auto_login=true；新分頁讀得到這次的 state
 //   - 記一筆交易被 409 transaction_limit_reached 擋下：寫出上限與目前筆數（延伸欄位 limit／used）
 // 業務中台全部模擬，其他寫入一律擋下（測試帳號不會被寫入）。
 //
@@ -110,7 +111,7 @@ for (const scenario of ['ok', 'reauth']) {
 console.log('LINE 登入：綁定後撤銷過登入')
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-  await ctx.addInitScript(() => sessionStorage.setItem('line-login', JSON.stringify({ state: 's-1', nonce: 'n-1', returnTo: '/', intent: 'login' })))
+  await ctx.addInitScript(() => localStorage.setItem('line-login', JSON.stringify({ state: 's-1', nonce: 'n-1', returnTo: '/', intent: 'login' })))
   await routeWith(ctx, { 'POST /api/core/auth/line': route => route.fulfill(problem(401, 'line_link_revoked')) })
   const page = await ctx.newPage()
   await page.goto(`${base}/auth/line?code=c-1&state=s-1`, { waitUntil: 'networkidle', timeout: 180000 })
@@ -118,6 +119,33 @@ console.log('LINE 登入：綁定後撤銷過登入')
   check((await page.locator('.line-login-page__title').innerText()).trim() === '這次沒辦法用 LINE 登入', '標題寫沒辦法用 LINE 登入')
   check((await page.locator('.line-login-page__detail').innerText()).includes('到「帳號」重新綁定 LINE'), '說明寫改用原本的方式登入、再重新綁定')
   check(await page.getByRole('button', { name: '重新用 LINE 登入' }).count() === 0 && await page.getByRole('button', { name: '改用其他方式登入' }).count() === 1, '不給「重新用 LINE 登入」，只給「改用其他方式登入」')
+  await ctx.close()
+}
+
+console.log('LINE 登入：接不上（2026-12-02，手機上 LINE App 自動登入失敗，或用新分頁回來）')
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const authorize = []
+  const logins = []
+  await routeWith(ctx, {
+    'GET /oauth2/v2.1/authorize': (route) => { authorize.push(new URL(route.request().url())); return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>LINE</title>' }) },
+    'POST /api/core/auth/line': (route) => { logins.push(route.request().postDataJSON()); return route.fulfill(problem(401)) }
+  })
+  const page = await ctx.newPage()
+  // 這個瀏覽器沒有 LINE 帶回來的這個 state
+  await page.goto(`${base}/auth/line?code=c-1&state=from-line-app`, { waitUntil: 'networkidle', timeout: 180000 })
+  await page.locator('.line-login-page__title').waitFor({ timeout: 20000 })
+  check((await page.locator('.line-login-page__title').innerText()).trim() === '這次沒有完成 LINE 登入' && (await page.locator('.line-login-page__detail').innerText()).includes('改在 LINE 的網頁登入'), '接不上：說 LINE App 的自動登入失敗、這次改在網頁登入')
+  check(logins.length === 0, '接不上：沒有拿 code 去換登入')
+  await page.getByRole('button', { name: '重新用 LINE 登入' }).click()
+  await page.waitForURL(/access\.line\.me/, { timeout: 15000 })
+  const retry = authorize.at(-1)
+  check(retry?.searchParams.get('disable_auto_login') === 'true', `重試關掉 LINE 的自動登入（disable_auto_login=${retry?.searchParams.get('disable_auto_login')}）`)
+  // LINE 用新分頁回來：同一個瀏覽器的分頁讀得到這次的 state
+  const tab = await ctx.newPage()
+  await tab.goto(`${base}/auth/line?code=c-2&state=${retry?.searchParams.get('state')}`, { waitUntil: 'networkidle', timeout: 180000 })
+  await tab.locator('.line-login-page__title').waitFor({ timeout: 20000 })
+  check(logins.length === 1 && logins[0].code === 'c-2' && logins[0].nonce === retry?.searchParams.get('nonce'), '新分頁回來：讀得到這次的 state，拿 code 與 nonce 去換登入')
   await ctx.close()
 }
 

@@ -1,13 +1,17 @@
-// The one runnable check for takeLineLogin (app/utils/line-login.ts): the state must match, it is single-use, and
-// returnTo never leaves the site (open redirect). Pure, no network, no browser.
+// The one runnable check for app/utils/line-login.ts. takeLineLogin: the state must match, it is single-use, a stale
+// callback doesn't clear a login in progress, and returnTo never leaves the site (open redirect). startLineLogin: the
+// retry after a callback that didn't match turns LINE's auto login off. Pure, no network, no browser.
 //
 // Run: node scripts/check-line-login.mjs
 const store = new Map()
-Object.defineProperty(globalThis, 'sessionStorage', {
+Object.defineProperty(globalThis, 'localStorage', {
   configurable: true,
   value: { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value), removeItem: key => store.delete(key) }
 })
-const { takeLineLogin } = await import('../app/utils/line-login.ts')
+let assigned = null
+Object.defineProperty(globalThis, 'location', { configurable: true, value: { origin: 'https://site.example', assign: (url) => { assigned = new URL(url) } } })
+globalThis.useRuntimeConfig = () => ({ public: { lineLoginChannelId: 'channel-1' } })
+const { takeLineLogin, startLineLogin } = await import('../app/utils/line-login.ts')
 
 let failures = 0
 const assert = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
@@ -18,7 +22,7 @@ assert(takeLineLogin('s1')?.returnTo === '/stock/2330?tab=1', '站內路徑原�
 assert(takeLineLogin('s1') === null, '只能用一次')
 pending('/x')
 assert(takeLineLogin('other') === null, 'state 不符就不算')
-assert(takeLineLogin('s1') === null, 'state 不符也會清掉，不能再試')
+assert(takeLineLogin('s1')?.returnTo === '/x', 'state 不符不清掉：分頁共用一份，別的分頁的舊回呼不能清掉進行中的登入')
 for (const evil of ['//evil.example', 'https://evil.example', '/auth/line?code=x', '', undefined]) {
   pending(evil)
   assert(takeLineLogin('s1')?.returnTo === '/', `不接受 ${JSON.stringify(evil)}，改回首頁`)
@@ -32,6 +36,16 @@ store.set('line-login', JSON.stringify({ state: 's1', nonce: 'n'.repeat(36), ret
 assert(takeLineLogin('s1')?.intent === 'login', '不認得的 intent 當成登入')
 store.set('line-login', '{broken')
 assert(takeLineLogin('s1') === null, '存的內容壞掉不丟錯')
+// 重試關掉 LINE 的自動登入（2026-12-02，手機上 LINE App 自動登入接不上，重試又走 App、一直循環）：第一次照舊自動登入，
+// 回呼頁「接不上」之後的重試帶 disable_auto_login=true
+startLineLogin('/account', 'link')
+const first = assigned
+assert(`${first.origin}${first.pathname}` === 'https://access.line.me/oauth2/v2.1/authorize' && !first.searchParams.has('disable_auto_login'), '第一次照舊用 LINE 的自動登入')
+assert(first.searchParams.get('redirect_uri') === 'https://site.example/auth/line' && first.searchParams.get('scope') === 'openid profile', 'redirect_uri 與 scope 不變')
+const taken = takeLineLogin(first.searchParams.get('state'))
+assert(taken?.intent === 'link' && taken.returnTo === '/account' && taken.nonce === first.searchParams.get('nonce'), '回來的 state 對得上：intent、returnTo、nonce 原樣帶回')
+startLineLogin('/', 'login', true)
+assert(assigned.searchParams.get('disable_auto_login') === 'true', '重試帶 disable_auto_login=true')
 
 if (failures) {
   console.log(`\n${failures} 項失敗`)

@@ -1,6 +1,6 @@
 // 綁定 LINE（2026-10-20，使用者：「之前用 gmail 登入，現在用 Line 登入卻沒看到任何交易紀錄…該如何綁定？」，與業務中台共同設計）：
 //   - 個人資料「登入方式」：lineLinked false 有「綁定 LINE」、true 寫「已綁定」；舊版 業務中台（沒有這欄）LINE 那一列沒有按鈕
-//   - 按「綁定 LINE」導向 access.line.me：scope 是 openid profile（不拿 email，使用者決定不做 email 自動對應）、sessionStorage 記著 intent link
+//   - 按「綁定 LINE」導向 access.line.me：scope 是 openid profile（不拿 email，使用者決定不做 email 自動對應）、localStorage 記著 intent link（2026-12-02 起：LINE App 自動登入會用新分頁回來）、第一次照舊用自動登入
 //   - 回呼頁的綁定那條：帶 Bearer 打 POST /auth/line/link、不打登入用的 /auth/line、uid 不變；成功回個人資料並提示；
 //     409 line_already_linked／account_already_linked／line_account_has_data、400 line_account_cannot_link、401 reauth_required 各自說明
 // LINE 與 業務中台 全部攔截（測試帳號沒有 LINE）；其他寫入一律擋下。
@@ -77,12 +77,13 @@ console.log('個人資料「登入方式」')
   const violations = (await new AxeBuilder({ page }).include('.account-shell').analyze()).violations.map(v => `${v.id}(${v.nodes.length})`).join(',') || '0'
   check(violations === '0', `帳號頁 axe 0（${violations}）`)
   if (dir) await methods.screenshot({ path: `${dir}/sign-in-methods.png` })
-  // 剛登入（5 分鐘內）不用重新驗證，直接跳 LINE
+  // 2026-11-24 起先開對話框（使用者：「一個對話框走完」）；剛登入（5 分鐘內）不用重新驗證，按對話框裡的「綁定 LINE」直接跳 LINE
   const uid = await uidOf(page)
   await button.click()
+  await page.getByRole('dialog', { name: '綁定 LINE' }).getByRole('button', { name: '綁定 LINE' }).click()
   await page.waitForURL(/access\.line\.me/, { timeout: 15000 })
   const authorize = new URL(page.url())
-  check(authorize.searchParams.get('scope') === 'openid profile' && authorize.searchParams.get('redirect_uri') === `${base}/auth/line`, `導向 LINE：scope「${authorize.searchParams.get('scope')}」、redirect_uri 不變`)
+  check(authorize.searchParams.get('scope') === 'openid profile' && authorize.searchParams.get('redirect_uri') === `${base}/auth/line` && !authorize.searchParams.has('disable_auto_login'), `導向 LINE：scope「${authorize.searchParams.get('scope')}」、redirect_uri 不變、照舊用自動登入`)
   // 回到回呼頁（LINE 會帶 code 與同一個 state 回來）
   await page.goto(`${base}/auth/line?code=fake-code&state=${authorize.searchParams.get('state')}`, { waitUntil: 'networkidle', timeout: 180000 })
   await page.waitForURL('**/account', { timeout: 30000 }); await page.waitForTimeout(800)
@@ -117,7 +118,7 @@ for (const [response, expected] of [
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState })
   await mock(ctx, { linkResponse: response })
   const page = await open(ctx, '/calendar')
-  await page.evaluate(() => sessionStorage.setItem('line-login', JSON.stringify({ state: 's1', nonce: 'n'.repeat(36), returnTo: '/account', intent: 'link' })))
+  await page.evaluate(() => localStorage.setItem('line-login', JSON.stringify({ state: 's1', nonce: 'n'.repeat(36), returnTo: '/account', intent: 'link' })))
   await page.goto(`${base}/auth/line?code=fake&state=s1`, { waitUntil: 'networkidle', timeout: 180000 }); await page.waitForTimeout(1500)
   const alert = await page.getByRole('alert').innerText().catch(() => '')
   check((await page.locator('h1').innerText()).includes('沒有綁定 LINE') && alert.includes(expected) && await page.getByRole('button', { name: '回到帳號' }).isVisible(), `${response.json.code}：「${alert}」，可以回到個人資料`)
