@@ -13,9 +13,9 @@ const props = defineProps<{
   shortName: string
   topic: string
   provenance: MetricProvenanceResponse | null
-  // 這一頁在「是多少」那一段講的那個數字。帶了就會對帳：溯源表描述的若不是同一個數字，整段不渲染。
-  // 不帶（或 null）就不對帳——徽章頁在 provenanceMetricCode 跟徽章本身不同支時就是這種情況，
-  // 那時兩個數字本來就不該相等。
+  // 這一頁在「是多少」那一段講的那個數字，拿來對帳：溯源表描述的若不是同一個數字，整段不渲染。
+  // null（無法計算、不適用）也不渲染：沒有數字可以對帳，而上游的溯源可能是別一期或別種期別的（2026-12-02，3644 年度股利保障倍數
+  // 無法計算，表格卻列出近四季 2026 Q3 的輸入、結果寫「無法計算｜2026 Q3（年度）」）。原本 null 就不對帳、照畫，是給徽章頁的，徽章頁 11-26 拿掉了
   expectedValue?: number | null
   // 表的最後一列「這些數字算出來的結果」：頁面上講的那個數字與它的期別（單季／近四季…），跟 expectedValue 同時給（2026-10-23，使用者：
   //「要標清楚 到底是單季還是近四季 數字 與 稽核 要真實可靠」）。對帳不過整段不渲染，所以這一列不會跟上面的數字矛盾
@@ -50,15 +50,19 @@ function provenanceSourceText(item: MetricProvenanceEntry): string {
 const reconciles = computed(() => {
   const expected = props.expectedValue
   const actual = props.provenance?.value
-  if (expected == null || actual == null) return true
+  if (expected == null) return false
+  if (actual == null) return true
   return Math.abs(actual - expected) <= Math.max(0.02, Math.abs(expected) * 0.002)
 })
 
 const priceAnswer = computed(() => {
   const priceEntry = props.provenance?.entries.find(item => item.sourceDescription?.includes('收盤價'))
-  return priceEntry ? `表中的股價是${priceEntry.sourceDescription}。` : null
+  // 市值那一列（股東總回饋率、股利保障倍數的「年底市值」）的來源是「收盤價 1550（2025-12-31）× 流通股數 …」，寫成「股價是」不對（2026-12-02）
+  return priceEntry ? `表中的${priceEntry.role.includes('市值') ? '市值' : '股價'}是${priceEntry.sourceDescription}。` : null
 })
 const label = computed(() => `${props.shortName} ${props.symbol} 的${props.topic}計算依據`)
+// 年度的溯源（2026-12-02 起年度頁拿年度的）：資料裡的期別是 Q4，照寫會變成「2025 Q4」，跟歷史表一樣只寫年
+const quarterOf = (fiscalQuarter: number | null) => (props.provenance?.timeframe === 'FY' ? null : fiscalQuarter)
 </script>
 
 <template>
@@ -88,13 +92,13 @@ const label = computed(() => `${props.shortName} ${props.symbol} 的${props.topi
             <template v-else>{{ item.role }}</template>
           </td>
           <td>{{ formatProvenanceValue(item) }}</td>
-          <td>{{ formatProvenancePeriod(item.fiscalYear, item.fiscalQuarter) }}</td>
+          <td>{{ formatProvenancePeriod(item.fiscalYear, quarterOf(item.fiscalQuarter)) }}</td>
           <td>{{ provenanceSourceText(item) }}</td>
         </tr>
         <tr v-if="result" class="stock-provenance__result">
           <td>{{ topic }}（計算結果）</td>
           <td>{{ result.value }}</td>
-          <td>{{ provenance.fiscalYear === null ? result.basis : `${formatProvenancePeriod(provenance.fiscalYear, provenance.fiscalQuarter)}（${result.basis}）` }}</td>
+          <td>{{ provenance.fiscalYear === null ? result.basis : `${formatProvenancePeriod(provenance.fiscalYear, quarterOf(provenance.fiscalQuarter))}（${result.basis}）` }}</td>
           <td>由以上數字計算</td>
         </tr>
       </tbody>

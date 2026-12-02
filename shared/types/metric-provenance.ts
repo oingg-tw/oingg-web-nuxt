@@ -31,6 +31,8 @@ export interface MetricProvenanceResponse {
   found: boolean
   fiscalYear: number | null
   fiscalQuarter: number | null
+  // 這份溯源描述的期別（Q／YTD／TTM／FY）。要的期別上游給不了時是別的期別、沒有列（2026-12-02 實測盈餘發放率要 FY 回 TTM）
+  timeframe: string
   value: number | null
   entries: MetricProvenanceEntry[]
   // Non-null only when the full computation isn't itemized (e.g. SUE's 20-quarter stddev

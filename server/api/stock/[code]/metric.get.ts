@@ -66,7 +66,7 @@ export default defineEventHandler(async (event): Promise<StockMetricPageResponse
     // 真正需要判斷的不是「打不打得到」而是「打到的數字對不對」——那道對帳在
     // StockMetricProvenanceSection 裡（溯源的值跟頁面講的值對不起來就不渲染），因為只有那裡
     // 同時看得到兩個數字。
-    settle(cachedMetricProvenance(code, metricPage.metricCode)),
+    settle(cachedMetricProvenance(code, metricPage.metricCode, metricPage.timeframe)),
     riverLatestOf(code, metricPage.riverKind)
   ])
 
@@ -86,6 +86,7 @@ export default defineEventHandler(async (event): Promise<StockMetricPageResponse
 
   // 金控畫的是集團資本適足率：溯源也換成那一支的（銀行資本適足率的溯源在金控是 found:false）
   const drawn = drawnMetricCode(metricPage.metricCode, metricPage.holdingMetricCode, mainSeries?.entries ?? [])
-  const drawnProvenance = drawn === metricPage.metricCode ? provenance : await settle(cachedMetricProvenance(code, drawn))
-  return { symbol: code, slug: metricPage.slug, series, quarterly, provenance: drawnProvenance, riverLatest }
+  const drawnProvenance = drawn === metricPage.metricCode ? provenance : await settle(cachedMetricProvenance(code, drawn, metricPage.timeframe))
+  // 描述的不是這一頁的期別就不用（上游給不了要的期別時會回別的期別）：表格只能描述頁面講的那個數字
+  return { symbol: code, slug: metricPage.slug, series, quarterly, provenance: drawnProvenance?.timeframe === metricPage.timeframe ? drawnProvenance : null, riverLatest }
 })

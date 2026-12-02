@@ -132,6 +132,18 @@ function visibleText(html) {
     .replace(/<[^>]+>/g, ' ')
 }
 
+// 計算依據描述的必須是頁面講的那個數字（2026-12-02）：有那一段時，結果列有數值，期別跟頁面同一種，年度頁只寫年。3644 的年度股利保障倍數
+// 無法計算時，表格曾經列出近四季 2026 Q3 的輸入、結果寫「無法計算｜2026 Q3（年度）」（溯源沒帶期別、頁面沒有數字時不對帳）
+function provenanceProblem(ssr, route) {
+  const row = ssr.match(/<tr[^>]*class="stock-provenance__result"[^>]*>([\s\S]*?)<\/tr>/)?.[1]
+  if (!row) return null
+  const [, value = '', period = ''] = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(match => match[1].replace(/<[^>]+>/g, '').trim())
+  if (['無法計算', '不適用', '尚無資料', '－'].includes(value)) return `result without a value: ${value}`
+  const timeframe = METRIC_PAGES.find(page => `/${page.slug}` === route)?.timeframe
+  const fits = timeframe === 'FY' ? /^\d{4} 年（年度）$/.test(period) : !/^\d{4} 年（/.test(period)
+  return fits ? null : `result period ${period} on a ${timeframe} page`
+}
+
 function outlineIsValid(order) {
   let previous = 0
   for (const level of order) {
@@ -220,8 +232,10 @@ for (const route of ROUTES) {
     // 至多各一；有歷年表就一定要有那張圖（資料不夠畫圖的公司兩者都不出現，不算失敗）。
     oneChartOneTable: !METRIC_ROUTES.has(route) || isOneChartOneTable(pageShape(ssr), 1),
     noTabQuery: !ssr.includes('?tab='),
-    description: /<meta name="description" content="[^"]{20,}"/.test(ssr)
+    description: /<meta name="description" content="[^"]{20,}"/.test(ssr),
+    provenance: provenanceProblem(ssr, route) === null
   }
+  if (!checks.provenance) console.log(`${route || '/'}: provenance: ${provenanceProblem(ssr, route)}`)
   // Reported, not failed: on these pages a banned word can only come from a backend-owned string
   //（a badge's summary/detail, a group name）— this app's own copy is built by the pure builders in
   // app/utils/stock-*.ts. The list goes to analysis-ts in one batch（the user is revising the badge

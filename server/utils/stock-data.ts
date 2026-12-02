@@ -286,12 +286,12 @@ export function computeDividendFills(history: DividendHistoryResponse | null, da
   return fills.sort((a, b) => b.exDividendDate.localeCompare(a.exDividendDate))
 }
 
-// GET /stocks/:symbol/metric-provenance — the badge pages' calculation-audit table
-// (app/pages/stock/[code]/[slug].vue, 2026-09-20). Confirmed live: /stocks/2330/metric-
-// provenance?metricCode=roe returns real statement-field entries.
+// GET /stocks/:symbol/metric-provenance — the metric pages' calculation-audit table（2026-09-20 起，原本是徽章頁的）.
+// timeframe 帶頁面的期別（2026-12-02）：不帶時上游給那支指標自己的預設（單季或近四季），5 個年度頁（盈餘發放率、股利保障倍數…）
+// 因此拿到近四季的輸入，表格描述的不是頁面那個數字。上游給不了那個期別時回別的期別、沒有列（盈餘發放率的年度只有近四季）
 export const cachedMetricProvenance = defineCachedFunction(
-  (symbol: string, metricCode: string) => businessFetch<MetricProvenanceResponse>(`/stocks/${symbol}/metric-provenance`, { query: { metricCode } }),
-  { name: 'stock-metric-provenance', getKey: (symbol, metricCode) => `${symbol}:${metricCode}`, ...swrCache(TTL_FUNDAMENTALS, TTL_STATIC) }
+  (symbol: string, metricCode: string, timeframe: string) => businessFetch<MetricProvenanceResponse>(`/stocks/${symbol}/metric-provenance`, { query: { metricCode, timeframe } }),
+  { name: 'stock-metric-provenance', getKey: (symbol, metricCode, timeframe) => `${symbol}:${metricCode}:${timeframe}`, ...swrCache(TTL_FUNDAMENTALS, TTL_STATIC) }
 )
 
 // cachedPeerGroup / cachedPeerValues (GET /stocks/:symbol/peer-group, POST /screener/values for
