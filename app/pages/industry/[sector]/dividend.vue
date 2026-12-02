@@ -36,7 +36,7 @@ const payoutAnswer = computed(() => (payout.value?.shown.length
     <StockQuestionSection id="industry-dividend-notes" question="看這些數字要注意什麼？">
       <p class="hub-answer">5 年前沒有配息紀錄的公司算不出成長率，沒有配息的公司現金殖利率計為 0%。{{ HOLDER_DIVIDEND_NOTE }}</p>
       <template v-if="payout && payoutAnswer">
-        <p class="hub-answer">盈餘發放率是 {{ payoutYear }} 年度的盈餘配出的現金股利，除以那一年的每股盈餘。虧損的公司沒有數值；有賺錢、過了隔年 6 月底還沒有分派公告的公司算 0%。<span class="app-wide-only">發放率的圖上，點的高低只是把靠在一起的公司錯開；超過 200% 的公司畫在最右邊的三角形。</span></p>
+        <p class="hub-answer">盈餘發放率是 {{ payoutYear }} 年度的盈餘配出的現金股利，除以那一年的每股盈餘。虧損的公司沒有數值；有賺錢、過了隔年 6 月底還沒有分派公告、也查不到配現金的股利決議的公司算 0%，查得到決議卻缺分派公告的也沒有數值。<span class="app-wide-only">發放率的圖上，點的高低只是把靠在一起的公司錯開；超過 200% 的公司畫在最右邊的三角形。</span></p>
         <p v-if="payout.otherYear.length" class="hub-answer">另有 {{ payout.otherYear.length }} 家已經有更新一年的數字，類股的比較還在 {{ payoutYear }} 年度，這裡先不列。</p>
       </template>
       <p class="hub-answer">每家公司的數字在<NuxtLink :to="industryFacetPath(code, 'companies')" class="hub-inline-link">公司名單</NuxtLink>；同樣的兩個數字，34 個類股各自的中位數畫在一起是<NuxtLink to="/industries/dividend" class="hub-inline-link">類股殖利率分析</NuxtLink>。</p>

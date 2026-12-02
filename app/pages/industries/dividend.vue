@@ -272,7 +272,7 @@ const payoutLegend = computed(() => [{
         <li class="app-wide-only">圖上每一個點是一個類股，點的大小代表該類股現金殖利率有值的公司數。</li>
         <li v-if="excludedNote">{{ excludedNote.lead }}<template v-for="(item, index) in excludedNote.items" :key="item.code">{{ index ? '、' : '' }}<NuxtLink v-if="item.to" :to="item.to" class="hub-inline-link">{{ item.name }}</NuxtLink><template v-else>{{ item.name }}</template>{{ item.counts }}</template>。</li>
         <template v-if="payoutRows.length">
-          <li>盈餘發放率是 {{ payoutYear }} 年度的盈餘配出的現金股利，除以那一年的每股盈餘。虧損的公司沒有數值、不算進去；有賺錢、過了隔年 6 月底還沒有分派公告的公司算 0%。每年 9 月換到下一個年度。</li>
+          <li>盈餘發放率是 {{ payoutYear }} 年度的盈餘配出的現金股利，除以那一年的每股盈餘。虧損的公司沒有數值、不算進去；有賺錢、過了隔年 6 月底還沒有分派公告、也查不到配現金的股利決議的公司算 0%，查得到決議卻缺分派公告的也沒有數值、不算進去。每年 9 月換到下一個年度。</li>
           <li>各產業常見的發放率本來就不同：金融業配多少受資本規定限制，成長中的公司要把錢留下來投資。超過 100%，代表配出的現金股利比那一年賺的多。</li>
           <li>「中間一半」是類股裡發放率排在 25% 到 75% 的公司，最高與最低的四分之一不算在這一段裡。</li>
           <li class="app-wide-only">發放率的圖畫到 120%，超過的部分畫到邊為止，實際數字在「中間一半」那一欄。</li>

@@ -433,7 +433,7 @@ export interface SectorDividendSummary {
   liveCashDividendYield: SectorStatPair
   // 持股股利 5 年成長率（2026-11-04，數據中台 89cc594；只收 14 天內的值）。上游另有 3 年那一支與成本殖利率，網站 2026-11-08 起不讀
   holdingDividendGrowthRate5y: SectorStatPair
-  // 盈餘發放率的分布（2026-11-10，數據中台 ee8a825，年度口徑 v3）：單位 %，虧損的公司不算，有賺錢、過了隔年 6/30 還沒有分派公告的算 0%。
+  // 盈餘發放率的分布（2026-11-10，數據中台 ee8a825，年度口徑 v3）：單位 %，虧損的公司不算，有賺錢、過了隔年 6/30 還沒有分派公告的算 0%（v6，2026-12-02：股利決議有配現金卻缺分派列的沒有數值、不算）。
   // count 是 0 時三個數字都是 null；數據中台還沒送的時候整個是 null（業務中台照轉），頁面就不畫發放率
   dividendPayoutRatio: (SectorStatPair & { q1: number | null; q3: number | null }) | null
 }
