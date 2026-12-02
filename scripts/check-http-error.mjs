@@ -2,7 +2,7 @@
 // http_errors log-based metric groups by. Pure, no network.
 //
 // Run: node scripts/check-http-error.mjs
-import { blockedRecord, isUpstreamFetchFailure, maskIp, routeTemplate, upstreamFailureReason } from '../server/utils/http-error.ts'
+import { blockedRecord, failureDetail, isUpstreamFetchFailure, maskIp, routeTemplate, upstreamFailureReason } from '../server/utils/http-error.ts'
 
 let failures = 0
 const assert = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
@@ -24,6 +24,19 @@ assert(isUpstreamFetchFailure({ name: 'TimeoutError', message: 'The operation wa
 assert(upstreamFailureReason({ name: 'TimeoutError', message: 'The operation was aborted due to timeout' }) === 'upstream_timeout', 'TimeoutError 算逾時')
 assert(!isUpstreamFetchFailure({ name: 'TypeError', message: "Cannot read properties of null (reading 'x')" }), '程式自己的 TypeError 不算上游')
 
+// 失敗的原文（2026-12-02）：取錯誤鏈最裡面那一環；網址（可能帶查詢字串）與夾數字的長亂碼不進紀錄
+const lost = new TypeError('Network connection lost.')
+assert(failureDetail({ name: 'FetchError', message: '[GET] "https://run.example/stocks/2330/daily-price-history?from=2016-12-01": <no response> Network connection lost.', cause: lost }) === 'TypeError: Network connection lost.', 'ofetch 包著的斷線：記最裡面那一環')
+const bare = failureDetail({ name: 'FetchError', message: '[POST] "https://run.example/portfolios?portfolioId=p-9": <no response> fetch failed' })
+assert(bare === 'FetchError: <no response> fetch failed' && !bare.includes('portfolioId'), `沒有 cause 的 ofetch 錯誤：網址與查詢字串拿掉（${bare}）`)
+assert(failureDetail(new Error('share fi6Sdh1VguMLrRQQpa14WAxyz not found at https://x.example/a?b=1')) === 'Error: share <id> not found at <url>', '分享 token 與網址遮掉')
+assert(failureDetail(new Error('ERR_STREAM_PREMATURE_CLOSE')) === 'Error: ERR_STREAM_PREMATURE_CLOSE', '沒有數字的錯誤代碼留著')
+assert(failureDetail(new Error('x'.repeat(400))).length === 160, '最多 160 字')
+const loop = { name: 'Error', message: 'loop' }
+loop.cause = loop
+assert(failureDetail(loop) === 'Error: loop', '循環的 cause 不會卡住')
+assert(failureDetail(null) === null && failureDetail({}) === null, '沒有錯誤就沒有原文')
+
 // /api/core 自己擋下的請求（http_blocked）。遮罩的案例照抄業務中台 mask_ip 的測試，兩邊寫出來要一樣
 assert(maskIp('1.2.3.4') === '1.2.3.0', 'IPv4 抹掉最後一段')
 assert(maskIp('::ffff:1.2.3.4') === '::ffff:1.2.3.0', 'IPv4 對映的 IPv6 也只抹最後一段')
@@ -41,7 +54,7 @@ assert(blockedRecord('GET', `/api/core/${'a'.repeat(500)}`, 400, 'path_invalid',
 // server/plugins/http-errors.ts 哪些錯誤算回給使用者的 5xx：Nitro 快取的背景更新失敗也會呼叫 error hook（tags ['cache']），
 // 那時使用者拿到的是舊值的 200
 const hooks = {}
-Object.assign(globalThis, { defineNitroPlugin: setup => setup, getResponseStatus: () => 200, routeTemplate, isUpstreamFetchFailure, upstreamFailureReason })
+Object.assign(globalThis, { defineNitroPlugin: setup => setup, getResponseStatus: () => 200, routeTemplate, isUpstreamFetchFailure, upstreamFailureReason, failureDetail })
 ;(await import('../server/plugins/http-errors.ts')).default({ hooks: { hook: (name, handler) => { hooks[name] = handler } } })
 const written = []
 const realLog = console.log
@@ -50,9 +63,18 @@ const request = () => ({ path: '/api/cached/stocks/preferred-stocks', method: 'G
 hooks.error({ name: 'FetchError', statusCode: 504 }, { event: request(), tags: ['cache'] })
 const afterCache = written.length
 hooks.error({ name: 'FetchError', statusCode: 504 }, { event: request(), tags: ['request'] })
+// 路由記的原文與等業務中台的時間（/api/cached 丟的 createError 沒帶原本的錯誤，原文是路由自己記在請求上的）
+const routed = { ...request(), context: { httpErrorReason: 'upstream_unreachable', httpErrorDetail: 'TypeError: Network connection lost.', businessWaits: [[100, 2500.4], [3000, 3100]] } }
+hooks.error({ name: 'H3Error', statusCode: 502, message: '業務中台 request failed' }, { event: routed, tags: ['request'] })
+const routedRow = JSON.parse(written.at(-1))
+// 沒打到業務中台（例如換 Google 身分就失敗）：沒有等待時間，原文從錯誤鏈拿
+hooks.error({ statusCode: 502, unhandled: true, cause: new TypeError('fetch failed') }, { event: request(), tags: ['request'] })
+const chainRow = JSON.parse(written.at(-1))
 console.log = realLog
 assert(afterCache === 0, '快取背景更新失敗（舊值照樣回了 200）不記')
-assert(written.length === afterCache + 1 && JSON.parse(written.at(-1)).reason === 'upstream_timeout', '處理器丟出來的上游 504 照記')
+assert(written.length === afterCache + 3 && JSON.parse(written[afterCache]).reason === 'upstream_timeout', '處理器丟出來的上游 504 照記')
+assert(routedRow.detail === 'TypeError: Network connection lost.' && routedRow.upstreamWaitMs === 2400, `路由記的原文，等最久的一支 2400 ms（${routedRow.detail}／${routedRow.upstreamWaitMs}）`)
+assert(chainRow.reason === 'upstream_unreachable' && chainRow.detail === 'TypeError: fetch failed' && !('upstreamWaitMs' in chainRow), '沒打到業務中台：沒有 upstreamWaitMs，原文從錯誤鏈拿')
 
 console.log(failures ? `\n${failures} 項失敗` : '\n全部通過')
 process.exitCode = failures ? 1 : 0

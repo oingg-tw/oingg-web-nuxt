@@ -20,6 +20,7 @@ export default defineEventHandler(async (event) => {
     // 上游失敗照 5xx 紀錄的原因代碼（server/plugins/http-errors.ts 記）
     const reason = upstreamFailureReason(error)
     event.context.httpErrorReason = reason
+    event.context.httpErrorDetail = failureDetail(error)
     setResponseStatus(event, reason === 'upstream_timeout' ? 504 : 502)
     return '暫時沒辦法處理，請稍後再試'
   }

@@ -18,6 +18,20 @@ export function upstreamFailureReason(error: unknown): 'upstream_timeout' | 'ups
   return status ? 'upstream_error' : 'upstream_unreachable'
 }
 
+// 失敗的原文（2026-12-02，管理站問 12-01 20:55 那 5 筆 502 upstream_unreachable 是什麼，紀錄只有原因代碼，分不出斷線、讀內文時斷掉
+// 還是別的）：錯誤鏈最裡面那一環的「名稱: 訊息」。ofetch 的訊息開頭是「[GET] "網址": 」，網址可能帶查詢字串（/api/core 經手個資），
+// 一律拿掉；夾著數字的長亂碼（分享 token、id）也遮掉；最多 160 字
+export function failureDetail(error: unknown): string | null {
+  let e = error as { name?: string; message?: string; cause?: unknown } | null | undefined
+  for (let depth = 0; e?.cause && depth < 8; depth++) e = e.cause as typeof e
+  if (!e || (!e.name && !e.message)) return null
+  return `${e.name ?? 'Error'}${e.message ? `: ${e.message}` : ''}`
+    .replace(/\[[A-Z]+\]\s*"[^"]*":\s*/g, '')
+    .replace(/https?:\/\/\S+/g, '<url>')
+    .replace(/(?=[\w-]*\d)(?=[\w-]*[A-Za-z])[\w-]{24,}/g, '<id>')
+    .slice(0, 160)
+}
+
 // 錯誤鏈上的這一環是不是「打上游失敗」。h3 把沒接住的例外包成 H3Error 時，cause 會跳過 FetchError 本身、直接接到它底下的
 // TypeError('fetch failed')（連不上）或 TimeoutError（逾時）——2026-10-21 實測；上游回了錯誤狀態的 FetchError 沒有 cause，會留在鏈上
 export function isUpstreamFetchFailure(error: unknown): boolean {
