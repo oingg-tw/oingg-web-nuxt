@@ -722,29 +722,8 @@ export const getScreenerTemplates = defineCachedFunction(
     // 列舉值：業務中台 2026-11-24 起輸出小寫（詞彙統一），網站裡一律用大寫（佈景的 cookie、比對都是大寫），在這裡換；送出照舊大寫，上游兩種都收（status；瀏覽器那份在 useScreenerTemplates）
     return response.templates.map(template => ({ ...template, status: template.status.toUpperCase() as ScreenerTemplateSummary['status'], slug: screenerTemplateSlug(template.name) }))
   },
-  { name: 'hub-screener-templates', ...swrCache(TTL_STATIC, TTL_STATIC) }
-)
-
-// How many companies currently match a template — POST /screener's `count` is the total match
-// count regardless of the page（verified 2026-09-19: sector 24 → count 196 with one page of 50）.
-// The condition pages show the number only, never the list.
-export const getTemplateMatchCount = defineCachedFunction(
-  async (slug: string): Promise<number | null> => {
-    const templates = await getScreenerTemplates()
-    const template = templates.find(item => item.slug === slug)
-    if (!template || !template.filters.length) return null
-    const response = await businessFetch<ScreenerRunResponse>('/screener', {
-      method: 'POST',
-      body: {
-        filters: template.filters,
-        columns: [template.filters[0]!.field],
-        page: 1,
-        pageSize: 50
-      }
-    })
-    return response.count
-  },
-  { name: 'hub-template-match-count', getKey: slug => slug, ...swrCache(TTL_DAILY, TTL_STATIC) }
+  // 一小時（2026-12-03，原本 24 小時）：每組帶業務中台 08:00、19:00 重算的 matchCount，網站原本自己每 6 小時數一次（作法 3 起拿掉）
+  { name: 'hub-screener-templates', ...swrCache(TTL_CATALOG, TTL_STATIC) }
 )
 
 // /industries 的類股股利統計（2026-09-30）。一次呼叫、34 個類股，不需要扇出。

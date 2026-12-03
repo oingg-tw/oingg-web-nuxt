@@ -286,6 +286,9 @@ export interface ScreenerTemplateSummary {
   pendingReason: string | null
   filters: ScreenerTemplateFilter[]
   isDefault: boolean
+  // 今天符合幾檔（業務中台 a726184，2026-12-03 作法 3）：只帶 filters 跑 POST /screener，每週一到週六 08:00、19:00 資料有變才重算，所有人
+  // 讀同一份。null ＝ 還沒算過、pending、或算失敗又沒有上一次的值，畫面不寫檔數
+  matchCount?: number | null
 }
 
 export interface ScreenerTemplateWithSlug extends ScreenerTemplateSummary {

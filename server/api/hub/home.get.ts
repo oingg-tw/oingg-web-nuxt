@@ -19,13 +19,12 @@ async function upcoming(today: string) {
 // 業界常見的標準計算慣例）」在手機上把這一列撐成三、四行，2026-11-10）
 async function homeTemplates() {
   const templates = await getScreenerTemplates()
-  const picked = HOME_TEMPLATES.flatMap(slug => templates.filter(template => template.slug === slug))
-  return Promise.all(picked.map(async template => ({
+  return HOME_TEMPLATES.flatMap(slug => templates.filter(template => template.slug === slug)).map(template => ({
     slug: template.slug!,
     name: template.name,
     rule: (template.description ?? '').split(/——|：/)[0]!.replace(/（[^）]*）\s*/g, ' ').trim(),
-    count: await settle(getTemplateMatchCount(template.slug!))
-  })))
+    count: template.matchCount ?? null
+  }))
 }
 
 async function coverage() {

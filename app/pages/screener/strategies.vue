@@ -11,18 +11,8 @@ const { data: templates, error, refresh } = await useFetch<ScreenerTemplateWithS
 watchLoadFailure('hub-screener-templates', () => error.value, refresh)
 // 有代稱的才列（#代稱 是舊網址轉過來的落點）：已上架、名稱在 SCREENER_TEMPLATE_SLUGS 裡
 const available = computed(() => templates.value.filter(item => item.slug && item.status === 'AVAILABLE' && screenerTemplateNameBySlug(item.slug)))
-const slugs = computed(() => available.value.map(item => item.slug!))
 
-// 檔數一組一支（伺服器有快取，首頁讀同一份）；讀不到的那組不寫檔數，不擋整頁
-const [{ data: counts }, { data: catalog }] = await Promise.all([
-  useAsyncData(
-    () => `hub-strategy-counts-${slugs.value.join(',')}`,
-    () => Promise.all(slugs.value.map(slug => $fetch<{ slug: string; count: number | null }>(`/api/hub/screener-template-count/${slug}`).catch(() => ({ slug, count: null })))),
-    { default: () => [] }
-  ),
-  useFetch<MetricCatalog>('/api/hub/metrics', { key: 'hub-metrics', default: () => ({ categories: [] }) })
-])
-const countOf = (slug: string) => counts.value.find(item => item.slug === slug)?.count ?? null
+const { data: catalog } = await useFetch<MetricCatalog>('/api/hub/metrics', { key: 'hub-metrics', default: () => ({ categories: [] }) })
 const conditionsOf = (item: ScreenerTemplateWithSlug) => templateConditions(item.filters, catalog.value?.categories ?? [])
 // 每一組都有的條件（業務中台 0039 起的「市場別 包含 上市、上櫃」）在頁首的一句寫一次，列裡不重複
 const shared = computed(() => sharedConditions(available.value.map(item => conditionsOf(item).map(conditionText))))
@@ -40,7 +30,8 @@ const groups = computed(() => strategyGroups(available.value).map(group => ({
       conditions: conditions.map(conditionText).filter(text => !shared.value.includes(text)).join('・'),
       metricLinks: conditions.flatMap(row => (row.metricPage ? [{ to: row.metricPage, label: row.label }] : [])),
       intro: strategyIntro(item.description),
-      count: countOf(item.slug!)
+      // 業務中台算好的（作法 3，2026-12-03）；null 不寫檔數
+      count: item.matchCount ?? null
     }
   })
 })))
