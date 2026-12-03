@@ -36,6 +36,8 @@ watch([authResolved, holdingsScope, ledgerVersion], ([resolved, uid]) => {
 }, { immediate: true })
 
 const companyByCode = useCompanyLookup(() => result.value?.dividends.map(event => event.symbol) ?? [])
+// 公司名稱晚於配息資料到：名稱到了才畫答句、月曆與表格（同持股總覽、今日摘要），代號換成名稱時欄寬與答句的長短不再變一次
+const namesReady = useCompanyNamesReady()
 
 const STATUS_TEXT: Record<HoldingDividendEvent['payoutStatus'], string> = { paid: '已發放', awaiting_payment: '待發放', announced: '已公告', ex_rights_done: '已除權' }
 // 已經發生的：該發的都發了，或只配股、已除權而且沒有配股發放日（10/20 以前的配股，見 holdings-model.ts）
@@ -90,6 +92,27 @@ watch(events, (list) => {
   if (result.value) eventCountHint.value = list.length
 })
 
+// 表頭不左右移（2026-12-03，DEV 量到 1440 寬 0.0031）：表格是自動欄寬，每一欄照它最寬的內容分寬度，骨架的範例字跟真的內容不一樣寬，
+// 資料一到每一欄的左緣都往旁邊滑。記下每一欄上次最寬的內容（cookie，伺服器讀得到），骨架的每一格照它畫，欄寬就跟資料到了一樣；
+// 第一次來照範例字，可能動一次。範例字依序是股票、除權息日、發放日、配發、股數、應收、狀態
+const SKELETON_CELLS = ['台積電 2330', '2026/11/05', '2026/12/02', '現金 5 元', '1,000 股', '5,000 元', '待發放']
+const columnWidthHint = useCookie<number[] | null>('layout-hint-holdings-dividends-columns', { maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
+const skeletonWidths = computed(() => {
+  const widths = columnWidthHint.value
+  return Array.isArray(widths) && widths.length === SKELETON_CELLS.length && widths.every(width => Number.isFinite(width) && width > 0 && width < 2000) ? widths : null
+})
+const rowsBody = ref<HTMLTableSectionElement | null>(null)
+watch([rowsBody, events], ([body]) => {
+  if (!body?.rows.length) return
+  const contentWidth = (cell: Element) => {
+    const range = document.createRange()
+    range.selectNodeContents(cell)
+    return range.getBoundingClientRect().width
+  }
+  const widths = SKELETON_CELLS.map((_, column) => Math.round(Math.max(...[...body.rows].map(row => contentWidth(row.cells[column]!))) * 10) / 10)
+  if (widths.join() !== columnWidthHint.value?.join()) columnWidthHint.value = widths
+}, { flush: 'post' })
+
 // 答句：接下來幾筆、最近的是哪一筆；過去一年發放了幾筆、合計多少。只陳述數字
 const answer = computed(() => {
   if (!result.value) return null
@@ -112,13 +135,13 @@ const answer = computed(() => {
 // 骨架的答句跟上次一樣長（useLineHint）：固定一句範例字的話，答句長短不同，手機上多或少一行，月曆與表格在資料到的那一刻上下移
 //（2026-11-11 正式建置 375 寬量到 0.0193）。第一次來照上次有沒有配息挑一句
 const { sample: answerSample, remember: rememberAnswer } = useLineHint('holdings-dividends-answer')
-watch(answer, (text) => {
-  if (text) rememberAnswer(text)
+watch([answer, namesReady], ([text, ready]) => {
+  if (text && ready) rememberAnswer(text)
 })
 </script>
 
 <template>
-  <HoldingsPageShell title="配息日程" guest-title="登入後查看你的配息日程" guest-text="持股與交易資料存在你的帳號裡，只有你看得到。" :pending="pending && !result">
+  <HoldingsPageShell title="配息日程" guest-title="登入後查看你的配息日程" guest-text="持股與交易資料存在你的帳號裡，只有你看得到。" :pending="(pending && !result) || !namesReady">
     <template #default="{ loading }">
       <!-- 讀的時候問句、月曆（這個月、空的）、表頭、註腳照畫，答句與表格的列是骨架（2026-10-20）。月曆的格子有最小高度，
            事件標籤放進去不變高。上次沒有任何配息時（列數提示是 0）不畫月曆與表格，跟資料到了一樣 -->
@@ -148,16 +171,13 @@ watch(answer, (text) => {
             </thead>
             <tbody v-if="loading" aria-hidden="true">
               <tr v-for="index in eventCountHint" :key="index">
-                <th scope="row"><span class="app-skeleton app-skeleton--flow">台積電 2330</span></th>
-                <td><span class="app-skeleton app-skeleton--flow">2026/11/05</span></td>
-                <td><span class="app-skeleton app-skeleton--flow">2026/12/02</span></td>
-                <td><span class="app-skeleton app-skeleton--flow">現金 5 元</span></td>
-                <td class="seo-table__num"><span class="app-skeleton app-skeleton--flow">1,000 股</span></td>
-                <td class="seo-table__num"><span class="app-skeleton app-skeleton--flow">5,000 元</span></td>
-                <td><span class="app-skeleton app-skeleton--flow">待發放</span></td>
+                <component :is="column ? 'td' : 'th'" v-for="(sample, column) in SKELETON_CELLS" :key="column" :scope="column ? undefined : 'row'" :class="{ 'seo-table__num': column === 4 || column === 5 }">
+                  <span v-if="skeletonWidths" class="app-skeleton app-skeleton--inline" :style="{ width: `${skeletonWidths[column]}px` }" />
+                  <span v-else class="app-skeleton app-skeleton--flow">{{ sample }}</span>
+                </component>
               </tr>
             </tbody>
-            <tbody v-else>
+            <tbody v-else ref="rowsBody">
               <tr v-for="event in events" :key="event.key">
                 <th scope="row">
                   <NuxtLink :to="event.link">{{ event.name }}</NuxtLink>
