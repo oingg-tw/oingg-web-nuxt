@@ -117,8 +117,8 @@ const TAG_KIND: Record<DayKind, 'success' | 'warning' | 'info'> = {
 
 // 點開一天的彈窗（2026-11-24 使用者在方案頁選 B：https://claude.ai/artifact/Q2FgFNoJ95FRztKvP9GMzR）：一張全站表格，數字對齊，
 // 照類型分組（標籤同月格）。配股那一欄當天有人有值才畫，看的是當天全部（搜尋時欄位不跟著變）。手機是從下面升上來的面板
-// （main.css 的 .condition-panel）。一天超過 20 筆才有搜尋框（使用者：「要」），比對用全站同一套 searchStocks。點名稱照舊到那一檔的頁
-// （點哪裡去哪一頁使用者還在想）
+// （main.css 的 .condition-panel）。一天超過 20 筆才有搜尋框（使用者：「要」），比對用全站同一套 searchStocks。點名稱到那一檔的頁、
+// 點金額到它歷年配息的頁（2026-12-03，見 DayRow 上面）
 const DETAIL_SEARCH_FROM = 20
 const detailDay = ref<string | null>(null)
 const detailVisible = ref(false)
