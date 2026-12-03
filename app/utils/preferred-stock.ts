@@ -45,9 +45,20 @@ const RATING_AGENCIES: [RegExp, string][] = [
 export const ratingAgencyShort = (name: string) => RATING_AGENCIES.find(([pattern]) => pattern.test(name))?.[1] ?? name
 // MOPS 用「無」表示沒有這一項
 export const ratingValue = (value: string | null) => (value && value !== '無' ? value : null)
-// 篩選表的一格：每家機構最新的長期評等（使用者 2026-10-31 同意的寫法「中華信評 twAA+；惠譽 A」）
+// 評等寫上公布的年份（2026-12-03，使用者選 A）：公開資訊觀測站的信評專區只收公司自己申報的，很多公司後來沒有再申報（富邦金最新一筆
+// 是 2021 年、國泰金 2015 年），不寫年份會被當成現在的評等
+export const ratingYear = (rating: IssuerCreditRating) => rating.announcementDate.slice(0, 4)
+// 篩選表的一格：每家機構最新的長期評等（使用者 2026-10-31 同意的寫法「中華信評 twAA+；惠譽 A」，12-03 起帶年份「中華信評 twAA+（2021）」）
 export const issuerRatingsText = (ratings: IssuerCreditRating[]) =>
-  ratings.map(rating => `${ratingAgencyShort(rating.ratingAgency)} ${ratingValue(rating.longTermRating) ?? ratingValue(rating.shortTermRating) ?? '－'}`).join('；') || null
+  ratings.map((rating) => {
+    const value = ratingValue(rating.longTermRating) ?? ratingValue(rating.shortTermRating)
+    return `${ratingAgencyShort(rating.ratingAgency)} ${value ? `${value}（${ratingYear(rating)}）` : '－'}`
+  }).join('；') || null
+// 最新一筆公布超過一年：發行公司之後沒有再申報到專區（信評機構通常每年至少複評一次）。回傳那一年，還沒過一年是 null；today 是台北日期
+export function staleRatingYear(ratings: IssuerCreditRating[], today: string): string | null {
+  const latest = ratings.map(rating => rating.announcementDate).sort().at(-1)
+  return latest && latest < `${Number(today.slice(0, 4)) - 1}${today.slice(4)}` ? latest.slice(0, 4) : null
+}
 
 export const preferredYesNo = (value: boolean | null, yes: string, no: string) => (value === null ? '未知' : value ? yes : no)
 

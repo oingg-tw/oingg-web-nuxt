@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { FactItem } from '~/components/shared/SharedFactList.vue'
+import type { IssuerCreditRating } from '#shared/types/screener-detail'
 
 // 特別股個別頁：權利條款（2026-10-18 從個別頁的第二段拆成自己一個面向）。上游 null 是「未知」不是「沒有」
 // shortcut: 權利資料停在 2026-09-13（公開觀測站因法律風險退役 t47sb12，使用者 11-12 決定維持），之後發行的特別股這頁每一欄都是「－」；
@@ -19,6 +20,19 @@ const answer = computed(() => {
   return terms.length ? `${shortName.value}（${code.value}）是${terms.join('、')}。` : null
 })
 
+// 評等寫上公布年份（2026-12-03，使用者選 A）；說明那一行的日期只寫月日，年份不寫兩次。沒有長短期評等的照舊寫完整日期
+function ratingFact(rating: IssuerCreditRating): FactItem {
+  const value = [ratingValue(rating.longTermRating) && `長期 ${rating.longTermRating}`, ratingValue(rating.shortTermRating) && `短期 ${rating.shortTermRating}`].filter(Boolean).join('、')
+  return {
+    label: `發行公司信用評等（${ratingAgencyShort(rating.ratingAgency)}）`,
+    value: value ? `${value}（${ratingYear(rating)} 年）` : '－',
+    note: [ratingValue(rating.outlook) && `展望 ${rating.outlook}`, `${value ? monthDay(rating.announcementDate) : rating.announcementDate} 公布`, rating.ratingAgency].filter(Boolean).join('，')
+  }
+}
+// 最新一筆公布超過一年就說發行公司之後沒有再申報。台北的今天放 useState，瀏覽器接手時用伺服器那一天（同 /market/alerts）
+const today = useState('taipei-today', () => holdingsTaipeiDate())
+const staleYear = computed(() => (entry.value ? staleRatingYear(entry.value.issuerCreditRatings, today.value) : null))
+
 const facts = computed<FactItem[]>(() => {
   const stockEntry = entry.value
   if (!stockEntry) return []
@@ -32,13 +46,9 @@ const facts = computed<FactItem[]>(() => {
     { label: '發行日', value: stockEntry.issueDate ?? '－' },
     { label: '上市日', value: stockEntry.listingDate ?? '－' },
     { label: '市場', value: MARKET_TEXT[stockEntry.market]?.name ?? '－' },
-    // 發行公司的信用評等（2026-10-31）：每家機構一列，MOPS 原文。有的最新一筆已經好幾年（國泰金 2015），所以寫公布日
+    // 發行公司的信用評等（2026-10-31）：每家機構一列，MOPS 原文
     ...(stockEntry.issuerCreditRatings.length
-      ? stockEntry.issuerCreditRatings.map(rating => ({
-        label: `發行公司信用評等（${ratingAgencyShort(rating.ratingAgency)}）`,
-        value: [ratingValue(rating.longTermRating) && `長期 ${rating.longTermRating}`, ratingValue(rating.shortTermRating) && `短期 ${rating.shortTermRating}`].filter(Boolean).join('、') || '－',
-        note: [ratingValue(rating.outlook) && `展望 ${rating.outlook}`, `${rating.announcementDate} 公布`, rating.ratingAgency].filter(Boolean).join('，')
-      }))
+      ? stockEntry.issuerCreditRatings.map(ratingFact)
       : [{ label: '發行公司信用評等', value: '公開資訊觀測站沒有申報紀錄' }])
   ]
 })
@@ -48,7 +58,7 @@ const facts = computed<FactItem[]>(() => {
   <PreferredStockPage :preferred="preferred" topic="權利條款" :description="answer">
     <StockQuestionSection id="preferred-terms" :question="`${shortName}（${code}）有哪些權利與條款？`" :answer="answer">
       <SharedChartCard><SharedFactList :items="facts" :label="`${shortName}的權利與條款`" /></SharedChartCard>
-      <p v-if="entry?.issuerCreditRatings.length" class="hub-answer">信用評等是發行公司向公開資訊觀測站申報的各家機構評等原文，是發行公司的，不是這檔特別股本身的評等，也不是本站的評等。</p>
+      <p v-if="entry?.issuerCreditRatings.length" class="hub-answer"><template v-if="staleYear">公開資訊觀測站上，發行公司最後一次申報信評是 {{ staleYear }} 年，之後沒有再申報。</template>信用評等是發行公司向公開資訊觀測站申報的各家機構評等原文，是發行公司的，不是這檔特別股本身的評等，也不是本站的評等。</p>
     </StockQuestionSection>
   </PreferredStockPage>
 </template>
