@@ -4,6 +4,9 @@ import type { CapitalIncreasesResponse } from '~/utils/capital-increases'
 // 現金增資（2026-11-25，使用者「只做現增」「配息月曆改名股東月曆，這樣就可以把現金增資放到sidebar」「好 案照建議」；設計
 // https://claude.ai/artifact/B88jqF2TnNYFetB3omEftY）：股東月曆側欄的第三項。三個問題各一張對齊的表：接下來要除權的、已除權要繳款的
 //（繳款一截止就不列）、初次上市櫃的公開申購（沒有張數：公司公告只有含競價拍賣的合計）。抽籤日與中籤率沒有授權來源，連到證交所的公告。
+// 頁名 2026-12-03 起是「現增與抽籤」（使用者：「capital-increases 按照現在頁面內容 是不是不該稱為 現金增資」「我認為申購抽籤也歸類在
+// 股東月曆啊 未來股東也是股東」「頁名按照建議」）：三張表一半是原股東認購現增、一半是初次上市櫃的公開申購（抽籤）。抽籤只有初次上市櫃：
+// 已上市櫃公司現增開放大眾申購的那部分，兩所的開放資料都沒有，使用者在公開觀測站定了「兩所 OpenAPI 有給資料就做，沒有就不做」（數據中台轉述）
 // 資料是數據中台的 GET /market/capital-increases（業務中台轉發），三個陣列各自排好序，一小時一份
 const { data, error, refresh } = await useAsyncData('market-capital-increases', () => $fetch<CapitalIncreasesResponse>('/api/cached/market/capital-increases'))
 watchLoadFailure('market-capital-increases', () => error.value, refresh)
@@ -23,12 +26,12 @@ const codeOf = (row: { symbol: string; companyName: string | null }) => (row.com
 const TWSE_PUBLIC_OFFERINGS = 'https://www.twse.com.tw/zh/announcement/public.html'
 
 const { breadcrumbs } = useHubPageSeo({
-  title: '台股現金增資：除權日、繳款期間與認購價',
+  title: '台股現增與抽籤：除權日、繳款期間、認購價與承銷價',
   description: () => clampDescription(`${lead.value}每一家的除權日、原股東每仟股認購股數、認購價與繳款期間，以及初次上市櫃的公開申購期間與承銷價。`),
   path: '/calendar/capital-increases',
   breadcrumbs: [
     { label: '首頁', to: '/' },
-    { label: '現金增資', to: '/calendar/capital-increases' }
+    { label: '現增與抽籤', to: '/calendar/capital-increases' }
   ]
 })
 const GUIDE = [
@@ -36,13 +39,13 @@ const GUIDE = [
   '除權日前一天收盤時持有，才拿得到認購權。除權日股價照公式往下調，不認購的人持股比例會被稀釋。',
   '繳款期間寫的是原股東及員工的那一段，特定人另有期間；期間內沒有繳款就是放棄認購。繳款截止後這一家就不再列在表上。',
   '每仟股認購：每持有 1,000 股可以認購的股數。認購價常在除權前才定價，還沒訂的寫「待定價」。',
-  '初次上市櫃的公開申購：抽籤日、中籤率和可以抽的張數不在公司的公告裡，請看證交所的公開申購公告。'
+  '這一頁的抽籤只列初次上市櫃的公開申購；抽籤日、中籤率和可以抽的張數不在公司的公告裡。已上市櫃公司現增開放大眾申購的，交易所的開放資料沒有，兩種都請看證交所的公開申購公告。'
 ]
 </script>
 
 <template>
   <div class="app-page capital-increases">
-    <h1 class="app-page__title">現金增資</h1>
+    <h1 class="app-page__title">現增與抽籤</h1>
     <StockBreadcrumb :items="breadcrumbs" />
     <CalendarNav />
     <p v-if="lead" class="hub-answer">{{ lead }}</p>
@@ -122,11 +125,11 @@ const GUIDE = [
         </tbody>
       </SharedTable>
       <p class="hub-answer">
-        抽籤日、中籤率請看<a :href="TWSE_PUBLIC_OFFERINGS" target="_blank" rel="noopener noreferrer" class="hub-inline-link">證交所的公開申購公告</a>（另開新視窗，上市、上櫃都在這一頁）。
+        抽籤日、中籤率請看<a :href="TWSE_PUBLIC_OFFERINGS" target="_blank" rel="noopener noreferrer" class="hub-inline-link">證交所的公開申購公告</a>（另開新視窗，上市、上櫃都在這一頁）；現增開放大眾申購的也列在那裡。
       </p>
     </StockQuestionSection>
 
-    <StockMetricGuide id-prefix="capital-increases" topic="現金增資" definition-question="現金增資怎麼看？" :definition="GUIDE" />
+    <StockMetricGuide id-prefix="capital-increases" topic="現增與抽籤" definition-question="現增與抽籤怎麼看？" :definition="GUIDE" />
     <p class="hub-answer hub-sources">資料來源：公開資訊觀測站（現金增資認股基準日、承銷價格公告）、臺灣證券交易所與證券櫃檯買賣中心的除權除息預告表。</p>
   </div>
 </template>
