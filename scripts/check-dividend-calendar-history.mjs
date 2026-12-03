@@ -10,6 +10,7 @@
 //
 // Run: node scripts/check-dividend-calendar-history.mjs   (dev server must be up)
 import { chromium } from 'playwright'
+import { dividendPath, securityPath } from '../shared/utils/hub-slugs.ts'
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000/calendar"
 const failures = []
@@ -93,6 +94,21 @@ check(sawAnnounced, '預告的列寫「公司預告」')
   const dialog = page.locator('.el-dialog:visible')
   await dialog.waitFor()
   check(await dialog.locator('.dividend-calendar-day__group').count() > 0, '彈窗照類型分組')
+  // 點不同地方去不同頁（2026-12-03，使用者：「點不同地方希望可以去不同頁」→「這邊按照建議實作」）：名稱到那一檔的頁、金額到它歷年配息
+  // 的頁（「－」不連）、發放日不連。代號從名稱底下那一行讀（有名稱才有）
+  const cells = await dataRows(dialog).evaluateAll(rows => rows.map(row => ({
+    code: (row.querySelector('.dividend-calendar-day__code')?.textContent ?? '').split('・')[0].trim(),
+    name: row.querySelector('th a')?.getAttribute('href') ?? null,
+    cashText: row.querySelector('td')?.textContent.trim() ?? '',
+    cash: row.querySelector('td a')?.getAttribute('href') ?? null,
+    pay: !!row.querySelector('td:last-child a')
+  })))
+  const coded = cells.filter(cell => cell.code)
+  const wrongName = coded.find(cell => cell.name !== securityPath(cell.code))
+  check(coded.length > 0 && !wrongName, '名稱連到那一檔的頁', JSON.stringify(wrongName ?? {}))
+  const wrongCash = coded.find(cell => (cell.cashText === '－' ? cell.cash !== null : cell.cash !== dividendPath(cell.code)))
+  check(!wrongCash, '現金連到那一檔歷年配息的頁，「－」不連', JSON.stringify(wrongCash ?? {}))
+  check(cells.every(cell => !cell.pay), '發放日不連')
   const search = dialog.getByRole('textbox', { name: /找代號或名稱/ })
   check((await search.count() > 0) === (total > 20), `超過 20 筆才有搜尋框（${total} 筆）`)
   if (await search.count()) {
@@ -155,6 +171,13 @@ if (await more.count()) {
   check(await more.getAttribute('aria-expanded') === 'true', '「顯示其餘」標成展開')
   check(await phone.locator('.dividend-calendar-agenda__row').count() > rows, '「顯示其餘」多出列', `${rows} 列`)
 } else check(false, '往回八週內有一天超過 3 筆')
+// 一週那一行的金額也連到歷年配息的頁：名稱連那一檔的頁，金額的連結就是它底下那一頁（/stock/2330 → /stock/2330/dividend）
+{
+  const rows = await phone.locator('.dividend-calendar-agenda__row').evaluateAll(list => list.map(row => [...row.querySelectorAll('a')].map(a => a.getAttribute('href'))))
+  const withAmount = rows.filter(hrefs => hrefs.length === 2)
+  const wrong = withAmount.find(([name, amount]) => !amount.startsWith(`${name}/`))
+  check(withAmount.length > 0 && !wrong, '一週裡的金額連到那一檔歷年配息的頁', JSON.stringify(wrong ?? withAmount[0] ?? []))
+}
 await phone.getByRole('radio', { name: '月' }).check({ force: true })
 check(await phone.locator('.dividend-calendar-card__month').isVisible(), '切到月格')
 check(await agenda.isHidden(), '月格時不畫一週')

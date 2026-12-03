@@ -343,12 +343,22 @@ export function reitPath(code: string): string {
 // 一個證券代號該去哪一頁（2026-10-21，使用者：「從配息月曆 點選 00931B 會跑出 找不到這檔股票」——行事曆一律連 /stock/{代號}，ETF 與
 // 特別股都落到個股頁的「找不到」）。只看代號：2026-10-21 全部 2,725 檔證券量過，ETF（353 檔）都以 00 開頭、普通股沒有一檔是；特別股
 //（28 檔）都是四碼加字母、普通股沒有一檔帶字母。連結用這個，/stock/{代號} 也用它把走錯的轉過去（server/middleware/legacy-redirects.ts）。
+// REITs（010xxT）2026-12-03 起有自己的頁：在那之前帶字母就當特別股，連到 /preferred/01001t，那裡沒有這一檔。
 // ponytail: 靠證交所的代號規則；哪天出現 00 開頭的普通股或帶字母的普通股，改讀 /securities 目錄的 type（useCompanyIndex 已經有）。
 // scripts/check-security-path.mjs
+function securityKind(code: string): 'etf' | 'reit' | 'preferred' | 'stock' {
+  if (code.startsWith('00')) return 'etf'
+  if (/^01\d{3}T$/i.test(code)) return 'reit'
+  if (/[a-z]/i.test(code)) return 'preferred'
+  return 'stock'
+}
 export function securityPath(code: string): string {
-  if (code.startsWith('00')) return etfPath(code)
-  if (/[a-z]/i.test(code)) return preferredStockPath(code)
-  return `/stock/${code}`
+  return { etf: etfPath, reit: reitPath, preferred: preferredStockPath, stock: (c: string) => `/stock/${c}` }[securityKind(code)](code)
+}
+// 那一檔歷年配息的頁（2026-12-03，使用者：「股東月曆 點不同地方希望可以去不同頁」→「這邊按照建議實作」：名稱到那一檔的頁、金額到這一頁）
+export function dividendPath(code: string): string {
+  const kind = securityKind(code)
+  return `${securityPath(code)}${{ etf: '/distributions', reit: '/distributions', preferred: '/dividends', stock: '/dividend' }[kind]}`
 }
 
 // /screener/common/{slug} 條件說明頁（2026-10-15 前是 /screener/{slug}） — keyed by the template's NAME because GET /screener/templates ids
