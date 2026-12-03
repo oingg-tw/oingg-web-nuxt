@@ -524,7 +524,9 @@ function toggle(symbol: string, event?: MouseEvent) {
     display: block;
   }
 
-  .view-card {
+  /* 兩個 class，同 SharedMetricTable：蓋過排序列（SharedSortControl）自己的 display: flex。一個 class 時兩條一樣具體，誰贏看樣式載入的
+     順序：伺服器的第一個畫面排序列還在，瀏覽器載完樣式才藏起來，電腦版的持股總覽與已實現損益整張表往上跳 40～44px（2026-12-03 DEV 量到） */
+  .symbol-table .view-card {
     display: none;
   }
 }
