@@ -80,7 +80,8 @@ const PAGES = [
   ['/holdings/performance', '逐月報酬的月份（yearMonth）、走勢起點（tradeDate）', [{ cell: monthly.yearMonth }, firstPoint.tradeDate]],
   ['/holdings/statistics', '無風險利率的月份（sourceYearMonth）', [`無風險利率：五大銀行一年期定存 ${rate.ratePct.toFixed(2)}%（${rate.sourceYearMonth}）`]],
   ['/holdings/analysis', '持股特色的大盤（benchmark）', ['17.84', '2.9%']],
-  ['/holdings/dividends', '配息的除息日（exDividendDate → exDate＋exType，頁面寫成斜線）', ['2026/09/16 除息']],
+  // 方案 A（2026-12-03）：除權息日只寫日期，拿到什麼寫在「配發」那一格
+  ['/holdings/dividends', '配息的除權息日（exDividendDate → exDate，頁面寫成斜線）與配發（cashDividend）', [{ cell: '2026/09/16' }, { cell: '現金 5 元' }]],
   // 換錯單位會寫成 9.06%
   ['/holdings/realized', `成本率（costPct ${performance.trading.costPct} 已經是 %）`, [{ cell: '0.09%' }]],
   ['/holdings/risk', '期間中才有股價（priceHistoryAvailability 的 partial、none）', ['00988A 2025-11-05 起', '9999 無股價']]

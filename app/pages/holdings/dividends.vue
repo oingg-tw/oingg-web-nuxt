@@ -41,14 +41,16 @@ const STATUS_TEXT: Record<HoldingDividendEvent['payoutStatus'], string> = { paid
 // 已經發生的：該發的都發了，或只配股、已除權而且沒有配股發放日（10/20 以前的配股，見 holdings-model.ts）
 const settled = (event: HoldingDividendEvent) => event.payoutStatus === 'paid' || event.payoutStatus === 'ex_rights_done'
 const slashDate = (date: string) => date.replaceAll('-', '/')
+// 寫法同股東月曆的 payLines（2026-12-03 方案 A，「持股配息日程也比照」）：沒標的日期是現金發放日，配股的寫「配股 日期」，同一天只寫一次。
+// 這裡寫完整日期，因為表格跨兩個年度
 function payTextOf(event: HoldingDividendEvent): string {
-  const stock = event.stockDividendDistributionDate
-  if (event.exType === '權') return stock ? slashDate(stock) : '新股上市日入帳'
-  if (event.exType === '息') return event.paymentDate ? slashDate(event.paymentDate) : '待更新'
-  const parts = [event.paymentDate ? `${slashDate(event.paymentDate)}（現金）` : null, stock ? `${slashDate(stock)}（配股）` : null].filter(Boolean)
-  return parts.length ? parts.join('、') : '待更新'
+  const { paymentDate: cash, stockDividendDistributionDate: stock } = event
+  if (event.exType === '權') return stock ? `配股 ${slashDate(stock)}` : '新股上市日入帳'
+  if (!cash) return stock ? `配股 ${slashDate(stock)}` : '待更新'
+  return stock && stock !== cash ? `${slashDate(cash)}、配股 ${slashDate(stock)}` : slashDate(cash)
 }
 const money = (amount: number) => `${groupThousands(String(Math.round(amount)))} 元`
+const cashWord = (symbol: string) => (symbol.startsWith('00') ? '每單位配息' : '現金')
 
 // 還沒發放的（已公告、待發放）在前、依除息日由近到遠；已發放的在後、由新到舊
 const events = computed(() => {
@@ -63,20 +65,21 @@ const events = computed(() => {
       key: `${event.symbol}-${event.exDate}-${event.exType}`,
       name,
       link: entry ? routeFor(entry) : securityPath(event.symbol),
-      exText: `${slashDate(event.exDate)} ${EX_TYPE_LABELS[event.exType] ?? event.exType}`,
+      // 不分除息、除權、除權息（方案 A）：日期就好，拿到什麼看「配發」那一格
+      exText: slashDate(event.exDate),
       // paymentDate 只代表現金（2026-10-17「世紀 除權 未公布? 可是我都拿到了」）。配股的發放日 2026-10-20 起才有
-      //（stockDividendDistributionDate，之前的配股沒有）：有就寫日期，沒有的只配股照舊寫入帳時點；權息兩個日期各自標明
+      //（stockDividendDistributionDate，之前的配股沒有）：有就寫日期，沒有的只配股照舊寫入帳時點
       payText: payTextOf(event),
-      // 每股：現金（元，最多四位小數——上游浮點數帶雜訊，2330 是 7.00000137）＋配股（每股配幾股）
+      // 拿到什麼，同股東月曆：「現金 5 元＋配股每張 25 股」（現金最多四位小數，上游浮點數帶雜訊，2330 是 7.00000137；ETF 寫每單位配息）
       perShareText: [
-        event.cashDividend !== null ? `${Number(event.cashDividend.toFixed(4))} 元` : event.exType === '權' ? null : '金額待公告',
-        event.stockDividendRatio !== null ? `配股 ${Number(event.stockDividendRatio.toFixed(6))} 股` : null
-      ].filter(Boolean).join('、'),
+        event.cashDividend ? `${cashWord(event.symbol)} ${perShareText(event.cashDividend)} 元` : event.cashDividend === null && event.exType !== '權' ? `${cashWord(event.symbol)}待公告` : null,
+        event.stockDividendRatio ? `配股每張 ${sharesPerLotText(event.stockDividendRatio)} 股` : null
+      ].filter(Boolean).join('＋') || '－',
       sharesText: `${groupThousands(event.sharesHeld)} 股${event.sharesHeldIsEstimate ? '（目前持股）' : ''}`,
       amountText: [
         event.cashAmount !== null ? money(event.cashAmount) : null,
         event.stockShares !== null ? `${groupThousands(event.stockShares)} 股` : null
-      ].filter(Boolean).join('、') || '－'
+      ].filter(Boolean).join('＋') || '－'
     }
   })
 })
@@ -94,7 +97,7 @@ const answer = computed(() => {
   const paid = events.value.filter(event => event.payoutStatus === 'paid')
   const next = upcoming[0]
   const nextText = next
-    ? `接下來 ${upcoming.length} 筆，最近的是 ${next.exText.slice(5)}的${next.name}${next.cashAmount !== null ? `，應收 ${money(next.cashAmount)}` : ''}`
+    ? `接下來 ${upcoming.length} 筆，最近的是 ${next.exText.slice(5)} 除權息的${next.name}${next.cashAmount !== null ? `，應收 ${money(next.cashAmount)}` : ''}`
     : '目前沒有已公告、還沒發放的配息'
   const paidTotal = paid.reduce((sum, event) => sum + (event.cashAmount ?? 0), 0)
   // 有配股發放日的配股（2026-10-20 起）發了也算 paid，股數一起說
@@ -126,7 +129,7 @@ watch(answer, (text) => {
         <template v-else-if="loading || result">
           <p class="dividends-page__answer">
             <!-- 範例字跟上次的答句一樣長；第一次來照上次有沒有配息挑一句：沒有配息的那句短很多，手機上少一行 -->
-            <span v-if="loading" class="app-skeleton app-skeleton--flow" aria-hidden="true">{{ answerSample || (eventCountHint ? '接下來 2 筆，最近的是 11/05 除息的台積電，應收 5,000 元；過去一年發放 6 筆，現金合計應收 34,934 元。' : '目前沒有已公告、還沒發放的配息；過去一年沒有發放的配息。') }}</span>
+            <span v-if="loading" class="app-skeleton app-skeleton--flow" aria-hidden="true">{{ answerSample || (eventCountHint ? '接下來 2 筆，最近的是 11/05 除權息的台積電，應收 5,000 元；過去一年發放 6 筆，現金合計應收 34,934 元。' : '目前沒有已公告、還沒發放的配息；過去一年沒有發放的配息。') }}</span>
             <template v-else>{{ answer }}</template>
           </p>
           <!-- 月曆在上、表格在下（2026-10-19 使用者：「要先呈現配息月曆，下半部才會是表格」） -->
@@ -137,7 +140,7 @@ watch(answer, (text) => {
                 <th scope="col">股票</th>
                 <th scope="col">除權息日</th>
                 <th scope="col">發放日</th>
-                <th scope="col">每股</th>
+                <th scope="col">配發</th>
                 <th scope="col">股數</th>
                 <th scope="col">應收</th>
                 <th scope="col">狀態</th>
@@ -146,9 +149,9 @@ watch(answer, (text) => {
             <tbody v-if="loading" aria-hidden="true">
               <tr v-for="index in eventCountHint" :key="index">
                 <th scope="row"><span class="app-skeleton app-skeleton--flow">台積電 2330</span></th>
-                <td><span class="app-skeleton app-skeleton--flow">2026/11/05 除息</span></td>
+                <td><span class="app-skeleton app-skeleton--flow">2026/11/05</span></td>
                 <td><span class="app-skeleton app-skeleton--flow">2026/12/02</span></td>
-                <td><span class="app-skeleton app-skeleton--flow">5 元</span></td>
+                <td><span class="app-skeleton app-skeleton--flow">現金 5 元</span></td>
                 <td class="seo-table__num"><span class="app-skeleton app-skeleton--flow">1,000 股</span></td>
                 <td class="seo-table__num"><span class="app-skeleton app-skeleton--flow">5,000 元</span></td>
                 <td><span class="app-skeleton app-skeleton--flow">待發放</span></td>
@@ -170,7 +173,7 @@ watch(answer, (text) => {
             </tbody>
           </SharedTable>
           <p class="dividends-page__footnote">
-            股數是除息日前一天收盤時的持股；還沒除息的用目前持股估算。應收是股數乘以每股金額，還沒扣匯費與二代健保補充保費，實際入帳可能略少。
+            除息是發現金，除權是配股，同一天兩個都有叫除權息。股數是除權息日前一天收盤時的持股；還沒除權息的用目前持股估算。應收是股數乘以每股金額，還沒扣匯費與二代健保補充保費，實際入帳可能略少。
             配股無條件捨去到整股，不足一股的部分通常依面額折發現金，這裡沒有算進去；配股在新股上市（上櫃）買賣日入帳：2026 年 10 月 20 日以後公告的配股有發放日，之前的沒有資料，只標「已除權」。
           </p>
         </template>

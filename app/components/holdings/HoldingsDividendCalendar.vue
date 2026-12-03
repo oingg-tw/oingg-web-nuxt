@@ -2,8 +2,9 @@
 import type { HoldingDividendEvent } from '~/composables/holdings/holdings-model'
 
 // 持股的配息月曆（2026-10-19，使用者：「holdings/dividends 要先呈現配息月曆，下半部才會是表格」）。每一筆配息在月曆上標兩天：
-// 除權息日（「除息／除權／除權息」）與現金發放日（「發放」，只配股的「權」沒有，上游沒有配股入帳日）。種類用字寫出來，不只靠顏色。
-// 點有事件的那一天，對話框列出當天的事件、每股、股數與應收。
+// 除權息日與發放日（現金的「發放」、配股的「配股發放」）。用字寫出來，不只靠顏色。除權息日不分除息、除權、除權息，標籤的顏色也同股東月曆
+//（2026-12-03 方案 A，使用者：「持股配息日程也比照，這樣uiux才可以跨頁面一致」）：拿到什麼寫在對話框，「現金 5 元＋配股每張 25 股」。
+// 點有事件的那一天，對話框列出當天的事件、配發、股數與應收。
 //
 // ponytail: 月格的寫法（el-calendar＋自己畫的標頭＋按鈕格＋手機只放筆數）跟全市場的 DashboardDividendCalendarCard 各寫一份。那一個自己抓全市場資料、
 // 有篩選與資料起點的提示，跟這裡共用的只有月格；第三個月曆出現時再抽元件。
@@ -31,7 +32,7 @@ interface DayItem { key: string; kind: 'ex' | 'pay'; label: string; event: Calen
 const itemsByDay = computed(() => {
   const map: Record<string, DayItem[]> = {}
   for (const event of props.events) {
-    ;(map[event.exDate] ??= []).push({ key: `${event.key}-ex`, kind: 'ex', label: EX_TYPE_LABELS[event.exType] ?? event.exType, event })
+    ;(map[event.exDate] ??= []).push({ key: `${event.key}-ex`, kind: 'ex', label: '除權息', event })
     if (event.paymentDate && event.exType !== '權') (map[event.paymentDate] ??= []).push({ key: `${event.key}-pay`, kind: 'pay', label: '發放', event })
     // 配股的發放日（2026-10-20 起才有）：權息的現金與配股可能不同天，各自一筆
     if (event.stockDividendDistributionDate) (map[event.stockDividendDistributionDate] ??= []).push({ key: `${event.key}-stock`, kind: 'pay', label: '配股發放', event })
@@ -91,7 +92,7 @@ function openDetail(day: string) {
                 v-for="item in itemsFor(data.day).slice(0, 2)"
                 :key="item.key"
                 size="small"
-                :type="item.kind === 'pay' ? 'primary' : 'success'"
+                :type="item.kind === 'pay' ? 'primary' : 'info'"
                 :effect="item.kind === 'pay' ? 'dark' : 'light'"
                 class="holdings-dividend-calendar__chip"
               >
@@ -109,10 +110,10 @@ function openDetail(day: string) {
         <li v-for="item in detailDay ? itemsFor(detailDay) : []" :key="item.key" class="holdings-dividend-calendar__detail-row">
           <div class="holdings-dividend-calendar__detail-head">
             <NuxtLink :to="item.event.link" class="holdings-dividend-calendar__detail-link">{{ item.event.name }}</NuxtLink>
-            <el-tag size="small" :type="item.kind === 'pay' ? 'primary' : 'success'" :effect="item.kind === 'pay' ? 'dark' : 'light'">{{ item.label }}</el-tag>
+            <el-tag size="small" :type="item.kind === 'pay' ? 'primary' : 'info'" :effect="item.kind === 'pay' ? 'dark' : 'light'">{{ item.label }}</el-tag>
           </div>
           <p class="holdings-dividend-calendar__detail-text">
-            每股 {{ item.event.perShareText || '－' }}・{{ item.event.sharesText }}・應收 {{ item.event.amountText }}
+            {{ item.event.perShareText }}・持有 {{ item.event.sharesText }}・應收 {{ item.event.amountText }}
           </p>
         </li>
       </ul>
