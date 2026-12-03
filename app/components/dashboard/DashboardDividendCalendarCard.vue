@@ -146,13 +146,13 @@ const eventName = (event: { symbol: string; companyName: string | null }) => [ev
 // ETF 的金額在 distributionPerUnit、個股在 cashDividend；少數 ETF 兩邊都有（twse 的預告表也
 // 收了部分 ETF），所以取前者優先。詞也跟著換——ETF 分配的是「每受益權單位」不是「每股」。
 // 0 跟沒有值一樣不寫（2026-11-24）：除權列的現金是 0（3706 神達的現增），原本寫成「現金股利 0 元」。
-// 2026-12-03（方案 A）：每一列寫拿到什麼，配股也寫（「現金 0.8 元＋配股每張 25 股」，原本只寫現金，只配股的那一列空著），金額照彈窗
+// 2026-12-03（方案 A）：每一列寫拿到什麼，配股也寫（「現金 0.8 元＋每張配股 25 股」，原本只寫現金，只配股的那一列空著），金額照彈窗
 // 四捨五入到 4 位（原本印原值，旭軟 0.19906365 元）
 function amountText(event: DividendCalendarEvent): string | null {
   const cash = event.distributionPerUnit ?? event.cashDividend
   const parts = [
     cash ? `${event.type?.toUpperCase() === 'ETF' ? '每單位配息' : '現金'} ${perShareText(cash)} 元` : null,
-    event.stockDividendRatio ? `配股每張 ${sharesPerLotText(event.stockDividendRatio)} 股` : null
+    event.stockDividendRatio ? `每張配股 ${sharesPerLotText(event.stockDividendRatio)} 股` : null
   ].filter(Boolean)
   return parts.length ? parts.join('＋') : null
 }
@@ -366,7 +366,7 @@ watch(view, current => {
             <tr>
               <th scope="col">名稱</th>
               <th scope="col" class="seo-table__num">現金</th>
-              <th v-if="exHasStock" scope="col" class="seo-table__num">配股<br>（每張）</th>
+              <th v-if="exHasStock" scope="col" class="seo-table__num">每張配股</th>
               <th scope="col" class="seo-table__num">發放日</th>
             </tr>
           </thead>
@@ -382,7 +382,7 @@ watch(view, current => {
                 <template v-else>{{ perShareText(null) }}</template>
               </td>
               <td v-if="exHasStock" class="seo-table__num">
-                <NuxtLink v-if="event.stockDividendRatio" :to="dividendPath(event.symbol)" :aria-label="`${event.companyName ?? event.symbol} 配股每張 ${sharesPerLotText(event.stockDividendRatio)} 股，看歷年配息`">{{ sharesPerLotText(event.stockDividendRatio) }} 股</NuxtLink>
+                <NuxtLink v-if="event.stockDividendRatio" :to="dividendPath(event.symbol)" :aria-label="`${event.companyName ?? event.symbol} 每張配股 ${sharesPerLotText(event.stockDividendRatio)} 股，看歷年配息`">{{ sharesPerLotText(event.stockDividendRatio) }} 股</NuxtLink>
                 <template v-else>{{ perShareText(null) }}</template>
               </td>
               <td class="seo-table__num">

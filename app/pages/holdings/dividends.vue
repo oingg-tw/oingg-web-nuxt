@@ -70,10 +70,10 @@ const events = computed(() => {
       // paymentDate 只代表現金（2026-10-17「世紀 除權 未公布? 可是我都拿到了」）。配股的發放日 2026-10-20 起才有
       //（stockDividendDistributionDate，之前的配股沒有）：有就寫日期，沒有的只配股照舊寫入帳時點
       payText: payTextOf(event),
-      // 拿到什麼，同股東月曆：「現金 5 元＋配股每張 25 股」（現金最多四位小數，上游浮點數帶雜訊，2330 是 7.00000137；ETF 寫每單位配息）
+      // 拿到什麼，同股東月曆：「現金 5 元＋每張配股 25 股」（現金最多四位小數，上游浮點數帶雜訊，2330 是 7.00000137；ETF 寫每單位配息）
       perShareText: [
         event.cashDividend ? `${cashWord(event.symbol)} ${perShareText(event.cashDividend)} 元` : event.cashDividend === null && event.exType !== '權' ? `${cashWord(event.symbol)}待公告` : null,
-        event.stockDividendRatio ? `配股每張 ${sharesPerLotText(event.stockDividendRatio)} 股` : null
+        event.stockDividendRatio ? `每張配股 ${sharesPerLotText(event.stockDividendRatio)} 股` : null
       ].filter(Boolean).join('＋') || '－',
       sharesText: `${groupThousands(event.sharesHeld)} 股${event.sharesHeldIsEstimate ? '（目前持股）' : ''}`,
       amountText: [
