@@ -29,6 +29,12 @@ export const NULL_REASON_LABELS: Record<string, string> = {
   // 上市櫃年數（數據中台 2026-11-16 起）：興櫃公司還沒上市、上櫃。數據中台先等這裡認得這個代碼才上（讀者先行），使用者選了這個新代碼
   //（2026-11-14「照建議」），沒用現有的：not_applicable_industry 是產業不適用、not_published_by_exchange 是交易所不公布
   not_listed: '還沒有上市或上櫃（興櫃公司）',
+  // 不在掛牌期間（數據中台 2026-12-03，讀者先行；照它轉述是使用者在它那邊選的「新開原因碼」）：那一期（那一天、那個年度）公司還沒掛牌
+  //（上市、上櫃、興櫃都還沒有），或下市後還沒重新掛牌。用在價格類（本益比、市值…）、年度股利類（發放率、殖利率那組；那年的配息決議都在
+  // 掛牌前定案也算）、持有版（N 年前那天）。多年期窗口只有前幾年碰到掛牌前的照舊是 insufficient_history。原本這些格子也是
+  // insufficient_history，「可比較的歷史資料深度不足」放在單一年度的發放率、空檔那幾季的本益比上不對題（3644、8227）。
+  // 寫「當時」不寫「這一期」：好幾期併成一列時也是這一句，持有版指的是 N 年前那天
+  unlisted_period: '當時公司還沒掛牌（或下市後還沒重新掛牌），沒有股價或股利資料可以算',
   // 沒有申報的期別（數據中台 A 批 absentPeriods，2026-11-22，withPeriodFacts 補成帶這兩個原因的空格）：no_filing 格子寫「未申報」，
   // unsupported_format 照舊「無法計算」。兩句也是那一期底下的說明（periodNotesText），手機沒有滑鼠移上去的 title
   no_filing: '沒有申報 XBRL 財報，所以沒有數字',
@@ -95,7 +101,8 @@ export function screenerNullText(field: string, nullReason: string | null | unde
   if (nullReason === 'not_listed') return '未上市櫃'
   // 觀察清單、篩選的漲跌（2026-11-24）：不寫「今日」，週末打開時那一天不是今天
   if (nullReason === 'no_trade') return '無成交'
-  if (nullReason !== 'insufficient_history') return null
+  // unlisted_period（2026-12-03）：持有版指標 N 年前那天公司還沒掛牌，原本也是 insufficient_history，格子照舊寫「未滿 N 年」
+  if (nullReason !== 'insufficient_history' && nullReason !== 'unlisted_period') return null
   const [metric = '', period = ''] = field.split('.')
   const years = /^(\d+)Y_/.exec(period)?.[1] ?? /(\d+)y$/.exec(metric)?.[1] ?? HISTORY_YEARS[metric]
   return years ? `未滿 ${years} 年` : null
@@ -177,7 +184,8 @@ type NotedPoint = Pick<MetricsHistoryPoint, 'notes'> & Partial<Pick<MetricsHisto
 // ・拆不開的說明只寫在沒有值的那一格，那是那一格「無法計算」的原因（每股管理費用）。有值的格子數字是完整的：每股營業費用的歷年表原本每一列
 //   底下都是同一句（2884 20 列、2615 16 列），而那張表沒有列成分。組成圖畫成「未拆解」的那一根照寫（unsplit）。
 // ・更正、重編只寫在有值的格子：沒有數字就沒有「更正後的數字」。月營收的列沒有 value 欄，照寫
-const ABSENT_REASONS = new Set(['no_filing', 'unsupported_format'])
+// 原因在那一期本身、整段連著的：句子寫在那一列底下（手機沒有 title）。不在掛牌期間（unlisted_period，2026-12-03）跟沒有申報是同一種
+const ABSENT_REASONS = new Set(['no_filing', 'unsupported_format', 'unlisted_period'])
 function noteTexts(point: NotedPoint, unsplit: boolean, periods?: string): string[] {
   if (!point) return []
   const written = (note: PeriodNote) => (note.code === 'operating_expense_not_itemized' ? unsplit || point.value == null : !(CORRECTED[note.code] && point.value === null))

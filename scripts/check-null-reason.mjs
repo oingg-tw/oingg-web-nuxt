@@ -160,4 +160,16 @@ for (const [code, reason] of Object.entries(NULL_REASON_LABELS)) {
   assert.ok(answer === null ? reason.length > 40 : answer.endsWith(`：${reason}。`), `${code}: ${answer}`)
 }
 
+// 不在掛牌期間（unlisted_period，數據中台 2026-12-03）：格子寫無法計算；原因跟沒有申報一樣寫在那一列底下，好幾期併成一列只寫一次；
+// 答句也是同一句。篩選的格子：持有版的幾年期欄位照舊「未滿 N 年」（原本是 insufficient_history），其他欄位照舊是空的
+const UNLISTED = '當時公司還沒掛牌（或下市後還沒重新掛牌），沒有股價或股利資料可以算'
+const unlisted = { value: null, nullReason: 'unlisted_period' }
+assert.equal(NULL_REASON_LABELS.unlisted_period, UNLISTED)
+assert.equal(nullReasonShortText('unlisted_period'), '無法計算')
+assert.equal(periodNotesText([unlisted]), `${UNLISTED}。`)
+assert.equal(mergedPeriodNotesText([unlisted, unlisted, unlisted]), `${UNLISTED}。`)
+assert.equal(nullValueAnswer('範例', '2025 年（年度）', '盈餘發放率', 'unlisted_period'), `範例 2025 年（年度）的盈餘發放率無法計算：${UNLISTED}。`)
+assert.equal(screenerNullText('holdingDividendGrowthRate3y.EOD', 'unlisted_period'), '未滿 3 年')
+assert.equal(screenerNullText('dividendPayoutRatio.FY', 'unlisted_period'), null)
+
 console.log('check-null-reason: ok')
