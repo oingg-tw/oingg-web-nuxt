@@ -206,7 +206,8 @@ export function useScreenerPresets(universe: ScreenerUniverse = 'common') {
           ...nonEmptyScope(params),
           ...params.pagination,
           ...(params.sort ? { sortField: params.sort.field, order: params.sort.order } : {})
-        }
+        },
+        timeout: SCREENER_REQUEST_TIMEOUT_MS
       })
       return {
         count: response.count,
@@ -246,7 +247,8 @@ export function useScreenerPresets(universe: ScreenerUniverse = 'common') {
           ...(columnPresetId !== undefined ? { columnPresetId } : {}),
           ...pagination,
           ...(sort ? { sortField: sort.field, order: sort.order } : {})
-        }
+        },
+        timeout: SCREENER_REQUEST_TIMEOUT_MS
       })
       return {
         count: response.screener.count,

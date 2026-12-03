@@ -38,6 +38,11 @@ interface BusinessFetchOptions {
 // 這裡 12 秒＞業務中台 等上游 10 秒。原本這裡也是 10 秒、跟 業務中台 同時放棄，於是永遠收不到 業務中台 那個帶 UPSTREAM_TIMEOUT
 // 代碼的 504，只看到自己逾時。改這個數字前先確認 業務中台 那一層還是比它短。
 const DEFAULT_TIMEOUT_MS = 12_000
+// 篩選的執行（POST /screener、篩選組合與範本的 run）業務中台等數據中台 20 秒（2026-12-03，使用者在管理站「先暫定用作法2」：DEV 數據中台的
+// 資料庫閒置 5 分鐘就暫停，醒來第一波篩選要 9～10 秒，業務中台等滿 10 秒就回 504），這一層等 23 秒，瀏覽器 25 秒（SCREENER_REQUEST_TIMEOUT_MS）。
+// /api/core 的轉發也用這支
+const SCREENER_RUN_PATH = /^\/?screener(\/(presets|templates)\/[^/]+\/run)?$/
+export const businessTimeoutFor = (path: string) => (SCREENER_RUN_PATH.test(path) ? 23_000 : DEFAULT_TIMEOUT_MS)
 
 // 業務中台在 Cloud Run 上有 IAM 鎖（2026-10-14）：沒帶 Google 身分會被 403。Nitro 用服務帳戶金鑰（googleServiceAccountKey，
 // Cloudflare 的機密；Workers 上沒有 GCP 的 metadata server）自己換一張 ID token（shared/utils/id-token.ts），放在
@@ -184,7 +189,7 @@ export async function businessFetch<T>(path: string, options: BusinessFetchOptio
       body: options.body,
       headers,
       retry: 0,
-      timeout: options.timeout ?? DEFAULT_TIMEOUT_MS,
+      timeout: options.timeout ?? businessTimeoutFor(path),
       onResponse: ({ response }) => {
         serverTiming = response.headers.get('server-timing')
       }

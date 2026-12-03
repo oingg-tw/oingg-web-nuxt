@@ -71,7 +71,8 @@ export default defineEventHandler(async (event) => {
       query: getQuery(event),
       headers,
       body,
-      timeout: 12_000,
+      // 同 businessFetch：篩選的執行 23 秒，其他 12 秒
+      timeout: businessTimeoutFor(path),
       retry: 0,
       ignoreResponseError: true,
       responseType: 'text'

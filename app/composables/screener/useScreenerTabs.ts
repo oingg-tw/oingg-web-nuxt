@@ -384,9 +384,10 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
     if (import.meta.dev) console.time(debugLabel)
     try {
       // Every request inside this already has its own timeout (getIdToken at 10s, each
-      // $fetch at 15s) that resolves to null/throws rather than hanging — but this outer
+      // $fetch at 15s, the run itself at 25s) that resolves to null/throws rather than hanging — but this outer
       // bound is a hard guarantee that tab.loading always clears within a fixed window no
       // matter what, even if something inside turns out not to be as airtight as intended.
+      // 30 秒（2026-12-03，原本 12）：要比查詢本身的 25 秒長，DEV 數據中台的資料庫睡醒時第一波篩選要 9～10 秒，業務中台等到 20 秒
       await withTimeout(
         (async () => {
           // Guest tab (see buildGuestTab below) — no ScreenerPreset to PATCH, no columnPresetId
@@ -483,13 +484,13 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
             showErrorMessage('載入更多失敗，請稍後再試')
           }
         })(),
-        12_000,
+        SCREENER_REQUEST_TIMEOUT_MS + 5_000,
         '搜尋逾時'
       )
     } catch (error) {
       // update()/createColumnPreset()/run() already catch their own request failures and
       // return null — reaching here means something more fundamental broke (e.g. a hung
-      // Firebase token refresh past its timeout, or the 12s outer bound above firing), so
+      // Firebase token refresh past its timeout, or the 30s outer bound above firing), so
       // this is worth surfacing rather than leaving the user looking at a spinner that
       // quietly reset with no explanation.
       if (import.meta.dev) console.error('[screener] search failed', error)

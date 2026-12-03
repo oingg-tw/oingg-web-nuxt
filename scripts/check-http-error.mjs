@@ -1,8 +1,9 @@
 // The one runnable check for server/utils/http-error.ts: the 5xx reason codes and route templates the
-// http_errors log-based metric groups by. Pure, no network.
+// http_errors log-based metric groups by, and how long the server layer waits for 業務中台 (businessTimeoutFor). Pure, no network.
 //
 // Run: node scripts/check-http-error.mjs
 import { blockedRecord, failureDetail, isUpstreamFetchFailure, maskIp, routeTemplate, upstreamFailureReason } from '../server/utils/http-error.ts'
+import { businessTimeoutFor } from '../server/utils/business.ts'
 
 let failures = 0
 const assert = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
@@ -75,6 +76,10 @@ assert(afterCache === 0, '快取背景更新失敗（舊值照樣回了 200）�
 assert(written.length === afterCache + 3 && JSON.parse(written[afterCache]).reason === 'upstream_timeout', '處理器丟出來的上游 504 照記')
 assert(routedRow.detail === 'TypeError: Network connection lost.' && routedRow.upstreamWaitMs === 2400, `路由記的原文，等最久的一支 2400 ms（${routedRow.detail}／${routedRow.upstreamWaitMs}）`)
 assert(chainRow.reason === 'upstream_unreachable' && chainRow.detail === 'TypeError: fetch failed' && !('upstreamWaitMs' in chainRow), '沒打到業務中台：沒有 upstreamWaitMs，原文從錯誤鏈拿')
+
+// 篩選的執行等 23 秒，比業務中台等數據中台的 20 秒長（2026-12-03，作法 2）；其他照舊 12 秒。/api/core 的路徑沒有開頭的斜線
+assert(['/screener', 'screener', 'screener/presets/abc-123/run', '/screener/templates/t1/run'].every(path => businessTimeoutFor(path) === 23_000), '篩選的執行（POST /screener、篩選組合與範本的 run）等 23 秒')
+assert(['/screener/templates', 'screener/presets/abc', 'screener/presets/abc/run/x', '/screener/filters', '/stocks/2330', '/etf-screener'].every(path => businessTimeoutFor(path) === 12_000), '其他請求照舊 12 秒')
 
 console.log(failures ? `\n${failures} 項失敗` : '\n全部通過')
 process.exitCode = failures ? 1 : 0

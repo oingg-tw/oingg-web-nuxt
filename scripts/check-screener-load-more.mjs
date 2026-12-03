@@ -46,7 +46,7 @@ while (Date.now() - start < 12000) {
 const loadMorePassed = sentinelSeen && pages[0] === 1 && after > before
 console.log(`查詢的頁碼 ${JSON.stringify(pages)}，列數 ${before} → ${after}，哨兵${sentinelSeen ? '有' : '沒有'}進畫面`)
 
-// 換排序那一次逾時（useScreenerTabs 的 12 秒）：舊排序的列與頁數不能留著（2026-11-16，使用者換排序後往下捲，兩個技嘉、兩個大山）。
+// 換排序那一次逾時（查詢本身 25 秒、useScreenerTabs 外層 30 秒，2026-12-03 前外層是 12 秒）：舊排序的列與頁數不能留著（2026-11-16，使用者換排序後往下捲，兩個技嘉、兩個大山）。
 // 留著的話，往下捲會拿新排序的第 N+1 頁接在舊的列後面。普通股、訪客、真的查詢，只把換排序那一次的第一頁放慢到逾時之後
 const common = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage()
 const sent = []
@@ -56,7 +56,7 @@ await common.route('**/api/core/screener', async (route) => {
   sent.push({ sort: `${body.sortField}:${body.order}`, page: body.page })
   if (holdFirstPage && body.page === 1) {
     holdFirstPage = false
-    await new Promise(resolve => setTimeout(resolve, 14000))
+    await new Promise(resolve => setTimeout(resolve, 32000))
   }
   await route.continue().catch(() => {})
 })
@@ -71,7 +71,7 @@ const loadedPages = Math.max(...sent.map(entry => entry.page))
 holdFirstPage = true
 await common.locator('.screener-result-table__head', { hasText: '本益比' }).first().click()
 await common.locator('.column-menu [role="menu"]').getByRole('menuitem', { name: /由大到小/ }).click()
-await common.waitForTimeout(12500)
+await common.waitForTimeout(30500)
 for (let i = 0; i < 3; i++) {
   await common.mouse.wheel(0, 4000)
   await common.waitForTimeout(1500)

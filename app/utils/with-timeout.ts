@@ -6,6 +6,9 @@
 // （外部 CDN）、__sitemap__ 的 15000 在 server 端。各有各的理由，合併只會讓人以為它們該一起調。
 export const BUSINESS_REQUEST_TIMEOUT_MS = 15_000
 export const AUTH_TOKEN_TIMEOUT_MS = 10_000
+// 篩選的執行（POST /screener、篩選組合的 run）另外等久一點（2026-12-03，使用者「先暫定用作法2」）：業務中台等數據中台 20 秒＜伺服器層 23 秒
+//（server/utils/business.ts 的 businessTimeoutFor）＜這裡 25 秒，DEV 數據中台的資料庫睡醒時第一波篩選要 9～10 秒
+export const SCREENER_REQUEST_TIMEOUT_MS = 25_000
 
 export function withTimeout<T>(promise: Promise<T>, ms: number, message = '操作逾時'): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
