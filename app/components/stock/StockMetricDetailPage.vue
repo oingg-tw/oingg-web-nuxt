@@ -312,6 +312,10 @@ const valueAnswer = computed(() => {
       latest.value.point?.knowledgeDate ? `財報公告日 ${latest.value.point.knowledgeDate}` : null
     ])
   }
+  // 最新一期沒有數字：說原因，不寫成「為 無法計算、期別…」（2026-12-03，nullValueAnswer）
+  const point = latest.value.point
+  const nullAnswer = point && point.value === null ? nullValueAnswer(stockShortName.value, `${periodLabel(latest.value, metricPage.timeframe)}（${timeframeLabel.value}）`, valueTopic.value, point.nullReason) : null
+  if (nullAnswer) return nullAnswer
   // No「目前」in front of the figure. It was there until 2026-09-21 and was accurate enough while
   // every metric page was a filed accounting figure, but the 市場估值 group added price-based
   // ratios and analysis-ts confirmed how those are built: peRatio/pbRatio divide by the close on

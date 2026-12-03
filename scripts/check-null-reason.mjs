@@ -2,7 +2,7 @@
 // 近四季跨到只申報半年報那一年時提示框寫的原因，與頭尾修掉、中間留著
 // Run: node scripts/check-null-reason.mjs
 import assert from 'node:assert/strict'
-import { NULL_REASON_LABELS, mergedPeriodNotesText, nullReasonShortText, periodNotesText, periodNoteText, semiannualWindowNote, screenerNullText } from '../app/utils/metric-null-reason.ts'
+import { NULL_REASON_LABELS, mergedPeriodNotesText, nullReasonShortText, nullValueAnswer, periodNotesText, periodNoteText, semiannualWindowNote, screenerNullText } from '../app/utils/metric-null-reason.ts'
 import { trimEmptyEnds, undisclosedQuarter } from '../app/utils/metric-history-points.ts'
 import { withPeriodFacts } from '../shared/utils/metrics-history.ts'
 
@@ -146,5 +146,18 @@ assert.equal(
 assert.equal(mergedPeriodNotesText([missing(shared), missing(shared)]), '銀行、金控、保險與證券的營業費用用另一套科目申報，拆不出推銷、管理與研發。')
 assert.equal(mergedPeriodNotesText([{ value: null, nullReason: 'no_filing' }, { value: null, nullReason: 'no_filing' }]), '沒有申報 XBRL 財報，所以沒有數字。')
 assert.equal(mergedPeriodNotesText([missing(totalOnly), undefined, missing()], true), '其中 1 期的營業費用只申報合計，拆不出推銷、管理與研發。')
+
+// 指標頁的答句：最新一期沒有數字時說原因，格子的字（無法計算／不適用／未申報）跟表格同一個；不認得的原因、沒有原因、超過 80 字的交回呼叫端
+assert.equal(nullValueAnswer('範例', '2025 年（年度）', '盈餘發放率', 'insufficient_history'), '範例 2025 年（年度）的盈餘發放率無法計算：可比較的歷史資料深度不足。')
+assert.equal(nullValueAnswer('範例', '2026 Q1（單季）', '每股盈餘', 'semiannual_only'), '範例 2026 Q1（單季）的每股盈餘不適用：興櫃公司只申報半年報，沒有第一、三季的單季財報。')
+assert.equal(nullValueAnswer('範例', '2025 年（年度）', '盈餘發放率', 'no_filing'), '範例 2025 年（年度）的盈餘發放率未申報：沒有申報 XBRL 財報，所以沒有數字。')
+assert.equal(nullValueAnswer('範例', '2025 年（年度）', '每股營業利益', 'eps_too_small_to_derive_shares'), null)
+assert.equal(nullValueAnswer('範例', '2025 年（年度）', '盈餘發放率', 'a_code_the_site_does_not_know'), null)
+assert.equal(nullValueAnswer('範例', '2025 年（年度）', '盈餘發放率', null), null)
+// 每一句原因放進最長的指標名稱都還讀得通：只有那一句長的會交回去
+for (const [code, reason] of Object.entries(NULL_REASON_LABELS)) {
+  const answer = nullValueAnswer('範例', '2026 Q3（近四季）', '營業現金流對淨利比', code)
+  assert.ok(answer === null ? reason.length > 40 : answer.endsWith(`：${reason}。`), `${code}: ${answer}`)
+}
 
 console.log('check-null-reason: ok')

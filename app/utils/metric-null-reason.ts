@@ -127,6 +127,16 @@ export function nullReasonShortText(nullReason: string | null | undefined): stri
   return nullReason && !NO_RECORD_REASONS.has(nullReason) ? '無法計算' : '尚無資料'
 }
 
+// 指標頁的答句，最新一期沒有數字時直接說原因（2026-12-03）。原本是「…為 無法計算、期別 年度、資料期間 2025 年、財報公告日 …」，原因只在
+// 表格儲存格的 title，手機看不到（3644 的盈餘發放率）。period 是寫好的期別，例如「2025 年（年度）」。不認得原因、沒有原因，或句子超過答句的
+// 80 字（check-lead-text，目前只有 eps_too_small_to_derive_shares）回 null，呼叫端照舊寫
+export function nullValueAnswer(subject: string, period: string, topic: string, nullReason: string | null | undefined): string | null {
+  const reason = nullReason ? NULL_REASON_LABELS[nullReason] : undefined
+  if (!reason) return null
+  const answer = `${subject} ${period}的${topic}${nullReasonShortText(nullReason)}：${reason}。`
+  return answer.length <= 80 ? answer : null
+}
+
 // 每一期的說明（2026-11-21，使用者 11-12 說「好」）：數據中台給代碼與參數，句子在這裡寫，放在歷年表那一期底下與提示框。金額是千元。
 // 不認得的代碼不寫（數據中台以後可能加新的），讀不到金額就不寫金額
 // 主詞是哪幾期由呼叫端給：一期是「這一期」，好幾期併成一列是「這 13 期」「其中 10 期」（mergedPeriodNotesText）
