@@ -179,8 +179,8 @@ watch([digest, namesReady], async ([value, ready]) => {
               :skeleton-rows="rowsHint.today"
               :name-of="nameOf"
             />
-            <p v-else-if="loading || !namesReady" class="holdings-today__quiet" aria-hidden="true"><span class="app-skeleton app-skeleton--flow">{{ sample('today', '你的 12 檔持股今天都沒事。') }}</span></p>
-            <p v-else-if="digest && !unavailable(held?.recentEvents)" class="holdings-today__quiet">{{ todayQuiet }}</p>
+            <div v-else-if="loading || !namesReady" class="app-card holdings-today__empty" aria-hidden="true"><SharedEmptyState><span class="app-skeleton app-skeleton--flow">{{ sample('today', '你的 12 檔持股今天都沒事。') }}</span></SharedEmptyState></div>
+            <div v-else-if="digest && !unavailable(held?.recentEvents)" class="app-card holdings-today__empty"><SharedEmptyState :description="todayQuiet" /></div>
             <!-- 資料到哪一刻（沒事的時候也寫）：讀的時候是上次一樣長的骨架，資料到了換成字，不會從沒有變成有 -->
             <p v-if="loading || !namesReady ? sample('todayNote', '重大訊息到 11/30 19:29・收盤資料 11/30') : todayNote" class="holdings-today__note">
               <span v-if="loading || !namesReady" class="app-skeleton app-skeleton--flow" aria-hidden="true">{{ sample('todayNote', '重大訊息到 11/30 19:29・收盤資料 11/30') }}</span>
@@ -201,8 +201,8 @@ watch([digest, namesReady], async ([value, ready]) => {
               :skeleton-rows="rowsHint.next"
               :name-of="nameOf"
             />
-            <p v-else-if="loading || !namesReady" class="holdings-today__quiet" aria-hidden="true"><span class="app-skeleton app-skeleton--flow">{{ sample('next', '明天你的股票沒有除權息或增資繳款。') }}</span></p>
-            <p v-else-if="digest && !unavailable(held?.nextTradeDateEvents)" class="holdings-today__quiet">{{ nextQuiet }}</p>
+            <div v-else-if="loading || !namesReady" class="app-card holdings-today__empty" aria-hidden="true"><SharedEmptyState><span class="app-skeleton app-skeleton--flow">{{ sample('next', '明天你的股票沒有除權息或增資繳款。') }}</span></SharedEmptyState></div>
+            <div v-else-if="digest && !unavailable(held?.nextTradeDateEvents)" class="app-card holdings-today__empty"><SharedEmptyState :description="nextQuiet" /></div>
           </section>
 
           <section class="holdings-today__section holdings-today__section--month" aria-labelledby="holdings-today-month" :aria-busy="loading || !namesReady">
@@ -246,8 +246,8 @@ watch([digest, namesReady], async ([value, ready]) => {
                 </tr>
               </tbody>
             </SharedTable>
-            <p v-else-if="loading || !namesReady" class="holdings-today__quiet" aria-hidden="true"><span class="app-skeleton app-skeleton--flow">{{ sample('month', '12 月沒有要入帳的現金股利。') }}</span></p>
-            <p v-else-if="digest && !unavailable(held?.dividendsThisMonth)" class="holdings-today__quiet">{{ monthQuiet }}</p>
+            <div v-else-if="loading || !namesReady" class="app-card holdings-today__empty" aria-hidden="true"><SharedEmptyState><span class="app-skeleton app-skeleton--flow">{{ sample('month', '12 月沒有要入帳的現金股利。') }}</span></SharedEmptyState></div>
+            <div v-else-if="digest && !unavailable(held?.dividendsThisMonth)" class="app-card holdings-today__empty"><SharedEmptyState :description="monthQuiet" /></div>
             <NuxtLink to="/holdings/dividends" class="hub-inline-link holdings-today__more">看全部股利 ›</NuxtLink>
           </section>
 
@@ -264,8 +264,8 @@ watch([digest, namesReady], async ([value, ready]) => {
               :skeleton-rows="rowsHint.watch"
               :name-of="nameOf"
             />
-            <p v-else-if="loading || !namesReady" class="holdings-today__quiet" aria-hidden="true"><span class="app-skeleton app-skeleton--flow">{{ sample('watch', '觀察清單 20 檔今天也都沒事。') }}</span></p>
-            <p v-else-if="digest && !unavailable(digest.watchlist.recentEvents) && !unavailable(digest.watchlist.peRatioRiverBands)" class="holdings-today__quiet">{{ watchQuiet }}</p>
+            <div v-else-if="loading || !namesReady" class="app-card holdings-today__empty" aria-hidden="true"><SharedEmptyState><span class="app-skeleton app-skeleton--flow">{{ sample('watch', '觀察清單 20 檔今天也都沒事。') }}</span></SharedEmptyState></div>
+            <div v-else-if="digest && !unavailable(digest.watchlist.recentEvents) && !unavailable(digest.watchlist.peRatioRiverBands)" class="app-card holdings-today__empty"><SharedEmptyState :description="watchQuiet" /></div>
             <p v-if="loading || !namesReady ? sample('watchNote', '重大訊息到 11/30 19:29・收盤資料 11/30') : watchNote" class="holdings-today__note">
               <span v-if="loading || !namesReady" class="app-skeleton app-skeleton--flow" aria-hidden="true">{{ sample('watchNote', '重大訊息到 11/30 19:29・收盤資料 11/30') }}</span>
               <template v-else>{{ watchNote }}</template>
@@ -330,9 +330,11 @@ watch([digest, namesReady], async ([value, ready]) => {
   line-height: 1.4;
 }
 
-.holdings-today__quiet {
-  margin: 0;
-  line-height: 1.7;
+/* 沒事的區塊也是一張卡片，句子是全站的空狀態（2026-12-03，使用者：「當該區段沒有資料的時候，是不是仍把"沒有要注意的"之類的說明放進卡片中，
+   讓每個區段的視覺仍是有區隔的」，同時「層級識別不可以犧牲全站的樣式共用」）。兩欄時跟同一排的表格卡片等高，句子在卡片正中 */
+.holdings-today__empty {
+  display: grid;
+  place-items: center;
 }
 
 .holdings-today__note,
