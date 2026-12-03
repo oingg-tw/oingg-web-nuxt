@@ -1,7 +1,10 @@
 // 特別股的發行公司信評（app/utils/preferred-stock.ts）：評等帶公布年份，最新一筆超過一年要說之後沒有再申報（2026-12-03，使用者選 A）
 // Run: node scripts/check-preferred-ratings.mjs
 import assert from 'node:assert/strict'
-import { issuerRatingsText, ratingYear, staleRatingYear } from '../app/utils/preferred-stock.ts'
+import { issuerRatingsText, ratingSources, ratingYear, staleRatingYear } from '../app/utils/preferred-stock.ts'
+
+// 網址只收 http(s)：網站裡是自動匯入的 websiteHref
+globalThis.websiteHref = (await import('../app/utils/company-profile.ts')).websiteHref
 
 const rating = (ratingAgency, longTermRating, announcementDate, shortTermRating = null) => ({ ratingAgency, longTermRating, shortTermRating, outlook: null, announcementDate })
 // 富邦金在專區的最新三筆（數據中台 2026-12-03 查的）
@@ -26,5 +29,12 @@ assert.equal(staleRatingYear(fubon, '2022-08-31'), '2021')
 // 有一家機構是今年的：公司還在申報，不說
 assert.equal(staleRatingYear([...fubon, rating('Fitch Ratings', 'A', '2026-06-01')], '2026-12-03'), null)
 assert.equal(staleRatingYear([], '2026-12-03'), null)
+
+// 原文出處：同一年的幾筆是同一個網址，只留一個；不同年依年份排；null、沒有這個鍵、不是 http(s) 的不列
+const list = year => 'https://mopsov.twse.com.tw/mops/web/ajax_t191sb01?step=1&firstin=1&off=1&TYPEK=all&year=' + (year - 1911)
+const withSource = (item, sourceUrl) => ({ ...item, sourceUrl })
+assert.deepEqual(ratingSources(fubon.map(item => withSource(item, list(2021)))), [{ href: list(2021), year: '2021' }])
+assert.deepEqual(ratingSources([withSource(rating('Fitch Ratings', 'A', '2025-06-01'), list(2025)), withSource(fubon[0], list(2021))]), [{ href: list(2021), year: '2021' }, { href: list(2025), year: '2025' }])
+assert.deepEqual(ratingSources([withSource(fubon[0], null), fubon[1], withSource(fubon[2], 'javascript:alert(1)')]), [])
 
 console.log('PASS: preferred issuer ratings')

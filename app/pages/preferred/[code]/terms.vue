@@ -32,6 +32,9 @@ function ratingFact(rating: IssuerCreditRating): FactItem {
 // 最新一筆公布超過一年就說發行公司之後沒有再申報。台北的今天放 useState，瀏覽器接手時用伺服器那一天（同 /market/alerts）
 const today = useState('taipei-today', () => holdingsTaipeiDate())
 const staleYear = computed(() => (entry.value ? staleRatingYear(entry.value.issuerCreditRatings, today.value) : null))
+// 原文在哪一年的清單；清單要讀者自己找發行公司的代號（特別股代號去掉最後的英文字母，2881A → 2881）
+const sources = computed(() => ratingSources(entry.value?.issuerCreditRatings ?? []))
+const issuerCode = computed(() => code.value.replace(/[a-z]+$/i, ''))
 
 const facts = computed<FactItem[]>(() => {
   const stockEntry = entry.value
@@ -59,6 +62,9 @@ const facts = computed<FactItem[]>(() => {
     <StockQuestionSection id="preferred-terms" :question="`${shortName}（${code}）有哪些權利與條款？`" :answer="answer">
       <SharedChartCard><SharedFactList :items="facts" :label="`${shortName}的權利與條款`" /></SharedChartCard>
       <p v-if="entry?.issuerCreditRatings.length" class="hub-answer"><template v-if="staleYear">公開資訊觀測站上，發行公司最後一次申報信評是 {{ staleYear }} 年，之後沒有再申報。</template>信用評等是發行公司向公開資訊觀測站申報的各家機構評等原文，是發行公司的，不是這檔特別股本身的評等，也不是本站的評等。</p>
+      <p v-if="sources.length" class="hub-answer">
+        原文在公開資訊觀測站<template v-for="(source, index) in sources" :key="source.href">{{ index ? '、' : '' }}<a :href="source.href" target="_blank" rel="noopener noreferrer" class="hub-inline-link">{{ source.year }} 年的信評清單（另開新視窗）</a></template>，{{ sources.length > 1 ? '每份清單' : '清單' }}是那一年所有公司的評等公布紀錄，請找公司代號 {{ issuerCode }}。
+      </p>
     </StockQuestionSection>
   </PreferredStockPage>
 </template>

@@ -54,6 +54,16 @@ export const issuerRatingsText = (ratings: IssuerCreditRating[]) =>
     const value = ratingValue(rating.longTermRating) ?? ratingValue(rating.shortTermRating)
     return `${ratingAgencyShort(rating.ratingAgency)} ${value ? `${value}（${ratingYear(rating)}）` : '－'}`
   }).join('；') || null
+// 原文出處的連結（2026-12-03，使用者：「是公開資料網站抓的話希望可以附上直接連結」）：每筆是那一年的清單，同一年的幾筆是同一個網址，只留一個；
+// 還沒帶值（null）或不是 http(s) 的不列
+export function ratingSources(ratings: IssuerCreditRating[]): { href: string; year: string }[] {
+  const sources = new Map<string, string>()
+  for (const rating of ratings) {
+    const href = websiteHref(rating.sourceUrl)
+    if (href && !sources.has(href)) sources.set(href, ratingYear(rating))
+  }
+  return [...sources].map(([href, year]) => ({ href, year })).sort((a, b) => a.year.localeCompare(b.year))
+}
 // 最新一筆公布超過一年：發行公司之後沒有再申報到專區（信評機構通常每年至少複評一次）。回傳那一年，還沒過一年是 null；today 是台北日期
 export function staleRatingYear(ratings: IssuerCreditRating[], today: string): string | null {
   const latest = ratings.map(rating => rating.announcementDate).sort().at(-1)

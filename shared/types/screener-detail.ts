@@ -184,6 +184,9 @@ export interface IssuerCreditRating {
   shortTermRating: string | null
   outlook: string | null
   announcementDate: string
+  // 原文出處（業務中台 00166、數據中台 2026-12-03）：那一筆公布年的 MOPS 信評專區清單，那一年所有公司的公布紀錄（專區開不到單一公司）。
+  // 數據中台帶值之前是 null，伺服器快取裡的舊列沒有這個鍵
+  sourceUrl?: string | null
 }
 
 export interface PreferredPageResponse {
