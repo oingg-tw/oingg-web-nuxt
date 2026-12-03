@@ -211,8 +211,6 @@ const noBandsText = computed(() => {
     case 'missing_input': return `${baseLabel.value}無法計算（缺少計算所需資料）${tail}`
     case 'zero_or_negative_denominator': return `${baseLabel.value}是零或負的${spec.value.negativeHint}${tail}`
     case 'insufficient_history': return `這段期間沒有收盤價（例如停止交易）${tail}`
-    // 數據中台 2026-12-03 的新原因碼（讀者先行，見 NULL_REASON_LABELS）：還沒掛牌，或下市後還沒重新掛牌
-    case 'unlisted_period': return `這段期間公司不在掛牌期間，沒有收盤價${tail}`
     default: return `${baseLabel.value}尚無資料${tail}`
   }
 })
