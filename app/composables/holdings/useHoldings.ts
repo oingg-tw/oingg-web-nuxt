@@ -181,6 +181,10 @@ export function useHoldings() {
     pendingDeletes.set(key, () => instance.close())
   }
 
+  // 寫入失敗的原因，接在句子中間（2026-12-03）：原本一律寫「暫時無法連線」，業務中台回了錯誤也這麼說（匯入檔有 ETN 時回英文的 404），
+  // 讓人以為是自己的網路。沒拿到回應才是連不上，其他是我們這邊沒處理成功
+  const failureCause = (error: unknown) => (['offline', 'network'].includes(classifyApiError(error).kind) ? '暫時連不上網站，' : '很抱歉，我們的系統這次沒有處理成功，')
+
   // null ＝ 成功；字串 ＝ 給使用者看的失敗原因。
   async function sendDelete(path: string): Promise<string | null> {
     try {
@@ -191,7 +195,7 @@ export function useHoldings() {
       if (businessErrorStatus(error) === 404) return null
       if (businessErrorCode(error) === LEDGER_OVERSOLD) return `刪掉這筆買進會讓之後的賣出超過當時持有的股數，`
       devWarn('holdings', `DELETE ${path} failed`, error)
-      return '暫時無法連線，'
+      return failureCause(error)
     }
   }
 
@@ -240,7 +244,7 @@ export function useHoldings() {
       if (businessErrorStatus(error) === 422) return '刪掉這些交易會讓之後的賣出超過當時持有的股數，'
       if (businessErrorStatus(error) === 404) return '有幾筆交易已經不在了，請重新整理後再試；'
       devWarn('holdings', 'POST /transactions/bulk-delete failed', error)
-      return '暫時無法連線，'
+      return failureCause(error)
     }
   }
 
@@ -290,7 +294,7 @@ export function useHoldings() {
       // shortfalls 在回應主體最上層（problem+json 的延伸欄位）
       const data = (error as { data?: { shortfalls?: ImportShortfall[] } }).data
       if (businessErrorCode(error) === LEDGER_SHORTFALL && Array.isArray(data?.shortfalls)) return { kind: 'shortfalls', shortfalls: data.shortfalls }
-      return { kind: 'failed', message: transactionLimitText(error, '匯入') ?? describeBusinessError(error) ?? '暫時無法連線，請稍後再試' }
+      return { kind: 'failed', message: transactionLimitText(error, '匯入') ?? describeBusinessError(error) ?? `${failureCause(error)}請稍後再試` }
     }
   }
 
@@ -345,7 +349,7 @@ export function useHoldings() {
       return null
     } catch (error) {
       devWarn('holdings', 'DELETE /transactions?all=true failed', error)
-      return '清除失敗：暫時無法連線，資料仍保留。'
+      return `清除失敗：${failureCause(error)}資料仍保留。`
     }
   }
 

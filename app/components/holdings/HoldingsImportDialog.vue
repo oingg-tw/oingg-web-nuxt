@@ -77,9 +77,13 @@ const dateRange = computed(() => {
   const dates = trades.value.map(trade => trade.tradeDate).sort()
   return dates.length ? `${dates[0]}～${dates.at(-1)}` : ''
 })
+// 業務中台略過的證券名單外代號（ETN、權證、存託憑證…，2026-12-03 使用者選「業務中台略過」）：列數用自己解析的檔案算，跟上面的原因列在一起
+const unsupported = computed(() => new Set(preview.value?.skipped ?? []))
 const skippedReasons = computed(() => {
   const counts = new Map<string, number>()
   for (const row of skipped.value) counts.set(row.reason, (counts.get(row.reason) ?? 0) + 1)
+  const unsupportedRows = trades.value.filter(trade => unsupported.value.has(trade.symbol)).length
+  if (unsupportedRows) counts.set(`本站不支援的商品（${[...unsupported.value].join('、')}）`, unsupportedRows)
   return [...counts]
 })
 // 對話框底部永遠有「下一步」那顆主按鈕；按不了的時候旁邊說為什麼（2026-10-05 使用者回報「沒有確認
@@ -89,7 +93,7 @@ const footerHint = computed(() => {
   if (error.value) return '無法繼續：請看上方的說明'
   if (!parsed.value) return '請先選擇 CSV 檔案'
   if (!preview.value) return '取得成本改過了，按「重新試算」更新預覽'
-  if (preview.value.insertedCount === 0) return '這份檔案的交易都已經匯入過了'
+  if (preview.value.insertedCount === 0) return unsupported.value.size ? '這份檔案沒有可以匯入的交易：請看上方的說明' : '這份檔案的交易都已經匯入過了'
   return ''
 })
 // 試算完成時念出結果（2026-10-07 a11y 盤點：原本 footerHint 一變成空字串就什麼都不念，螢幕閱讀器使用者不知道

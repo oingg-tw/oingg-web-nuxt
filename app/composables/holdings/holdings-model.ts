@@ -107,6 +107,9 @@ export interface ImportResult {
   manualMatches?: { symbol: string; tradeDate: string; action: string; manualTransactions: Transaction[]; externalRefs: string[] }[]
   openingPositions: { symbol: string; status: 'created' | 'skipped' }[]
   holdings: Holding[]
+  // 證券名單外的代號（ETN、權證、存託憑證…），這些代號的交易都不寫（2026-12-03，使用者選「業務中台略過」，原本整批回 404）。試算、確認都回；
+  // 上線前的業務中台沒有這個鍵
+  skipped?: string[]
 }
 
 // GET /transactions/duplicates 的一組（同上的規則）：手動的與匯入的各自一串，只列候選、不刪。action 是 buy／sell
