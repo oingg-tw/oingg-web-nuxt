@@ -27,13 +27,12 @@ const { events, pending, failed } = useDividendCalendar(() => [monthKey.value, .
 // 董事會決議 2026-11-24 加了第四種，11-25 拿掉（使用者：「董事會決議不要放在配息月曆。這邊是給用戶看自己甚麼時候可以拿到多少用的」）。
 // 決議還列在個股配息頁；月曆只剩除權息，除權息日都在交易日，所以一週也不再看週末
 type DayKind = DividendCalendarExType
-const KIND_OPTIONS: { value: DayKind; label: string }[] = [
-  { value: '息', label: '除息' },
-  { value: '權', label: '除權' },
-  { value: '權息', label: '除權息' }
-]
-const KIND_LABELS: Record<DayKind, string> = { 息: '除息', 權: '除權', 權息: '除權息' }
-const activeExTypes = ref<DayKind[]>(['息', '權', '權息'])
+// 除息、除權、除權息不在畫面上分（2026-12-03，使用者在方案頁選 A：https://claude.ai/artifact/DV6rLMsy1MLvabrtyAFUAb）：那是證交所
+// 預告表的分法，近 19 個月 5,085 筆有 92.7% 是除息，而每一列寫的金額（現金、配股）已經說了是哪一種。原本的三顆鈕、月格標籤的三種顏色、
+// 一週每列的標籤與彈窗的分組都拿掉。預設只看發現金的（使用者：「預設可不可以只看發現金的」）：照類型判斷，有現金的（除息、除權息）
+// 都列，只藏只配股的除權（2.1%）。不看金額：還沒公布金額的預告也是發現金的，看金額會多藏 85 筆
+const cashOnly = ref(true)
+const paysCash = (kind: DayKind) => kind !== '權'
 
 // 只看普通股（2026-09-22,「能否限制顯示普通股的配息日期就好？」）, on by default.
 //
@@ -81,11 +80,12 @@ const coverageNote = (month: string) => (month < COVERAGE_FROM
 // 月格與手機一週的一列：標籤與那一行說明（金額、發放日）。點開一天的彈窗另外照表格排（見下面 detail）。
 // 點不同地方去不同頁（2026-12-03，使用者：「點不同地方希望可以去不同頁」→「這邊按照建議實作」）：名稱到那一檔的頁（securityPath），
 // 金額到它歷年配息的頁（dividendPath），發放日不連
-interface DayRow { key: string; symbol: string; name: string; kind: DayKind; amount: string | null; status: string | null }
-const exRow = (event: DividendCalendarEvent): DayRow => ({ key: `${event.exType}-${event.symbol}`, symbol: event.symbol, name: eventName(event), kind: event.exType, amount: amountText(event), status: agendaStatus(event) })
+interface DayRow { key: string; symbol: string; name: string; amount: string | null; status: string | null }
+const exRow = (event: DividendCalendarEvent): DayRow => ({ key: `${event.exType}-${event.symbol}`, symbol: event.symbol, name: eventName(event), amount: amountText(event), status: agendaStatus(event) })
 
-// 上面勾的類型與「只看普通股」：月格、一週、彈窗共用
-const shown = (kind: DayKind, symbol: string) => activeExTypes.value.includes(kind) && (!commonStocksOnly.value || COMMON_STOCK_SYMBOL.test(symbol))
+// 「只看發現金的」與「只看普通股」：月格、一週、彈窗共用
+const typeShown = (symbol: string) => !commonStocksOnly.value || COMMON_STOCK_SYMBOL.test(symbol)
+const shown = (kind: DayKind, symbol: string) => (!cashOnly.value || paysCash(kind)) && typeShown(symbol)
 const rowsByDay = computed<Record<string, DayRow[]>>(() => {
   const map: Record<string, DayRow[]> = {}
   for (const event of events.value) if (shown(event.exType, event.symbol)) (map[event.exDate] ??= []).push(exRow(event))
@@ -109,14 +109,8 @@ function shiftMonth(months: number) {
   selectedMonth.value = new Date(current.getFullYear(), current.getMonth() + months, 1)
 }
 
-const TAG_KIND: Record<DayKind, 'success' | 'warning' | 'info'> = {
-  息: 'success',
-  權: 'warning',
-  權息: 'info'
-}
-
 // 點開一天的彈窗（2026-11-24 使用者在方案頁選 B：https://claude.ai/artifact/Q2FgFNoJ95FRztKvP9GMzR）：一張全站表格，數字對齊，
-// 照類型分組（標籤同月格）。配股那一欄當天有人有值才畫，看的是當天全部（搜尋時欄位不跟著變）。手機是從下面升上來的面板
+// 照代號排（2026-12-03 起不照類型分組）。配股那一欄當天有人有值才畫，看的是當天全部（搜尋時欄位不跟著變）。手機是從下面升上來的面板
 // （main.css 的 .condition-panel）。一天超過 20 筆才有搜尋框（使用者：「要」），比對用全站同一套 searchStocks。點名稱到那一檔的頁、
 // 點金額到它歷年配息的頁（2026-12-03，見 DayRow 上面）
 const DETAIL_SEARCH_FROM = 20
@@ -131,8 +125,10 @@ const detailHits = computed(() => (searchKey(detailQuery.value)
   ? new Set(searchStocks(detailExAll.value.map(item => ({ code: item.symbol, name: item.companyName ?? '' })), detailQuery.value).map(entry => entry.code))
   : null))
 const hit = (item: { symbol: string }) => !detailHits.value || detailHits.value.has(item.symbol)
-const detailEx = computed(() => exTypeGroups(detailExAll.value.filter(hit)).map(group => ({ ...group, kind: group.exType as DayKind })))
-const detailShown = computed(() => detailEx.value.reduce((sum, group) => sum + group.rows.length, 0))
+const detailRows = computed(() => detailExAll.value.filter(hit).sort((a, b) => a.symbol.localeCompare(b.symbol)))
+const detailShown = computed(() => detailRows.value.length)
+// 「只看發現金的」藏掉的只配股那幾筆：標題下寫出來，不讓持有那一檔的人以為沒有
+const detailHidden = computed(() => (cashOnly.value ? events.value.filter(event => event.exDate === detailDay.value && !paysCash(event.exType) && typeShown(event.symbol)).length : 0))
 const searchStatus = computed(() => (!detailHits.value ? '' : detailShown.value ? `找到 ${detailShown.value} 筆` : `沒有符合「${detailQuery.value.trim()}」的代號或名稱`))
 const exHasStock = computed(() => detailExAll.value.some(event => event.stockDividendRatio))
 // 名稱底下那一行：代號（沒有名稱時名稱的位置就是代號），預告的列加「公司預告」
@@ -149,15 +145,20 @@ const eventName = (event: { symbol: string; companyName: string | null }) => [ev
 
 // ETF 的金額在 distributionPerUnit、個股在 cashDividend；少數 ETF 兩邊都有（twse 的預告表也
 // 收了部分 ETF），所以取前者優先。詞也跟著換——ETF 分配的是「每受益權單位」不是「每股」。
-// 0 跟沒有值一樣不寫（2026-11-24）：除權列的現金是 0（3706 神達的現增），原本寫成「現金股利 0 元」
+// 0 跟沒有值一樣不寫（2026-11-24）：除權列的現金是 0（3706 神達的現增），原本寫成「現金股利 0 元」。
+// 2026-12-03（方案 A）：每一列寫拿到什麼，配股也寫（「現金 0.8 元＋配股每張 25 股」，原本只寫現金，只配股的那一列空著），金額照彈窗
+// 四捨五入到 4 位（原本印原值，旭軟 0.19906365 元）
 function amountText(event: DividendCalendarEvent): string | null {
-  const amount = event.distributionPerUnit ?? event.cashDividend
-  if (!amount) return null
-  return event.type?.toUpperCase() === 'ETF' ? `每單位配息 ${amount} 元` : `現金股利 ${amount} 元`
+  const cash = event.distributionPerUnit ?? event.cashDividend
+  const parts = [
+    cash ? `${event.type?.toUpperCase() === 'ETF' ? '每單位配息' : '現金'} ${perShareText(cash)} 元` : null,
+    event.stockDividendRatio ? `配股每張 ${sharesPerLotText(event.stockDividendRatio)} 股` : null
+  ].filter(Boolean)
+  return parts.length ? parts.join('＋') : null
 }
 
-// 一週（手機）：每天先列 3 筆，其餘按「顯示其餘 N 筆」，換週時收回去。每筆一行說明只放金額與預告或發放日（手機上一行放得下），
-// 配股與配股發放日留在月格的彈窗。預告與已實現用字分（「公司預告」），不在格子的標籤上多一種顏色：標籤已經是除息／除權／除權息那一軸
+// 一週（手機）：每天先列 3 筆，其餘按「顯示其餘 N 筆」，換週時收回去。每筆一行說明放拿到什麼（現金、配股）與預告或發放日；
+// 只配股的寫配股發放日。預告與已實現用字分（「公司預告」）
 const AGENDA_SHOWN = 3
 const expandedDays = ref(new Set<string>())
 const agenda = computed(() => week.value.map(day => ({ day, events: rowsFor(day), past: day < today, isToday: day === today })))
@@ -166,7 +167,9 @@ const weekLabel = computed(() => `${monthDay(week.value[0]!)}～${monthDay(week.
 const weekNote = computed(() => coverageNote(week.value[0]!.slice(0, 7)))
 // 每一段各自不折（「公司預告」原本在 320 寬折成「公司預／告」），放不下就從「・」換行
 function agendaStatus(event: DividendCalendarEvent): string | null {
-  return event.status === 'announced' ? '公司預告' : event.paymentDate ? `發放 ${monthDay(event.paymentDate)}` : null
+  if (event.status === 'announced') return '公司預告'
+  if (event.paymentDate) return `發放 ${monthDay(event.paymentDate)}`
+  return event.stockDividendDistributionDate ? `配股 ${monthDay(event.stockDividendDistributionDate)}` : null
 }
 function toggleDay(day: string) {
   const next = new Set(expandedDays.value)
@@ -199,12 +202,8 @@ watch(view, current => {
        （rgb(255,255,255), identical to the card's）, so the月曆 keeps its surface against the page's
        beige. The 20px padding it also gave back is worth ~6px per day cell — not the reason. -->
   <section class="dividend-calendar-card">
-    <div class="dividend-calendar-card__filters" role="group" aria-label="事件類型篩選">
-      <el-checkbox-group v-model="activeExTypes">
-        <el-checkbox-button v-for="option in KIND_OPTIONS" :key="option.value" :value="option.value">
-          {{ option.label }}
-        </el-checkbox-button>
-      </el-checkbox-group>
+    <div class="dividend-calendar-card__filters" role="group" aria-label="篩選">
+      <el-checkbox v-model="cashOnly">只看發現金的</el-checkbox>
       <el-checkbox v-model="commonStocksOnly">只看普通股</el-checkbox>
     </div>
 
@@ -239,7 +238,6 @@ watch(view, current => {
             <li v-for="row in expandedDays.has(item.day) ? item.events : item.events.slice(0, AGENDA_SHOWN)" :key="row.key" class="dividend-calendar-agenda__row">
               <span class="dividend-calendar-agenda__row-head">
                 <NuxtLink :to="securityPath(row.symbol)" class="dividend-calendar-card__detail-link">{{ row.name }}</NuxtLink>
-                <el-tag size="small" :type="TAG_KIND[row.kind]">{{ KIND_LABELS[row.kind] }}</el-tag>
               </span>
               <span v-if="row.amount || row.status" class="dividend-calendar-card__detail-cash">
                 <NuxtLink v-if="row.amount" :to="dividendPath(row.symbol)" class="dividend-calendar-agenda__meta-part hub-inline-link" :aria-label="`${row.name} ${row.amount}，看歷年配息`">{{ row.amount }}</NuxtLink>
@@ -311,7 +309,7 @@ watch(view, current => {
                   v-for="(row, index) in cellEvents(data).slice(0, 2)"
                   :key="row.key"
                   size="small"
-                  :type="TAG_KIND[row.kind]"
+                  type="info"
                   class="dividend-calendar-card__chip"
                   :class="{ 'dividend-calendar-card__chip--second': index === 1 }"
                 >
@@ -346,7 +344,7 @@ watch(view, current => {
           {{ detailLabel }}
           <span v-if="detailDay === today" class="dividend-calendar-agenda__pill">今天</span>
         </h2>
-        <p class="dividend-calendar-day__summary">除權息 {{ detailExAll.length }} 筆</p>
+        <p class="dividend-calendar-day__summary">除權息 {{ detailExAll.length }} 筆<template v-if="detailHidden">・只配股的 {{ detailHidden }} 筆沒列</template></p>
         <el-input
           v-if="detailExAll.length > DETAIL_SEARCH_FROM"
           v-model="detailQuery"
@@ -359,9 +357,8 @@ watch(view, current => {
       </template>
       <p v-if="detailExAll.length > DETAIL_SEARCH_FROM" role="status" class="dividend-calendar-day__status" :class="{ 'visually-hidden': !searchStatus }">{{ searchStatus }}</p>
 
-      <section v-if="detailEx.length" class="dividend-calendar-day__section" aria-labelledby="dividend-day-ex">
+      <section v-if="detailShown" class="dividend-calendar-day__section">
         <div class="dividend-calendar-day__section-head">
-          <h3 id="dividend-day-ex" class="dividend-calendar-day__section-title">除權息 <span class="dividend-calendar-day__muted">{{ detailShown }} 筆</span></h3>
           <span class="dividend-calendar-day__muted">單位：元</span>
         </div>
         <SharedTable :label="`${detailLabel} 的除權息`" :ssr="false" table-class="dividend-calendar-day__table">
@@ -369,18 +366,12 @@ watch(view, current => {
             <tr>
               <th scope="col">名稱</th>
               <th scope="col" class="seo-table__num">現金</th>
-              <th v-if="exHasStock" scope="col" class="seo-table__num">配股（股）</th>
+              <th v-if="exHasStock" scope="col" class="seo-table__num">配股<br>（每張）</th>
               <th scope="col" class="seo-table__num">發放日</th>
             </tr>
           </thead>
-          <tbody v-for="group in detailEx" :key="group.kind">
-            <tr class="dividend-calendar-day__group">
-              <th :colspan="exHasStock ? 4 : 3" scope="rowgroup">
-                <el-tag size="small" :type="TAG_KIND[group.kind]">{{ KIND_LABELS[group.kind] }}</el-tag>
-                <span class="dividend-calendar-day__muted">{{ group.rows.length }} 筆</span>
-              </th>
-            </tr>
-            <tr v-for="event in group.rows" :key="`${event.exType}-${event.symbol}`">
+          <tbody>
+            <tr v-for="event in detailRows" :key="`${event.exType}-${event.symbol}`">
               <th scope="row" class="dividend-calendar-day__name">
                 <NuxtLink :to="securityPath(event.symbol)">{{ event.companyName ?? event.symbol }}</NuxtLink>
                 <span v-if="codeLine(event)" class="dividend-calendar-day__code">{{ codeLine(event) }}</span>
@@ -391,7 +382,7 @@ watch(view, current => {
                 <template v-else>{{ perShareText(null) }}</template>
               </td>
               <td v-if="exHasStock" class="seo-table__num">
-                <NuxtLink v-if="event.stockDividendRatio" :to="dividendPath(event.symbol)" :aria-label="`${event.companyName ?? event.symbol} 配股 ${perShareText(event.stockDividendRatio, 6)} 股，看歷年配息`">{{ perShareText(event.stockDividendRatio, 6) }}</NuxtLink>
+                <NuxtLink v-if="event.stockDividendRatio" :to="dividendPath(event.symbol)" :aria-label="`${event.companyName ?? event.symbol} 配股每張 ${sharesPerLotText(event.stockDividendRatio)} 股，看歷年配息`">{{ sharesPerLotText(event.stockDividendRatio) }} 股</NuxtLink>
                 <template v-else>{{ perShareText(null) }}</template>
               </td>
               <td class="seo-table__num">
@@ -536,11 +527,6 @@ watch(view, current => {
   margin-bottom: 8px;
 }
 
-.dividend-calendar-day__section-title {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 600;
-}
 
 .dividend-calendar-day__muted {
   font-weight: 400;
@@ -554,10 +540,6 @@ watch(view, current => {
 }
 
 /* 組的那一列（類型、股利期間）用淡底跟資料列分開；名稱欄吃掉剩下的寬度、可以折行，數字欄照內容寬 */
-.dividend-calendar-day__table .dividend-calendar-day__group > th {
-  background: var(--app-table-group-bg);
-  font-weight: 600;
-}
 
 .dividend-calendar-day__table .dividend-calendar-day__name {
   width: 100%;

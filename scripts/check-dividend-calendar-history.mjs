@@ -37,7 +37,7 @@ const chipDays = card.locator('.dividend-calendar-card__cell-chips')
 
 // 彈窗的資料列（不含組的那一列）；除權息那一張的最後一格是發放日
 const dataRows = dialog => dialog.locator('.dividend-calendar-day__table tbody tr:not(.dividend-calendar-day__group)')
-const payCells = dialog => dialog.locator('#dividend-day-ex').locator('xpath=ancestor::section[1]').locator('tbody tr:not(.dividend-calendar-day__group) td:last-child')
+const payCells = dialog => dialog.locator('.dividend-calendar-day__table tbody tr td:last-child')
 const DATE = /\d+\/\d+/
 // 格子的 aria-label「11/17 有 53 筆除權息」最多的那一天
 async function busiestCell() {
@@ -67,6 +67,12 @@ check(dayCells > 0, '本月有事件', `有事件的日子 ${dayCells} 天`)
 check(await note.count() === 0, '本月不顯示涵蓋警語')
 // 董事會決議不放月曆（2026-11-25，使用者：「這邊是給用戶看自己甚麼時候可以拿到多少用的」）
 check(!(await card.innerText()).includes('董事會決議'), '月曆沒有董事會決議')
+// 不分除息、除權、除權息（2026-12-03 方案 A）：預設只看發現金的，月格標籤一個顏色
+check(await card.getByRole('checkbox', { name: '只看發現金的' }).isChecked(), '預設只看發現金的')
+{
+  const chips = await card.locator('.dividend-calendar-card__chip').count()
+  check(chips > 0 && chips === await card.locator('.dividend-calendar-card__chip.el-tag--info').count(), '月格標籤一個顏色', `${chips} 個標籤`)
+}
 
 // Scan every day this month for both status wordings.
 let sawPaid = false
@@ -93,7 +99,7 @@ check(sawAnnounced, '預告的列寫「公司預告」')
   await cell.click()
   const dialog = page.locator('.el-dialog:visible')
   await dialog.waitFor()
-  check(await dialog.locator('.dividend-calendar-day__group').count() > 0, '彈窗照類型分組')
+  check(await dialog.locator('.dividend-calendar-day__group, .el-tag').count() === 0, '彈窗不照類型分組、沒有類型標籤')
   // 點不同地方去不同頁（2026-12-03，使用者：「點不同地方希望可以去不同頁」→「這邊按照建議實作」）：名稱到那一檔的頁、金額到它歷年配息
   // 的頁（「－」不連）、發放日不連。代號從名稱底下那一行讀（有名稱才有）
   const cells = await dataRows(dialog).evaluateAll(rows => rows.map(row => ({
@@ -173,6 +179,10 @@ if (await more.count()) {
 } else check(false, '往回八週內有一天超過 3 筆')
 // 一週那一行的金額也連到歷年配息的頁：名稱連那一檔的頁，金額的連結就是它底下那一頁（/stock/2330 → /stock/2330/dividend）
 {
+  check(await phone.locator('.dividend-calendar-agenda__row .el-tag').count() === 0, '一週沒有類型標籤')
+  const lines = await phone.locator('.dividend-calendar-agenda__row .dividend-calendar-card__detail-cash').allInnerTexts()
+  const raw = lines.find(line => /\d\.\d{5,}/.test(line))
+  check(lines.length > 0 && !raw, '一週的金額最多 4 位小數', raw ?? `${lines.length} 列`)
   const rows = await phone.locator('.dividend-calendar-agenda__row').evaluateAll(list => list.map(row => [...row.querySelectorAll('a')].map(a => a.getAttribute('href'))))
   const withAmount = rows.filter(hrefs => hrefs.length === 2)
   const wrong = withAmount.find(([name, amount]) => !amount.startsWith(`${name}/`))

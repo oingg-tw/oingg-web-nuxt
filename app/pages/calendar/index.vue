@@ -20,6 +20,8 @@ useSeoMeta({ title: '股東月曆', robots: 'noindex, nofollow' })
     <ClientOnly>
       <DashboardDividendCalendarCard class="calendar-page__hero" />
     </ClientOnly>
+    <!-- 月曆不分除息、除權、除權息以後（2026-12-03 方案 A），這三個詞只在這裡說一次：標題、彈窗還是寫「除權息」 -->
+    <p class="calendar-page__note">除息是發現金，除權是配股，同一天兩個都有叫除權息。</p>
 
   </div>
 </template>
@@ -45,5 +47,10 @@ useSeoMeta({ title: '股東月曆', robots: 'noindex, nofollow' })
 
 .calendar-page__hero {
   margin-bottom: 24px;
+}
+
+.calendar-page__note {
+  margin: 0;
+  color: var(--el-text-color-secondary);
 }
 </style>

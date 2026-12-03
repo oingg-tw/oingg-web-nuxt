@@ -26,21 +26,19 @@ export function dividendPeriodLabel(fiscalYear: number, start: string | null, en
   return `${start}～${end}`
 }
 
-// 一天的彈窗（2026-11-24 使用者選的方案 B：一張表，照類型分組）用的格子。
+// 一天的彈窗（2026-11-24 使用者選的方案 B：一張表；2026-12-03 起不照類型分組）用的格子。
 // 每股金額最多 4 位小數（上游浮點數帶雜訊，2330 是 7.00000137；配股率傳 6，同持股的配息），0 跟沒有值都是「－」：
 // 除權列的現金是 0（3706 神達的現增），寫 0 像是配了 0 元
 export const perShareText = (value: number | null | undefined, digits = 4): string => (value ? String(Number(value.toFixed(digits))) : '－')
+// 配股寫成每張（1,000 股）配幾股，兩位小數（2026-12-03 股東月曆方案 A）：0.025 是「25」、0.050249197 是「50.25」，比每股 0.025 股好懂
+export const sharesPerLotText = (ratio: number): string => String(Number((ratio * 1000).toFixed(2)))
 // 日期：跟那一天同一年寫「12/1」，跨年寫「2027/1/20」，沒有是「－」
 export const dayInYear = (day: string | null | undefined, year: string): string => (!day ? '－' : day.startsWith(year) ? monthDay(day) : `${day.slice(0, 4)}/${monthDay(day)}`)
-// 除權息的發放日：現金的發放日，只配股的寫配股發放日；兩個不同天，配股那一行標明
+// 除權息的發放日：現金的發放日；只配股的寫「配股 9/23」（2026-12-03 起：不分類型以後，沒有標籤說這一列只配股）；兩個不同天，配股那一行標明
 export function payLines(event: { paymentDate: string | null; stockDividendDistributionDate?: string | null }, year: string): string[] {
   const { paymentDate: cash, stockDividendDistributionDate: stock = null } = event
-  return cash && stock && cash !== stock ? [dayInYear(cash, year), `配股 ${dayInYear(stock, year)}`] : [dayInYear(cash ?? stock, year)]
-}
-const bySymbol = (a: { symbol: string }, b: { symbol: string }) => a.symbol.localeCompare(b.symbol)
-// 除權息照類型分組，順序同月曆的篩選（除息、除權、除權息），組裡照代號
-export function exTypeGroups<T extends { exType: string; symbol: string }>(events: T[]): { exType: string; rows: T[] }[] {
-  return ['息', '權', '權息'].map(exType => ({ exType, rows: events.filter(event => event.exType === exType).sort(bySymbol) })).filter(group => group.rows.length)
+  if (!cash && stock) return [`配股 ${dayInYear(stock, year)}`]
+  return cash && stock && cash !== stock ? [dayInYear(cash, year), `配股 ${dayInYear(stock, year)}`] : [dayInYear(cash, year)]
 }
 
 export const addDays = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)

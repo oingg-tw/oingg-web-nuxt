@@ -1,7 +1,7 @@
 // 配息月曆的日期（app/utils/dividend-event.ts）：手機週檢視的那一週、週末判斷、日期標籤
 // Run: node scripts/check-dividend-event.mjs
 import assert from 'node:assert/strict'
-import { addDays, dayInYear, dividendPeriodLabel, exTypeGroups, hasWeekendDate, monthDay, payLines, perShareText, shortDayLabel, tradingWeekOf } from '../app/utils/dividend-event.ts'
+import { addDays, dayInYear, dividendPeriodLabel, hasWeekendDate, monthDay, payLines, perShareText, sharesPerLotText, shortDayLabel, tradingWeekOf } from '../app/utils/dividend-event.ts'
 
 const week = ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13']
 // 平日是當週；週六、週日打開時是下一週
@@ -40,9 +40,12 @@ assert.equal(dayInYear('2026-12-01', '2026'), '12/1')
 assert.equal(dayInYear('2027-01-20', '2026'), '2027/1/20')
 assert.equal(dayInYear(null, '2026'), '－')
 assert.deepEqual(payLines({ paymentDate: '2026-08-26', stockDividendDistributionDate: '2026-09-09' }, '2026'), ['8/26', '配股 9/9'])
-assert.deepEqual(payLines({ paymentDate: null, stockDividendDistributionDate: '2026-09-09' }, '2026'), ['9/9'])
+assert.deepEqual(payLines({ paymentDate: null, stockDividendDistributionDate: '2026-09-09' }, '2026'), ['配股 9/9'], '只配股的列沒有標籤說它只配股（2026-12-03）')
 assert.deepEqual(payLines({ paymentDate: '2026-12-01' }, '2026'), ['12/1'])
-// 除權息照類型（除息、除權、除權息），組裡照代號；沒有的類型不出現
-const ex = (symbol, exType) => ({ symbol, exType })
-assert.deepEqual(exTypeGroups([ex('7758', '權'), ex('00940', '息'), ex('0056', '息')]).map(group => [group.exType, group.rows.map(row => row.symbol)]), [['息', ['0056', '00940']], ['權', ['7758']]])
+assert.deepEqual(payLines({ paymentDate: '2026-09-11', stockDividendDistributionDate: '2026-09-11' }, '2026'), ['9/11'], '同一天發現金和配股寫一次')
+assert.deepEqual(payLines({ paymentDate: null }, '2026'), ['－'])
+// 配股每張（1,000 股）幾股，兩位小數；上游浮點數帶雜訊（6958 是 0.050249197、合庫金 0.025 乘出來是 25.000000000000004）
+assert.equal(sharesPerLotText(0.025), '25')
+assert.equal(sharesPerLotText(0.131), '131')
+assert.equal(sharesPerLotText(0.050249197), '50.25')
 console.log('PASS: dividend calendar dates')
