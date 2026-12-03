@@ -91,6 +91,18 @@ function withStaticLegend(option: Record<string, unknown>): Record<string, unkno
   return { ...option, legend: Array.isArray(legend) ? legend.map(fix) : fix(legend) }
 }
 
+// 參考線（markLine）沒有進場動畫（2026-12-03，使用者：「preferred/2881a/dividends 我並不喜歡 圖表文字飛入的效果」）：ECharts 預設把線從
+// 起點畫到終點，線上的字跟著線尾滑過整張圖。全站的圖都經過這裡，一處關掉；長條、折線本身照舊有進場動畫。呼叫端明寫 animation 的照它的
+function withStillMarkLines(option: Record<string, unknown>): Record<string, unknown> {
+  const series = option.series
+  if (!series) return option
+  const fix = (entry: unknown) => {
+    const markLine = (entry as { markLine?: unknown } | null)?.markLine
+    return markLine && typeof markLine === 'object' ? { ...(entry as Record<string, unknown>), markLine: { animation: false, ...(markLine as Record<string, unknown>) } } : entry
+  }
+  return { ...option, series: Array.isArray(series) ? series.map(fix) : fix(series) }
+}
+
 // 負號一律是減號「−」（2026-11-03，使用者：「負號統一」）：每個 formatter／valueFormatter 函式的輸出換掉連字號負號（minusSign 只換
 // 數字前面那個，日期與 HTML 標籤裡的不動）；數值軸沒給 formatter 的補一個 groupThousands——ECharts 預設的刻度印「-0.5」
 function withMinusSign(value: unknown, key = ''): unknown {
@@ -114,7 +126,7 @@ function withMinusSign(value: unknown, key = ''): unknown {
 }
 
 // markRaw：vue-echarts 深層監看 option，每次重算都會再走訪一遍；這裡每次都是新物件，換參考就夠它知道要更新
-const scaledOption = computed(() => markRaw(withMinusSign(withStaticLegend(scaleFontSizes(props.option, scale.value / 100) as Record<string, unknown>)) as Record<string, unknown>))
+const scaledOption = computed(() => markRaw(withMinusSign(withStillMarkLines(withStaticLegend(scaleFontSizes(props.option, scale.value / 100) as Record<string, unknown>))) as Record<string, unknown>))
 
 // 有東西蓋住頁面時收起提示框與指示線（hideChartTips，見 chart-palette.ts）。只發 hideTip 的話軸上的指示線還在
 const chartRef = ref<InstanceType<typeof VChart> | null>(null)
