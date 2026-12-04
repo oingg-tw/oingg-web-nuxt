@@ -264,8 +264,9 @@ html.dark .learn-screen__route {
   text-align: right;
 }
 
+/* 補充那一行跨兩欄、靠右：只放在右欄的話，它比名詞寬，會把右欄撐大，左邊那一句被擠成兩行（第 6 步「股東開店拿出的錢，叫／做」） */
 .learn-term__note {
-  grid-column: 2;
+  grid-column: 1 / -1;
   color: var(--el-text-color-secondary);
   font-size: 0.8125rem;
   text-align: right;
