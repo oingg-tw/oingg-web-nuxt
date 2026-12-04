@@ -390,7 +390,7 @@ const cashCycleSeries = usePageData<StockSeriesResponse>('cash-cycle')
 const holdersData = usePageData<ShareholdingDistribution>('holders')
 const newsData = usePageData<StockNewsResponse>('news')
 const announcementsData = usePageData<MaterialAnnouncementsResponse>('announcements')
-// 六面向的雷達圖（2026-11-27，預設第二張）：六個軸照固定順序；一個都算不出來、興櫃（上游 404）或還沒有資料時卡片寫一句
+// 六面向的雷達圖（2026-11-27，預設第二張）：五個軸照固定順序（2026-12-04 起）；一個都算不出來、興櫃（上游 404）或還沒有資料時卡片寫一句
 const sixDimensions = usePageData<RadarBreakdown>('six-dimensions')
 const sixAxes = computed(() => sixDimensionAxes(sixDimensions.value))
 const sixHasValues = computed(() => sixAxes.value.some(axis => axis.value !== null))
@@ -766,7 +766,7 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
 }
 
 /* 六面向的雷達圖卡片：內容區最少這麼高（窄 372、寬 360；這張卡片佔位的預設照這兩個數字，見 BODY_DEFAULTS，改這裡要一起改）、圖放中間。
-   窄卡片的圖最寬 13rem（208×237）：圖例一行（24）加間距 8 加軸名兩列（94）加圖 237 是 363，放得進 372（2026-11-29，使用者：「六面向卡片手機版
+   窄卡片的圖高 237（13rem 寬的六邊形那麼高；2026-12-04 起是五邊形，放寬成 250×237）：圖例一行（24）加間距 8 加軸名兩列（94）加圖 237 是 363，放得進 372（2026-11-29，使用者：「六面向卡片手機版
    請微調」，原本 375 寬的卡片兩旁空一大塊）。320 寬的手機原本只給 11.75rem，因為圖例「50：上市櫃公司的中間」在那裡折成兩行；12-01 圖例只剩
    「50」（使用者：「上市櫃公司的中間 文字說明請移除」），每種寬度都是一行。寬卡片軸名在兩旁，圖 11.75rem，342 放得進 360 */
 .stock-quick-view-page__six {

@@ -2,8 +2,9 @@
 import type { RadarBreakdown } from '~/utils/six-dimensions'
 
 // 六面向（2026-11-27，使用者：「設計一個個股 卡片 / 頁面 應用到雷達圖。跟數據中台核對計算方式。」；設計圖
-// https://claude.ai/artifact/FWP3mJfa44md4csrM31MAb）：一家公司在成長動能、價格趨勢、體質改善、價值比率、財務安全、股東回饋六件事上，各排在
-// 上市櫃公司的哪個位置。第一段是雷達圖加六列的表，第二段把每個面向的組成指標攤開（這家公司的數字與它的百分位），讀者看得出數字怎麼來。
+// https://claude.ai/artifact/FWP3mJfa44md4csrM31MAb）：一家公司在成長動能、價格趨勢、體質改善、財務安全、股東回饋五件事上（2026-12-04 拿掉
+// 價值比率），各排在上市櫃公司的哪個位置。第一段是雷達圖加五列的表，第二段把每個面向的組成指標攤開（這家公司的數字與它的百分位），
+// 讀者看得出數字怎麼來。
 // 合規（使用者同日）：畫這個不算評等，「因為我沒給買進賣出持有與價位建議」。所以文字只寫位置，不寫強弱好壞、不寫回測報酬；
 // 總分 2026-12-01 起有（使用者要的，見 six-dimensions.ts 的 profileTotal；之前「不出總分」是使用者在數據中台的決定）。
 // 數字全部是數據中台算好的（radar-breakdown），算法見 app/utils/six-dimensions.ts 開頭
@@ -38,7 +39,7 @@ const answer = computed(() => {
   if (failure.value) return ''
   if (!data.value) return `目前沒有${stockShortName.value}的個股輪廓資料。`
   // 六個都算不出來：原因每個面向不一定一樣（產業不適用、歷史不夠長、不到一半有值），寫在下面的表
-  return sixDimensionsAnswer(axes.value, asOf.value, total.value.value) ?? `${stockShortName.value}的六個面向目前都算不出來，各自的原因在下面的表。`
+  return sixDimensionsAnswer(axes.value, asOf.value, total.value.value) ?? `${stockShortName.value}的${PROFILE_AXES_TEXT}目前都算不出來，各自的原因在下面的表。`
 })
 
 // 第二段：每個面向的組成指標。名稱、單位、選項（均線排列）照型錄；有好幾種期別的才寫期別（只有一種的寫了也沒有資訊）。
@@ -56,7 +57,7 @@ const groups = computed(() => axes.value.map(axis => ({
       period: found.metric.fields.length > 1 ? formatPeriodLabel(found.field.period) : null,
       to: stockMetricPath(code.value, component.fieldId),
       value: component.value === null ? nullReasonShortText(component.nullReason) : formatScreenerValue(component.value, found.metric.unit, component.fieldId, found.metric.options),
-      // 整數，跟圖、答句、上面六列的表一樣（2026-11-29 電腦版方案 1）。null 是沒用在排名
+      // 整數，跟圖、答句、上面面向那張表一樣（2026-11-29 電腦版方案 1）。null 是沒用在排名
       percentile: component.percentile === null ? '－' : percentileLabel(component.percentile),
       lowerIsHigher: component.order === 'asc'
     }]
@@ -75,7 +76,7 @@ const closingNote = computed(() => {
   const lowerIsHigher = [...new Set(groups.value.flatMap(group => group.rows.filter(row => row.lowerIsHigher).map(row => row.name)))]
   return `${lowerIsHigher.length ? `${lowerIsHigher.join('、')}是數字越低、百分位越高。` : ''}${sixDimensionScopeNote(axes.value)}`
 })
-// 六個名稱只寫在 six-dimensions.ts（2026-11-27「價值」改叫「價值型」時，這一頁還有兩句各抄了一份）；跟著實際畫的軸走，第 5 軸換了也對
+// 面向的名稱只寫在 six-dimensions.ts（2026-11-27「價值」改叫「價值型」時，這一頁還有兩句各抄了一份）；跟著實際畫的軸走，面向增減了也對
 const axisNames = computed(() => axes.value.map(axis => axis.label).join('、'))
 const description = computed(() => clampDescription(`${stockShortName.value}（${code.value}）的個股輪廓：總分與${axisNames.value}各自在上市櫃公司裡的百分位，以及每個面向由哪些指標組成。`))
 
@@ -83,7 +84,7 @@ const { breadcrumbs } = useStockPageSeo({
   code,
   shortName: stockShortName,
   topic: TOPIC,
-  // 標題至多 32 字（check-stock-pages）：六個面向的名稱寫在 description，標題只寫這一頁有什麼
+  // 標題至多 32 字（check-stock-pages）：面向的名稱寫在 description，標題只寫這一頁有什麼
   titleKeywords: '個股輪廓雷達圖與組成指標',
   pathSuffix: '/six-dimensions',
   stock,
@@ -98,8 +99,9 @@ const footer = computed(() => ({
   disclaimer: '百分位是統計上的位置，不代表本站對此個股之評等或投資建議。'
 }))
 const guide = computed(() => [
-  `個股輪廓把一家公司放進全部上市櫃公司裡，看它在六個面向上各排在哪裡：${axisNames.value}。每個面向取幾個指標，各自換成百分位之後平均，再換成全體的百分位。`,
-  '百分位是位置：0 是最低、100 是最高，同分的公司排在同一個位置。總分也是百分位：六個面向平均之後，再換成全體的百分位；六個面向都有值才算，所以金融保險業與用異業合併格式申報的公司沒有總分。',
+  `個股輪廓把一家公司放進全部上市櫃公司裡，看它在${PROFILE_AXES_TEXT}上各排在哪裡：${axisNames.value}。每個面向取幾個指標，各自換成百分位之後平均，再換成全體的百分位。`,
+  // 權重是數據中台的迴歸係數（2026-12-04，a0cb752d）：0.3829、0.22、0.0896、0.0922、0.0294 除以權重和
+  `百分位是位置：0 是最低、100 是最高，同分的公司排在同一個位置。總分也是百分位：${PROFILE_AXES_TEXT}加權平均（成長動能約 47%、價格趨勢約 27%、體質改善約 11%、財務安全約 11%、股東回饋約 4%）之後，再換成全體的百分位；${PROFILE_AXES_TEXT}都有值才算，所以金融保險業與用異業合併格式申報的公司沒有總分。`,
   '一個面向的組成指標不到一半有值（剛掛牌、歷史資料還不夠長的也算）時，這個面向算不出來，圖上那一個軸不連線。金融保險業，以及用異業合併格式申報財報的公司，只看其中幾個面向：圖上只畫這幾個，其餘在表格寫「不適用」。興櫃公司不在比較範圍裡。',
   '百分位只跟同一天的上市櫃公司相比，不代表股價之後的漲跌。'
 ])
@@ -116,7 +118,7 @@ const guide = computed(() => [
     :breadcrumbs="breadcrumbs"
     :footer="footer"
   >
-    <StockQuestionSection id="stock-six-dimensions" :question="`${stockShortName}在六個面向各排在哪裡？`" :answer="answer">
+    <StockQuestionSection id="stock-six-dimensions" :question="`${stockShortName}在${PROFILE_AXES_TEXT}各排在哪裡？`" :answer="answer">
       <div v-if="data" class="stock-six-dimensions-page__overview">
         <div class="stock-six-dimensions-page__overview-grid">
           <SharedChartCard v-if="hasAny">
@@ -124,7 +126,7 @@ const guide = computed(() => [
             <StockSixDimensionsRadar :axes="axes" :label="sixDimensionsAriaLabel(stockShortName, axes)" />
           </SharedChartCard>
           <!-- 位置的表頭是 0／50／100 的刻度，對齊底下的橫條；「位置」只給報讀 -->
-          <SharedTable :label="`${stockShortName}六個面向的百分位${asOf ? `（${asOf}）` : ''}`" table-class="stock-six-dimensions-page__axes" :scrollable="false">
+          <SharedTable :label="`${stockShortName}${PROFILE_AXES_TEXT}的百分位${asOf ? `（${asOf}）` : ''}`" table-class="stock-six-dimensions-page__axes" :scrollable="false">
             <thead>
               <tr>
                 <th scope="col">面向</th>
@@ -141,7 +143,7 @@ const guide = computed(() => [
                   <template v-else>{{ sixDimensionNullText(axis.nullReason) }}</template>
                 </td>
               </tr>
-              <!-- 總分（2026-12-01）：六個面向平均後再排一次的百分位。放在最後一列、字加粗，同全站表格的合計列 -->
+              <!-- 總分（2026-12-01）：面向加權平均後再排一次的百分位。放在最後一列、字加粗，同全站表格的合計列 -->
               <tr v-if="hasTotal" class="stock-six-dimensions-page__total">
                 <th scope="row">總分</th>
                 <td class="seo-table__num">{{ percentileLabel(total.value, total.nullReason) }}</td>
@@ -162,7 +164,7 @@ const guide = computed(() => [
       question="每個面向看的是哪些數字？"
       :answer="componentsAnswer"
     >
-      <SharedTable :label="`六個面向的組成指標、${stockShortName}的數字與百分位`" table-class="stock-six-dimensions-page__components">
+      <SharedTable :label="`${PROFILE_AXES_TEXT}的組成指標、${stockShortName}的數字與百分位`" table-class="stock-six-dimensions-page__components">
         <thead>
           <tr>
             <th scope="col">指標</th>
@@ -195,7 +197,7 @@ const guide = computed(() => [
 </template>
 
 <style scoped>
-/* 雷達圖與六列的表：窄的時候上下疊（手機的基本樣子），這一塊寬到 720px 以上才並排。720 是全站表格換版面的那個數字，
+/* 雷達圖與面向的表：窄的時候上下疊（手機的基本樣子），這一塊寬到 720px 以上才並排。720 是全站表格換版面的那個數字，
    一半 352px 放得下圖（軸名 64＋圖 208＋軸名 64，加卡片內距）與三欄的表 */
 .stock-six-dimensions-page__overview {
   container-type: inline-size;
@@ -210,7 +212,7 @@ const guide = computed(() => [
 
 /* 電腦版方案 1（2026-11-29，使用者：「six-dimensions 在六個面向各排在哪裡 在電腦版也可以設計下嗎? 也是看起來歪歪的」，選「方案1等高」；
    設計圖 https://claude.ai/artifact/TeSqpyrgKn1qbbMqVQjqwJ）：原本對半分、各自照內容高，圖 418、表 302，表的下緣懸空。改成左窄右寬、
-   兩張一樣高（表格六列平均撐開）。圖卡至少 384px：扣掉內距 352，軸名才放得回圖的兩旁 */
+   兩張一樣高（表格的列平均撐開）。圖卡至少 384px：扣掉內距 352，軸名才放得回圖的兩旁 */
 @container (min-width: 720px) {
   .stock-six-dimensions-page__overview-grid {
     grid-template-columns: minmax(384px, 5fr) minmax(0, 7fr);
