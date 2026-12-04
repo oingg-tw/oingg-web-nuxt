@@ -4,17 +4,16 @@ import assert from 'node:assert/strict'
 import { PROFILE_AXES_TEXT, SIX_DIMENSIONS, percentileLabel, percentileText, radarGeometry, radarSlot, sixDimensionAxes, sixDimensionChartAxes, sixDimensionMissingLabel, sixDimensionNullText, sixDimensionScopeNote, sixDimensionScopeText, sixDimensionsAnswer, sixDimensionsAriaLabel, profileTotal, profileTotalText, profileTotalNullText } from '../app/utils/six-dimensions.ts'
 
 const axis = (metricCode, value, nullReason = null) => ({ metricCode, value, nullReason, components: [] })
-// 上游的順序亂掉、多給（網站停讀前的 valuePercentile、不認得的）、少給一支：照固定的五個軸排，多的不畫，沒有的當沒有值
-//（2026-12-04 拿掉價值比率：數據中台等網站停讀才從明細拿掉）
+// 上游的順序亂掉、多給（舊快取裡的 valuePercentile、不認得的）、少給一支：照固定的五個軸排，多的不畫，沒有的當沒有值
+//（2026-12-04 拿掉價值比率：網站先停讀，數據中台同日上午從明細與型錄拿掉）
 const axes = sixDimensionAxes({ axes: [axis('valuePercentile', 22.7), axis('growthMomentumPercentile', 82.4), axis('somethingElse', 50), axis('priceTrendPercentile', 91.3), axis('fundamentalImprovementPercentile', null, 'missing_input'), axis('financialSafetyPercentile', 73.5)] })
 assert.deepEqual(axes.map(item => [item.label, item.value, item.nullReason]), [['成長動能', 82.4, null], ['價格趨勢', 91.3, null], ['體質改善', null, 'missing_input'], ['財務安全', 73.5, null], ['股東回饋', null, null]])
 assert.deepEqual(sixDimensionAxes(null).map(item => item.value), [null, null, null, null, null])
 assert.equal(SIX_DIMENSIONS.length, 5)
 assert.equal(PROFILE_AXES_TEXT, '五個面向')
-// 不列進篩選器的那份名單（replaced-metrics.ts，使用者 2026-11-27「不要列進篩選器」）跟這裡是同樣五支；拿掉的價值比率在型錄拿掉之前照樣藏
-const { SIX_DIMENSION_METRICS, PICKER_UNLISTED_METRICS } = await import('../app/utils/replaced-metrics.ts')
+// 不列進篩選器的那份名單（replaced-metrics.ts，使用者 2026-11-27「不要列進篩選器」）跟這裡是同樣五支
+const { SIX_DIMENSION_METRICS } = await import('../app/utils/replaced-metrics.ts')
 assert.deepEqual(SIX_DIMENSIONS.map(item => item.code), SIX_DIMENSION_METRICS)
-assert.ok(PICKER_UNLISTED_METRICS.includes('valuePercentile'))
 
 // 表格兩位、圖上整數；不是數字的當沒有
 assert.equal(percentileText(82.4), '82.40')

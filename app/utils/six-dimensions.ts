@@ -34,7 +34,7 @@ export interface RadarBreakdown {
 
 // 軸的順序與名稱固定（詞彙表「個股輪廓」那一列）：每家公司的形狀才比得起來。上游多給的不畫、少給的當沒有值。
 // 2026-12-04 拿掉價值比率（valuePercentile：股價淨值比與企業價值倍數在同產業裡的位置）：數據中台說是使用者同日依兩個完整景氣循環的回測定的。
-// 數據中台等網站停讀才從明細拿掉，在那之前照列，這裡不畫（上游多給的）。名字照舊叫 SIX_DIMENSIONS，同網址 six-dimensions
+// 網站先停讀，數據中台同日上午從明細與型錄拿掉；舊快取裡還有的話也不畫（上游多給的）。名字照舊叫 SIX_DIMENSIONS，同網址 six-dimensions
 export const SIX_DIMENSIONS = [
   { code: 'growthMomentumPercentile', label: '成長動能' },
   { code: 'priceTrendPercentile', label: '價格趨勢' },
