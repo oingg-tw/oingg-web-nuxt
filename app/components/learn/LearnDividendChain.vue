@@ -25,7 +25,7 @@ const segmentKey = computed(() => `${props.segment.fiscalYear}-${props.segment.r
 
 <template>
   <div class="learn-dividend-chain">
-    <p class="learn-dividend-chain__analogy">說明以餐廳類比；圖上與文字裡的每個數字，都是這家公司自己的財報數字。</p>
+    <p class="learn-dividend-chain__analogy">說明以咖啡廳類比；圖上與文字裡的每個數字，都是這家公司自己的財報數字。</p>
     <StockDividendSegmentLine :key="segmentKey" v-bind="segment" />
   </div>
 </template>

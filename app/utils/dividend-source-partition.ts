@@ -72,7 +72,7 @@ function opexLabelOf(input: DividendSourceInput): string {
 // sits inside, which a large enough 其他營業收益 can cause — a part may not read as bigger than its
 // whole.
 function opexExplainOf(input: DividendSourceInput, block: number): string {
-  const base = '外場的服務生、店長、招牌和廣告、研發新菜色，都在這一塊——不是做菜本身，但少了它店開不下去。切完剩下的，才是公司靠本來的生意賺到的錢。'
+  const base = '房租、店員和店長的薪水、水電、招牌和廣告、研發新口味，都在這一塊——不是做咖啡本身，但少了它店開不下去。切完剩下的，才是公司靠本來的生意賺到的錢。'
   const rd = input.researchExpense
   if (rd === null || rd === undefined || rd > block) return base
   const filed = input.operatingExpense
@@ -80,12 +80,12 @@ function opexExplainOf(input: DividendSourceInput, block: number): string {
   if (other === 0 || filed === null || filed === undefined) return `${base}其中研發 ${rd.toFixed(2)} 元。`
   // 方向要跟著正負號走。這一欄是「收益減費損」的淨額：為正時營業利益比「毛利減營業費用」高，所以從
   // 費用的角度看是被抵掉；為負時相反，是加上去。先前寫死「扣掉」在負值的公司身上會講反。
-  // 金額與科目名都講出來（2026-09-25 使用者要求），而且照這一頁的慣例用餐廳解釋。
+  // 金額與科目名都講出來（2026-09-25 使用者要求），而且照這一頁的慣例用咖啡廳解釋（2026-12-05 從餐廳改的，見下面起點那一步）。
   //
   // 例子刻意避開「把店面租出去」與「賣掉舊設備」——那兩個是下一步（業外與稅）用的，而它們在損益表上
   // 真的屬於業外（處分不動產廠房設備損益、租金收入列在營業外收入及支出）。同一個比喻出現在兩個不同
-  // 的科目，比不解釋更糟。這一步留給「營業活動附帶」的：補助、廚餘回收、平台補貼。
-  return `${base}其中研發 ${rd.toFixed(2)} 元。財報上的營業費用是 ${filed.toFixed(2)} 元，這裡的 ${block.toFixed(2)} 元是${other > 0 ? '抵掉' : '加上'} ${Math.abs(other).toFixed(2)} 元的「其他營業收益及費損淨額」之後的數字——收到政府的設備補助、把回收的廚餘賣給養豬場、外送平台給的活動補貼，這些不是賣飯直接賺的，但還是算在開店這本帳裡。`
+  // 的科目，比不解釋更糟。這一步留給「營業活動附帶」的：補助、咖啡渣回收、平台補貼。
+  return `${base}其中研發 ${rd.toFixed(2)} 元。財報上的營業費用是 ${filed.toFixed(2)} 元，這裡的 ${block.toFixed(2)} 元是${other > 0 ? '抵掉' : '加上'} ${Math.abs(other).toFixed(2)} 元的「其他營業收益及費損淨額」之後的數字——收到政府的設備補助、把咖啡渣賣給做肥料的農場、外送平台給的活動補貼，這些不是賣咖啡直接賺的，但還是算在開店這本帳裡。`
 }
 
 export function dividendSourcePartition(input: DividendSourceInput): DividendSourcePartition | null {
@@ -126,22 +126,18 @@ export function dividendSourcePartition(input: DividendSourceInput): DividendSou
       // 「一整年」was wrong too: the figure is 近四季, and a TTM window ending in Q2 spans two fiscal
       // years. The page already says 近四季 three times elsewhere（the chain table's own 起點 row
       // among them）, so this was internally inconsistent as well as imprecise.
-      // 整條鏈改用餐廳當類比（2026-09-25「不是每個人都會半導體，但是每個人都會吃飯」）. The analogy
-      // is introduced as a SIMILE here and then continued without re-flagging in steps 2–5, which is
-      // safe because the steps are only reachable by clicking through from this one — a reader
-      // cannot land mid-chain. The filed term of each step（`term` below）stays the real accounting
-      // name; only the explanation borrows the restaurant.
-      //
-      // The mapping is exact rather than decorative, which is why it holds up: kitchen staff wages
-      // really are 營業成本（direct labour）and front-of-house wages really are 營業費用, rent
-      // received on a spare unit and the loss on a sold oven really are 業外.
-      explain: '這是起點：公司這一年總共賣了多少錢，除以公司發行的股數。像餐廳開出的帳單，帳單開了不等於錢已經進來——刷卡、月結、外送平台過幾天才匯的那些，帳先算進去，現金還在路上。接下來每一步，都從這裡分出一塊。',
+      // 整條鏈用一家店當類比（2026-09-25「不是每個人都會半導體，但是每個人都會吃飯」，那時是餐廳）。2026-12-05 改成咖啡廳
+      //（使用者：「之前拿餐廳類比的全部改成咖啡廳」）：新手專區的七堂課用巷口咖啡，第 1 堂小結連到這一頁，同一條損益表換了一家店會出戲。
+      // 每一塊算在哪裡照第 1 堂：做出這一杯的材料（咖啡豆、牛奶、杯子）是營業成本；房租、店員薪水、水電是營業費用；
+      // 把多的空間租出去、借錢的利息、賣掉舊咖啡機是業外。類比在這一步當明喻帶出來，第 2～5 步直接沿用；
+      // 每一步的 term 仍是財報上的名稱，只有說明借用咖啡廳。
+      explain: '這是起點：公司這一年總共賣了多少錢，除以公司發行的股數。像咖啡廳賣出去的每一杯，賣了就算進來，不等於錢已經收到——刷卡、公司訂單月結、外送平台過幾天才匯的那些，帳先算進去，現金還在路上。接下來每一步，都從這裡分出一塊。',
     },
     {
       title: '先切掉做出產品本身的成本',
       term: '毛利',
       to: grossProfit,
-      explain: '把公司想成一家餐廳：這一塊是做出這道菜本身的花費——食材、廚房的水電瓦斯、廚師的薪水。換成別的行業，就是原料、請別人代工、生產線的開銷。這一刀切得多不多，決定這門生意本身有沒有賺頭。'
+      explain: '把公司想成一家咖啡廳：這一塊是做出這一杯本身的花費——咖啡豆、牛奶、杯子。換成別的行業，就是原料、請別人代工、生產線的開銷。這一刀切得多不多，決定這門生意本身有沒有賺頭。'
     },
     {
       title: '再切掉賣東西和管理公司的開銷',
@@ -153,7 +149,7 @@ export function dividendSourcePartition(input: DividendSourceInput): DividendSou
       title: '再切掉本業以外的收支和要繳的稅',
       term: 'EPS（每股稅後淨利）',
       to: netIncome,
-      explain: '把隔壁店面租出去收的租金、開分店跟銀行借錢要付的利息、賣掉一台舊烤箱賺的或賠的，加上要繳的所得稅——這些都不是賣飯賺來的。這一刀之後剩下的，就是新聞上講的 EPS。',
+      explain: '把多的空間租出去收的租金、開分店跟銀行借錢要付的利息、賣掉一台舊咖啡機賺的或賠的，加上要繳的所得稅——這些都不是賣咖啡賺來的。這一刀之後剩下的，就是新聞上講的 EPS。',
     },
     {
       title: '最後一刀：公司決定發多少給你',
@@ -163,7 +159,7 @@ export function dividendSourcePartition(input: DividendSourceInput): DividendSou
       // the income statement this walks; buying a machine is not an expense in the year it is
       // bought. What DOES appear is its shadow, 折舊攤銷, spread across later years inside 營業成本
       // and 營業費用. The money that funds it is this step's 留在公司.
-      explain: '賺到的錢不會全部發出來——公司法規定要先留一筆在公司裡不能動，另一部分留著換冰箱、開分店，也就是財報上說的資本支出。最後剩下的那一塊，才是配到你手上的現金。',
+      explain: '賺到的錢不會全部發出來——公司法規定要先留一筆在公司裡不能動，另一部分留著換咖啡機、開分店，也就是財報上說的資本支出。最後剩下的那一塊，才是配到你手上的現金。',
     }
   ]
 
