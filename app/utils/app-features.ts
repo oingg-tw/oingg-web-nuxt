@@ -1,8 +1,8 @@
-import { Calendar, Compass, Filter, GoldMedal, Memo, OfficeBuilding, PieChart, Star } from '@element-plus/icons-vue'
+import { Calendar, Compass, Filter, Memo, OfficeBuilding, PieChart, Star } from '@element-plus/icons-vue'
 import { defineComponent, h, type Component } from 'vue'
 
 // 圖示（2026-11-09，使用者從 https://claude.ai/artifact/2o2bYgjRtHUbEsVmatFztG 選的）：導覽、篩選、觀察清單、外觀設定、產業索引不變；
-// 配息月曆換月曆、排行換頒獎台、持股管理換圓餅（投資組合）、大師徽章換寫著 1 的金牌。總經特區同一天稍晚換溫度計（使用者：「總經特區用溫度計
+// 配息月曆換月曆、排行換頒獎台、持股管理換圓餅（投資組合）；大師徽章的金牌 2026-12-05 隨那一頁拿掉。總經特區同一天稍晚換溫度計（使用者：「總經特區用溫度計
 // 我認為很好」：景氣的冷熱，像景氣燈號的紅燈、藍燈）。全部是線條圖示，實心的放在一起會很突兀
 // 頒獎台、溫度計 Element Plus 沒有，自己畫：線寬 1.6／24 跟 Element Plus 線條圖示的 64／1024 差不多。首頁便當盒格的排行也用頒獎台
 const lineIcon = { xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' } as const
@@ -55,11 +55,10 @@ const INDUSTRIES: AppFeature = { key: 'industries', label: '產業索引', icon:
 const TODAY: AppFeature = { key: 'today', label: '今日摘要', icon: Memo, to: '/today' }
 const WATCHLIST: AppFeature = { key: 'watchlist', label: '觀察清單', icon: Star, to: '/watchlist' }
 const HOLDINGS: AppFeature = { key: 'holdings', label: '持股管理', icon: PieChart, to: '/holdings' }
-// 頁首沒放、只在手機圖示格的兩個（頁首 2026-09-19 收斂、09-22「總經特區從top nav移除」，桌機的入口在頁尾）。總經特區列在這裡而不只在
+// 頁首沒放、只在手機圖示格的（頁首 2026-09-19 收斂、09-22「總經特區從top nav移除」，桌機的入口在頁尾）。總經特區列在這裡而不只在
 // sitemap：個股導覽永遠不會通到全市場頁，沒有這一筆手機只剩 /sitemap 一個入口
 const MACRO: AppFeature = { key: 'macro', label: '總經特區', icon: Thermometer, to: '/macro' }
-// 大師徽章：永遠放最後（「徽章系統永遠放在 sidebar 最下面」）
-const GURU: AppFeature = { key: 'guru-indicators', label: '大師徽章', icon: GoldMedal, to: '/guru-indicators' }
+// 大師徽章（/guru-indicators）2026-12-05 淘汰（使用者：「大師徽章這一頁淘汰，用來精簡頁面」），網址轉到新手專區（nuxt.config）
 
 // 頁首的導覽：照這個順序；有 items 的是下拉分組（2026-09-20「找股票應該要與篩選排行合併成下拉選單」，2026-10-21 名稱對齊點進去的內容）
 export const APP_NAV: (AppFeature | AppNavGroup)[] = [
@@ -75,8 +74,7 @@ export const isNavGroup = (entry: AppFeature | AppNavGroup): entry is AppNavGrou
 // ETF 專區與特別股專區 2026-09-14 依指示隱藏（2026-10-15 起收在股票篩選底下）
 export const APP_FEATURES: AppFeature[] = [
   ...APP_NAV.flatMap(entry => (isNavGroup(entry) ? entry.items : [entry])),
-  MACRO,
-  GURU
+  MACRO
 ]
 
 export interface SiteMapLink {
@@ -113,7 +111,6 @@ export const SITE_MAP: SiteMapGroup[] = [
     links: [
       { label: '新手專區', to: '/learn', description: '七堂課，用一家假設的咖啡廳一步一張圖看懂財報，學完換成真的公司看' },
       { ...MACRO, description: '景氣時鐘、股債風險溢酬與市場大事，看大環境走到哪裡' },
-      { ...GURU, description: '知名投資人提出的選股門檻，看一家公司符合哪幾項' },
       { label: '部落格', to: '/blog', description: '財報指標與殖利率觀念的文章，用真實案例說明' }
     ]
   },

@@ -266,8 +266,7 @@ const qrDialogVisible = ref(false)
          視覺失焦") — replaces an earlier el-popover, which has no mask/backdrop at all (the rest
          of the page stayed fully visible and interactive behind it). el-dialog gives the same
          dimmed-mask behavior every other modal in this app already gets, no custom overlay
-         needed. append-to-body for the same reason every other dialog in this app uses it (see
-         GuruBadgeCard.vue's own comment) — this button sits inside an absolutely-positioned
+         needed. append-to-body for the same reason every other dialog in this app uses it — this button sits inside an absolutely-positioned
          corner group, an ancestor's own overflow/stacking context could otherwise clip it. -->
     <!-- 2026-11-19 B3：品牌條是彈窗的標頭（標題「掃描開啟此頁面」只給報讀器，el-dialog 的 aria-labelledby 指向它），× 是站上自己的 44px 鈕 -->
     <el-dialog v-model="qrDialogVisible" class="summary-qr" width="min(343px, calc(100vw - 32px))" :show-close="false" append-to-body>

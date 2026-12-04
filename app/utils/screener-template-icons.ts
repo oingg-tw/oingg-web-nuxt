@@ -35,7 +35,7 @@ export function filterTemplateCategoryIcon(category: string): Component {
 // category, so keying off category alone painted almost every tile in the guest onboarding
 // dialog's own grid with the identical Trophy icon, defeating the point of an icon grid).
 // Matched by the template's own NAME against this app's already-established financial-dimension
-// icon vocabulary (guru-badges.ts's own GURU_CATEGORY_ICON) — each strategy's real subject
+// icon vocabulary (the one the 大師徽章 page used until 2026-12-05) — each strategy's real subject
 // (value/volatility/dividend stability/resilience/earnings quality/turnaround/growth) already
 // maps cleanly onto one of those 8 dimensions, a much more meaningful signal than which internal
 // catalog bucket analysis-ts happened to file it under. Falls back to the category icon (never a
@@ -60,7 +60,7 @@ export function filterTemplateIcon(template: ScreenerTemplate): Component {
 // against GET /screener/column-preset-templates' real 9 keys (overview/valuation/dividendIncome/
 // profitability/dupont/balanceSheetHealth/operatingEfficiency/growth/cashFlowQuality), reusing
 // this app's own already-established icon vocabulary for the same financial-analysis dimensions
-// (guru-badges.ts's own GURU_CATEGORY_ICON) rather than inventing a second, competing icon set.
+// (the one the 大師徽章 page used until 2026-12-05) rather than inventing a second, competing icon set.
 const COLUMN_TEMPLATE_ICONS_BY_KEY: Record<string, Component> = {
   overview: Odometer,
   valuation: Money,

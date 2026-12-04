@@ -89,7 +89,7 @@ export interface Metric {
   // don't maintain this twice). `null`/absent on any metric analysis-ts hasn't documented a
   // reference for yet; most of the 84 metrics already have a real value (mostly Wikipedia, a
   // few practitioner sources like Seeking Alpha for chowderNumber) as of this date. Replaces
-  // guru-badges.ts's own former hardcoded `sourceUrl` field — see that file's own history.
+  // the former guru-badges.ts's hardcoded `sourceUrl` field (git history; the file went with the 大師徽章 page on 2026-12-05).
   referenceUrl?: string | null
   // A direct link to the ORIGINAL academic paper (author/year/journal), distinct from
   // referenceUrl above (a general-reader explanation, often Wikipedia) — analysis-ts's own
@@ -105,8 +105,8 @@ export interface Metric {
   // Curated "guru badge" data — wired in by 業務中台 2026-09-10 (commit a128d28), migrated from
   // app/utils/guru-badges.ts's own former hardcoded GURU_BADGES array per direct request
   // ("畫面不變動，只把資料設定搬去後端"). Only present on the ~11 metrics that actually have a
-  // real, literature-sourced badge (everything else is undefined) — see guru-badges.ts's own
-  // buildGuruBadges() for how this gets turned into a real GuruBadge. `badge.timeframe` is
+  // real, literature-sourced badge (everything else is undefined); 三率三升 and the /learn pages
+  // read it (the 大師徽章 page that drew every badge went on 2026-12-05). `badge.timeframe` is
   // missing (not just empty) on the one badge whose criterion spans two fields instead of one
   // (S&P 500 earnings eligibility, via allPositiveFieldIds) — 業務中台 confirmed this is
   // deliberate, not a bug, so callers must treat it as optional.
@@ -164,7 +164,7 @@ export interface MetricBadgeThreshold {
   // Present on the eight badges whose threshold is a market position（「前 20%」「最低十分位」）rather
   // than a value. Typed 2026-09-22 the same way `note` was the day before: the field was already in
   // every live response（confirmed on rdIntensity / sue / beta）and simply undeclared here. Only the
-  // presence is read so far — see GuruBadgeThreshold.isPercentileRank.
+  // presence was read, by the 大師徽章 page; nothing reads it since that page went (2026-12-05).
   // direction → order：上游 2026-10-24 拿掉 direction，業務中台照原樣轉送、不加別名
   percentileRank?: { scope: string; order: 'asc' | 'desc'; topPct: number } | null
   // Prose explaining HOW the threshold is applied, distinct from `description` (which is just the
@@ -197,8 +197,7 @@ export interface MetricBadgeThreshold {
 export interface MetricBadge {
   // `id` was removed by analysis-ts 2026-09-12 (duplicated the parent Metric's own `key`,
   // e.g. ncavBadge.id === 'ncav' === metric.key) — use the parent metric's `key` to identify a
-  // badge instead (see guru-badges.ts's metricBadgeToGuruBadge, which now sources GuruBadge.id
-  // from `metric.key`).
+  // badge instead.
   name: string
   nameEn: string
   // Reserved for future use by analysis-ts — undefined on every badge as of this date.

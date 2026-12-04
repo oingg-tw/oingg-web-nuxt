@@ -137,6 +137,19 @@ function joinPeriodAndLabel(periodLabel: string | null, label: string): string {
   return /^[A-Za-z0-9]/.test(label) ? `${periodLabel} ${label}` : `${periodLabel}${label}`
 }
 
+// GET /metrics 的 category `key`（型錄穩定的內部代碼）→ 本站的分類名稱（2026-09-10）。後端的 name 有時跟本站用詞不同
+//（股東政策→股東回饋、營運效率→營運周轉），所以鍵用 key 不用 name；這裡沒有的分類不放進摘要。原本在 guru-badges.ts，
+// 2026-12-05 大師徽章那一頁淘汰時搬來這裡，摘要是唯一還在用的
+const METRIC_CATEGORY_KEY_TO_DISPLAY: Record<string, string> = {
+  valuation: '市場評價',
+  dividend: '股東回饋',
+  resilience: '安全韌性',
+  quality: '獲利品質',
+  profitability: '獲利能力',
+  efficiency: '營運周轉',
+  growth: '成長動能'
+}
+
 function latestEntry(entries: MetricsHistoryEntry[]): MetricsHistoryEntry | null {
   let latest: MetricsHistoryEntry | null = null
   for (const entry of entries) {

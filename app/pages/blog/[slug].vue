@@ -200,7 +200,7 @@ useHead({
    markdown itself parsed fine (confirmed live via curl: a real <table>/<thead>/<tbody>
    structure was in the HTML output). Horizontally scrolls its own box rather than overflowing
    the ~680px article measure, same overflow-x pattern this app already uses for wide content
-   elsewhere (e.g. GuruBadgeCard.vue's own formula box). */
+   elsewhere. */
 .blog-post__body :deep(table) {
   width: 100%;
   margin: 0 0 20px;

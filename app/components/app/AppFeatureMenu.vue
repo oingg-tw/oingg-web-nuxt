@@ -25,7 +25,7 @@ import { Bell, Setting } from '@element-plus/icons-vue'
 // Scroll locking and Escape now belong to AppSlideLayer.vue, which owns the panel.
 //
 // 一律是圖示格（2026-10-21，使用者：「手機MENU就是要用圖示格 以後不再詢問 因為這跟既有的用戶習慣有關係」）。同日頁首重新設計：項目與
-// 順序改讀 app-features.ts 的同一份（頁首攤平再接總經特區、大師徽章），補上原本只有桌機有的「排行」；最上面的使用者那一列改成整列的
+// 順序改讀 app-features.ts 的同一份（頁首攤平再接總經特區），補上原本只有桌機有的「排行」；最上面的使用者那一列改成整列的
 // 「頭像、名稱、個人資料與設定」（原本是一行帶底線的 email 連結），登出時是整列的「登入」。
 const { close } = useSlideLayer()
 // 有未讀的站內信時（2026-11-16）使用者那一列下面多一列「站內信」，看過就收起來（帳號區的側欄一直都有）
