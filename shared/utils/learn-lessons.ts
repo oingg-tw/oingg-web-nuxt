@@ -275,7 +275,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
     title: '現在貴不貴？',
     summary: '一股 40 元，是每股賺的幾倍',
     icon: 'tag',
-    intro: { title: '一股 40 元，貴不貴要跟什麼比？', sentence: '假設巷口咖啡上市了。股價本身說明不了什麼，要跟每股賺的錢、每股淨值和配的錢比。', minutes: 3, picture: 'valuation-intro' },
+    intro: { title: '一股 40 元，貴不貴要跟什麼比？', sentence: '假設巷口咖啡上市了，一股賣 40 元。只看股價說明不了什麼，要跟每股賺的錢、每股淨值和配的錢比。', minutes: 3, picture: 'valuation-intro' },
     steps: [
       {
         label: '本益比',
