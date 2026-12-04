@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import type { DigestGroup, HoldingDigest } from '~/utils/holdings-digest'
+import type { EventSection, HoldingDigest } from '~/utils/holdings-digest'
 
 // 今日摘要（持股每日摘要，2026-11-30）。使用者定的四件事：新的一頁（首頁不動）、盯持股＋觀察清單、沒登入只放登入提示與全市場的連結、
 // 不分時段（每一塊寫資料到哪一天）。同日從持股管理搬到頁首「我的股票」的第一個（使用者：「畢竟它包含了持股與watchlist的資訊」）：
 // 沒有側欄，持股看全部帳戶（帳戶切換是持股管理的）。版面是設計第 14 版（https://claude.ai/artifact/TJ3RcSQYGqyM6cf3GKbiPy）：手機一欄，
 // 照持股今天→明天→這個月股利→觀察清單；電腦版兩欄（持股今天｜觀察清單、明天｜這個月股利），同一列的卡片等高、最高 24rem、多的在
-// 卡片裡捲（HoldingsDigestTable）。說明只留服務操作的、表格沒有的（使用者：「只要服務UIUX就好」）。字怎麼寫在 utils/holdings-digest.ts
+// 卡片裡捲。三塊事件是 SharedEventList，一種事一段（2026-12-04 換掉事件表，使用者選設計第 20 版的方案二）；這個月的股利照舊是表格。
+// 說明只留服務操作的、表格沒有的（使用者：「只要服務UIUX就好」）。字怎麼寫在 utils/holdings-digest.ts
 useSeoMeta({ title: '今日摘要', robots: 'noindex, nofollow' })
 
 const authResolved = useAuthResolved()
@@ -45,24 +46,29 @@ const blockFailed = computed(() => !!digest.value && [held.value?.recentEvents, 
 watchLoadFailure('holdings-today', () => failed.value || blockFailed.value, () => load())
 
 const asOf = computed(() => digest.value?.asOfDate ?? today.value)
-const sorted = <T extends { symbol: string }>(rows: T[]) => [...rows].sort((a, b) => a.symbol.localeCompare(b.symbol))
-// 一檔裡：處置股、注意股、重大訊息、月營收，然後股利入帳（stockEventRows 的順序；sort 是穩定的，同一檔照這個順序）
-const todayGroups = computed(() => groupBySymbol(sorted([...stockEventRows(held.value?.recentEvents), ...paidTodayRows(held.value?.recentEvents.dividends ?? [], asOf.value)])))
+// 段落的順序：先看要小心的（處置股、注意股），再看錢與觀察清單自己的訊號，最後是公告與營收
+const todaySections = computed(() => {
+  const events = held.value?.recentEvents
+  return eventSections([dispositionSection(events), attentionSection(events), paidTodaySection(events?.dividends ?? [], asOf.value), announcementSection(events, asOf.value), revenueSection(events)])
+})
 const next = computed(() => nextDayWords(asOf.value, digest.value?.nextTradeDate ?? null))
-const nextGroups = computed(() => {
+const nextSections = computed(() => {
   const block = held.value?.nextTradeDateEvents
   const day = digest.value?.nextTradeDate
-  return block && day ? groupBySymbol(sorted([...exDateRows(block.dividends ?? [], day), ...meetingRows(block.shareholderMeetings), ...paymentRows(block.capitalIncreases ?? [])])) : []
+  return block && day ? eventSections([exRightsSection(block.dividends ?? [], day), meetingSection(block.shareholderMeetings), paymentSection(block.capitalIncreases ?? [])]) : []
 })
 const month = computed(() => monthRows(held.value?.dividendsThisMonth.dividends ?? [], asOf.value))
 const riverEntries = computed(() => digest.value?.watchlist.peRatioRiverBands.entries ?? [])
-const watchGroups = computed(() => groupBySymbol(sorted([...stockEventRows(digest.value?.watchlist.recentEvents), ...riverRows(riverEntries.value)])))
+const watchSections = computed(() => {
+  const events = digest.value?.watchlist.recentEvents
+  return eventSections([dispositionSection(events), attentionSection(events), riverSection(riverEntries.value), announcementSection(events, asOf.value), revenueSection(events)])
+})
 // 每一塊底下：資料到哪一刻、哪一天的收盤，列出注意股或處置股時接著寫交易所的出處
 const noteText = (note: { text: string | null; credit: string | null }) => [note.text, note.credit].filter(Boolean).join('・')
 const todayNote = computed(() => noteText(eventsNote(held.value?.recentEvents)))
 const watchNote = computed(() => noteText(eventsNote(digest.value?.watchlist.recentEvents, riverEntries.value.map(entry => entry.knowledgeDate))))
 
-const symbols = computed(() => [...new Set([...todayGroups.value, ...nextGroups.value, ...watchGroups.value, ...month.value.rows].map(row => row.symbol))])
+const symbols = computed(() => [...new Set([...[todaySections.value, nextSections.value, watchSections.value].flat().flatMap(section => section.items), ...month.value.rows].map(row => row.symbol))])
 const companyByCode = useCompanyLookup(() => symbols.value)
 const nameOf = (symbol: string) => companyByCode.value.get(symbol)?.name ?? symbol
 const linkOf = (symbol: string) => {
@@ -88,13 +94,13 @@ const watchQuiet = computed(() => {
   const count = watch?.symbolCount ?? 0
   const moved = watch?.heldSymbolCount ?? 0
   if (!count) return moved ? '觀察清單的股票你都持有，列在持股那一塊。' : '觀察清單還沒有股票。'
-  return `觀察清單${moved ? '另外' : ''} ${count} 檔今天${todayGroups.value.length ? '' : '也'}都沒事。`
+  return `觀察清單${moved ? '另外' : ''} ${count} 檔今天${todaySections.value.length ? '' : '也'}都沒事。`
 })
 
-// 公司名稱晚於摘要到：名稱到了才畫表格，代號換成名稱時不會折行把列撐高（同持股總覽、已實現損益）
+// 公司名稱晚於摘要到：名稱到了才畫清單與表格，代號換成名稱時不會折行把列撐高（同持股總覽、已實現損益）
 const namesReady = useCompanyNamesReady()
 
-// 骨架要多大（2026-11-30）：每一塊上次是幾列的表格（0＝一句話；分組列加事件列，股利表加合計那一列）、那句話多長（中文字數）、卡片畫好的
+// 骨架要多大（2026-11-30）：每一塊上次是幾行（0＝一句話；事件清單是段落小標加列，股利表加合計那一列）、那句話多長（中文字數）、卡片畫好的
 // 高度（窄、寬各一份，720 換排法），放在同一個 cookie。骨架照它畫：列數一樣、卡片撐到一樣高（骨架的範例字短到 320 寬也不折行，比內容矮，
 // 高度交給這個數字）、句子一樣長，資料到了不會把下面推動（DEV 正式建置量到 375 寬：名稱晚到折成兩行 0.0185、範例字折行比內容高 0.0056）。
 // 同指標速覽的 layout-hint-quick-view；第一次來照預設，可能動一次。只是給畫面的提示，不帶身分
@@ -119,7 +125,7 @@ const cardVars = (block: Block) => {
   const px = (value: number | null) => (value && value >= 24 ? `${value}px` : 'auto')
   return { '--digest-card-n': px(hinted('n', block)), '--digest-card-w': px(hinted('w', block)) }
 }
-const rowsOf = (groups: DigestGroup[]) => groups.reduce((sum, group) => sum + 1 + group.rows.length, 0)
+const rowsOf = (sections: EventSection[]) => sections.reduce((sum, section) => sum + 1 + section.items.length, 0)
 const root = ref<HTMLElement | null>(null)
 // 全部畫好（摘要與名稱都到了）才記；讀不到的那一塊沒畫，照舊留上次的
 watch([digest, namesReady], async ([value, ready]) => {
@@ -127,10 +133,10 @@ watch([digest, namesReady], async ([value, ready]) => {
   await nextTick()
   if (!root.value) return
   const blocks: [Block, number, string, { nullReason: string | null } | undefined, string | null][] = [
-    ['today', rowsOf(todayGroups.value), todayQuiet.value, value.holdings.recentEvents, todayNote.value],
-    ['next', rowsOf(nextGroups.value), nextQuiet.value, value.holdings.nextTradeDateEvents, null],
+    ['today', rowsOf(todaySections.value), todayQuiet.value, value.holdings.recentEvents, todayNote.value],
+    ['next', rowsOf(nextSections.value), nextQuiet.value, value.holdings.nextTradeDateEvents, null],
     ['month', month.value.rows.length ? month.value.rows.length + 1 : 0, monthQuiet.value, value.holdings.dividendsThisMonth, null],
-    ['watch', rowsOf(watchGroups.value), watchQuiet.value, unavailable(value.watchlist.recentEvents) ? value.watchlist.recentEvents : value.watchlist.peRatioRiverBands, watchNote.value]
+    ['watch', rowsOf(watchSections.value), watchQuiet.value, unavailable(value.watchlist.recentEvents) ? value.watchlist.recentEvents : value.watchlist.peRatioRiverBands, watchNote.value]
   ]
   const hint: DigestHints = { ...layoutHint.value }
   const heights: Partial<Record<Block, number>> = {}
@@ -168,15 +174,14 @@ watch([digest, namesReady], async ([value, ready]) => {
         <div class="holdings-today__grid">
           <section class="holdings-today__section holdings-today__section--held" aria-labelledby="holdings-today-held" :aria-busy="loading || !namesReady">
             <h2 id="holdings-today-held" class="holdings-today__title">你的持股今天有什麼事？</h2>
-            <HoldingsDigestTable
-              v-if="loading || !namesReady ? rowsHint.today > 0 : todayGroups.length"
+            <SharedEventList
+              v-if="loading || !namesReady ? rowsHint.today > 0 : todaySections.length"
               data-digest-card="today"
               :class="{ 'holdings-today__wait': loading || !namesReady }"
               :style="cardVars('today')"
-              label="你的持股今天有什麼事"
-              :groups="todayGroups"
+              :sections="todaySections"
               :loading="loading || !namesReady"
-              :skeleton-rows="rowsHint.today"
+              :skeleton-lines="rowsHint.today"
               :name-of="nameOf"
             />
             <div v-else-if="loading || !namesReady" class="app-card holdings-today__empty" aria-hidden="true"><SharedEmptyState><span class="app-skeleton app-skeleton--flow">{{ sample('today', '你的 12 檔持股今天都沒事。') }}</span></SharedEmptyState></div>
@@ -190,15 +195,14 @@ watch([digest, namesReady], async ([value, ready]) => {
 
           <section class="holdings-today__section holdings-today__section--next" aria-labelledby="holdings-today-next" :aria-busy="loading || !namesReady">
             <h2 id="holdings-today-next" class="holdings-today__title">{{ next.title }}</h2>
-            <HoldingsDigestTable
-              v-if="loading || !namesReady ? rowsHint.next > 0 : nextGroups.length"
+            <SharedEventList
+              v-if="loading || !namesReady ? rowsHint.next > 0 : nextSections.length"
               data-digest-card="next"
               :class="{ 'holdings-today__wait': loading || !namesReady }"
               :style="cardVars('next')"
-              label="下一個交易日有什麼事"
-              :groups="nextGroups"
+              :sections="nextSections"
               :loading="loading || !namesReady"
-              :skeleton-rows="rowsHint.next"
+              :skeleton-lines="rowsHint.next"
               :name-of="nameOf"
             />
             <div v-else-if="loading || !namesReady" class="app-card holdings-today__empty" aria-hidden="true"><SharedEmptyState><span class="app-skeleton app-skeleton--flow">{{ sample('next', '明天你的股票沒有除權息或增資繳款。') }}</span></SharedEmptyState></div>
@@ -253,15 +257,14 @@ watch([digest, namesReady], async ([value, ready]) => {
 
           <section class="holdings-today__section holdings-today__section--watch" aria-labelledby="holdings-today-watch" :aria-busy="loading || !namesReady">
             <h2 id="holdings-today-watch" class="holdings-today__title">觀察清單有什麼事？</h2>
-            <HoldingsDigestTable
-              v-if="loading || !namesReady ? rowsHint.watch > 0 : watchGroups.length"
+            <SharedEventList
+              v-if="loading || !namesReady ? rowsHint.watch > 0 : watchSections.length"
               data-digest-card="watch"
               :class="{ 'holdings-today__wait': loading || !namesReady }"
               :style="cardVars('watch')"
-              label="觀察清單有什麼事"
-              :groups="watchGroups"
+              :sections="watchSections"
               :loading="loading || !namesReady"
-              :skeleton-rows="rowsHint.watch"
+              :skeleton-lines="rowsHint.watch"
               :name-of="nameOf"
             />
             <div v-else-if="loading || !namesReady" class="app-card holdings-today__empty" aria-hidden="true"><SharedEmptyState><span class="app-skeleton app-skeleton--flow">{{ sample('watch', '觀察清單 20 檔今天也都沒事。') }}</span></SharedEmptyState></div>
@@ -459,6 +462,12 @@ watch([digest, namesReady], async ([value, ready]) => {
 
   .holdings-today__wait {
     min-height: var(--digest-card-w);
+  }
+
+  /* 事件清單同這個月股利的表格：最高 24rem、在卡片裡捲（24rem 讓 1366×768、1536×864 的筆電第一屏放得下一整排；30rem 會超出螢幕，
+     框內捲動跟頁面捲動搶在一起，2026-11-30） */
+  .holdings-today__grid {
+    --event-list-max-height: 24rem;
   }
 
   /* 這個月股利同事件表：最高 24rem、在卡片裡捲，表頭貼頂、合計貼底（overflow 蓋過 SharedTable 根元素 .shared-table 的 clip） */
