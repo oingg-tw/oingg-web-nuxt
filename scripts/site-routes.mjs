@@ -1,6 +1,7 @@
 // 全站每一種頁面模板的代表網址（2026-10-18 從 check-layout-shift.mjs 抽出，lighthouse-check.mjs 的「全站」組也用這一份）。
 // 動態頁各挑一個有資料的代號；個股頁的固定子頁全列、ETF、特別股與類股的每個面向全列。新增頁面模板時加在這裡，兩支檢查一起涵蓋。
 import { INDUSTRY_FACETS } from '../shared/utils/hub-slugs.ts'
+import { LEARN_LESSONS, learnLessonPath, learnLessonPaths } from '../shared/utils/learn-lessons.ts'
 
 const STOCK_FIXED = ['/profile', '/six-dimensions', '/cyclicality', '/holders', '/insider-transfers', '/investments', '/guarantees', '/news', '/announcements', '/margin-trading', '/institutional-trades', '/dividend', '/dividend-fill', '/margins', '/solvency', '/dupont', '/cash-cycle', '/receivables-aging', '/non-operating-composition', '/equity-source', '/equity-composition',
   '/cash-flow-composition', '/operating-expense-composition', '/shareholder-yield-composition', '/current-asset-composition',
@@ -19,8 +20,8 @@ export const ALL_ROUTES = [
   '/macro', '/macro?cycle=15', '/macro/equity-risk-premium', '/macro/market-events', '/macro/bond-yield', '/macro/policy-rate', '/macro/money-supply', '/macro/exchange-rate', '/macro/inflation', '/macro/gdp-growth', '/macro/unemployment', '/market/alerts', '/market/announcements',
   '/industries', '/industries/cycle', '/industries/dividend', '/industries/growth', ...INDUSTRY_FACETS.map(facet => `/industry/24-semiconductor${facet.suffix}`),
   '/rank', '/rank/dividend-yield', '/learn', '/learn/glossary', '/learn/dupont', '/learn/dividend-source/2330',
-  // 新手專區第 1 堂（2026-12-04）：開場、7 步、小結
-  '/learn/lessons/earnings', ...[1, 2, 3, 4, 5, 6, 7].map(step => `/learn/lessons/earnings/${step}`), '/learn/lessons/earnings/recap', '/blog', '/blog/low-pe-ratio-trap-cyclical-stocks',
+  // 新手專區的課（2026-12-04）：第 1 堂的每一個畫面；第 2 堂起是同一個模板，只挑第 5 堂的三種變化：沒有路線圖的開場、沒有數字的名詞、用點串起的小結
+  ...learnLessonPaths(LEARN_LESSONS[0]), learnLessonPath('cash'), learnLessonPath('cash', 2), learnLessonPath('cash', 'recap'), '/blog', '/blog/low-pe-ratio-trap-cyclical-stocks',
   // /holdings/columns 2026-11-01 先隱藏（導回 /holdings），恢復時加回來；/industries/sensitivity 2026-11-04 同（導到 /industries/cycle）
   '/calendar', '/calendar/months', '/calendar/capital-increases', '/screener/strategies', '/watchlist', '/watchlist/lists', '/holdings', '/today', '/holdings/dividends', '/holdings/accounts', '/guru-indicators', '/sitemap', '/appearance', '/accessibility', '/account', '/account/plan', '/account/newsletter', '/account/notices',
   // 退訂頁用信件標頭那種網址：伺服器就畫好確認頁。內文的 #t= 要瀏覽器查過才知道是哪一頁，假的 token 一定是「連結失效」

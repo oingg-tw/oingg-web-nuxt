@@ -10,7 +10,7 @@ const base = process.env.LEARN_URL ?? 'http://localhost:3000'
 const failures = []
 const check = (ok, message) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${message}`); if (!ok) failures.push(message) }
 
-for (const path of ['/learn/lessons/earnings/0', '/learn/lessons/earnings/01', '/learn/lessons/earnings/8', '/learn/lessons/dividends', '/learn/lessons/nope']) {
+for (const path of ['/learn/lessons/earnings/0', '/learn/lessons/earnings/01', '/learn/lessons/earnings/8', '/learn/lessons/dividends/5', '/learn/lessons/nope']) {
   check((await fetch(base + path)).status === 404, `${path} 是 404`)
 }
 
@@ -59,8 +59,10 @@ for (const lesson of LEARN_LESSONS.filter(item => item.steps)) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
   const page = await context.newPage()
   const label = `第 ${LEARN_LESSONS.indexOf(lesson) + 1} 堂`
+  // 沒讀過的瀏覽器：第一堂寫「接下來」，其他堂寫幾步
+  const status = lesson === LEARN_LESSONS.find(item => item.steps) ? '接下來' : `${lesson.steps.length} 步`
   await page.goto(`${base}/learn`, { waitUntil: 'networkidle' })
-  check(await page.getByText(`${label}・接下來`).isVisible(), `首頁一開始寫「${label}・接下來」`)
+  check(await page.getByText(`${label}・${status}`).isVisible(), `首頁一開始寫「${label}・${status}」`)
   await page.goto(base + learnLessonPath(lesson.slug, 'recap'), { waitUntil: 'networkidle' })
   for (const option of lesson.recap.quiz.options) {
     await page.getByRole('button', { name: option.text }).click()

@@ -1,13 +1,15 @@
 // 新手專區的七堂課（2026-12-04，使用者「開工吧」：照設計畫布 v3 先做第 1 堂與新手專區首頁）。設計稿
 // https://claude.ai/artifact/7D21oGtTBZbtUK2iU6wucQ 的 v3 頁：用一家假設的咖啡廳「巷口咖啡」，一步一個畫面，數字七堂前後對得起來。
 // 畫面與字都照畫布：一步一張圖、一句標題、一句說明、點開才出現的問題、名詞卡；標題用上一步留下的數字開頭，圖上說過的字不再說一次。
-// 第 2～7 堂只有分鏡，還沒有完整畫面，這裡只登記標題與一句話，首頁標「準備中」；畫好之後補上 intro、steps、recap 就會出現。
+// 第 2～7 堂照畫布的分鏡（使用者 12-04「新手專區請繼續做完」）。同一堂裡兩個不同意思不共用一個數字（「每 100 元」那把尺除外）。
+// 課只登記標題與一句話、沒有 intro、steps、recap 時，首頁標「準備中」。
 
 export interface LearnTerm {
   // 「剩下的比例，叫做」
   lead: string
   name: string
-  value: string
+  // 沒有數字的名詞（折舊、除息）只寫名稱
+  value?: string
   // 名詞底下那一行（「常簡稱淨利」）
   note?: string
 }
@@ -40,15 +42,18 @@ export interface LearnLesson {
   // 首頁圓圈裡的圖示（learn/index.vue 對到 Element Plus 的圖示）
   icon: 'cup' | 'gift' | 'coin' | 'tag' | 'wallet' | 'umbrella' | 'trend'
   // 以下只有畫好完整畫面的課才有
-  // picture、route：learnPicture 的鍵（開場的大圖、「這堂課怎麼算」的路線）
-  intro?: { title: string, sentence: string, minutes: number, picture: string, route: string }
+  // picture、route：learnPicture 的鍵（開場的大圖、「這堂課怎麼算」的路線；只有第 1 堂畫了路線，其他堂寫幾步、幾分鐘）
+  intro?: { title: string, sentence: string, minutes: number, picture: string, route?: string }
   steps?: LearnStep[]
   // 進度條分段：第 1 堂是整家店 5 步、每一股 2 步
   groups?: number[]
   recap?: {
     title: string
-    path: { icon: 'cup' | 'coins' | 'share' | 'wallet', label: string, value: string, term: string }[]
+    // icon：learnPathIcon 的鍵，沒有就畫一個點
+    path: { icon?: 'cup' | 'coins' | 'share' | 'wallet', label: string, value: string, term: string }[]
     quiz: { question: string, options: LearnQuizOption[] }
+    // 小結「用一家真的公司看這些數字」連去哪（台積電，第 1 堂那一頁可以換一家）
+    realCompany: string
   }
 }
 
@@ -95,7 +100,8 @@ export const LEARN_LESSONS: LearnLesson[] = [
         picture: 'step4',
         title: '20 元再繳稅，最後留下 16 元',
         sentence: '每杯繳稅 4 元。這 16 元才是店真正賺到的。',
-        more: { question: '除了賣咖啡，還有別的收入嗎？', answer: '可能有，例如存款利息、把多的空間租給別人。這些不是本行的收支，算在繳稅之前；巷口咖啡沒有，所以這裡省略。' },
+        // 第 6 堂有一年 4 萬元的銀行利息，所以這裡不能說「沒有」
+        more: { question: '除了賣咖啡，還有別的收入嗎？', answer: '可能有，例如存款利息、把多的空間租給別人。這些不是本行的收支，跟借錢的利息一樣算在繳稅之前；巷口咖啡的都很少，這裡先省略。' },
         terms: [{ lead: '最後留下的比例，叫做', name: '稅後淨利率', value: '16%' }]
       },
       {
@@ -143,15 +149,373 @@ export const LEARN_LESSONS: LearnLesson[] = [
           { text: '淨利 80 萬元 ÷ 20 萬股', correct: true, feedback: '答對了。淨利攤到每一股，就是每股盈餘。' },
           { text: '股本 200 萬元 ÷ 20 萬股', correct: false, feedback: '這樣算出 10 元，是一股的面額。要用淨利 80 萬元來除。' }
         ]
-      }
+      },
+      realCompany: '/learn/dividend-source/2330'
     }
   },
-  { slug: 'dividends', title: '配息穩不穩？', summary: '發的比例、留下的錢、年年有沒有發', icon: 'gift' },
-  { slug: 'equity', title: '會不會用錢賺錢？', summary: '股東放的錢，一年賺回幾成', icon: 'coin' },
-  { slug: 'valuation', title: '現在貴不貴？', summary: '一股 40 元，是每股賺的幾倍', icon: 'tag' },
-  { slug: 'cash', title: '賺的是不是真錢？', summary: '帳上賺的，都收到現金了嗎', icon: 'wallet' },
-  { slug: 'safety', title: '會不會倒？', summary: '欠了多少錢，還不還得起', icon: 'umbrella' },
-  { slug: 'growth', title: '還會不會成長？', summary: '今年比去年賣得多嗎', icon: 'trend' }
+  {
+    slug: 'dividends',
+    title: '配息穩不穩？',
+    summary: '發的比例、留下的錢、年年有沒有發',
+    icon: 'gift',
+    intro: { title: '每股發 2.4 元，發得穩不穩？', sentence: '第 1 堂算到每股賺 4 元、發 2.4 元。這一堂看發的比例、留下的錢去哪、年年有沒有發。', minutes: 2, picture: 'dividends-intro' },
+    steps: [
+      {
+        label: '盈餘發放率',
+        caption: '巷口咖啡・賺的錢怎麼分',
+        picture: 'dividends-1',
+        title: '每賺 100 元，發給股東 60 元',
+        sentence: '分法跟第 1 堂一樣，只是換成每 100 元來說。',
+        more: { question: '發放率會超過 100% 嗎？', answer: '會。發的錢比那一年賺的還多，就超過 100%，多發的部分是以前留下的錢。' },
+        terms: [{ lead: '發出去的比例，叫做', name: '盈餘發放率', value: '60%' }]
+      },
+      {
+        label: '保留盈餘',
+        caption: '巷口咖啡・留在店裡的錢',
+        picture: 'dividends-2',
+        title: '留下的錢，讓店繼續變好',
+        sentence: '每股留下的 1.6 元，店裡拿去換新咖啡機，或存起來開分店。',
+        more: { question: '留下的錢，還是股東的嗎？', answer: '是。錢留在店裡，一樣算股東的，第 3 堂會把它加進股東的錢裡。' },
+        terms: [{ lead: '留在店裡的錢，叫做', name: '保留盈餘', value: '每股 1.6 元', note: '這是今年的，每年留下的會累積起來' }]
+      },
+      {
+        label: '連續配息年數',
+        caption: '巷口咖啡・開店以來',
+        picture: 'dividends-3',
+        title: '有沒有年年發？',
+        sentence: '巷口咖啡開店 5 年，每一年都有發錢給股東。',
+        more: { question: '發得少也算嗎？', answer: '算。只看那一年有沒有發，不看發多少。' },
+        terms: [{ lead: '連續有發的年數，叫做', name: '連續配息年數', value: '5 年' }]
+      },
+      {
+        // 分鏡寫「發錢那天」，但股價是在除息那天扣掉，現金過幾週才發，所以照實際的順序寫
+        label: '除息與填息',
+        caption: '巷口咖啡的股價（假設上市了）',
+        picture: 'dividends-4',
+        title: '發錢之前，股價先扣掉 2.4 元',
+        sentence: '從某一天起才買的人，領不到這次的錢，所以那天的股價先少這一筆。',
+        more: { question: '股價一定會漲回去嗎？', answer: '不一定。可能幾天就漲回去，也可能好幾年都沒有；漲回原來的股價，才叫填息。' },
+        terms: [
+          { lead: '股價扣掉要發的錢，叫做', name: '除息' },
+          { lead: '之後漲回原來的股價，叫做', name: '填息' }
+        ]
+      }
+    ],
+    recap: {
+      title: '每賺 100 元發 60 元，連續發了 5 年',
+      path: [
+        { label: '發的比例', value: '60%', term: '盈餘發放率' },
+        { label: '留下的', value: '每股 1.6 元', term: '保留盈餘' },
+        { label: '年年發', value: '5 年', term: '連續配息年數' }
+      ],
+      quiz: {
+        question: '發放率 60% 是什麼意思？',
+        options: [
+          { text: '每賺 100 元，發 60 元給股東', correct: true, feedback: '答對了。拿發的錢跟賺的錢比，就是盈餘發放率。' },
+          { text: '股價的 60%', correct: false, feedback: '發放率跟股價無關，是拿發的錢跟賺的錢比：每股賺 4 元，發 2.4 元。' }
+        ]
+      },
+      realCompany: '/stock/2330/dividend'
+    }
+  },
+  {
+    slug: 'equity',
+    title: '會不會用錢賺錢？',
+    summary: '股東放的錢，一年賺回幾成',
+    icon: 'coin',
+    intro: { title: '放在店裡的錢，一年賺回多少？', sentence: '第 1 堂算出一年賺 80 萬元，第 2 堂看到有些錢留在店裡。這一堂把股東的錢加起來，看每 100 元一年賺回多少。', minutes: 2, picture: 'equity-intro' },
+    steps: [
+      {
+        label: '股東權益',
+        caption: '巷口咖啡・開店到現在',
+        picture: 'equity-1',
+        title: '股東的錢，一共 320 萬元',
+        sentence: '開店拿出的股本 200 萬元，加上這些年留在店裡的保留盈餘 120 萬元。',
+        more: { question: '店裡的錢，都是股東的嗎？', answer: '不一定。跟銀行借的錢也在店裡，但那要還，不算股東的錢；第 6 堂會看到。' },
+        terms: [{ lead: '這些都算股東的錢，叫做', name: '股東權益', value: '320 萬元', note: '也叫淨值' }]
+      },
+      {
+        label: 'ROE',
+        caption: '巷口咖啡・一整年',
+        picture: 'equity-2',
+        title: '股東的錢，一年賺回多少？',
+        sentence: '320 萬元一年賺回 80 萬元：每放 100 元，賺回 25 元。',
+        more: { question: 'ROE 跟第 1 堂的稅後淨利率，差在哪？', answer: '比的對象不同。稅後淨利率拿淨利跟營收比；ROE 拿淨利跟股東的錢比。' },
+        terms: [{ lead: '這個比例，叫做', name: 'ROE', value: '25%', note: '中文是股東權益報酬率' }]
+      },
+      {
+        label: '每股淨值',
+        caption: '巷口咖啡・每一股',
+        picture: 'equity-3',
+        title: '股東的錢，攤到每一股',
+        sentence: '320 萬元攤給 20 萬股，每一股 16 元。第 4 堂會拿它跟股價比。',
+        more: { question: '每股淨值會變嗎？', answer: '會。店每年留下的錢會加進來；虧錢的話，就會變少。' },
+        terms: [{ lead: '每股攤到的股東的錢，叫做', name: '每股淨值', value: '16 元' }]
+      }
+    ],
+    recap: {
+      title: '股東的錢 320 萬元，一年賺回 25%',
+      path: [
+        { label: '股東的錢', value: '320 萬元', term: '股東權益' },
+        { label: '一年賺回', value: '25%', term: 'ROE' },
+        { label: '每一股', value: '16 元', term: '每股淨值' }
+      ],
+      quiz: {
+        question: 'ROE 是一年賺的錢，除以哪一個？',
+        options: [
+          { text: '股東的錢 320 萬元', correct: true, feedback: '答對了。80 萬元 ÷ 320 萬元＝25%。' },
+          { text: '股本 200 萬元', correct: false, feedback: '股本只是開店拿出的錢，還要加上這些年留下的 120 萬元，一起算 320 萬元。' }
+        ]
+      },
+      realCompany: '/stock/2330/roe'
+    }
+  },
+  {
+    slug: 'valuation',
+    title: '現在貴不貴？',
+    summary: '一股 40 元，是每股賺的幾倍',
+    icon: 'tag',
+    intro: { title: '一股 40 元，貴不貴要跟什麼比？', sentence: '假設巷口咖啡上市了。股價本身說明不了什麼，要跟每股賺的錢、每股淨值和配的錢比。', minutes: 3, picture: 'valuation-intro' },
+    steps: [
+      {
+        label: '本益比',
+        caption: '巷口咖啡・一股 40 元',
+        picture: 'valuation-1',
+        title: '股價是一年賺的錢的幾倍？',
+        sentence: '一股 40 元，每股盈餘 4 元（第 1 堂算過），股價是它的 10 倍。',
+        more: { question: '本益比 10 倍，代表什麼？', answer: '如果每年都賺一樣多，要 10 年才賺回一股的價錢。' },
+        terms: [{ lead: '這個倍數，叫做', name: '本益比', value: '10 倍', note: '英文縮寫 PER' }]
+      },
+      {
+        label: '本益比河流圖',
+        caption: '巷口咖啡・過去幾年',
+        picture: 'valuation-2',
+        title: '倍數高不高，跟過去和同業比',
+        sentence: '把過去幾年的本益比畫成一條河，看現在落在上面還是下面；也可以跟別家咖啡廳比。',
+        more: { question: '落在河的下面，代表什麼？', answer: '代表現在的倍數，比過去多數時候低。倍數低的原因很多，要搭配賺的錢怎麼變一起看。' },
+        terms: [{ lead: '這張圖，叫做', name: '本益比河流圖' }]
+      },
+      {
+        label: '股價淨值比',
+        caption: '巷口咖啡・一股 40 元',
+        picture: 'valuation-3',
+        title: '股價是每股淨值的幾倍？',
+        sentence: '第 3 堂算過，每一股攤到的股東的錢是 16 元；股價 40 元是它的 2.5 倍。',
+        more: { question: '股價淨值比小於 1，是什麼意思？', answer: '股價比每一股攤到的股東的錢還少。' },
+        terms: [{ lead: '這個倍數，叫做', name: '股價淨值比', value: '2.5 倍', note: '英文縮寫 PBR' }]
+      },
+      {
+        label: '現金殖利率',
+        caption: '巷口咖啡・一股 40 元',
+        picture: 'valuation-4',
+        title: '花 100 元買股票，一年配多少？',
+        sentence: '一股 40 元，一年配 2.4 元：花 100 元買，一年配到 6 元。',
+        more: { question: '殖利率會變嗎？', answer: '會。股價每天在變，配的錢每年也可能不同，殖利率就跟著變。' },
+        terms: [{ lead: '這個比例，叫做', name: '現金殖利率', value: '6%' }]
+      }
+    ],
+    recap: {
+      title: '一股 40 元，跟每股盈餘、淨值、配息比',
+      path: [
+        { label: '比賺的錢', value: '10 倍', term: '本益比' },
+        { label: '比淨值', value: '2.5 倍', term: '股價淨值比' },
+        { label: '比配的錢', value: '6%', term: '現金殖利率' }
+      ],
+      quiz: {
+        question: '本益比 10 倍是什麼意思？',
+        options: [
+          { text: '股價是每股一年賺的 10 倍', correct: true, feedback: '答對了。一股 40 元 ÷ 每股盈餘 4 元＝10 倍。' },
+          { text: '股價一年會漲 10%', correct: false, feedback: '本益比是拿現在的股價跟賺的錢比，不能拿來推算股價會怎麼走。' }
+        ]
+      },
+      realCompany: '/stock/2330/pe-ratio'
+    }
+  },
+  {
+    slug: 'cash',
+    title: '賺的是不是真錢？',
+    summary: '帳上賺的，都收到現金了嗎',
+    icon: 'wallet',
+    intro: { title: '帳上賺的錢，都收到現金了嗎？', sentence: '帳本上的獲利，和收銀機裡真正的現金，常常不一樣。', minutes: 3, picture: 'cash-intro' },
+    steps: [
+      {
+        label: '營業現金流對淨利比',
+        caption: '巷口咖啡・一整年',
+        picture: 'cash-1',
+        title: '帳上每賺 100 元，收進多少現金？',
+        sentence: '帳上賺 80 萬元，收進的現金有 96 萬元：每賺 100 元，收進 120 元。',
+        more: { question: '營業現金流是什麼？', answer: '做生意收進來的現金，扣掉付出去的。借錢、買設備的錢不算在這裡。' },
+        terms: [{ lead: '這個倍數，叫做', name: '營業現金流對淨利比', value: '1.2 倍' }]
+      },
+      {
+        label: '折舊與應收帳款',
+        caption: '巷口咖啡・帳本和收銀機',
+        picture: 'cash-2',
+        title: '為什麼兩個數字不一樣？',
+        sentence: '咖啡機每年的折舊算成本，卻不用再付現金；公司訂的咖啡月結，錢會晚點才收到。',
+        more: { question: '咖啡機的錢，什麼時候付的？', answer: '買的那年就付清了。之後每年只是在帳上攤一部分，當成本。' },
+        terms: [
+          { lead: '設備的錢分年算成本，叫做', name: '折舊' },
+          { lead: '賣了還沒收到的錢，叫做', name: '應收帳款' }
+        ]
+      },
+      {
+        label: '自由現金流轉換率',
+        caption: '巷口咖啡・一整年',
+        picture: 'cash-3',
+        title: '扣掉買新咖啡機的錢，還剩多少？',
+        sentence: '收進的 120 元，花 50 元買新咖啡機，剩 70 元可以自由運用。',
+        more: { question: '剩下的錢可以做什麼？', answer: '發給股東、還錢，或存起來。第 2 堂發的股利，也是從這裡出。' },
+        terms: [{ lead: '剩下的比例，叫做', name: '自由現金流轉換率', value: '70%', note: '跟帳上賺的錢比' }]
+      },
+      {
+        label: '存貨與收現天數',
+        caption: '巷口咖啡・一整年',
+        picture: 'cash-4',
+        title: '錢卡在豆子和帳款裡多久？',
+        sentence: '咖啡豆平均放 20 天用完。大部分客人當場付錢，算上月結的公司訂單，平均 6 天收到錢。',
+        more: { question: '天數長短，差在哪？', answer: '天數越長，錢卡在豆子和帳款裡越久，手上能用的現金就越少。' },
+        terms: [
+          { lead: '豆子放幾天，叫做', name: '存貨週轉天數', value: '20 天' },
+          { lead: '幾天收到錢，叫做', name: '應收帳款收現天數', value: '6 天' }
+        ]
+      }
+    ],
+    recap: {
+      title: '帳上賺 100 元，收進 120 元現金',
+      path: [
+        { label: '收進現金', value: '1.2 倍', term: '營業現金流對淨利比' },
+        { label: '自由運用', value: '70%', term: '自由現金流轉換率' },
+        { label: '豆子放', value: '20 天', term: '存貨週轉天數' },
+        { label: '收到錢', value: '6 天', term: '應收帳款收現天數' }
+      ],
+      quiz: {
+        question: '營業現金流對淨利比大於 1，代表什麼？',
+        options: [
+          { text: '收到的現金比帳上賺的多', correct: true, feedback: '答對了。巷口咖啡帳上賺 80 萬元，收進 96 萬元，是 1.2 倍。' },
+          { text: '店向銀行借了錢', correct: false, feedback: '借來的錢不算在營業現金流裡，這裡只算做生意收進來的現金。' }
+        ]
+      },
+      realCompany: '/stock/2330/ocf-to-net-income'
+    }
+  },
+  {
+    slug: 'safety',
+    title: '會不會倒？',
+    summary: '欠了多少錢，還不還得起',
+    icon: 'umbrella',
+    intro: { title: '巷口咖啡欠了多少錢？還得起嗎？', sentence: '看三件事：欠了多少、一年內還不還得起、利息付不付得起。', minutes: 2, picture: 'safety-intro' },
+    steps: [
+      {
+        label: '負債比率',
+        caption: '巷口咖啡・全部的家當',
+        picture: 'safety-1',
+        title: '每 100 元的家當，有多少是欠的？',
+        sentence: '家當一共 400 萬元，其中 80 萬元是欠的：銀行貸款，加上還沒付的咖啡豆錢。',
+        more: { question: '家當 400 萬元，其他是誰的？', answer: '是股東的：第 3 堂算過股東的錢 320 萬元，加上欠的 80 萬元，就是 400 萬元。財報上，家當叫資產。' },
+        terms: [{ lead: '欠別人的比例，叫做', name: '負債比率', value: '20%' }]
+      },
+      {
+        label: '流動比率',
+        caption: '巷口咖啡・一年內',
+        picture: 'safety-2',
+        title: '一年內要付的錢，手上夠嗎？',
+        sentence: '一年內要付 60 萬元；手上的現金、咖啡豆，加上快收到的帳款，有 120 萬元。',
+        more: { question: '為什麼咖啡豆也算？', answer: '豆子一年內會做成咖啡賣掉、變成現金，所以算在手上能用的錢裡。' },
+        terms: [{ lead: '這個比例，叫做', name: '流動比率', value: '200%' }]
+      },
+      {
+        label: '利息保障倍數',
+        caption: '巷口咖啡・一整年',
+        picture: 'safety-3',
+        title: '賺的錢夠付利息嗎？',
+        sentence: '一年的銀行利息是 4 萬元；本業一年賺的錢，夠付 25 次。',
+        more: { question: '倍數小於 1，代表什麼？', answer: '本業賺的錢不夠付利息，要拿存款或再借錢來付。' },
+        terms: [{ lead: '這個倍數，叫做', name: '利息保障倍數', value: '25 倍' }]
+      }
+    ],
+    recap: {
+      title: '欠 80 萬元，要付的錢都付得起',
+      path: [
+        { label: '欠的', value: '20%', term: '負債比率' },
+        { label: '一年內', value: '200%', term: '流動比率' },
+        { label: '付利息', value: '25 倍', term: '利息保障倍數' }
+      ],
+      quiz: {
+        question: '負債比率 20% 是什麼意思？',
+        options: [
+          { text: '每 100 元家當，20 元是欠的', correct: true, feedback: '答對了。欠的 80 萬元 ÷ 家當 400 萬元＝20%。' },
+          { text: '今年要還 20 元', correct: false, feedback: '負債比率是欠的錢占全部家當的比例；一年內要付多少，是流動比率看的。' }
+        ]
+      },
+      realCompany: '/stock/2330/debt-ratio'
+    }
+  },
+  {
+    slug: 'growth',
+    title: '還會不會成長？',
+    summary: '今年比去年賣得多嗎',
+    icon: 'trend',
+    intro: { title: '巷口咖啡有沒有越開越大？', sentence: '跟去年比：賣得更多嗎？賺得更多嗎？', minutes: 3, picture: 'growth-intro' },
+    steps: [
+      {
+        label: '營收成長年增率',
+        caption: '巷口咖啡・今年和去年',
+        picture: 'growth-1',
+        title: '跟去年比，賣得更多嗎？',
+        sentence: '去年賣 400 萬元，今年賣 500 萬元：去年賣 100 元的話，今年賣 125 元。',
+        more: { question: '年增率會是負的嗎？', answer: '會。今年賣得比去年少，年增率就是負的，也常說年減。' },
+        terms: [{ lead: '多出來的比例，叫做', name: '營收成長年增率', value: '25%' }]
+      },
+      {
+        label: '月營收年增率',
+        caption: '巷口咖啡・每個月',
+        picture: 'growth-2',
+        title: '12 月要跟去年 12 月比',
+        sentence: '12 月有聖誕節，本來就賣得多。跟去年 12 月比，才知道是不是真的變多：多了 30%。',
+        more: { question: '月營收什麼時候看得到？', answer: '上市櫃公司每個月 10 日前，會公布上個月的營收。' },
+        terms: [{ lead: '跟去年同一個月比，叫做', name: '月營收年增率', value: '30%' }]
+      },
+      {
+        label: '淨利成長年增率',
+        caption: '巷口咖啡・今年和去年',
+        picture: 'growth-3',
+        title: '賺的錢有沒有一起變多？',
+        sentence: '去年賺 60 萬元，今年賺 80 萬元，多了三分之一。',
+        more: { question: '多賣 25%，為什麼多賺三分之一？', answer: '因為每一杯留下的錢也變多了，下一步會看到。' },
+        terms: [{ lead: '多出來的比例，叫做', name: '淨利成長年增率', value: '33.33%' }]
+      },
+      {
+        // 回顧第 1 堂的三種比例：今年的數字就是第 1 堂的，去年寫在前面
+        label: '三種比例',
+        caption: PER_CUP,
+        picture: 'growth-4',
+        title: '每一杯留下的，也變多了嗎？',
+        sentence: '第 1 堂的三種比例，今年都比去年高一點：每杯最後留下 16 元，去年是 15 元。',
+        terms: [
+          { lead: '去年 68%，今年的', name: '毛利率', value: '70%' },
+          { lead: '去年 18%，今年的', name: '營業利益率', value: '20%' },
+          { lead: '去年 15%，今年的', name: '稅後淨利率', value: '16%' }
+        ]
+      }
+    ],
+    recap: {
+      title: '今年比去年多賣 25%、多賺三分之一',
+      path: [
+        { label: '賣的', value: '多 25%', term: '營收成長年增率' },
+        { label: '12 月', value: '多 30%', term: '月營收年增率' },
+        { label: '賺的', value: '多 33.33%', term: '淨利成長年增率' }
+      ],
+      quiz: {
+        question: '營收成長年增率 25% 是什麼意思？',
+        options: [
+          { text: '比去年多賣了 25%', correct: true, feedback: '答對了。去年賣 400 萬元，今年賣 500 萬元，多了去年的 25%。' },
+          { text: '賺的錢是營收的 25%', correct: false, feedback: '那是拿賺的錢跟營收比，像第 1 堂的稅後淨利率。年增率是今年跟去年比。' }
+        ]
+      },
+      realCompany: '/stock/2330/revenue-growth'
+    }
+  }
 ]
 
 export function findLearnLesson(slug: string): LearnLesson | null {

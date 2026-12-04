@@ -21,13 +21,15 @@ const number = LEARN_LESSONS.indexOf(lesson) + 1
 const step = typeof current === 'number' ? steps[current - 1]! : null
 const prevPath = typeof current === 'number' ? (current === 1 ? learnLessonPath(lesson.slug) : learnLessonPath(lesson.slug, current - 1)) : null
 const nextPath = typeof current === 'number' ? learnLessonPath(lesson.slug, current === steps.length ? 'recap' : current + 1) : null
-// 小結之後：下一堂畫好了就去下一堂，還沒畫好就換成真的公司看（預設台積電，那一頁可以換一家）
+// 小結之後：有下一堂就去下一堂，最後一堂換成真的公司看（recap.realCompany，台積電）
 const nextLesson = LEARN_LESSONS.slice(number).find(item => item.steps) ?? null
-const REAL_COMPANY = '/learn/dividend-source/2330'
 
 // 走到小結就算讀完這一堂（首頁的「讀完了／接下來」）。cookie 在伺服器那一刻就寫，首頁第一個畫面就照它畫
 const finished = useCookie<string[]>(LEARN_PROGRESS_COOKIE, { maxAge: 60 * 60 * 24 * 365, sameSite: 'lax', default: () => [] })
 if (current === 'recap' && !finished.value.includes(lesson.slug)) finished.value = [...finished.value, lesson.slug]
+
+// 數字跟單位不拆到兩行（「看每 100／元一年賺回多少」）：畫面上的空格都換成不換行的空格
+const keep = (text: string) => text.replaceAll(' ', '\u00A0')
 
 // 考考你：沒有分數，選了就說對不對、錯在哪（畫布的規則）
 const picked = ref<number | null>(null)
@@ -35,13 +37,25 @@ const quiz = recap.quiz
 const feedback = computed(() => (picked.value === null ? '' : quiz.options[picked.value]!.feedback))
 
 const lessonLabel = `第 ${number} 堂`
+// 「毛利率、營業利益率與稅後淨利率」
+const termNames = (terms: LearnTerm[]) => {
+  const names = terms.map(term => term.name)
+  return names.length > 2 ? `${names.slice(0, -1).join('、')}與${names.at(-1)}` : names.join('與')
+}
+// 標題連品牌（｜安盈選股，5 字）最多 32 字（check-hub-pages）：名詞長的那幾步放不下這一步的標題，改寫第幾堂
+const stepSeoTitle = (item: LearnStep) => {
+  const full = `${termNames(item.terms)}是什麼？${item.title}`
+  return cjkWidth(full) <= 27 ? full : `${termNames(item.terms)}是什麼？新手專區${lessonLabel}`
+}
+// 標題本身是問句時不再接「。」
+const sentenceOf = (text: string) => (/[？。！]$/.test(text) ? text : `${text}。`)
 const seo = current === 'intro'
-  ? { title: `新手專區${lessonLabel}：${intro.title}`, description: `${intro.sentence}這堂課 ${steps.length} 步、約 ${intro.minutes} 分鐘，${lesson.summary}，每一步一張圖。`, crumb: null }
+  ? { title: `新手專區${lessonLabel}：${intro.title}`, description: `${intro.sentence}這堂課 ${steps.length} 步、約 ${intro.minutes} 分鐘，看${steps.map(item => item.label).join('、')}，每一步一張圖。`, crumb: null }
   : current === 'recap'
     ? { title: `${lessonLabel}小結：${recap.title}`, description: `${recap.title}。這堂課走過的路：${recap.path.map(item => `${item.label} ${item.value}（${item.term}）`).join('、')}，最後用一題考考你。`, crumb: '小結' }
     : {
-        title: `${step!.terms.map(term => term.name).join('與')}是什麼？${step!.title}`,
-        description: `${step!.title}。${step!.sentence}${step!.terms.map(term => `${term.lead}${term.name}：${term.value}`).join('；')}。新手專區${lessonLabel}，用一家假設的咖啡廳看懂財報。`,
+        title: stepSeoTitle(step!),
+        description: `${sentenceOf(step!.title)}${step!.sentence}${step!.terms.map(term => `${term.lead}${term.name}${term.value ? `：${term.value}` : ''}`).join('；')}。新手專區${lessonLabel}，用一家假設的咖啡廳看懂財報。`,
         crumb: `第 ${current} 步`
       }
 // 描述 60～90 字（check-hub-pages）：兩個名詞的那一步會超過，從句子的邊界截
@@ -65,12 +79,13 @@ useHubPageSeo({
         <div class="learn-plate__picture" v-html="learnPicture(intro.picture)" />
       </div>
       <div class="learn-screen__text">
-        <h1 class="learn-screen__title">{{ intro.title }}</h1>
-        <p class="learn-screen__sentence">{{ intro.sentence }}</p>
-        <section class="app-card learn-card" aria-labelledby="learn-route-heading">
+        <h1 class="learn-screen__title">{{ keep(intro.title) }}</h1>
+        <p class="learn-screen__sentence">{{ keep(intro.sentence) }}</p>
+        <section v-if="intro.route" class="app-card learn-card" aria-labelledby="learn-route-heading">
           <h2 id="learn-route-heading" class="learn-card__title">這堂課怎麼算・{{ steps.length }} 步，約 {{ intro.minutes }} 分鐘</h2>
           <div class="learn-screen__route" v-html="learnPicture(intro.route)" />
         </section>
+        <p v-else class="learn-screen__meta">{{ steps.length }} 步，約 {{ intro.minutes }} 分鐘</p>
         <div class="learn-nav">
           <NuxtLink :to="learnLessonPath(lesson.slug, 1)" class="el-button el-button--primary learn-nav__next">開始</NuxtLink>
         </div>
@@ -84,8 +99,8 @@ useHubPageSeo({
       </figure>
       <div class="learn-screen__text">
         <p class="learn-screen__count">第 {{ current }} 步，共 {{ steps.length }} 步</p>
-        <h1 class="learn-screen__title">{{ step.title }}</h1>
-        <p class="learn-screen__sentence">{{ step.sentence }}</p>
+        <h1 class="learn-screen__title">{{ keep(step.title) }}</h1>
+        <p class="learn-screen__sentence">{{ keep(step.sentence) }}</p>
         <details v-if="step.more" class="app-disclosure learn-screen__more">
           <summary>{{ step.more.question }}</summary>
           <p>{{ step.more.answer }}</p>
@@ -93,7 +108,7 @@ useHubPageSeo({
         <div class="app-card learn-terms">
           <div v-for="term in step.terms" :key="term.name" class="learn-term">
             <span class="learn-term__lead">{{ term.lead }}</span>
-            <span class="learn-term__name">{{ term.name }} {{ term.value }}</span>
+            <span class="learn-term__name">{{ keep(term.value ? `${term.name} ${term.value}` : term.name) }}</span>
             <span v-if="term.note" class="learn-term__note">{{ term.note }}</span>
           </div>
         </div>
@@ -105,12 +120,12 @@ useHubPageSeo({
     </div>
 
     <div v-else class="learn-screen learn-screen--recap">
-      <h1 class="learn-screen__title">{{ recap.title }}</h1>
+      <h1 class="learn-screen__title">{{ keep(recap.title) }}</h1>
       <section class="app-card learn-card" aria-labelledby="learn-path-heading">
         <h2 id="learn-path-heading" class="learn-card__title">這堂課走過的路</h2>
         <ol class="learn-path">
           <li v-for="item in recap.path" :key="item.term" class="learn-path__item">
-            <span class="learn-path__icon" v-html="learnPathIcon(item.icon)" />
+            <span class="learn-path__icon" :class="{ 'learn-path__icon--dot': !item.icon }" v-html="item.icon ? learnPathIcon(item.icon) : ''" />
             <span class="learn-path__label">{{ item.label }}</span>
             <span class="learn-path__value"><strong>{{ item.value }}</strong>{{ item.term }}</span>
           </li>
@@ -136,7 +151,7 @@ useHubPageSeo({
       </section>
       <div class="learn-nav learn-nav--stack">
         <NuxtLink v-if="nextLesson" :to="learnLessonPath(nextLesson.slug)" class="el-button el-button--primary learn-nav__next">下一堂：{{ nextLesson.title }}</NuxtLink>
-        <NuxtLink :to="REAL_COMPANY" :class="nextLesson ? 'learn-nav__link' : 'el-button el-button--primary learn-nav__next'">用一家真的公司看這些數字</NuxtLink>
+        <NuxtLink :to="recap.realCompany" :class="nextLesson ? 'learn-nav__link' : 'el-button el-button--primary learn-nav__next'">用一家真的公司看這些數字</NuxtLink>
         <NuxtLink v-if="!nextLesson" to="/learn" class="learn-nav__link">回新手專區</NuxtLink>
       </div>
     </div>
@@ -196,18 +211,23 @@ useHubPageSeo({
   font-size: 0.875rem;
 }
 
+/* 標題只在標點後換行（「一股 40 元，跟每股／盈餘」拆開了一個詞），一行塞不下的長詞才從字中間斷 */
 .learn-screen__title {
   margin: 0;
   font-size: 1.375rem;
   line-height: 1.4;
   font-weight: 700;
   text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
+/* 最後一行不只剩一兩個字（「多了三分之／一。」） */
 .learn-screen__sentence {
   margin: 0;
   font-size: 1rem;
   line-height: 1.7;
+  text-wrap: pretty;
 }
 
 /* 路線圖在卡片裡（畫布 C1-0）。插畫的顏色是給淺底畫的（深咖啡外框、深灰字），深色模式的卡片是深色，所以那時給它一塊同底板的淺色 */
@@ -235,14 +255,22 @@ html.dark .learn-screen__route {
   line-height: 1.7;
 }
 
-/* 名詞卡：左邊那一句、右邊名詞與數字；有補充的一行寫在名詞底下。同一步兩個名詞是同一張卡的兩列，中間一條分隔線 */
+/* 第 2 堂起的開場沒有路線圖，只寫幾步、幾分鐘 */
+.learn-screen__meta {
+  margin: 0;
+  color: var(--el-text-color-secondary);
+  font-size: 0.875rem;
+}
+
+/* 名詞卡：左邊那一句、右邊名詞與數字；有補充的一行寫在名詞底下。同一步兩個名詞是同一張卡的兩列，中間一條分隔線。
+   一列放不下時（「這個倍數，叫做」＋「營業現金流對淨利比 1.2 倍」在 390 寬），名詞整個換到下一列靠右，左邊那一句不被擠成兩行 */
 .learn-terms {
   padding: 0 16px;
 }
 
 .learn-term {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   column-gap: 12px;
   padding: 12px 0;
@@ -258,15 +286,16 @@ html.dark .learn-screen__route {
 }
 
 .learn-term__name {
+  margin-left: auto;
   color: var(--el-color-primary-dark-2);
   font-size: 1.125rem;
   font-weight: 700;
   text-align: right;
 }
 
-/* 補充那一行跨兩欄、靠右：只放在右欄的話，它比名詞寬，會把右欄撐大，左邊那一句被擠成兩行（第 6 步「股東開店拿出的錢，叫／做」） */
+/* 補充那一行自己一列、靠右：跟名詞放在一起的話，它比名詞寬，左邊那一句被擠成兩行（第 1 堂第 6 步「股東開店拿出的錢，叫／做」） */
 .learn-term__note {
-  grid-column: 1 / -1;
+  flex-basis: 100%;
   color: var(--el-text-color-secondary);
   font-size: 0.8125rem;
   text-align: right;
@@ -367,6 +396,19 @@ html.dark .learn-screen__route {
 
 html.dark .learn-path__icon {
   background: #efe8da;
+}
+
+/* 第 2 堂起的小結沒有小圖，一個點串起每一列；點不是給淺底畫的插畫，深色模式不用那塊淺色 */
+html.dark .learn-path__icon--dot {
+  background: var(--el-card-bg-color);
+}
+
+.learn-path__icon--dot::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--el-color-primary);
 }
 
 .learn-path__label {

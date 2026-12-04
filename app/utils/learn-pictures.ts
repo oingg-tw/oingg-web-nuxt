@@ -1,4 +1,4 @@
-// 新手專區的插畫（2026-12-04，第 1 堂「巷口咖啡」）。從設計畫布那一套零件搬來，同一組線寬、大小、顏色：每一步都是同一個杯子，
+// 新手專區的插畫（2026-12-04，七堂課的「巷口咖啡」）。從設計畫布那一套零件搬來，同一組線寬、大小、顏色：每一步都是同一個杯子，
 // 付一筆錢就倒掉一層。畫法是示意不是寫實（使用者 12-04：「圖示本身也要維持乾淨喔，畢竟要的是示意不是逼真」）：杯子一條外框、
 // 把手一條線，沒有杯盤、蒸氣、反光；每個圖示一個外框，裡面最多一個記號；錢是圓圈、股是方形。
 // 顏色是插畫自己的一組，不跟深色模式換：圖放在固定淺色的底板上（.learn-plate），同公司 logo 的白底與 QR 碼的白色方塊。
@@ -249,7 +249,241 @@ const PICTURES: Record<string, () => string> = {
   }
 }
 
+// ---- 第 2～7 堂的圖（2026-12-04 從設計畫布 v3 的分鏡搬來，同一組零件；畫在 248 × 164 裡，底板上照寬度放大）----
+const iconsMore: Record<string, (x: number, y: number, s?: number) => string> = {
+  // 咖啡機：設備。上面那一條只是底色
+  machine: (x, y, s = 1) => g(x, y, s,
+    rect(4, 2.5, 20, 23.5, { rx: 2.5, fill: C.paper }) + path('M4 9V5a2.5 2.5 0 0 1 2.5-2.5h15A2.5 2.5 0 0 1 24 5V9Z', { fill: C.beige }) +
+    rect(4, 2.5, 20, 23.5, { rx: 2.5, fill: 'none', ...ik() }) + path('M14 11.5V15', ik(1.4)) +
+    path('M10.5 17.5H17.5V21.5a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2Z', { fill: C.white, ...ik(1.2) })),
+  // 收銀機：現金
+  register: (x, y, s = 1) => g(x, y, s,
+    rect(8, 4.5, 12, 7, { rx: 1.2, fill: C.beige, ...ik(1.3) }) +
+    path('M5 11.5H23L25 21H3Z', { fill: C.paper, ...ik() }) + [9.5, 14, 18.5].map(cx => circle(cx, 16.2, 1.2, { fill: C.ink })).join('') +
+    rect(3, 21, 22, 5, { rx: 1, fill: C.light, ...ik(1.3) })),
+  // 銀行：公家的建築加一枚硬幣
+  bank: (x, y, s = 1) => g(x, y, s,
+    path('M3.5 11.5L14 4L24.5 11.5Z', { fill: C.paper, ...ik() }) + circle(14, 8.7, 2, { fill: C.gold, ...ik(1.1) }) +
+    path('M8 11.5V22.5M14 11.5V22.5M20 11.5V22.5', ik(1.8)) + path('M3.5 23.5H24.5', ik(2)))
+}
+type Opts = TextOptions
+const cap = (x: number, y: number, s: string, o: Opts = {}) => text(x, y, s, { size: 12, fill: C.value, anchor: 'middle', ...o })
+const small = (x: number, y: number, s: string, o: Opts = {}) => text(x, y, s, { size: 11, anchor: 'middle', ...o })
+const bold = (x: number, y: number, s: string, o: Opts = {}) => text(x, y, s, { size: 13, weight: 700, fill: C.value, anchor: 'middle', ...o })
+const gold = (x: number, y: number, s: string, o: Opts = {}) => text(x, y, s, { size: 13, weight: 700, fill: C.accent, anchor: 'middle', ...o })
+const ink = (w = 1.8) => ({ 'stroke': C.ink, 'stroke-width': w, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' })
+const right = (x0: number, x1: number, y: number, o: { color?: string, width?: number, head?: number } = {}) => arrow(`M${x0} ${y}H${x1}`, [x1, y], 0, o)
+const ground = (x0: number, x1: number, y: number) => line(x0, y, x1, y, { 'stroke': C.faint, 'stroke-width': 2, 'stroke-linecap': 'round' })
+// a side view of a coin stack, bottom at y
+function stack(cx: number, y: number, count: number, { w = 40, h = 6, ghost = false } = {}) {
+  let s = ''
+  for (let i = 0; i < count; i++) s += rect(cx - w / 2, y - (i + 1) * (h - 0.6), w, h, { 'rx': h / 2, 'fill': ghost ? C.paper : C.gold, 'stroke': ghost ? C.mute : C.goldEdge, 'stroke-width': 1.1 })
+  return s
+}
+function priceTag(x: number, y: number, w: number, h: number, words: string, size = 20) {
+  const k = h / 2
+  const hx = x + w - k + 1, hy = y + k
+  return path(`M${x + 6} ${y}H${x + w - k}L${x + w} ${y + k}L${x + w - k} ${y + h}H${x + 6}a6 6 0 0 1-6-6V${y + 6}a6 6 0 0 1 6-6Z`, { fill: C.paper, ...ink(2) }) +
+    circle(hx, hy, 3.2, { fill: '#efe8da', ...ink(1.5) }) +
+    text(x + (w - k) / 2 + 2, y + k + size * 0.36, words, { size, weight: 700, fill: C.accent, anchor: 'middle' })
+}
+const house = (x: number, y: number, w: number, h: number) =>
+  path(`M${x - 6} ${y + 2}L${x + w / 2} ${y - h * 0.34}L${x + w + 6} ${y + 2}`, { fill: C.beige, ...ink(2) }) + rect(x, y, w, h, { rx: 2, fill: C.paper, ...ink(2) })
+const doc = (x: number, y: number, w: number, h: number) =>
+  path(`M${x} ${y}H${x + w - 9}L${x + w} ${y + 9}V${y + h}H${x}Z`, { fill: C.paper, ...ink(1.8) }) + path(`M${x + w - 9} ${y}V${y + 9}H${x + w}`, ink(1.4))
+function bars(list: [number, string?][], { base, x0, pitch, w, scale }: { base: number, x0: number, pitch: number, w: number, scale: number }) {
+  return list.map(([v, kind], i) => {
+    const x = x0 + i * pitch, h = v * scale
+    return rect(x, base - h, w, h, { 'rx': 3, 'fill': kind === 'now' ? C.coffee : C.light, 'stroke': kind === 'now' ? 'none' : C.lightEdge, 'stroke-width': 1 })
+  }).join('') + line(x0 - 12, base, x0 + (list.length - 1) * pitch + w + 12, base, { 'stroke': C.mute, 'stroke-width': 1.4 })
+}
+const people = (cx: number, bottom: number, s = 0.9) => [-20, 0, 20].map(dx => icons.person!(cx + dx - 14 * s, bottom - 27 * s, s)).join('')
+function grid(x0: number, y0: number, kind: 'coin' | 'share', cols = 5, rows = 4, t = 12, pitch = 14) {
+  let s = ''
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const x = x0 + c * pitch, y = y0 + r * pitch
+    s += kind === 'coin' ? coin(x + t / 2, y + t / 2, t / 2, 'light') : share(x, y, t)
+  }
+  return s
+}
+// 股東的錢 320 萬元：這些年留下的 120 萬元（12 枚淡金圓圈）疊在開店拿出的股本 200 萬元（20 格米色）上面，一個 10 萬元
+const equity = (x0: number, y0: number) => grid(x0, y0, 'coin', 4, 3) + grid(x0, y0 + 46, 'share', 4, 5)
+const OWE = '#bdb5a8'
+const coinRows = (x0: number, y0: number, cols: number, step: number, r: number) => [0, 1].map(row => Array.from({ length: cols }, (_, c) => coin(x0 + c * step, y0 + row * step, r)).join('')).join('')
+
+const STORY: Record<string, [string, () => string]> = {
+  // 第 2 堂：配息穩不穩
+  'dividends-intro': ['一年賺的錢，一部分分給股東，一部分留在店裡', () =>
+    coinRows(33, 72, 4, 18, 7.2) + small(60, 122, '一年賺的錢', { size: 12, fill: C.value }) +
+    arrow('M104 74C116 64 126 56 140 50', [140, 50], -28) + arrow('M104 96C116 106 126 114 140 120', [140, 120], 28) +
+    people(191, 52) + small(191, 70, '分給股東', { fill: C.value }) +
+    ground(160, 222, 141.5) + shop(169, 92, 0.44, { sign: false, lw: 1.6 }) + small(191, 157, '留在店裡', { fill: C.value })],
+  'dividends-1': ['上面：你的一股 4 元分成 2.4 元與 1.6 元；下面：每賺 100 元分成 60 元與 40 元，圓圈大小跟上面一樣', () => {
+    const row = (y: number, left: string, pic: string, a: string, b: string) => left + pic + right(98, 118, y, { color: C.mute, width: 1.8, head: 5 }) +
+      coin(132, y, 7.4) + text(143, y + 4.5, a, { size: 12, weight: 700, fill: C.accent }) +
+      coin(194, y, 6) + text(204, y + 4.5, b, { size: 12, weight: 700, fill: C.value })
+    return row(38, small(10, 32, '你的一股', { anchor: 'start' }) + text(10, 50, '4 元', { size: 13, weight: 700, fill: C.value }), share(60, 23, 30, true) + coin(75, 38, 9.5), '2.4 元', '1.6 元') +
+      small(124, 81, '同樣的分法，換成每 100 元') +
+      row(114, small(10, 108, '每賺', { anchor: 'start' }) + text(10, 126, '100 元', { size: 13, weight: 700, fill: C.value }), coin(75, 114, 9.5), '60 元', '40 元') +
+      coin(60, 151, 4.6) + text(68, 155, '發給股東', { size: 11 }) + coin(140, 151, 4.6, 'light') + text(148, 155, '留在店裡', { size: 11 })
+  }],
+  'dividends-2': ['留下的錢，拿去換新咖啡機、存起來開分店', () =>
+    coin(112, 24, 9, 'light') + text(126, 28.5, '留下的錢', { size: 11 }) +
+    arrow('M104 36C96 46 90 52 82 58', [82, 58], 145, { color: C.mute, width: 1.8, head: 5 }) + arrow('M120 36C134 46 152 52 166 58', [166, 58], 25, { color: C.mute, width: 1.8, head: 5 }) +
+    ground(36, 102, 125) + iconsMore.machine!(45, 68, 2.05) + cap(69, 148, '換新咖啡機') +
+    ground(150, 216, 125) + shop(158, 69, 0.5, { sign: false, lw: 1.6 }) + rect(168.5, 64, 29, 15, { rx: 4, fill: C.paper, ...ink(1.4) }) + text(183, 75.5, '分店', { size: 10.5, weight: 700, fill: C.accent, anchor: 'middle' }) +
+    cap(183, 148, '存著開分店')],
+  'dividends-3': ['開店 5 年，每年都有發', () => {
+    const xs = [32, 78, 124, 170, 216]
+    return xs.map(x => coin(x, 58, 12)).join('') +
+      line(16, 88, 232, 88, { 'stroke': C.mute, 'stroke-width': 1.4, 'stroke-linecap': 'round' }) + xs.map(x => line(x, 84, x, 92, { 'stroke': C.mute, 'stroke-width': 1.4 })).join('') +
+      xs.map((x, i) => small(x, 108, `第 ${i + 1} 年`)).join('') + cap(124, 146, '開店 5 年，每年都有發', { size: 13 })
+  }],
+  'dividends-4': ['除息那天，股價先扣掉要發的 2.4 元，之後漲回原價', () =>
+    line(14, 128, 234, 128, { 'stroke': C.mute, 'stroke-width': 1.4 }) + line(104, 124, 104, 132, { 'stroke': C.mute, 'stroke-width': 1.4 }) +
+    line(104, 52, 222, 52, { 'stroke': C.mute, 'stroke-width': 1.2, 'stroke-dasharray': '3 3' }) +
+    path('M16 52H104V86C140 86 168 74 196 60S216 52 222 52', { 'stroke': C.coffee, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }) +
+    circle(222, 52, 4, { 'fill': C.coffee, 'stroke': C.white, 'stroke-width': 1.5 }) +
+    small(16, 42, '除息前的股價', { anchor: 'start' }) +
+    arrow('M95 57V81', [95, 81], 90, { color: C.accent, width: 1.6, head: 4.5 }) + text(110, 104, '先扣掉 2.4 元', { size: 11, fill: C.value }) +
+    text(232, 42, '漲回原價＝填息', { size: 11, weight: 700, fill: C.accent, anchor: 'end' }) + small(104, 146, '除息那天')],
+  // 第 3 堂：會不會用錢賺錢
+  'equity-intro': ['股東放在店裡的錢，一年後賺回多少', () =>
+    equity(37, 14) + cap(64, 150, '股東的錢') + small(124, 66, '一年後') + right(104, 144, 76, { width: 2 }) +
+    coinRows(167, 68, 4, 16, 6) + gold(191, 150, '賺回多少？', { size: 12 })],
+  'equity-1': ['股東的錢 320 萬元：上面 12 枚圓圈是這些年留下的 120 萬元，下面 20 格是開店拿出的股本 200 萬元', () =>
+    equity(34, 14) + path('M98 15H102V53H98M98 61H102V127H98', { 'stroke': C.ink, 'stroke-width': 1.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }) +
+    text(112, 30, '這些年留下的', { size: 11 }) + text(112, 48, '120 萬元', { size: 13, weight: 700, fill: C.value }) +
+    text(112, 90, '開店拿出的股本', { size: 11 }) + text(112, 108, '200 萬元', { size: 13, weight: 700, fill: C.value }) +
+    bold(61, 152, '股東的錢 320 萬元', { size: 12 })],
+  'equity-2': ['股東的錢 320 萬元，一年賺回 8 枚圓圈的 80 萬元：每 100 元賺回 25 元', () =>
+    small(124, 12, '每 100 元，一年賺回 25 元') + equity(37, 20) + right(104, 144, 76, { width: 2 }) +
+    coinRows(167, 68, 4, 16, 6) + cap(64, 152, '股東的錢 320 萬元') + gold(191, 152, '一年賺回 80 萬元', { size: 12 })],
+  'equity-3': ['股東的錢 320 萬元攤給 20 萬股，你的一股 16 元：面額 10 元加上留下的 6 元', () =>
+    equity(29, 14) + gold(56, 150, '320 萬元', { size: 12, fill: C.value }) +
+    text(118, 66, '÷ 20 萬股', { size: 11, weight: 700, fill: C.value, anchor: 'middle' }) + right(98, 138, 76, { width: 2 }) +
+    text(176, 40, '你的一股', { size: 11, weight: 700, fill: C.value, anchor: 'middle' }) +
+    // 一股的 16 元照比例：上面留下的 6、下面面額 10
+    path('M154 66.5V58a8 8 0 0 1 8-8H190a8 8 0 0 1 8 8V66.5Z', { fill: C.light }) + path('M154 66.5H198V86a8 8 0 0 1-8 8H162a8 8 0 0 1-8-8Z', { fill: C.beige }) +
+    line(156, 66.5, 196, 66.5, { 'stroke': C.lightEdge, 'stroke-width': 1, 'stroke-dasharray': '2 2' }) +
+    rect(154, 50, 44, 44, { 'rx': 8, 'fill': 'none', 'stroke': C.goldEdge, 'stroke-width': 2.2 }) +
+    gold(176, 120, '一股 16 元', { size: 12 }) + small(176, 137, '面額 10＋留下 6', { size: 10.5 })],
+  // 第 4 堂：現在貴不貴
+  'valuation-intro': ['巷口咖啡的股票，一股 40 元', () => priceTag(62, 52, 112, 52, '40 元', 22) + cap(118, 140, '巷口咖啡一股')],
+  'valuation-1': ['一股 40 元，等於 10 個每股一年賺的 4 元', () =>
+    priceTag(14, 56, 70, 40, '40', 17) + text(110, 82, '＝', { size: 18, weight: 700, fill: C.value, anchor: 'middle' }) +
+    coinRows(140, 66, 5, 19, 8) + cap(46, 140, '股價') + cap(178, 140, '4 元 × 10')],
+  'valuation-2': ['把過去幾年的本益比畫成一條河，看現在落在哪裡', () => {
+    const up = 'M22 46C60 30 92 52 130 40S196 26 226 36', lo = 'M226 98C196 108 160 96 130 104S60 118 22 108'
+    return path(up + 'L' + lo.slice(1) + 'Z', { fill: C.light, opacity: 0.75 }) +
+      path(up, { 'stroke': C.lightEdge, 'stroke-width': 1.4 }) + path(lo, { 'stroke': C.lightEdge, 'stroke-width': 1.4 }) +
+      circle(226, 62, 5, { 'fill': C.coffee, 'stroke': C.white, 'stroke-width': 1.8 }) + text(218, 52, '現在', { size: 11, weight: 700, fill: C.accent, anchor: 'end' }) +
+      small(12, 30, '高', { anchor: 'start' }) + small(12, 128, '低', { anchor: 'start' }) + cap(124, 152, '過去幾年的本益比範圍')
+  }],
+  'valuation-3': ['每股淨值 16 元；股價 40 元是它的 2.5 倍', () =>
+    ground(30, 116, 122) + house(40, 70, 66, 52) +
+    small(73, 92, '每股淨值') + text(73, 111, '16 元', { size: 14, weight: 700, fill: C.value, anchor: 'middle' }) +
+    right(124, 150, 94, { width: 2 }) + priceTag(160, 76, 62, 36, '40', 15) + cap(124, 150, '股價是每股淨值的 2.5 倍')],
+  'valuation-4': ['花 100 元買股票，一年配到 6 元', () =>
+    rect(22, 60, 82, 42, { rx: 5, fill: C.paper, ...ink(2) }) +
+    text(63, 87, '100 元', { size: 15, weight: 700, fill: C.value, anchor: 'middle' }) + cap(63, 126, '買股票') +
+    small(140, 70, '一年後') + right(118, 162, 81, { width: 2 }) + coin(190, 81, 15) + gold(190, 124, '6 元', { size: 15 })],
+  // 第 5 堂：賺的是不是真錢
+  'cash-intro': ['帳本上的獲利和收銀機裡的現金，中間打一個問號', () =>
+    rect(34, 40, 62, 80, { rx: 4, fill: C.paper, ...ink(2) }) + path('M40 40V120', ink(1.4)) +
+    small(68, 66, '帳本') + text(68, 104, '賺 80 萬', { size: 13, weight: 700, fill: C.value, anchor: 'middle' }) +
+    text(124, 92, '?', { size: 26, weight: 700, fill: C.mute, anchor: 'middle' }) + iconsMore.register!(156, 48, 2.3) +
+    cap(65, 146, '帳上的獲利') + cap(188, 146, '收銀機裡的現金')],
+  'cash-1': ['帳上賺 100 元是 10 枚硬幣，收進的現金是 12 枚', () =>
+    stack(76, 130, 10, { ghost: true }) + stack(172, 130, 12) + line(36, 130, 212, 130, { 'stroke': C.mute, 'stroke-width': 1.4 }) +
+    cap(76, 150, '帳上賺 100') + gold(172, 150, '收進 120', { size: 12 })],
+  'cash-2': ['兩個原因：咖啡機的折舊不用付現金，公司訂單月結晚點才收到錢', () =>
+    ground(36, 102, 112) + iconsMore.machine!(44, 56, 2.0) + cap(68, 136, '折舊不用付現金') +
+    doc(148, 46, 76, 66) + text(186, 72, '月結單', { size: 13, weight: 700, fill: C.value, anchor: 'middle' }) + small(186, 92, '公司下個月付') +
+    cap(186, 136, '錢晚點才收到')],
+  'cash-3': ['收進的 120 元，花 50 元買新咖啡機，剩 70 元可以自由運用', () => {
+    const x0 = 12, w = 224, k = w / 120, x70 = x0 + 70 * k
+    return text(12, 16, '帳上每賺 100 元，收進 120 元', { size: 12 }) +
+      rect(x0, 28, 70 * k, 26, { rx: 6, fill: C.coffee }) + hatch(x70 + 2, 28, x0 + w, 54) + rect(x70 + 2, 28, w - 70 * k - 2, 26, { 'rx': 6, 'fill': 'none', 'stroke': C.hatch, 'stroke-width': 1 }) +
+      text(x0 + 35 * k, 46, '剩 70', { size: 13, weight: 700, fill: C.white, anchor: 'middle' }) + text(x70 + 25 * k + 1, 46, '新咖啡機 50', { size: 12, weight: 700, fill: C.value, anchor: 'middle' }) +
+      icons.wallet!(x0 + 35 * k - 22, 70, 1.6) + iconsMore.machine!(x70 + 25 * k - 20, 70, 1.45) +
+      cap(x0 + 35 * k, 140, '可以自由運用') + cap(x70 + 25 * k + 1, 140, '花在設備上')
+  }],
+  'cash-4': ['咖啡豆平均放 20 天用完，帳款平均 6 天收到', () =>
+    icons.beans!(15, 60, 1.25) + small(32, 112, '咖啡豆', { size: 12, fill: C.value }) +
+    bold(77, 64, '20 天') + right(58, 96, 76, { width: 2 }) + doc(110, 54, 30, 40) + small(125, 112, '帳款', { size: 12, fill: C.value }) +
+    bold(168, 64, '6 天') + right(150, 188, 76, { width: 2 }) +
+    coin(206, 80, 7) + coin(222, 80, 7) + coin(214, 67, 7) + small(214, 112, '現金', { size: 12, fill: C.value }) + cap(124, 148, '從買豆子，到錢收回來')],
+  // 第 6 堂：會不會倒
+  'safety-intro': ['一家磚造的咖啡店，每 5 塊磚有 1 塊是欠別人的', () => {
+    let s = rect(58, 48, 132, 69, { fill: C.paper, ...ink(2) }) + path('M50 50L124 18L198 50Z', { fill: C.paper, ...ink(2) }) + text(124, 42, '巷口咖啡', { size: 11, weight: 700, fill: C.accent, anchor: 'middle' })
+    const owed = new Set(['0-3', '1-0', '2-2', '3-4'])
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) {
+      const isOwed = owed.has(`${r}-${c}`)
+      s += rect(61.5 + c * 25.2, 53 + r * 15.5, 22.8, 13, { 'rx': 2, 'fill': isOwed ? OWE : C.beige, 'stroke': isOwed ? '#9d9488' : C.beigeEdge, 'stroke-width': 1 })
+    }
+    return s + ground(48, 200, 117) +
+      rect(60, 142, 12, 10, { 'rx': 2, 'fill': C.beige, 'stroke': C.beigeEdge, 'stroke-width': 1 }) + text(78, 151, '自己的', { size: 11 }) +
+      rect(140, 142, 12, 10, { 'rx': 2, 'fill': OWE, 'stroke': '#9d9488', 'stroke-width': 1 }) + text(158, 151, '欠別人的', { size: 11 })
+  }],
+  'safety-1': ['店裡每 100 元的家當，20 元是欠別人的，其餘是自己的', () => {
+    const x0 = 12, w = 224, x80 = x0 + w * 0.8
+    return text(12, 16, '店裡每 100 元的家當', { size: 12 }) +
+      rect(x0, 28, w * 0.8 - 1, 26, { 'rx': 6, 'fill': C.beige, 'stroke': C.beigeEdge, 'stroke-width': 1 }) + rect(x80 + 1, 28, w * 0.2 - 1, 26, { 'rx': 6, 'fill': OWE, 'stroke': '#9d9488', 'stroke-width': 1 }) +
+      text(x0 + w * 0.4, 46, '自己的', { size: 13, weight: 700, fill: C.value, anchor: 'middle' }) + text(x80 + w * 0.1, 46, '20', { size: 12, weight: 700, fill: C.strong, anchor: 'middle' }) +
+      people(x0 + w * 0.4, 112, 1.0) + cap(x0 + w * 0.4, 134, '股東的錢') + iconsMore.bank!(x80 + w * 0.1 - 17, 78, 1.25) + cap(x80 + w * 0.1, 134, '欠的錢')
+  }],
+  'safety-2': ['天平：一年內要付 60 萬元，手上可以用 120 萬元，比較重', () => {
+    // 右邊的盤子比較重，掛得比較低
+    const pan = (x: number, y: number, depth: number) => path(`M${x} ${y}L${x - 18} ${y + depth}M${x} ${y}L${x + 18} ${y + depth}`, { 'stroke': C.mute, 'stroke-width': 1.2 }) +
+      path(`M${x - 24} ${y + depth}H${x + 24}a24 9 0 0 1-48 0Z`, { fill: C.paper, ...ink(1.8) })
+    return path('M124 36V128M104 128H144', ink(2.4)) + circle(124, 34, 3.4, { fill: C.ink }) + path('M56 26L192 44', ink(2.4)) +
+      pan(56, 26, 34) + pan(192, 44, 34) + doc(45, 41, 20, 19) +
+      coin(180, 69, 6.5) + coin(194, 69, 6.5) + coin(208, 69, 6.5) + coin(187, 58, 6.5) + coin(201, 58, 6.5) +
+      small(56, 100, '一年內要付') + text(56, 117, '60 萬', { size: 13, weight: 700, fill: C.value, anchor: 'middle' }) +
+      small(192, 118, '手上可以用') + gold(192, 135, '120 萬')
+  }],
+  'safety-3': ['要付 1 元利息，本業賺的錢有 25 元', () =>
+    line(30, 130, 222, 130, { 'stroke': C.mute, 'stroke-width': 1.4 }) +
+    // 25 枚排成 5 × 5，跟那一枚站在同一條線上（疊成 25 層會是 25 條橫紋）
+    coin(62, 122, 7) + [0, 1, 2, 3, 4].map(r => [0, 1, 2, 3, 4].map(c => coin(146 + c * 17, 122 - r * 17, 7)).join('')).join('') +
+    cap(62, 150, '要付 1 元利息') + gold(180, 150, '本業賺 25 元', { size: 12 })],
+  // 第 7 堂：還會不會成長
+  'growth-intro': ['一個咖啡杯裡長出一株芽', () =>
+    path('M124 92C124 76 124 66 124 52', { 'stroke': C.ink, 'stroke-width': 2, 'stroke-linecap': 'round' }) +
+    path('M124 66C112 66 102 58 100 46C112 46 122 52 124 66Z', { fill: C.gold, ...ink(1.6) }) + path('M124 58C134 50 148 46 156 50C152 60 138 64 124 58Z', { fill: C.gold, ...ink(1.6) }) +
+    mug({ ...TINY, x: 98, y: 84, w: 52, h: 40, r: 12, hw: 12, lw: 2, liquid: 72 }).svg + cap(124, 152, '跟去年比')],
+  'growth-1': ['去年賣 100 元的話，今年賣 125 元', () =>
+    bars([[100], [125, 'now']], { base: 128, x0: 62, pitch: 80, w: 46, scale: 0.78 }) + bold(85, 44, '100') + gold(165, 25, '125') +
+    cap(85, 148, '去年 400 萬') + cap(165, 148, '今年 500 萬', { weight: 700, fill: C.accent })],
+  'growth-2': ['12 月有聖誕節，要跟去年 12 月比：去年 40 萬元，今年 52 萬元', () =>
+    rect(28, 38, 68, 76, { rx: 6, fill: C.paper, ...ink(2) }) + path('M28 44a6 6 0 0 1 6-6H90a6 6 0 0 1 6 6V60H28Z', { fill: C.coffee, ...ink(2) }) +
+    text(62, 54, '聖誕節', { size: 11, weight: 700, fill: C.white, anchor: 'middle' }) + text(62, 92, '12', { size: 27, weight: 700, fill: C.value, anchor: 'middle' }) + small(62, 109.5, '月', { size: 10.5 }) +
+    bars([[40], [52, 'now']], { base: 128, x0: 136, pitch: 52, w: 36, scale: 1.75 }) +
+    text(154, 52, '40 萬', { size: 11, weight: 700, fill: C.value, anchor: 'middle' }) + text(206, 31, '52 萬', { size: 11, weight: 700, fill: C.accent, anchor: 'middle' }) +
+    small(154, 146, '去年 12 月', { size: 10.5 }) + small(206, 146, '今年 12 月', { size: 10.5, weight: 700, fill: C.accent })],
+  'growth-3': ['去年賺 60 萬元，今年賺 80 萬元，多了三分之一', () =>
+    stack(78, 128, 6, { w: 44, h: 9 }).replaceAll(`fill="${C.gold}"`, `fill="${C.light}"`).replaceAll(`stroke="${C.goldEdge}"`, `stroke="${C.lightEdge}"`) +
+    stack(170, 128, 8, { w: 44, h: 9 }) + line(40, 128, 208, 128, { 'stroke': C.mute, 'stroke-width': 1.4 }) +
+    cap(78, 148, '去年 60 萬') + gold(170, 148, '今年 80 萬', { size: 12 })],
+  'growth-4': ['毛利率從 68% 到 70%、營業利益率從 18% 到 20%、稅後淨利率從 15% 到 16%，今年都比去年高', () => {
+    const base = 128, k = 1.3
+    let s = rect(84, 9, 10, 8, { 'rx': 2, 'fill': C.light, 'stroke': C.lightEdge, 'stroke-width': 1 }) + text(98, 16.5, '去年', { size: 10.5 }) +
+      rect(144, 9, 10, 8, { rx: 2, fill: C.coffee }) + text(158, 16.5, '今年', { size: 10.5 })
+    const groups: [string, number, number][] = [['毛利率', 68, 70], ['營業利益率', 18, 20], ['稅後淨利率', 15, 16]]
+    groups.forEach(([label, a, b], i) => {
+      const cx = 50 + i * 74
+      s += rect(cx - 21, base - a * k, 20, a * k, { 'rx': 3, 'fill': C.light, 'stroke': C.lightEdge, 'stroke-width': 1 }) +
+        rect(cx + 1, base - b * k, 20, b * k, { rx: 3, fill: C.coffee }) +
+        text(cx + 11, base - b * k - 5, String(b), { size: 10.5, weight: 700, fill: C.accent, anchor: 'middle' }) + small(cx, 146, label)
+    })
+    return s + line(14, base, 234, base, { 'stroke': C.mute, 'stroke-width': 1.4 })
+  }]
+}
+
 export function learnPicture(key: string): string {
+  const story = STORY[key]
+  if (story) return svg(248, 164, story[0], story[1]())
   return PICTURES[key]?.() ?? ''
 }
 
