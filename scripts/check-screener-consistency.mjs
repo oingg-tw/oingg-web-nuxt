@@ -469,7 +469,8 @@ await browser.close()
 // ── 個別頁（ETF、特別股，2026-10-15）：伺服器端就有標題與內容（不靠瀏覽器再讀）、一圖一表、找不到的代號 noindex。
 // ETF 個別頁讀 GET /etfs/:symbol
 const DETAIL_PAGES = [
-  { path: '/etf/0050/distributions', name: '元大台灣50' },
+  // 配息頁兩個問題各一張表（2026-11-24 a58651d5）：「歷年的配息率」的年底配息率、「每次配多少」的歷次配息；圖只有一張
+  { path: '/etf/0050/distributions', name: '元大台灣50', maxTables: 2 },
   { path: '/etf/00679b/distribution-composition', name: '元大美債20年' },
   { path: '/etf/00878/expenses', name: '國泰永續高股息' },
   { path: '/preferred/2881a', name: '富邦特' },
@@ -486,7 +487,7 @@ for (const target of DETAIL_PAGES) {
   const h1 = (html.replace(/<!--[\s\S]*?-->/g, '').match(/<h1\b[^>]*>[\s\S]*?<\/h1>/g) ?? []).map(tag => tag.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim())
   expect(target.path, 'HTTP 200', response.status === 200, String(response.status))
   expect(target.path, `SSR 的 h1 就有「${target.name}」`, h1.some(text => text.includes(target.name)), h1.join(' | '))
-  expect(target.path, '一圖一表', isOneChartOneTable(pageShape(html)), JSON.stringify(pageShape(html)))
+  expect(target.path, target.maxTables ? `一圖、至多 ${target.maxTables} 表` : '一圖一表', isOneChartOneTable(pageShape(html), target.maxTables), JSON.stringify(pageShape(html)))
   // 開發環境的 Site Config 對每一頁都輸出 noindex, nofollow（帶 data-hint="Site Config"），頁面自己的 noindex 是 useHubPageSeo 的 noindex, follow
   expect(target.path, '可以被收錄（頁面沒有自己設 noindex）', !html.includes('<meta name="robots" content="noindex, follow">'))
 }
