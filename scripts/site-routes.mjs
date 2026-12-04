@@ -18,7 +18,9 @@ export const ALL_ROUTES = [
   '/screener/common', '/screener/common?template=low-pb-financial-strength', '/screener/etf', '/screener/preferred', '/screener/reits',
   '/macro', '/macro?cycle=15', '/macro/equity-risk-premium', '/macro/market-events', '/macro/bond-yield', '/macro/policy-rate', '/macro/money-supply', '/macro/exchange-rate', '/macro/inflation', '/macro/gdp-growth', '/macro/unemployment', '/market/alerts', '/market/announcements',
   '/industries', '/industries/cycle', '/industries/dividend', '/industries/growth', ...INDUSTRY_FACETS.map(facet => `/industry/24-semiconductor${facet.suffix}`),
-  '/rank', '/rank/dividend-yield', '/learn', '/learn/dupont', '/learn/dividend-source/2330', '/blog', '/blog/low-pe-ratio-trap-cyclical-stocks',
+  '/rank', '/rank/dividend-yield', '/learn', '/learn/glossary', '/learn/dupont', '/learn/dividend-source/2330',
+  // 新手專區第 1 堂（2026-12-04）：開場、7 步、小結
+  '/learn/lessons/earnings', ...[1, 2, 3, 4, 5, 6, 7].map(step => `/learn/lessons/earnings/${step}`), '/learn/lessons/earnings/recap', '/blog', '/blog/low-pe-ratio-trap-cyclical-stocks',
   // /holdings/columns 2026-11-01 先隱藏（導回 /holdings），恢復時加回來；/industries/sensitivity 2026-11-04 同（導到 /industries/cycle）
   '/calendar', '/calendar/months', '/calendar/capital-increases', '/screener/strategies', '/watchlist', '/watchlist/lists', '/holdings', '/today', '/holdings/dividends', '/holdings/accounts', '/guru-indicators', '/sitemap', '/appearance', '/accessibility', '/account', '/account/plan', '/account/newsletter', '/account/notices',
   // 退訂頁用信件標頭那種網址：伺服器就畫好確認頁。內文的 #t= 要瀏覽器查過才知道是哪一頁，假的 token 一定是「連結失效」

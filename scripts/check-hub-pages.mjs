@@ -20,6 +20,8 @@ import AxeBuilder from '@axe-core/playwright'
 
 const baseUrl = process.env.HUB_PAGES_URL ?? 'http://localhost:3000'
 const width = Number(process.env.HUB_PAGES_WIDTH ?? 1440)
+// HUB_PAGES_ONLY=/learn：只跑路徑以它開頭的頁（狀態碼那幾條照跑）
+const only = process.env.HUB_PAGES_ONLY ?? ''
 
 // Emptied 2026-09-20: all three entries (股利穩健, 股價偏低, 不代表便宜或該買) were allowances for
 // analysis-ts's own copy, and analysis-ts has since rewritten every one of them — they built the
@@ -90,8 +92,11 @@ const ROUTES = [
   { path: '/macro/inflation', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
   { path: '/macro/gdp-growth', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
   { path: '/macro/unemployment', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
-  // 新手專區（2026-10-12，原本的 /metrics 併進來）：首頁一張主題表加每類一張指標表，每一支指標都連到教學頁
-  { path: '/learn', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, metricLinksMin: 20 },
+  // 新手專區（2026-12-04 改版）：首頁是七堂課，指標的連結搬到指標辭典（原本首頁下半的六組）
+  { path: '/learn', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0 },
+  { path: '/learn/glossary', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, metricLinksMin: 20 },
+  // 第 1 堂：開場、7 步、小結各一頁（假設的店，沒有個股連結）
+  ...['', '/1', '/2', '/3', '/4', '/5', '/6', '/7', '/recap'].map(step => ({ path: `/learn/lessons/earnings${step}`, stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, noStockLinks: true })),
   // 六組的組頁（2026-10-12 結構重做）：先看的幾個＋每個 category 一張全部指標表
   ...['earnings', 'cash-quality', 'safety', 'dividends', 'valuation', 'growth'].map(slug => ({ path: `/learn/${slug}`, stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1, metricLinksMin: 10 })),
   { path: '/learn/dupont', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, noStockLinks: true },
@@ -399,7 +404,7 @@ const browser = await chromium.launch()
   await context.close()
 }
 
-for (const route of ROUTES) {
+for (const route of ROUTES.filter(entry => entry.path.startsWith(only))) {
   const url = `${baseUrl}${route.path}`
   const context = await browser.newContext({ viewport: { width, height: 900 } })
   const page = await context.newPage()

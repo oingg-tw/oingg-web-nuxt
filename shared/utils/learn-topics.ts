@@ -170,8 +170,10 @@ export function learnGroupOfCategory(categoryKey: string): LearnGroup | null {
   return LEARN_GROUPS.find(group => group.categories.includes(categoryKey)) ?? null
 }
 
-// 側欄：從哪裡開始＋六組（第一層 7 項）
+// 側欄：從哪裡開始＋指標辭典＋六組。2026-12-04 新手專區首頁改成七堂課之後，六組是指標辭典的分組、不再是學習順序，名稱前面不編號
+//（編號會跟「第 N 堂」對不上：第 3 堂是 ROE，第 3 組是貴不貴）
 export const LEARN_NAV_ITEMS: { label: string; to: string }[] = [
   { label: '從哪裡開始', to: '/learn' },
-  ...LEARN_GROUPS.map((group, index) => ({ label: `${index + 1} ${group.label}`, to: learnTopicPath(group.slug) }))
+  { label: '指標辭典', to: '/learn/glossary' },
+  ...LEARN_GROUPS.map(group => ({ label: group.label, to: learnTopicPath(group.slug) }))
 ]
