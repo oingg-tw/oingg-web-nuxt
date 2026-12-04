@@ -50,9 +50,6 @@ const usable = computed(() => partition.value?.usable ?? false)
 // 第六步（自動重播整條拆解後留下五塊）拆掉了 2026-09-25，同一天加上的——「第六步先不要做。前面五
 // 步驟都搞不定了」。步數就是 steps 的長度，沒有第二個來源。
 const index = ref(0)
-// 目前第幾步（2026-10-12）：新手專區首頁的「這一步可以往下看」跟著換
-const emit = defineEmits<{ step: [index: number] }>()
-watch(index, value => emit('step', value))
 // Without JS nothing can toggle, so every bar and every explanation must already be readable. 兩種版本都在伺服器輸出裡，
 // 由 CSS 的 @media (scripting: none) 決定看哪一份（2026-10-18，全站版面位移量測）：原本伺服器輸出無 JS 版、掛載後才切成互動版，
 // 切換那一刻整塊換版面——/learn 1440 寬 0.18、/learn/dividend-source 0.08。現在有 JS 的人從第一次繪製就是互動版，沒有東西要換

@@ -31,6 +31,9 @@ export default defineEventHandler(async () => {
   for (const slug of METRIC_PAGE_SLUGS) urls.push({ loc: `/learn/${slug}` })
   for (const topic of LEARN_TOPICS) urls.push({ loc: learnTopicPath(topic.slug) })
   for (const group of LEARN_GROUPS) urls.push({ loc: learnTopicPath(group.slug) })
+  // 新手專區的課（2026-12-04）：開場、每一步、小結各一個網址；指標辭典
+  for (const lesson of LEARN_LESSONS) for (const loc of learnLessonPaths(lesson)) urls.push({ loc })
+  urls.push({ loc: '/learn/glossary' })
 
   // 總經特區（2026-09-22）— /macro/{slug} is a dynamic route, so @nuxtjs/sitemap cannot discover
   // it the way it discovers the zone's static route files. No lastmod: the upstream schedule is not
