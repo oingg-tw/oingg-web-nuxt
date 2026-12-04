@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { Search } from '@element-plus/icons-vue'
-import type { StockSuggestion } from '~/composables/stock/useStockSearch'
 // /stock/:code/dividend-source — 配息從哪來（2026-09-24,「sidebar 亮點與風險下面加一個…我這一頁要
 // 放從現金殖利率倒推回營收的每個環節」, named「對 本質上是股息從哪來 找回來 然後改名成 配息從哪來」）.
 //
@@ -30,21 +28,7 @@ const TOPIC = '配息從哪來'
 const { stock, profile, stockShortName, stockPending } = useStockDetailSummary(code)
 const { digest, fiscalYear, prevFiscalYear, visibleSteps, hasTable, hasChain, chainAnswer, segment } = await useDividendSourceChain(code, stockShortName)
 
-// 換一家公司（2026-12-04 從新手專區舊首頁搬來：第 1 堂小結「用一家真的公司看這些數字」連到台積電這一頁，讀者在這裡換）。
-// 只收一般股：ETF、特別股沒有這條損益表鏈
-const { keyword, fetchSuggestions } = useStockSearch()
-const autocompleteRef = ref<{ $el?: Node } | null>(null)
-useAutocompleteActiveDescendantFix(autocompleteRef)
-function commonOnly(query: string, callback: (results: StockSuggestion[]) => void) {
-  fetchSuggestions(query, results => callback(results.filter(item => !isCompanyEntry(item) || item.kind === 'common')))
-}
-function pick(item: Record<string, unknown>) {
-  const suggestion = item as unknown as StockSuggestion
-  if (!isCompanyEntry(suggestion)) return
-  keyword.value = ''
-  void navigateTo(`/learn/dividend-source/${suggestion.code}`)
-}
-
+// 換一家公司（2026-12-04 從新手專區舊首頁搬來：第 1 堂小結「用一家真的公司看這些數字」連到台積電這一頁，讀者在這裡換）：LearnCompanyPicker
 
 const { breadcrumbs } = useStockPageSeo({
   code,
@@ -78,33 +62,7 @@ const { breadcrumbs } = useStockPageSeo({
         :question="`${stockShortName}（${code}）配的息，是從哪一塊錢來的？`"
         :answer="chainAnswer"
       >
-        <div class="stock-dividend-source-page__picker">
-          <span>換一家公司：</span>
-          <ClientOnly>
-            <el-autocomplete
-              ref="autocompleteRef"
-              v-model="keyword"
-              class="stock-dividend-source-page__picker-input"
-              :fetch-suggestions="commonOnly"
-              placeholder="代號或名稱，例如 2317"
-              aria-label="換一家公司：輸入股票代號或名稱"
-              clearable
-              @select="pick"
-            >
-              <template #prefix>
-                <el-icon><Search /></el-icon>
-              </template>
-              <template #default="{ item }">
-                <span v-if="item.code === NO_MATCH_SENTINEL">{{ item.name }}</span>
-                <span v-else>{{ item.name }} {{ item.code }}</span>
-              </template>
-            </el-autocomplete>
-            <template #fallback>
-              <!-- 跟輸入框同寬同高的框（select-placeholder），接手時不推動下面的拆解圖 -->
-              <span class="stock-dividend-source-page__picker-input stock-dividend-source-page__picker-fallback select-placeholder">目前是 {{ stockShortName }} {{ code }}</span>
-            </template>
-          </ClientOnly>
-        </div>
+        <LearnCompanyPicker class="stock-dividend-source-page__picker" :current="`${stockShortName} ${code}`" :to="picked => `/learn/dividend-source/${picked}`" />
         <!-- 類比那一句、卡片與互動拆解在 LearnDividendChain（2026-10-12 抽出來）；卡片與類比句的理由寫在那裡 -->
         <LearnDividendChain :segment="segment" />
 
@@ -189,21 +147,7 @@ const { breadcrumbs } = useStockPageSeo({
 
 <style scoped>
 .stock-dividend-source-page__picker {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
   margin-bottom: 12px;
-}
-
-/* :deep：el-autocomplete 的根元素是 tooltip 的觸發器，沒帶這個元件的 scope 屬性；佔位框同寬（select-placeholder 跟 el-input 一樣高） */
-.stock-dividend-source-page__picker :deep(.stock-dividend-source-page__picker-input),
-.stock-dividend-source-page__picker-fallback {
-  width: min(20rem, 100%);
-}
-
-.stock-dividend-source-page__picker-fallback {
-  color: var(--el-text-color-secondary);
 }
 
 /* 形狀抄 app/pages/rank/index.vue:68-95，值也一樣——那是站上既有的「連結 ＋ 一行說明」清單。

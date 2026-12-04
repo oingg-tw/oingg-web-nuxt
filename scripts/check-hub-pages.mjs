@@ -15,7 +15,7 @@
 // live text, and axe（wcag2a/wcag2aa/best-practice）clean. Status expectations（404 for unknown
 // codes/slugs, 301 for a stale sector slug）are checked without a browser.
 import { BANNED_WORDS_PATTERN } from '../shared/utils/compliance-words.ts'
-import { LEARN_LESSONS, learnLessonPaths } from '../shared/utils/learn-lessons.ts'
+import { LEARN_LESSONS, learnLessonPaths, learnRealPath } from '../shared/utils/learn-lessons.ts'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
 
@@ -98,6 +98,8 @@ const ROUTES = [
   { path: '/learn/glossary', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, metricLinksMin: 20 },
   // 七堂課：每一堂的開場、每一步、小結各一頁（假設的店，沒有個股列表；小結連到台積電的指標頁）
   ...LEARN_LESSONS.flatMap(learnLessonPaths).map(path => ({ path, stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, noStockLinks: true })),
+  // 小結之後「換成真的公司」（2026-12-05）：一張對照表，名詞連到台積電的指標頁；不給收錄
+  ...LEARN_LESSONS.filter(lesson => lesson.recap?.realRows).map(lesson => ({ path: learnRealPath(lesson.slug), stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1, noStockLinks: true, noindex: true })),
   // 六組的組頁（2026-10-12 結構重做）：先看的幾個＋每個 category 一張全部指標表
   ...['earnings', 'cash-quality', 'safety', 'dividends', 'valuation', 'growth'].map(slug => ({ path: `/learn/${slug}`, stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1, metricLinksMin: 10 })),
   { path: '/learn/dupont', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, noStockLinks: true },

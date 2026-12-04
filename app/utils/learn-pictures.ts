@@ -339,14 +339,6 @@ const STORY: Record<string, [string, () => string]> = {
       line(16, 88, 232, 88, { 'stroke': C.mute, 'stroke-width': 1.4, 'stroke-linecap': 'round' }) + xs.map(x => line(x, 84, x, 92, { 'stroke': C.mute, 'stroke-width': 1.4 })).join('') +
       xs.map((x, i) => small(x, 108, `第 ${i + 1} 年`)).join('') + cap(124, 146, '開店 5 年，每年都有發', { size: 13 })
   }],
-  'dividends-4': ['除息那天，股價先扣掉要發的 2.4 元，之後漲回原價', () =>
-    line(14, 128, 234, 128, { 'stroke': C.mute, 'stroke-width': 1.4 }) + line(104, 124, 104, 132, { 'stroke': C.mute, 'stroke-width': 1.4 }) +
-    line(104, 52, 222, 52, { 'stroke': C.mute, 'stroke-width': 1.2, 'stroke-dasharray': '3 3' }) +
-    path('M16 52H104V86C140 86 168 74 196 60S216 52 222 52', { 'stroke': C.coffee, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }) +
-    circle(222, 52, 4, { 'fill': C.coffee, 'stroke': C.white, 'stroke-width': 1.5 }) +
-    small(16, 42, '除息前的股價', { anchor: 'start' }) +
-    arrow('M95 57V81', [95, 81], 90, { color: C.accent, width: 1.6, head: 4.5 }) + text(110, 104, '先扣掉 2.4 元', { size: 11, fill: C.value }) +
-    text(232, 42, '漲回原價＝填息', { size: 11, weight: 700, fill: C.accent, anchor: 'end' }) + small(104, 146, '除息那天')],
   // 第 3 堂：會不會用錢賺錢
   'equity-intro': ['股東放在店裡的錢，一年後賺回多少', () =>
     equity(37, 14) + cap(64, 150, '股東的錢') + small(124, 66, '一年後') + right(104, 144, 76, { width: 2 }) +
@@ -359,15 +351,15 @@ const STORY: Record<string, [string, () => string]> = {
   'equity-2': ['股東的錢 320 萬元，一年賺回 8 枚圓圈的 80 萬元：每 100 元賺回 25 元', () =>
     small(124, 12, '每 100 元，一年賺回 25 元') + equity(37, 20) + right(104, 144, 76, { width: 2 }) +
     coinRows(167, 68, 4, 16, 6) + cap(64, 152, '股東的錢 320 萬元') + gold(191, 152, '一年賺回 80 萬元', { size: 12 })],
-  'equity-3': ['股東的錢 320 萬元攤給 20 萬股，你的一股 16 元：面額 10 元加上留下的 6 元', () =>
+  'equity-3': ['股東的錢 320 萬元攤給 20 萬股，你的一股 16 元：股本 10 元加上留下的 6 元', () =>
     equity(29, 14) + gold(56, 150, '320 萬元', { size: 12, fill: C.value }) +
     text(118, 66, '÷ 20 萬股', { size: 11, weight: 700, fill: C.value, anchor: 'middle' }) + right(98, 138, 76, { width: 2 }) +
     text(176, 40, '你的一股', { size: 11, weight: 700, fill: C.value, anchor: 'middle' }) +
-    // 一股的 16 元照比例：上面留下的 6、下面面額 10
+    // 一股的 16 元照比例：上面留下的 6、下面股本 10
     path('M154 66.5V58a8 8 0 0 1 8-8H190a8 8 0 0 1 8 8V66.5Z', { fill: C.light }) + path('M154 66.5H198V86a8 8 0 0 1-8 8H162a8 8 0 0 1-8-8Z', { fill: C.beige }) +
     line(156, 66.5, 196, 66.5, { 'stroke': C.lightEdge, 'stroke-width': 1, 'stroke-dasharray': '2 2' }) +
     rect(154, 50, 44, 44, { 'rx': 8, 'fill': 'none', 'stroke': C.goldEdge, 'stroke-width': 2.2 }) +
-    gold(176, 120, '一股 16 元', { size: 12 }) + small(176, 137, '面額 10＋留下 6', { size: 10.5 })],
+    gold(176, 120, '一股 16 元', { size: 12 }) + small(176, 137, '股本 10＋留下 6', { size: 10.5 })],
   // 第 4 堂：現在貴不貴
   'valuation-intro': ['巷口咖啡的股票，一股 40 元', () => priceTag(62, 52, 112, 52, '40 元', 22) + cap(118, 140, '巷口咖啡一股')],
   'valuation-1': ['一股 40 元，等於 10 個每股一年賺的 4 元', () =>
@@ -388,6 +380,15 @@ const STORY: Record<string, [string, () => string]> = {
     rect(22, 60, 82, 42, { rx: 5, fill: C.paper, ...ink(2) }) +
     text(63, 87, '100 元', { size: 15, weight: 700, fill: C.value, anchor: 'middle' }) + cap(63, 126, '買股票') +
     small(140, 70, '一年後') + right(118, 162, 81, { width: 2 }) + coin(190, 81, 15) + gold(190, 124, '6 元', { size: 15 })],
+  'valuation-5': ['除息那天，股價從 40 元先扣掉要配的 2.4 元，變成 37.6 元；之後漲回 40 元，叫填息', () =>
+    line(14, 128, 234, 128, { 'stroke': C.mute, 'stroke-width': 1.4 }) + line(104, 124, 104, 132, { 'stroke': C.mute, 'stroke-width': 1.4 }) +
+    line(104, 52, 222, 52, { 'stroke': C.mute, 'stroke-width': 1.2, 'stroke-dasharray': '3 3' }) +
+    path('M16 52H104V86C140 86 168 74 196 60S216 52 222 52', { 'stroke': C.coffee, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }) +
+    circle(222, 52, 4, { 'fill': C.coffee, 'stroke': C.white, 'stroke-width': 1.5 }) +
+    text(16, 42, '40 元', { size: 13, weight: 700, fill: C.value }) +
+    arrow('M95 57V81', [95, 81], 90, { color: C.accent, width: 1.6, head: 4.5 }) + text(88, 73, '扣 2.4 元', { size: 11, fill: C.value, anchor: 'end' }) +
+    text(110, 106, '37.6 元', { size: 13, weight: 700, fill: C.value }) +
+    text(232, 42, '漲回 40 元＝填息', { size: 11, weight: 700, fill: C.accent, anchor: 'end' }) + small(104, 146, '除息那天')],
   // 第 5 堂：賺的是不是真錢
   'cash-intro': ['帳本上的獲利和收銀機裡的現金，中間打一個問號', () =>
     rect(34, 40, 62, 80, { rx: 4, fill: C.paper, ...ink(2) }) + path('M40 40V120', ink(1.4)) +
@@ -397,10 +398,10 @@ const STORY: Record<string, [string, () => string]> = {
   'cash-1': ['帳上賺 100 元是 10 枚硬幣，收進的現金是 12 枚', () =>
     stack(76, 130, 10, { ghost: true }) + stack(172, 130, 12) + line(36, 130, 212, 130, { 'stroke': C.mute, 'stroke-width': 1.4 }) +
     cap(76, 150, '帳上賺 100') + gold(172, 150, '收進 120', { size: 12 })],
-  'cash-2': ['兩個原因：咖啡機的折舊不用付現金，公司訂單月結晚點才收到錢', () =>
-    ground(36, 102, 112) + iconsMore.machine!(44, 56, 2.0) + cap(68, 136, '折舊不用付現金') +
-    doc(148, 46, 76, 66) + text(186, 72, '月結單', { size: 13, weight: 700, fill: C.value, anchor: 'middle' }) + small(186, 92, '公司下個月付') +
-    cap(186, 136, '錢晚點才收到')],
+  'cash-2': ['兩個原因：咖啡機早就付清、帳上每年還扣成本，現金比帳上多；公司訂單月結、錢還沒收到，現金比帳上少', () =>
+    ground(36, 102, 100) + iconsMore.machine!(44, 44, 2.0) + cap(68, 122, '成本早就付清') + gold(68, 143, '現金比帳上多') +
+    doc(148, 34, 76, 66) + text(186, 60, '月結單', { size: 13, weight: 700, fill: C.value, anchor: 'middle' }) + small(186, 80, '公司下個月付') +
+    cap(186, 122, '錢還沒收到') + bold(186, 143, '現金比帳上少')],
   'cash-3': ['收進的 120 元，花 50 元買新咖啡機，剩 70 元可以自由運用', () => {
     const x0 = 12, w = 224, k = w / 120, x70 = x0 + 70 * k
     return text(12, 16, '帳上每賺 100 元，收進 120 元', { size: 12 }) +

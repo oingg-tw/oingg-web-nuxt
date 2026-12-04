@@ -1,4 +1,4 @@
-import { Calendar, Compass, Filter, Memo, OfficeBuilding, PieChart, Star } from '@element-plus/icons-vue'
+import { Calendar, Compass, Filter, Memo, OfficeBuilding, PieChart, Reading, Star } from '@element-plus/icons-vue'
 import { defineComponent, h, type Component } from 'vue'
 
 // 圖示（2026-11-09，使用者從 https://claude.ai/artifact/2o2bYgjRtHUbEsVmatFztG 選的）：導覽、篩選、觀察清單、外觀設定、產業索引不變；
@@ -52,6 +52,9 @@ const RANK: AppFeature = { key: 'rank', label: '排行', icon: Podium, to: '/ran
 const INDUSTRIES: AppFeature = { key: 'industries', label: '產業索引', icon: OfficeBuilding, to: '/industries', match: '/industr' }
 // 觀察清單與持股管理相鄰：使用者明確指示這是兩個功能（追蹤 vs 真的持有、有股數與成本），擺在一起讓這個區分一眼看得出來
 // 今日摘要（2026-11-30，使用者：「今日摘要放到我的股票底下放在第一個 也就是從 持股管理抓出來 畢竟它包含了持股與watchlist的資訊」）
+// 新手專區（2026-12-05，使用者照新手的眼光走過一遍之後定的：原本只有首頁往下 4 個畫面的那個連結，頁首與手機選單都沒有；
+// 從課程跳去看個股頁之後也靠這一格回得來）。排在網站導覽後面
+const LEARN: AppFeature = { key: 'learn', label: '新手專區', icon: Reading, to: '/learn' }
 const TODAY: AppFeature = { key: 'today', label: '今日摘要', icon: Memo, to: '/today' }
 const WATCHLIST: AppFeature = { key: 'watchlist', label: '觀察清單', icon: Star, to: '/watchlist' }
 const HOLDINGS: AppFeature = { key: 'holdings', label: '持股管理', icon: PieChart, to: '/holdings' }
@@ -63,6 +66,7 @@ const MACRO: AppFeature = { key: 'macro', label: '總經特區', icon: Thermomet
 // 頁首的導覽：照這個順序；有 items 的是下拉分組（2026-09-20「找股票應該要與篩選排行合併成下拉選單」，2026-10-21 名稱對齊點進去的內容）
 export const APP_NAV: (AppFeature | AppNavGroup)[] = [
   SITEMAP,
+  LEARN,
   CALENDAR,
   { key: 'find', label: '找股票', items: [SCREENER, RANK, INDUSTRIES] },
   { key: 'mine', label: '我的股票', items: [TODAY, WATCHLIST, HOLDINGS] }

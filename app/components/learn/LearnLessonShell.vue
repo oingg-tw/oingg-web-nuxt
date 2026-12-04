@@ -3,7 +3,9 @@ import { Close } from '@element-plus/icons-vue'
 // 新手專區一堂課的外框（2026-12-04，設計畫布 v3）：上面 ✕ 回新手專區與進度條，底下是這一個畫面（頁面自己排，上一步／下一步也是）。
 // 不用網站的頁首與側欄（頁面 layout: false）：一步一個畫面、手機不捲動（畫布的規則），讀者只看這一步。
 // 電腦版照畫布 v2 的「電腦版的一步」：課名寫在左上，進度條自己一列，每一段底下寫那一步的名稱。
-const props = defineProps<{ lesson: LearnLesson, number: number, current: number | 'intro' | 'recap' }>()
+// current：第幾步，或開場、小結、小結之後「換成真的公司」那一頁（real，2026-12-05：進度條跟小結一樣是滿的）
+const props = defineProps<{ lesson: LearnLesson, number: number, current: number | 'intro' | 'recap' | 'real' }>()
+const after = computed(() => props.current === 'recap' || props.current === 'real')
 
 const steps = computed(() => props.lesson.steps ?? [])
 // 進度條分段：第 1 堂是整家店 5 步、每一股 2 步，兩段中間空一格
@@ -16,10 +18,10 @@ const segments = computed(() => {
   }
   return groups
 })
-const reached = (index: number) => props.current === 'recap' || (typeof props.current === 'number' && index < props.current)
-const valueNow = computed(() => (props.current === 'recap' ? steps.value.length : typeof props.current === 'number' ? props.current : 0))
-const valueText = computed(() => (props.current === 'recap' ? '小結' : props.current === 'intro' ? `還沒開始，共 ${steps.value.length} 步` : `第 ${props.current} 步，共 ${steps.value.length} 步`))
-const counter = computed(() => (props.current === 'intro' ? `第 ${props.number} 堂` : props.current === 'recap' ? '小結' : `${props.current} / ${steps.value.length}`))
+const reached = (index: number) => after.value || (typeof props.current === 'number' && index < props.current)
+const valueNow = computed(() => (after.value ? steps.value.length : typeof props.current === 'number' ? props.current : 0))
+const valueText = computed(() => (props.current === 'real' ? '真的公司' : props.current === 'recap' ? '小結' : props.current === 'intro' ? `還沒開始，共 ${steps.value.length} 步` : `第 ${props.current} 步，共 ${steps.value.length} 步`))
+const counter = computed(() => (props.current === 'intro' ? `第 ${props.number} 堂` : props.current === 'real' ? '真的公司' : props.current === 'recap' ? '小結' : `${props.current} / ${steps.value.length}`))
 </script>
 
 <template>
@@ -198,6 +200,88 @@ const counter = computed(() => (props.current === 'intro' ? `第 ${props.number}
     max-width: 1040px;
     justify-content: center;
     padding: 24px 32px 48px;
+  }
+}
+</style>
+
+<!-- 外框裡每一個畫面共用的字與按鈕（不加 scoped：畫面是放進 slot 的內容，帶的是頁面自己的 scope）。課程的每一步、小結，
+     以及小結之後「換成真的公司」那一頁都用這幾個 class -->
+<style>
+/* 標題只在標點後換行（「一股 40 元，跟每股／盈餘」拆開了一個詞），一行塞不下的長詞才從字中間斷 */
+.learn-screen__title {
+  margin: 0;
+  font-size: 1.375rem;
+  line-height: 1.4;
+  font-weight: 700;
+  text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 最後一行不只剩一兩個字（「多了三分之／一。」） */
+.learn-screen__sentence {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+
+/* 上一步／下一步：手機貼在畫面底部（內容短時靠 margin-top: auto 推到底，長時 sticky 跟著畫面），底下留給 home indicator 與鍵盤；
+   Cookie 說明在的時候停在它上面（同全站貼底的元件，--app-consent-height），不然按鈕被蓋住 */
+.learn-nav {
+  position: sticky;
+  bottom: var(--app-consent-height, 0px);
+  display: flex;
+  gap: 8px;
+  margin: auto -16px 0;
+  padding: 12px 16px calc(16px + var(--app-bottom-inset));
+  background: var(--el-bg-color-page);
+}
+
+.learn-nav .el-button {
+  min-height: 48px;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.learn-nav__prev {
+  flex: none;
+  width: 6.5rem;
+}
+
+.learn-nav__next {
+  flex: 1;
+}
+
+.learn-nav--stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.learn-nav__link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--el-color-primary-dark-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (min-width: 768px) {
+  .learn-screen__title {
+    font-size: 2rem;
+  }
+
+  .learn-screen__sentence {
+    font-size: 1.0625rem;
+  }
+
+  .learn-nav {
+    position: static;
+    margin: 12px 0 0;
+    padding: 0;
+    background: none;
   }
 }
 </style>

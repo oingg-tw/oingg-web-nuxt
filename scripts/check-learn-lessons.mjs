@@ -1,10 +1,11 @@
 // 新手專區的課（2026-12-04，設計畫布 v3）：每一個畫面在手機（390×844，觸控）與電腦（1440×900）都是一個畫面、不捲動、
-// 沒有橫向捲軸，圖有名字；上一步／下一步連對；小測驗選了就說對錯；走到小結之後，首頁那一堂寫「讀完了」；寫法不唯一的網址與
+// 沒有橫向捲軸，圖有名字；標題在圖的上面、點開問題也還是一個畫面、同一堂每一步的圖停在同一個位置（390 與 360 寬）；上一步／下一步連對；小測驗選了就說對錯；走到小結之後，首頁那一堂寫「讀完了」；寫法不唯一的網址與
 // 還沒畫好的課是 404。一步一個畫面量的是選過 Cookie 之後的樣子；Cookie 說明還在的時候（正式建置對沒選過的訪客才有）它佔掉畫面底部，
-// 驗的是上一步／下一步停在它上面、沒被蓋住。標題、描述長度、標題層級與 axe 在 check-hub-pages（HUB_PAGES_ONLY=/learn）。
+// 驗的是上一步／下一步停在它上面、沒被蓋住。小結之後「換成真的公司」那一頁（2026-12-05）也是一個畫面：列數跟課程登記的一樣、讀得到
+// 那家公司的數字（要連得到業務中台）、連得到下一堂與小結；小結連得到它。標題、描述長度、標題層級與 axe 在 check-hub-pages（HUB_PAGES_ONLY=/learn）。
 // Run: 本機 dev（:3000）開著，node scripts/check-learn-lessons.mjs（LEARN_URL= 換伺服器）
 import { chromium } from 'playwright'
-import { LEARN_LESSONS, learnLessonPath, learnLessonPaths } from '../shared/utils/learn-lessons.ts'
+import { LEARN_LESSONS, learnLessonPath, learnLessonPaths, learnRealPath } from '../shared/utils/learn-lessons.ts'
 
 const base = process.env.LEARN_URL ?? 'http://localhost:3000'
 const failures = []
@@ -24,6 +25,7 @@ for (const lesson of LEARN_LESSONS.filter(item => item.steps)) {
     const page = await context.newPage()
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
+    const tops = []
     for (const [index, path] of paths.entries()) {
       await page.goto(base + path, { waitUntil: 'networkidle' })
       const m = await page.evaluate(() => ({
@@ -32,15 +34,56 @@ for (const lesson of LEARN_LESSONS.filter(item => item.steps)) {
         links: [...document.querySelectorAll('main a')].filter(a => a.offsetParent).map(a => a.getAttribute('href'))
       }))
       check(m.sh <= m.ih && m.sw <= m.iw, `${tag} ${path} 一個畫面（高 ${m.sh}／${m.ih}，寬 ${m.sw}／${m.iw}）`)
-      if (path.endsWith('/recap')) continue
+      if (path.endsWith('/recap')) {
+        const real = lesson.recap.realRows ? learnRealPath(lesson.slug) : lesson.recap.realCompany
+        check(m.links.includes(real), `${tag} ${path} 連到真的公司 ${real}`)
+        continue
+      }
       check(m.pictures.length > 0 && m.pictures.every(Boolean), `${tag} ${path} 圖有名字`)
+      // 標題在圖的上面（2026-12-05）；同一堂每一步的圖停在同一個位置；點開問題也還是一個畫面
+      const layout = await page.evaluate(() => { const title = document.querySelector('h1').getBoundingClientRect(), plate = document.querySelector('.learn-plate').getBoundingClientRect(); return { above: title.bottom <= plate.top + 1, top: Math.round(plate.top) } })
+      check(layout.above, `${tag} ${path} 標題在圖的上面`)
+      if (index > 0) tops.push(layout.top)
+      const question = page.locator('.learn-screen__more > summary')
+      if (await question.count()) {
+        await question.click()
+        const opened = await page.evaluate(() => ({ sh: document.documentElement.scrollHeight, ih: innerHeight }))
+        check(opened.sh <= opened.ih, `${tag} ${path} 點開問題還是一個畫面（高 ${opened.sh}／${opened.ih}）`)
+      }
       const next = paths[index + 1]
       check(m.links.includes(next), `${tag} ${path} 下一步連到 ${next}`)
       if (index > 0) check(m.links.includes(paths[index - 1]), `${tag} ${path} 上一步連到 ${paths[index - 1]}`)
     }
+    check(new Set(tops).size === 1, `${tag} ${lesson.slug} 每一步的圖停在同一個位置（離頂端 ${[...new Set(tops)].join('、')}px）`)
+    if (lesson.recap.realRows) {
+      const real = learnRealPath(lesson.slug)
+      await page.goto(base + real, { waitUntil: 'networkidle' })
+      const m = await page.evaluate(() => ({
+        sh: document.documentElement.scrollHeight, ih: innerHeight, sw: document.documentElement.scrollWidth, iw: innerWidth,
+        values: [...document.querySelectorAll('main tbody tr strong')].map(cell => cell.textContent.trim()),
+        links: [...document.querySelectorAll('main a')].filter(a => a.offsetParent).map(a => a.getAttribute('href'))
+      }))
+      check(m.sh <= m.ih && m.sw <= m.iw, `${tag} ${real} 一個畫面（高 ${m.sh}／${m.ih}，寬 ${m.sw}／${m.iw}）`)
+      check(m.values.length === lesson.recap.realRows.length && m.values.some(text => text !== '－'), `${tag} ${real} 每個名詞一列，讀得到數字（${m.values.join('、')}）`)
+      const after = LEARN_LESSONS.slice(LEARN_LESSONS.indexOf(lesson) + 1).find(item => item.steps)
+      check(m.links.includes(after ? learnLessonPath(after.slug) : '/learn') && m.links.includes(learnLessonPath(lesson.slug, 'recap')), `${tag} ${real} 連到下一堂（最後一堂回新手專區）與小結`)
+      check(lesson.recap.realRows.every(row => m.links.includes(`/stock/2330/${row.page}`)), `${tag} ${real} 每個名詞連到台積電的那一頁`)
+    }
     check(!errors.length, `${tag} 沒有頁面錯誤${errors.length ? `：${errors[0]}` : ''}`)
     await context.close()
   }
+
+  // 窄一點的手機（360 寬）有的標題折成兩行：標題那一格照這堂最高的標題留高度，圖還是每一步停在同一個位置
+  const narrow = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true })
+  await narrow.addCookies([{ name: 'analytics-consent', value: 'denied', url: base }])
+  const narrowPage = await narrow.newPage()
+  const narrowTops = []
+  for (const path of paths.slice(1, -1)) {
+    await narrowPage.goto(base + path, { waitUntil: 'networkidle' })
+    narrowTops.push(await narrowPage.evaluate(() => Math.round(document.querySelector('.learn-plate').getBoundingClientRect().top)))
+  }
+  check(new Set(narrowTops).size === 1, `360 寬 ${lesson.slug} 每一步的圖停在同一個位置（離頂端 ${[...new Set(narrowTops)].join('、')}px）`)
+  await narrow.close()
 
   // Cookie 說明還在：手機的按鈕要停在它上面（本機開發不問 Cookie，沒有說明就略過）
   const fresh = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })

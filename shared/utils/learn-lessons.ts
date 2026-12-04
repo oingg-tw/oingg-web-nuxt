@@ -34,6 +34,24 @@ export interface LearnQuizOption {
   feedback: string
 }
 
+// 小結之後「換成真的公司」那一頁的一列（2026-12-05）：課裡教的名詞、巷口咖啡的數字，以及真的公司那一格讀哪裡。
+// source：metric 是業務中台 metrics-history 的指標與期別（跟個股指標頁預設的期別同一個）；river 是河流圖的最後一點（本益比、股價淨值比頁
+// 開頭寫的那個數字）；yield 是現金殖利率最新的一天（配股配息頁開頭）。page 是個股頁的那一段網址，/stock/{代號}/{page}
+export interface LearnRealRow {
+  term: string
+  shop: string
+  source: { metric: string, timeframe: 'Q' | 'TTM' | 'FY' } | { river: 'pe' | 'pb', timeframe: 'TTM' | 'Q' } | { yield: true }
+  unit: '%' | '倍' | '天' | '年' | '元'
+  page: string
+}
+
+// GET /api/learn/real/{課}/{代號} 的回應：跟 realRows 同一個順序，一列一格。period 是寫好的期間（「近四季」「2026 第 3 季」「12/4 收盤」）
+export interface LearnRealCell {
+  value: number | null
+  nullReason: string | null
+  period: string | null
+}
+
 export interface LearnLesson {
   slug: string
   title: string
@@ -52,8 +70,10 @@ export interface LearnLesson {
     // icon：learnPathIcon 的鍵，沒有就畫一個點
     path: { icon?: 'cup' | 'coins' | 'share' | 'wallet', label: string, value: string, term: string }[]
     quiz: { question: string, options: LearnQuizOption[] }
-    // 小結「用一家真的公司看這些數字」連去哪（台積電，第 1 堂那一頁可以換一家）
-    realCompany: string
+    // 小結「用一家真的公司看這些數字」連去哪：第 1 堂是配息從哪來（realCompany，整條損益表鏈，可以換一家）；
+    // 其他堂是對照頁（realRows：這堂的名詞，巷口咖啡與那家公司並排）
+    realCompany?: string
+    realRows?: LearnRealRow[]
   }
 }
 
@@ -130,7 +150,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         caption: '巷口咖啡・發給股東',
         picture: 'step7',
         title: '每股賺 4 元，發 2.4 元給你',
-        sentence: '另外 1.6 元留在店裡。',
+        sentence: '發多少是店決定的；另外 1.6 元留在店裡。',
         more: { question: '我有 1 張股票，領多少？', answer: '1 張是 1,000 股：2.4 元 × 1,000＝2,400 元。' },
         terms: [{ lead: '每一股發的現金，叫做', name: '現金股利', value: '2.4 元', note: '也常說配息' }]
       }
@@ -147,7 +167,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         question: '每股盈餘 4 元，是怎麼算出來的？',
         options: [
           { text: '淨利 80 萬元 ÷ 20 萬股', correct: true, feedback: '答對了。淨利攤到每一股，就是每股盈餘。' },
-          { text: '股本 200 萬元 ÷ 20 萬股', correct: false, feedback: '這樣算出 10 元，是一股的面額。要用淨利 80 萬元來除。' }
+          { text: '股本 200 萬元 ÷ 20 萬股', correct: false, feedback: '這樣算出的 10 元，是開店時每一股的錢。要用淨利 80 萬元來除。' }
         ]
       },
       realCompany: '/learn/dividend-source/2330'
@@ -186,19 +206,6 @@ export const LEARN_LESSONS: LearnLesson[] = [
         sentence: '巷口咖啡開店 5 年，每一年都有發錢給股東。',
         more: { question: '發得少也算嗎？', answer: '算。只看那一年有沒有發，不看發多少。' },
         terms: [{ lead: '連續有發的年數，叫做', name: '連續配息年數', value: '5 年' }]
-      },
-      {
-        // 分鏡寫「發錢那天」，但股價是在除息那天扣掉，現金過幾週才發，所以照實際的順序寫
-        label: '除息與填息',
-        caption: '巷口咖啡的股價（假設上市了）',
-        picture: 'dividends-4',
-        title: '發錢之前，股價先扣掉 2.4 元',
-        sentence: '從某一天起才買的人，領不到這次的錢，所以那天的股價先少這一筆。',
-        more: { question: '股價一定會漲回去嗎？', answer: '不一定。可能幾天就漲回去，也可能好幾年都沒有；漲回原來的股價，才叫填息。' },
-        terms: [
-          { lead: '股價扣掉要發的錢，叫做', name: '除息' },
-          { lead: '之後漲回原來的股價，叫做', name: '填息' }
-        ]
       }
     ],
     recap: {
@@ -215,7 +222,12 @@ export const LEARN_LESSONS: LearnLesson[] = [
           { text: '股價的 60%', correct: false, feedback: '發放率跟股價無關，是拿發的錢跟賺的錢比：每股賺 4 元，發 2.4 元。' }
         ]
       },
-      realCompany: '/stock/2330/dividend'
+      realRows: [
+        // 連續配息年數不放：數據中台那一支被資料深度截住（2026-12-05 量台積電、中華電、統一、台泥、國泰金都剛好 13 年），當成那家公司的事實會誤導。
+        // 改放第 1 堂教的現金股利，這堂開場就是從它講起
+        { term: '現金股利', shop: '2.4 元', source: { metric: 'dividendPerShare', timeframe: 'TTM' }, unit: '元', page: 'dividend' },
+        { term: '盈餘發放率', shop: '60%', source: { metric: 'dividendPayoutRatio', timeframe: 'FY' }, unit: '%', page: 'dividend-payout-ratio' }
+      ]
     }
   },
   {
@@ -267,7 +279,10 @@ export const LEARN_LESSONS: LearnLesson[] = [
           { text: '股本 200 萬元', correct: false, feedback: '股本只是開店拿出的錢，還要加上這些年留下的 120 萬元，一起算 320 萬元。' }
         ]
       },
-      realCompany: '/stock/2330/roe'
+      realRows: [
+        { term: 'ROE', shop: '25%', source: { metric: 'roe', timeframe: 'TTM' }, unit: '%', page: 'roe' },
+        { term: '每股淨值', shop: '16 元', source: { metric: 'bvps', timeframe: 'Q' }, unit: '元', page: 'bvps' }
+      ]
     }
   },
   {
@@ -275,7 +290,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
     title: '現在貴不貴？',
     summary: '一股 40 元，是每股賺的幾倍',
     icon: 'tag',
-    intro: { title: '一股 40 元，貴不貴要跟什麼比？', sentence: '假設巷口咖啡上市了，一股賣 40 元。只看股價說明不了什麼，要跟每股賺的錢、每股淨值和配的錢比。', minutes: 3, picture: 'valuation-intro' },
+    intro: { title: '一股 40 元，貴不貴要跟什麼比？', sentence: '假設巷口咖啡上市了，一股賣 40 元。只看股價說明不了什麼，要跟每股賺的錢、每股淨值和配的錢比。', minutes: 4, picture: 'valuation-intro' },
     steps: [
       {
         label: '本益比',
@@ -312,6 +327,20 @@ export const LEARN_LESSONS: LearnLesson[] = [
         sentence: '一股 40 元，一年配 2.4 元：花 100 元買，一年配到 6 元。',
         more: { question: '殖利率會變嗎？', answer: '會。股價每天在變，配的錢每年也可能不同，殖利率就跟著變。' },
         terms: [{ lead: '這個比例，叫做', name: '現金殖利率', value: '6%' }]
+      },
+      {
+        // 從第 2 堂搬來（2026-12-05 新手視角走一遍）：那裡沒有股價的數字，上市、股價、除息、填息四個新東西擠在一步。分鏡寫「發錢那天」，
+        // 但股價是在除息那天扣掉，現金過幾週才發，所以照實際的順序寫
+        label: '除息與填息',
+        caption: '巷口咖啡・一股 40 元',
+        picture: 'valuation-5',
+        title: '配 2.4 元之前，股價先扣掉 2.4 元',
+        sentence: '從某一天起才買的人領不到這次的錢，所以那天的股價從 40 元變成 37.6 元。',
+        more: { question: '股價一定會漲回去嗎？', answer: '不一定。可能幾天就漲回 40 元，也可能好幾年都沒有；漲回原來的股價，才叫填息。' },
+        terms: [
+          { lead: '股價扣掉要配的錢，叫做', name: '除息' },
+          { lead: '之後漲回原來的股價，叫做', name: '填息' }
+        ]
       }
     ],
     recap: {
@@ -328,7 +357,11 @@ export const LEARN_LESSONS: LearnLesson[] = [
           { text: '股價一年會漲 10%', correct: false, feedback: '本益比是拿現在的股價跟賺的錢比，不能拿來推算股價會怎麼走。' }
         ]
       },
-      realCompany: '/stock/2330/pe-ratio'
+      realRows: [
+        { term: '本益比', shop: '10 倍', source: { river: 'pe', timeframe: 'TTM' }, unit: '倍', page: 'pe-ratio' },
+        { term: '股價淨值比', shop: '2.5 倍', source: { river: 'pb', timeframe: 'Q' }, unit: '倍', page: 'pb-ratio' },
+        { term: '現金殖利率', shop: '6%', source: { yield: true }, unit: '%', page: 'dividend' }
+      ]
     }
   },
   {
@@ -351,9 +384,9 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '折舊與應收帳款',
         caption: '巷口咖啡・帳本和收銀機',
         picture: 'cash-2',
-        title: '為什麼兩個數字不一樣？',
-        sentence: '咖啡機每年的折舊算成本，卻不用再付現金；公司訂的咖啡月結，錢會晚點才收到。',
-        more: { question: '咖啡機的錢，什麼時候付的？', answer: '買的那年就付清了。之後每年只是在帳上攤一部分，當成本。' },
+        title: '為什麼現金比帳上多？',
+        sentence: '咖啡機早就付清了，帳上每年還在扣一筆成本，現金比帳上多；公司訂的咖啡月結，錢晚點才到，現金又少一點。',
+        more: { question: '一多一少，最後呢？', answer: '咖啡機那一筆比較大，加起來現金還是比帳上多 16 萬元。' },
         terms: [
           { lead: '設備的錢分年算成本，叫做', name: '折舊' },
           { lead: '賣了還沒收到的錢，叫做', name: '應收帳款' }
@@ -364,9 +397,9 @@ export const LEARN_LESSONS: LearnLesson[] = [
         caption: '巷口咖啡・一整年',
         picture: 'cash-3',
         title: '扣掉買新咖啡機的錢，還剩多少？',
-        sentence: '收進的 120 元，花 50 元買新咖啡機，剩 70 元可以自由運用。',
+        sentence: '帳上每賺 100 元：收進 120 元，花 50 元買新咖啡機，剩 70 元可以自由運用。',
         more: { question: '剩下的錢可以做什麼？', answer: '發給股東、還錢，或存起來。第 2 堂發的股利，也是從這裡出。' },
-        terms: [{ lead: '剩下的比例，叫做', name: '自由現金流轉換率', value: '70%', note: '跟帳上賺的錢比' }]
+        terms: [{ lead: '每賺 100 元剩下的，叫做', name: '自由現金流轉換率', value: '70%' }]
       },
       {
         label: '存貨與收現天數',
@@ -396,7 +429,12 @@ export const LEARN_LESSONS: LearnLesson[] = [
           { text: '店向銀行借了錢', correct: false, feedback: '借來的錢不算在營業現金流裡，這裡只算做生意收進來的現金。' }
         ]
       },
-      realCompany: '/stock/2330/ocf-to-net-income'
+      realRows: [
+        { term: '營業現金流對淨利比', shop: '1.2 倍', source: { metric: 'ocfToNetIncome', timeframe: 'TTM' }, unit: '倍', page: 'ocf-to-net-income' },
+        { term: '自由現金流轉換率', shop: '70%', source: { metric: 'fcfConversionRate', timeframe: 'TTM' }, unit: '%', page: 'fcf-conversion-rate' },
+        { term: '存貨週轉天數', shop: '20 天', source: { metric: 'inventoryDays', timeframe: 'TTM' }, unit: '天', page: 'inventory-days' },
+        { term: '應收帳款收現天數', shop: '6 天', source: { metric: 'receivablesDays', timeframe: 'TTM' }, unit: '天', page: 'receivables-days' }
+      ]
     }
   },
   {
@@ -420,9 +458,9 @@ export const LEARN_LESSONS: LearnLesson[] = [
         caption: '巷口咖啡・一年內',
         picture: 'safety-2',
         title: '一年內要付的錢，手上夠嗎？',
-        sentence: '一年內要付 60 萬元；手上的現金、咖啡豆，加上快收到的帳款，有 120 萬元。',
+        sentence: '一年內要付 60 萬元；手上的現金、咖啡豆，加上快收到的帳款，有 120 萬元，是要付的 2 倍。',
         more: { question: '為什麼咖啡豆也算？', answer: '豆子一年內會做成咖啡賣掉、變成現金，所以算在手上能用的錢裡。' },
-        terms: [{ lead: '這個比例，叫做', name: '流動比率', value: '200%' }]
+        terms: [{ lead: '這個比例，叫做', name: '流動比率', value: '200%', note: '2 倍寫成 200%' }]
       },
       {
         label: '利息保障倍數',
@@ -448,7 +486,11 @@ export const LEARN_LESSONS: LearnLesson[] = [
           { text: '今年要還 20 元', correct: false, feedback: '負債比率是欠的錢占全部家當的比例；一年內要付多少，是流動比率看的。' }
         ]
       },
-      realCompany: '/stock/2330/debt-ratio'
+      realRows: [
+        { term: '負債比率', shop: '20%', source: { metric: 'debtRatio', timeframe: 'Q' }, unit: '%', page: 'debt-ratio' },
+        { term: '流動比率', shop: '200%', source: { metric: 'currentRatio', timeframe: 'Q' }, unit: '%', page: 'current-ratio' },
+        { term: '利息保障倍數', shop: '25 倍', source: { metric: 'interestCoverage', timeframe: 'TTM' }, unit: '倍', page: 'interest-coverage' }
+      ]
     }
   },
   {
@@ -513,7 +555,10 @@ export const LEARN_LESSONS: LearnLesson[] = [
           { text: '賺的錢是營收的 25%', correct: false, feedback: '那是拿賺的錢跟營收比，像第 1 堂的稅後淨利率。年增率是今年跟去年比。' }
         ]
       },
-      realCompany: '/stock/2330/revenue-growth'
+      realRows: [
+        { term: '營收成長年增率', shop: '25%', source: { metric: 'revenueGrowthRate', timeframe: 'TTM' }, unit: '%', page: 'revenue-growth' },
+        { term: '淨利成長年增率', shop: '33.33%', source: { metric: 'netIncomeGrowthRate', timeframe: 'TTM' }, unit: '%', page: 'net-income-growth' }
+      ]
     }
   }
 ]
@@ -531,6 +576,12 @@ export function learnLessonPath(slug: string, step?: number | 'recap'): string {
 export function learnLessonPaths(lesson: LearnLesson): string[] {
   if (!lesson.steps) return []
   return [learnLessonPath(lesson.slug), ...lesson.steps.map((_, index) => learnLessonPath(lesson.slug, index + 1)), learnLessonPath(lesson.slug, 'recap')]
+}
+
+// 「換成真的公司」那一頁的網址。預設台積電；這一頁可以換一家
+export const LEARN_REAL_DEFAULT_CODE = '2330'
+export function learnRealPath(slug: string, code: string = LEARN_REAL_DEFAULT_CODE): string {
+  return `/learn/lessons/${slug}/real/${code}`
 }
 
 // 這台瀏覽器讀完的課（cookie，伺服器第一個畫面就照它畫，首頁的「讀完了／接下來」不會跳）。只記課的代號，不帶身分

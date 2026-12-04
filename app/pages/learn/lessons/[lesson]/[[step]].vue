@@ -2,7 +2,8 @@
 // 新手專區一堂課的每一個畫面（2026-12-04，設計畫布 v3，使用者「開工吧」）：開場、第 1～N 步、小結共用這一頁，網址
 // /learn/lessons/{課}、/learn/lessons/{課}/{第幾步}、/learn/lessons/{課}/recap。每一步一個網址：手機的上一頁鍵回到上一步，
 // 每一步教的名詞（營收、毛利率…）也各是一頁。畫面與文字都在 shared/utils/learn-lessons.ts，這一頁只排版。
-// 手機一步一個畫面、不捲動（畫布的規則）：圖、標題、一句說明、點開才出現的問題、名詞卡，按鈕貼在畫面底部；電腦版圖在左、字在右。
+// 手機一步一個畫面、不捲動（畫布的規則）：標題、圖、一句說明、點開才出現的問題、名詞卡，按鈕貼在畫面底部；電腦版標題橫跨上方，
+// 下面圖在左、字在右（2026-12-05 起標題在圖的上面，見 .learn-screen__head）。
 definePageMeta({ layout: false, key: route => route.fullPath })
 
 const route = useRoute()
@@ -19,10 +20,14 @@ const current: number | 'intro' | 'recap' = at
 
 const number = LEARN_LESSONS.indexOf(lesson) + 1
 const step = typeof current === 'number' ? steps[current - 1]! : null
+// 同一堂其他步驟的標題：疊在這一步標題的同一格、看不見，那一格就有這堂最高的標題那麼高（見 .learn-screen__sizer）
+const otherTitles = step ? steps.filter(item => item !== step).map(item => item.title) : []
 const prevPath = typeof current === 'number' ? (current === 1 ? learnLessonPath(lesson.slug) : learnLessonPath(lesson.slug, current - 1)) : null
 const nextPath = typeof current === 'number' ? learnLessonPath(lesson.slug, current === steps.length ? 'recap' : current + 1) : null
-// 小結之後：有下一堂就去下一堂，最後一堂換成真的公司看（recap.realCompany，台積電）
+// 小結之後：有下一堂就去下一堂，最後一堂回新手專區（七堂讀完的收尾在那裡）。另一個連結是換成真的公司看：第 1 堂是配息從哪來，
+// 其他堂是對照頁（這堂的名詞，巷口咖啡和台積電並排，可以換一家）
 const nextLesson = LEARN_LESSONS.slice(number).find(item => item.steps) ?? null
+const realLink = recap.realRows ? learnRealPath(lesson.slug) : recap.realCompany
 
 // 走到小結就算讀完這一堂（首頁的「讀完了／接下來」）。cookie 在伺服器那一刻就寫，首頁第一個畫面就照它畫
 const finished = useCookie<string[]>(LEARN_PROGRESS_COOKIE, { maxAge: 60 * 60 * 24 * 365, sameSite: 'lax', default: () => [] })
@@ -75,11 +80,13 @@ useHubPageSeo({
 <template>
   <LearnLessonShell :lesson="lesson" :number="number" :current="current">
     <div v-if="current === 'intro'" class="learn-screen">
+      <div class="learn-screen__head">
+        <h1 class="learn-screen__title">{{ keep(intro.title) }}</h1>
+      </div>
       <div class="learn-plate">
         <div class="learn-plate__picture" v-html="learnPicture(intro.picture)" />
       </div>
       <div class="learn-screen__text">
-        <h1 class="learn-screen__title">{{ keep(intro.title) }}</h1>
         <p class="learn-screen__sentence">{{ keep(intro.sentence) }}</p>
         <section v-if="intro.route" class="app-card learn-card" aria-labelledby="learn-route-heading">
           <h2 id="learn-route-heading" class="learn-card__title">這堂課怎麼算・{{ steps.length }} 步，約 {{ intro.minutes }} 分鐘</h2>
@@ -93,13 +100,18 @@ useHubPageSeo({
     </div>
 
     <div v-else-if="step" class="learn-screen">
+      <div class="learn-screen__head">
+        <p class="learn-screen__count">第 {{ current }} 步，共 {{ steps.length }} 步</p>
+        <div class="learn-screen__titles">
+          <h1 class="learn-screen__title">{{ keep(step.title) }}</h1>
+          <span v-for="other in otherTitles" :key="other" class="learn-screen__title learn-screen__sizer" aria-hidden="true" :data-title="keep(other)" />
+        </div>
+      </div>
       <figure class="learn-plate">
         <figcaption class="learn-plate__caption">{{ step.caption }}</figcaption>
         <div class="learn-plate__picture" v-html="learnPicture(step.picture)" />
       </figure>
       <div class="learn-screen__text">
-        <p class="learn-screen__count">第 {{ current }} 步，共 {{ steps.length }} 步</p>
-        <h1 class="learn-screen__title">{{ keep(step.title) }}</h1>
         <p class="learn-screen__sentence">{{ keep(step.sentence) }}</p>
         <details v-if="step.more" class="app-disclosure learn-screen__more">
           <summary>{{ step.more.question }}</summary>
@@ -151,8 +163,8 @@ useHubPageSeo({
       </section>
       <div class="learn-nav learn-nav--stack">
         <NuxtLink v-if="nextLesson" :to="learnLessonPath(nextLesson.slug)" class="el-button el-button--primary learn-nav__next">下一堂：{{ nextLesson.title }}</NuxtLink>
-        <NuxtLink :to="recap.realCompany" :class="nextLesson ? 'learn-nav__link' : 'el-button el-button--primary learn-nav__next'">用一家真的公司看這些數字</NuxtLink>
-        <NuxtLink v-if="!nextLesson" to="/learn" class="learn-nav__link">回新手專區</NuxtLink>
+        <NuxtLink v-if="!nextLesson" to="/learn" class="el-button el-button--primary learn-nav__next">回新手專區</NuxtLink>
+        <NuxtLink v-if="realLink" :to="realLink" class="learn-nav__link">用一家真的公司看這些數字</NuxtLink>
       </div>
     </div>
   </LearnLessonShell>
@@ -171,6 +183,33 @@ useHubPageSeo({
   flex: 1;
   flex-direction: column;
   gap: 12px;
+}
+
+/* 標題在圖的上面（2026-12-05，使用者走過一遍之後定的：標題就是這一步的結論，先讀到它才知道圖裡要看哪裡；螢幕閱讀器也先讀到標題）。
+   標題貼著圖。同一堂每一步的圖要停在同一個位置（杯子一層層倒掉的連續感）：這一堂其他步驟的標題疊在同一格、看不見，
+   那一格就有最高的那個標題那麼高。手機 390 寬每個標題都是一行，就只佔一行；更窄的手機有標題折成兩行，才佔兩行。
+   佔位的字寫在 data-title、用 ::before 畫：不是頁面的文字，搜尋引擎與螢幕閱讀器都不會讀到 */
+.learn-screen__head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.learn-screen__titles {
+  display: grid;
+  align-items: end;
+}
+
+.learn-screen__titles > * {
+  grid-area: 1 / 1;
+}
+
+.learn-screen__sizer {
+  visibility: hidden;
+}
+
+.learn-screen__sizer::before {
+  content: attr(data-title);
 }
 
 /* 插畫的底板：固定的淺色，不跟深色模式換。插畫用自己的一組顏色畫在淺底上（app/utils/learn-pictures.ts），同公司 logo 的白底、
@@ -211,25 +250,6 @@ useHubPageSeo({
   font-size: 0.875rem;
 }
 
-/* 標題只在標點後換行（「一股 40 元，跟每股／盈餘」拆開了一個詞），一行塞不下的長詞才從字中間斷 */
-.learn-screen__title {
-  margin: 0;
-  font-size: 1.375rem;
-  line-height: 1.4;
-  font-weight: 700;
-  text-wrap: balance;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-
-/* 最後一行不只剩一兩個字（「多了三分之／一。」） */
-.learn-screen__sentence {
-  margin: 0;
-  font-size: 1rem;
-  line-height: 1.7;
-  text-wrap: pretty;
-}
-
 /* 路線圖在卡片裡（畫布 C1-0）。插畫的顏色是給淺底畫的（深咖啡外框、深灰字），深色模式的卡片是深色，所以那時給它一塊同底板的淺色 */
 .learn-screen__route {
   max-width: 326px;
@@ -254,6 +274,8 @@ html.dark .learn-screen__route {
   margin: 0 0 8px;
   line-height: 1.7;
 }
+
+/* 標題、說明句與上一步／下一步的樣式在 LearnLessonShell（「換成真的公司」那一頁也用） */
 
 /* 第 2 堂起的開場沒有路線圖，只寫幾步、幾分鐘 */
 .learn-screen__meta {
@@ -299,48 +321,6 @@ html.dark .learn-screen__route {
   color: var(--el-text-color-secondary);
   font-size: 0.8125rem;
   text-align: right;
-}
-
-/* 上一步／下一步：手機貼在畫面底部（內容短時靠 margin-top: auto 推到底，長時 sticky 跟著畫面），底下留給 home indicator 與鍵盤；
-   Cookie 說明在的時候停在它上面（同全站貼底的元件，--app-consent-height），不然按鈕被蓋住 */
-.learn-nav {
-  position: sticky;
-  bottom: var(--app-consent-height, 0px);
-  display: flex;
-  gap: 8px;
-  margin: auto -16px 0;
-  padding: 12px 16px calc(16px + var(--app-bottom-inset));
-  background: var(--el-bg-color-page);
-}
-
-.learn-nav .el-button {
-  min-height: 48px;
-  margin: 0;
-  font-size: 1rem;
-}
-
-.learn-nav__prev {
-  flex: none;
-  width: 6.5rem;
-}
-
-.learn-nav__next {
-  flex: 1;
-}
-
-.learn-nav--stack {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.learn-nav__link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  color: var(--el-color-primary-dark-2);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 /* 小結 */
@@ -480,8 +460,24 @@ html.dark .learn-path__icon--dot {
   .learn-screen:not(.learn-screen--recap) {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-areas: 'head head' 'plate text';
+    align-content: center;
     align-items: center;
-    gap: 48px;
+    column-gap: 48px;
+    row-gap: 20px;
+  }
+
+  .learn-screen__head {
+    grid-area: head;
+  }
+
+  .learn-screen:not(.learn-screen--recap) > .learn-plate {
+    grid-area: plate;
+    align-self: center;
+  }
+
+  .learn-screen:not(.learn-screen--recap) > .learn-screen__text {
+    grid-area: text;
   }
 
   .learn-screen--recap {
@@ -502,19 +498,5 @@ html.dark .learn-path__icon--dot {
     display: block;
   }
 
-  .learn-screen__title {
-    font-size: 2rem;
-  }
-
-  .learn-screen__sentence {
-    font-size: 1.0625rem;
-  }
-
-  .learn-nav {
-    position: static;
-    margin: 12px 0 0;
-    padding: 0;
-    background: none;
-  }
 }
 </style>

@@ -19,6 +19,9 @@ const lessons = computed(() => {
   })
 })
 
+// 七堂都讀完：最上面一張收尾的卡片，接到站上的搜尋（2026-12-05：原本走完只有七個打勾，沒有下一步）。課程在讀者自己挑的一家公司結束
+const allDone = computed(() => LEARN_LESSONS.filter(lesson => lesson.steps).every(lesson => finished.value.includes(lesson.slug)))
+
 const { breadcrumbs } = useHubPageSeo({
   title: '新手專區：七堂課，用一家咖啡廳看懂財報',
   description: '七堂課，用一家假設的咖啡廳「巷口咖啡」，一步一張圖看懂財報：從一杯 100 元算到每股發多少股利，再看配息穩不穩、貴不貴、會不會倒。',
@@ -43,6 +46,12 @@ const { breadcrumbs } = useHubPageSeo({
         <span>一杯 100 元。學完每一堂，可以換成真的公司看</span>
       </span>
     </div>
+
+    <section v-if="allDone" class="app-card learn-home__done" aria-labelledby="learn-done-heading">
+      <h2 id="learn-done-heading" class="learn-home__done-title">七堂都讀完了</h2>
+      <p class="learn-home__done-text">這些數字，每一家上市櫃公司都查得到。輸入代號或名稱，看一家你想了解的公司。</p>
+      <LandingStockSearch />
+    </section>
 
     <ol class="learn-home__lessons">
       <li v-for="lesson in lessons" :key="lesson.slug" class="learn-home__lesson" :class="`learn-home__lesson--${lesson.state}`">
@@ -74,6 +83,28 @@ const { breadcrumbs } = useHubPageSeo({
 <style scoped>
 .learn-home {
   max-width: 640px;
+}
+
+/* 七堂讀完的收尾 */
+.learn-home__done {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 16px;
+  border: 2px solid var(--el-color-primary);
+}
+
+.learn-home__done-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.learn-home__done-text {
+  margin: 0 0 4px;
+  color: var(--el-text-color-regular);
+  line-height: 1.7;
 }
 
 .learn-home__lead {
