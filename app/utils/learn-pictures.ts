@@ -222,7 +222,7 @@ const PICTURES: Record<string, () => string> = {
     let a = frame(2, '1', '店分成幾股？')
     a += rect(36, 44, 90, 72, { 'rx': 6, 'fill': C.beige, 'stroke': C.beigeEdge, 'stroke-width': 1.3 })
     a += path('M54 44V116M72 44V116M90 44V116M108 44V116M36 62H126M36 80H126M36 98H126', { 'stroke': C.beigeEdge, 'stroke-width': 1, 'stroke-dasharray': '2.5 3' })
-    a += text(81, 135, '股東拿出 200 萬元', { size: 12, anchor: 'middle' }) + arrow('M81 143V162', [81, 162], 90)
+    a += text(81, 135, '假設股東拿出 200 萬元', { size: 12, anchor: 'middle' }) + arrow('M81 143V162', [81, 162], 90)
     const rowX = (cx: number) => [0, 1, 2, 3, 4].map(i => cx - 55 + i * 23)
     a += rowX(76).map(x => share(x, 170, 18)).join('') + dots(136, 179)
     a += text(81, 208, '20 萬股', { size: 12.5, weight: 700, fill: C.strong, anchor: 'middle' }) + text(81, 225, '一股 10 元', { size: 11.5, anchor: 'middle' })
@@ -234,7 +234,7 @@ const PICTURES: Record<string, () => string> = {
     b += path(`M${xs[0]! + 9} 189.5L${xs[0]! + 13} 201`, { 'stroke': C.goldEdge, 'stroke-width': 1.4, 'stroke-linecap': 'round' })
     b += share(xs[0]!, 202, 38, true) + coin(xs[0]! + 19, 221, 10.5)
     b += text(xs[0]! + 46, 216, '你的一股', { size: 11.5 }) + text(xs[0]! + 46, 237, '4 元', { size: 17, weight: 700, fill: C.accent })
-    return svg(W, H, '淨利 80 萬元，每一股賺多少？兩格圖：第一格，店分成幾股：股東拿出的 200 萬元一整塊切成 20 萬股，一股 10 元；第二格，淨利 80 萬元攤給每一股，每一股都分到一枚硬幣，你的一股是 4 元', a + b)
+    return svg(W, H, '淨利 80 萬元，每一股賺多少？兩格圖：第一格，店分成幾股：假設股東拿出 200 萬元，一整塊切成 20 萬股，一股 10 元；第二格，淨利 80 萬元攤給每一股，每一股都分到一枚硬幣，你的一股是 4 元', a + b)
   },
   step7() {
     let s = text(54, 84, '你的一股', { anchor: 'middle' }) + share(24, 94, 60, true) + coin(54, 124, 16)

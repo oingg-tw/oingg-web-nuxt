@@ -118,7 +118,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         caption: '巷口咖啡・每一股賺多少',
         picture: 'step6',
         title: '淨利 80 萬元，每一股賺多少？',
-        sentence: '① 股東拿出 200 萬元，每 10 元一股，共 20 萬股。② 淨利 80 萬元攤下去，每股 4 元。',
+        sentence: '① 假設股東拿出 200 萬元，每 10 元一股，共 20 萬股。② 淨利 80 萬元攤下去，每股 4 元。',
         more: { question: '10 元，就是股票的價錢嗎？', answer: '不是。這 10 元叫面額，只用來算股數；股票在市場上買賣的價錢叫股價，跟面額無關。' },
         terms: [
           { lead: '股東開店拿出的錢，叫做', name: '股本', value: '200 萬元', note: '每 10 元一股，共 20 萬股' },
@@ -230,7 +230,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         caption: '巷口咖啡・開店到現在',
         picture: 'equity-1',
         title: '股東的錢，一共 320 萬元',
-        sentence: '開店拿出的股本 200 萬元，加上這些年留在店裡的保留盈餘 120 萬元。',
+        sentence: '開店拿出的股本 200 萬元，加上這些年留在店裡的保留盈餘，假設累積到 120 萬元。',
         more: { question: '店裡的錢，都是股東的嗎？', answer: '不一定。跟銀行借的錢也在店裡，但那要還，不算股東的錢；第 6 堂會看到。' },
         terms: [{ lead: '這些都算股東的錢，叫做', name: '股東權益', value: '320 萬元', note: '也叫淨值' }]
       },
