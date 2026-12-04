@@ -60,8 +60,8 @@ export interface LearnLesson {
   // 首頁圓圈裡的圖示（learn/index.vue 對到 Element Plus 的圖示）
   icon: 'cup' | 'gift' | 'coin' | 'tag' | 'wallet' | 'umbrella' | 'trend'
   // 以下只有畫好完整畫面的課才有
-  // picture、route：learnPicture 的鍵（開場的大圖、「這堂課怎麼算」的路線；只有第 1 堂畫了路線，其他堂寫幾步、幾分鐘）
-  intro?: { title: string, sentence: string, minutes: number, picture: string, route?: string }
+  // picture：learnPicture 的鍵（開場的大圖）。開場「這堂課怎麼算」的路線不在這裡：它就是小結 recap.path 那幾站，每一站都有 icon 的課才畫（第 1 堂），其他堂寫幾步、幾分鐘
+  intro?: { title: string, sentence: string, minutes: number, picture: string }
   steps?: LearnStep[]
   // 進度條分段：第 1 堂是整家店 5 步、每一股 2 步
   groups?: number[]
@@ -85,7 +85,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
     title: '賺多少、發多少？',
     summary: '從一杯 100 元，算到每股發多少',
     icon: 'cup',
-    intro: { title: '一杯咖啡，最後發多少錢給你？', sentence: '買股票，就是出錢當老闆之一。我們用一家假設的咖啡廳，一步一步算。', minutes: 4, picture: 'intro', route: 'route' },
+    intro: { title: '一杯咖啡，最後發多少錢給你？', sentence: '買股票，就是出錢當老闆之一。我們用一家假設的咖啡廳，一步一步算。', minutes: 4, picture: 'intro' },
     groups: [5, 2],
     steps: [
       {

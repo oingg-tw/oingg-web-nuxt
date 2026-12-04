@@ -70,14 +70,14 @@ function hatch(x0: number, y0: number, x1: number, y1: number, gap = 5.5) {
 // outline. Straight sides, so every 元 is the same height.
 // liquid: what is left, 0–100. segs: paid parts in 元 counted from the bottom (100 → 70); now = paid in this step.
 interface Cup { x: number, y: number, w: number, h: number, r: number, hw: number, lw: number }
-interface CupState { liquid?: number, segs?: { from: number, to: number, now?: boolean }[], label?: string, labelSize?: number, lines?: boolean }
+interface CupState { liquid?: number, segs?: { from: number, to: number, now?: boolean }[], label?: string, labelSize?: number, lines?: boolean, handle?: number }
 function mug(o: Cup & CupState) {
-  const { x, y, w, h, r, hw, lw, liquid = 100, segs = [], label, labelSize = 18, lines = true } = o
+  const { x, y, w, h, r, hw, lw, liquid = 100, segs = [], label, labelSize = 18, lines = true, handle = lw * 2 } = o
   const lvl = (v: number) => y + h - (v * h) / 100
   const ink = { 'stroke': C.ink, 'stroke-width': lw, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }
   const from = (top: number) => `M${n(x)} ${n(top)}V${n(y + h - r)}A${n(r)} ${n(r)} 0 0 0 ${n(x + r)} ${n(y + h)}H${n(x + w - r)}A${n(r)} ${n(r)} 0 0 0 ${n(x + w)} ${n(y + h - r)}V${n(top)}Z`
   const ht = y + h * 0.2, hb = y + h * 0.56, ko = (hw * 4) / 3
-  const out = [path(`M${n(x)} ${n(ht)}C${n(x - ko)} ${n(ht)} ${n(x - ko)} ${n(hb)} ${n(x)} ${n(hb)}`, { ...ink, 'stroke-width': lw * 2 }), path(from(y), { fill: C.white })]
+  const out = [path(`M${n(x)} ${n(ht)}C${n(x - ko)} ${n(ht)} ${n(x - ko)} ${n(hb)} ${n(x)} ${n(hb)}`, { ...ink, 'stroke-width': handle }), path(from(y), { fill: C.white })]
   for (const sg of segs) if (sg.now) out.push(hatch(x, lvl(sg.from), x + w, lvl(sg.to)))
   if (lines) for (const sg of segs) if (sg.to > liquid + 0.01) out.push(line(x, lvl(sg.to), x + w, lvl(sg.to), { 'stroke': C.mute, 'stroke-width': 1.2, 'stroke-dasharray': '3 3' }))
   if (liquid > 0) out.push(path(from(lvl(liquid)), { fill: C.coffee }))
@@ -86,7 +86,7 @@ function mug(o: Cup & CupState) {
   return { svg: out.join(''), lvl }
 }
 
-// The cups every step shares: the big one (steps 1–4), the small one (step 5) and the tiny ones (step 1, the route).
+// The cups every step shares: the big one (steps 1–4), the small one (step 5) and the tiny ones (step 1, the cup icon of the route and the recap).
 const BIG: Cup = { x: 54, y: 29, w: 110, h: 194, r: 24, hw: 24, lw: 2.4 }
 const SMALL: Cup = { x: 42, y: 72, w: 48, h: 86, r: 11, hw: 11, lw: 2 }
 const TINY = { w: 19, h: 30, r: 6, hw: 6.5, lw: 1.6, lines: false }
@@ -174,21 +174,16 @@ const PICTURES: Record<string, () => string> = {
     let s = line(10, 172, 118, 172, ground) + line(192, 172, 316, 172, ground)
     s += icons.person!(10, 172 - 27 * 1.55, 1.55) + icons.person!(70, 172 - 27 * 1.55, 1.55) + icons.person!(62 - 14 * 1.85, 172 - 27 * 1.85, 1.85, C.gold)
     s += shop(204, 60, 1)
-    s += arrow('M108 112C124 72 170 64 199 100', [199, 100], 52) + share(138.5, 73, 12)
-    s += text(150, 62, '出錢開店', { weight: 700, fill: C.value, anchor: 'middle' })
-    s += arrow('M201 152C181 196 131 196 111 154', [111, 154], -116) + coin(156, 185, 6.5)
-    s += text(62, 194, '股東（包括你）', { anchor: 'middle' }) + text(254, 194, '一杯 100 元', { weight: 700, fill: C.accent, anchor: 'middle' })
-    s += text(156, 213, '賺的錢，發一部分給股東', { weight: 700, fill: C.value, anchor: 'middle' })
-    return svg(326, 220, '股東一起出錢開了巷口咖啡；店裡一杯咖啡賣 100 元，賺的錢發一部分給股東', s)
-  },
-  // the route: 一杯 → 一年 → 每一股 → 發給你
-  route() {
-    const arr = (x: number) => arrow(`M${x} 30H${x + 22}`, [x + 22, 30], 0, { color: C.mute, head: 5.5 })
-    let s = mug({ ...TINY, x: 22, y: 13, w: 21, h: 32, hw: 7 }).svg
-    s += arr(62) + [[103, 21], [119, 21], [103, 37], [119, 37]].map(([x, y]) => coin(x!, y!, 6.2)).join('')
-    s += arr(140) + share(180, 14, 30, true) + coin(195, 29, 8.4) + arr(224) + icons.wallet!(258, 13, 1.55)
-    s += ['一杯', '一年', '每一股', '發給你'].map((t, i) => text([31, 111, 195, 280][i]!, 72, t, { fill: C.value, anchor: 'middle' })).join('')
-    return svg(326, 84, '路線：一杯咖啡，到一年賺的錢，到每一股，再到發給你的錢', s)
+    // 圖上的字只有四處（2026-12-05，使用者：「圖例說明有點醜」；原本底下三行字擠在一起，上面空一大塊）：兩條箭頭各一句、寫在自己那一側；
+    // 標題問的兩件事「一杯」與「你」用同一個強調色。「股東（包括你）」拆開：金色那個人頭上標「你」，「股東」在下面那一句裡。
+    // 上面的箭頭帶一股（方形），下面的帶一枚錢（圓形），都放在弧線的中點；下面的弧線不低過字那一行
+    s += arrow('M108 112C124 72 170 64 199 100', [199, 100], 52) + share(142.6, 71.5, 12)
+    s += text(148.6, 62.5, '出錢開店', { weight: 700, fill: C.value, anchor: 'middle' })
+    s += arrow('M201 150C183 184 129 184 111 152', [111, 152], -119) + coin(156, 175.8, 6.5)
+    s += text(62, 122, '你', { weight: 700, fill: C.accent, anchor: 'middle' })
+    s += text(10, 199, '賺的錢，發一部分給股東', { weight: 700, fill: C.value }) + text(254, 199, '一杯 100 元', { weight: 700, fill: C.accent, anchor: 'middle' })
+    // 畫的東西在 y 51～202：上下各留 12，整張圖在底板上才置中
+    return svg(326, 176, '股東一起出錢開了巷口咖啡，你是其中一個；店裡一杯咖啡賣 100 元，賺的錢發一部分給股東', g(0, -39, 1, s))
   },
   step1() {
     const m = mug({ ...BIG, liquid: 100, label: '100 元', labelSize: 20 })
@@ -488,10 +483,10 @@ export function learnPicture(key: string): string {
   return PICTURES[key]?.() ?? ''
 }
 
-// 小結「這堂課走過的路」每一列前面的 24px 小圖
+// 路線上每一站的圖示，畫在 24 × 24 的格子裡：開場「這堂課怎麼算」與小結「這堂課走過的路」共用，放在一樣大的小底板上（.learn-tile）
 const PATH_ICONS: Record<string, () => string> = {
-  cup: () => mug({ ...TINY, x: 8, y: 3, w: 13, h: 18, r: 4, hw: 5, lw: 1.5 }).svg,
-  coins: () => [[7, 7], [17, 7], [7, 17], [17, 17]].map(([x, y]) => coin(x!, y!, 4.4)).join(''),
+  cup: () => mug({ ...TINY, x: 8.5, y: 3, w: 13, h: 18, r: 4, hw: 5, lw: 1.5, handle: 2 }).svg,
+  coins: () => [[6.5, 6.5], [17.5, 6.5], [6.5, 17.5], [17.5, 17.5]].map(([x, y]) => coin(x!, y!, 4.2)).join(''),
   share: () => share(2, 2, 20, true) + coin(12, 12, 5.4),
   wallet: () => icons.wallet!(-1, -1, 0.93)
 }

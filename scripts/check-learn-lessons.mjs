@@ -1,5 +1,5 @@
 // 新手專區的課（2026-12-04，設計畫布 v3）：每一個畫面在手機（390×844，觸控）與電腦（1440×900）都是一個畫面、不捲動、
-// 沒有橫向捲軸，圖有名字；標題在圖的上面、點開問題也還是一個畫面、同一堂每一步的圖停在同一個位置（390 與 360 寬）；上一步／下一步連對；小測驗選了就說對錯；走到小結之後，首頁那一堂寫「讀完了」；寫法不唯一的網址與
+// 沒有橫向捲軸，圖有名字；開場的路線是小結那幾站、小底板一樣大又對齊；標題在圖的上面、點開問題也還是一個畫面、同一堂每一步的圖停在同一個位置（390 與 360 寬）；上一步／下一步連對；小測驗選了就說對錯；走到小結之後，首頁那一堂寫「讀完了」；寫法不唯一的網址與
 // 還沒畫好的課是 404。一步一個畫面量的是選過 Cookie 之後的樣子；Cookie 說明還在的時候（正式建置對沒選過的訪客才有）它佔掉畫面底部，
 // 驗的是上一步／下一步停在它上面、沒被蓋住。小結之後「換成真的公司」那一頁（2026-12-05）也是一個畫面：列數跟課程登記的一樣、讀得到
 // 那家公司的數字（要連得到業務中台）、連得到下一堂與小結；小結連得到它。標題、描述長度、標題層級與 axe 在 check-hub-pages（HUB_PAGES_ONLY=/learn）。
@@ -43,6 +43,18 @@ for (const lesson of LEARN_LESSONS.filter(item => item.steps)) {
       // 標題在圖的上面（2026-12-05）；同一堂每一步的圖停在同一個位置；點開問題也還是一個畫面
       const layout = await page.evaluate(() => { const title = document.querySelector('h1').getBoundingClientRect(), plate = document.querySelector('.learn-plate').getBoundingClientRect(); return { above: title.bottom <= plate.top + 1, top: Math.round(plate.top) } })
       check(layout.above, `${tag} ${path} 標題在圖的上面`)
+      // 開場的路線（2026-12-05 重畫，使用者：「圖例說明有點醜」，原本四個圖示大小、高低、間距都不一樣）：每一站都有圖示的課（第 1 堂）
+      // 一站一塊小底板，一樣大、排在同一條線上、間距一樣，名稱就是小結那幾站；其他堂沒有路線
+      if (index === 0) {
+        const stops = lesson.recap.path.every(item => item.icon) ? lesson.recap.path.map(item => item.label) : []
+        const route = await page.evaluate(() => [...document.querySelectorAll('.learn-route__stop')].map((stop) => {
+          const tile = stop.querySelector('.learn-tile').getBoundingClientRect()
+          return { label: stop.textContent.trim(), top: Math.round(tile.top), size: `${Math.round(tile.width)}×${Math.round(tile.height)}`, center: tile.left + tile.width / 2 }
+        }))
+        const gaps = route.slice(1).map((stop, i) => stop.center - route[i].center)
+        const even = new Set(route.map(stop => stop.top)).size <= 1 && new Set(route.map(stop => stop.size)).size <= 1 && (gaps.length < 2 || Math.max(...gaps) - Math.min(...gaps) <= 1)
+        check(route.map(stop => stop.label).join('、') === stops.join('、') && even, `${tag} ${path} 路線${stops.length ? `是小結那 ${stops.length} 站（${stops.join(' → ')}），小底板一樣大、同一條線、間距一樣` : '沒有（這堂的小結沒有圖示）'}`)
+      }
       if (index > 0) tops.push(layout.top)
       const question = page.locator('.learn-screen__more > summary')
       if (await question.count()) {

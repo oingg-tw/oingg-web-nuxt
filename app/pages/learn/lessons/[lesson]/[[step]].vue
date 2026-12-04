@@ -27,6 +27,9 @@ const nextPath = typeof current === 'number' ? learnLessonPath(lesson.slug, curr
 // 小結之後：有下一堂就去下一堂，最後一堂回新手專區（七堂讀完的收尾在那裡）。另一個連結是換成真的公司看：第 1 堂是配息從哪來，
 // 其他堂是對照頁（這堂的名詞，巷口咖啡和台積電並排，可以換一家）
 const nextLesson = LEARN_LESSONS.slice(number).find(item => item.steps) ?? null
+// 開場的「這堂課怎麼算」就是小結「這堂課走過的路」那幾站，還沒有數字：同一組圖示、同樣的名稱，開頭看路線，結尾看路線上的答案。
+// 只有每一站都畫了圖示的課才有（第 1 堂）；其他堂開場只寫幾步、幾分鐘
+const stops = recap.path.every(item => item.icon) ? recap.path : null
 const realLink = recap.realRows ? learnRealPath(lesson.slug) : recap.realCompany
 
 // 走到小結就算讀完這一堂（首頁的「讀完了／接下來」）。cookie 在伺服器那一刻就寫，首頁第一個畫面就照它畫
@@ -88,9 +91,17 @@ useHubPageSeo({
       </div>
       <div class="learn-screen__text">
         <p class="learn-screen__sentence">{{ keep(intro.sentence) }}</p>
-        <section v-if="intro.route" class="app-card learn-card" aria-labelledby="learn-route-heading">
-          <h2 id="learn-route-heading" class="learn-card__title">這堂課怎麼算・{{ steps.length }} 步，約 {{ intro.minutes }} 分鐘</h2>
-          <div class="learn-screen__route" v-html="learnPicture(intro.route)" />
+        <section v-if="stops" class="app-card learn-card" aria-labelledby="learn-route-heading">
+          <div class="learn-card__head">
+            <h2 id="learn-route-heading" class="learn-card__title">這堂課怎麼算</h2>
+            <p class="learn-card__meta">{{ steps.length }} 步，約 {{ intro.minutes }} 分鐘</p>
+          </div>
+          <ol class="learn-route">
+            <li v-for="stop in stops" :key="stop.label" class="learn-route__stop">
+              <span class="learn-tile" v-html="learnPathIcon(stop.icon!)" />
+              {{ stop.label }}
+            </li>
+          </ol>
         </section>
         <p v-else class="learn-screen__meta">{{ steps.length }} 步，約 {{ intro.minutes }} 分鐘</p>
         <div class="learn-nav">
@@ -135,9 +146,10 @@ useHubPageSeo({
       <h1 class="learn-screen__title">{{ keep(recap.title) }}</h1>
       <section class="app-card learn-card" aria-labelledby="learn-path-heading">
         <h2 id="learn-path-heading" class="learn-card__title">這堂課走過的路</h2>
-        <ol class="learn-path">
+        <ol class="learn-path" :class="{ 'learn-path--tiles': stops }">
           <li v-for="item in recap.path" :key="item.term" class="learn-path__item">
-            <span class="learn-path__icon" :class="{ 'learn-path__icon--dot': !item.icon }" v-html="item.icon ? learnPathIcon(item.icon) : ''" />
+            <span v-if="stops" class="learn-tile" v-html="learnPathIcon(item.icon!)" />
+            <span v-else class="learn-path__dot" />
             <span class="learn-path__label">{{ item.label }}</span>
             <span class="learn-path__value"><strong>{{ item.value }}</strong>{{ item.term }}</span>
           </li>
@@ -236,8 +248,7 @@ useHubPageSeo({
   max-width: 326px;
 }
 
-.learn-plate__picture :deep(svg),
-.learn-screen__route :deep(svg) {
+.learn-plate__picture :deep(svg) {
   display: block;
   width: 100%;
   height: auto;
@@ -250,16 +261,58 @@ useHubPageSeo({
   font-size: 0.875rem;
 }
 
-/* 路線圖在卡片裡（畫布 C1-0）。插畫的顏色是給淺底畫的（深咖啡外框、深灰字），深色模式的卡片是深色，所以那時給它一塊同底板的淺色 */
-.learn-screen__route {
-  max-width: 326px;
+/* 路線（第 1 堂開場的「這堂課怎麼算」，2026-12-05 重畫；使用者：「圖例說明有點醜」）：原本是一張 SVG，四個圖示大小、粗細、高低都不一樣，
+   字也畫在圖裡，深色模式還要在深色卡片裡再墊一塊淺色。現在每一站是一塊一樣大的小底板（.learn-tile）放圖示，名稱是網頁的字：
+   四站平分卡片的寬度，站與站之間一個箭頭，對齊小底板的中線 */
+.learn-route {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  max-width: 24rem;
   margin: 0 auto;
-  border-radius: 12px;
+  padding: 0;
+  list-style: none;
 }
 
-html.dark .learn-screen__route {
-  padding: 8px 0 4px;
+.learn-route__stop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--el-text-color-regular);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.learn-route__stop + .learn-route__stop::before {
+  content: '';
+  position: absolute;
+  top: 24px;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-top: 2px solid #b5a88c;
+  border-right: 2px solid #b5a88c;
+  transform: translate(-70%, -50%) rotate(45deg);
+}
+
+/* 圖示的小底板：跟插畫的大底板同一個固定淺色（圖示的顏色是給淺底畫的），深淺色主題都一樣。開場的路線與小結「這堂課走過的路」共用 */
+.learn-tile {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
   background: #efe8da;
+}
+
+.learn-tile :deep(svg) {
+  width: 30px;
+  height: 30px;
 }
 
 .learn-screen__more {
@@ -335,6 +388,26 @@ html.dark .learn-screen__route {
   font-weight: 700;
 }
 
+/* 標題右邊再寫一件事（路線卡片的「7 步，約 4 分鐘」）：放不下就折到下一行 */
+.learn-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-bottom: 12px;
+}
+
+.learn-card__head .learn-card__title {
+  margin: 0;
+}
+
+.learn-card__meta {
+  margin: 0;
+  color: var(--el-text-color-secondary);
+  font-size: 0.8125rem;
+}
+
 .learn-path {
   display: flex;
   flex-direction: column;
@@ -344,26 +417,43 @@ html.dark .learn-screen__route {
   list-style: none;
 }
 
+/* 每一列前面那一格：第 1 堂是圖示的小底板（40px，跟開場的路線同一組），第 2 堂起是一個點（32px） */
 .learn-path__item {
   position: relative;
   display: grid;
-  grid-template-columns: 32px 5rem 1fr;
+  grid-template-columns: var(--learn-path-mark, 32px) 5rem 1fr;
   align-items: center;
   gap: 12px;
 }
 
-/* 串起圖示的線：從這個圖示的中心畫到下一列（列距 14px） */
+.learn-path--tiles {
+  --learn-path-mark: 40px;
+}
+
+/* 串起每一列的線：從這一格的中心畫到下一列（列距 14px），被下一列的小底板或點蓋住 */
 .learn-path__item:not(:last-child)::before {
   content: '';
   position: absolute;
   top: 50%;
   bottom: calc(-50% - 14px);
-  left: 15px;
+  left: calc(var(--learn-path-mark, 32px) / 2 - 1px);
   width: 2px;
   background: var(--app-track-bg);
 }
 
-.learn-path__icon {
+.learn-path .learn-tile {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.learn-path .learn-tile :deep(svg) {
+  width: 26px;
+  height: 26px;
+}
+
+/* 第 2 堂起的小結沒有小圖，一個點串起每一列 */
+.learn-path__dot {
   position: relative;
   display: flex;
   align-items: center;
@@ -374,16 +464,7 @@ html.dark .learn-screen__route {
   background: var(--el-card-bg-color);
 }
 
-html.dark .learn-path__icon {
-  background: #efe8da;
-}
-
-/* 第 2 堂起的小結沒有小圖，一個點串起每一列；點不是給淺底畫的插畫，深色模式不用那塊淺色 */
-html.dark .learn-path__icon--dot {
-  background: var(--el-card-bg-color);
-}
-
-.learn-path__icon--dot::after {
+.learn-path__dot::after {
   content: '';
   width: 10px;
   height: 10px;
