@@ -53,10 +53,11 @@ const counter = computed(() => (props.current === 'intro' ? `第 ${props.number}
 </template>
 
 <style scoped>
+/* Cookie 說明在的時候，網站在頁面底部留同樣高的空間（AppConsentBanner 的 body padding-bottom）：一步一個畫面要扣掉它，不然多出那一截要捲 */
 .learn-lesson {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--app-consent-height, 0px));
   background: var(--el-bg-color-page);
   color: var(--el-text-color-primary);
 }

@@ -1,6 +1,7 @@
 // 新手專區的課（2026-12-04，設計畫布 v3）：每一個畫面在手機（390×844，觸控）與電腦（1440×900）都是一個畫面、不捲動、
 // 沒有橫向捲軸，圖有名字；上一步／下一步連對；小測驗選了就說對錯；走到小結之後，首頁那一堂寫「讀完了」；寫法不唯一的網址與
-// 還沒畫好的課是 404。標題、描述長度、標題層級與 axe 在 check-hub-pages（HUB_PAGES_ONLY=/learn）。
+// 還沒畫好的課是 404。一步一個畫面量的是選過 Cookie 之後的樣子；Cookie 說明還在的時候（正式建置對沒選過的訪客才有）它佔掉畫面底部，
+// 驗的是上一步／下一步停在它上面、沒被蓋住。標題、描述長度、標題層級與 axe 在 check-hub-pages（HUB_PAGES_ONLY=/learn）。
 // Run: 本機 dev（:3000）開著，node scripts/check-learn-lessons.mjs（LEARN_URL= 換伺服器）
 import { chromium } from 'playwright'
 import { LEARN_LESSONS, learnLessonPath, learnLessonPaths } from '../shared/utils/learn-lessons.ts'
@@ -18,6 +19,8 @@ for (const lesson of LEARN_LESSONS.filter(item => item.steps)) {
   const paths = learnLessonPaths(lesson)
   for (const [tag, options] of [['手機', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['電腦', { viewport: { width: 1440, height: 900 } }]]) {
     const context = await browser.newContext(options)
+    // 選過 Cookie 的樣子（沒選過的那一種在下面另外驗）
+    await context.addCookies([{ name: 'analytics-consent', value: 'denied', url: base }])
     const page = await context.newPage()
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
@@ -38,6 +41,19 @@ for (const lesson of LEARN_LESSONS.filter(item => item.steps)) {
     check(!errors.length, `${tag} 沒有頁面錯誤${errors.length ? `：${errors[0]}` : ''}`)
     await context.close()
   }
+
+  // Cookie 說明還在：手機的按鈕要停在它上面（本機開發不問 Cookie，沒有說明就略過）
+  const fresh = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  const first = await fresh.newPage()
+  await first.goto(base + learnLessonPath(lesson.slug, 2), { waitUntil: 'networkidle' })
+  const banner = await first.evaluate(() => {
+    const bar = document.querySelector('.consent-banner')
+    const nav = document.querySelector('.learn-nav')
+    return bar && nav ? { bar: Math.round(bar.getBoundingClientRect().top), nav: Math.round(nav.getBoundingClientRect().bottom) } : null
+  })
+  if (banner) check(banner.nav <= banner.bar, `Cookie 說明在的時候，按鈕停在它上面（按鈕到 ${banner.nav}，說明從 ${banner.bar}）`)
+  else console.log('---- 沒有 Cookie 說明（本機開發不問），略過')
+  await fresh.close()
 
   // 小測驗與讀完了：新的瀏覽器，沒有 cookie
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })

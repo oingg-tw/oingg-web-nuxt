@@ -272,10 +272,11 @@ html.dark .learn-screen__route {
   text-align: right;
 }
 
-/* 上一步／下一步：手機貼在畫面底部（內容短時靠 margin-top: auto 推到底，長時 sticky 跟著畫面），底下留給 home indicator 與鍵盤 */
+/* 上一步／下一步：手機貼在畫面底部（內容短時靠 margin-top: auto 推到底，長時 sticky 跟著畫面），底下留給 home indicator 與鍵盤；
+   Cookie 說明在的時候停在它上面（同全站貼底的元件，--app-consent-height），不然按鈕被蓋住 */
 .learn-nav {
   position: sticky;
-  bottom: 0;
+  bottom: var(--app-consent-height, 0px);
   display: flex;
   gap: 8px;
   margin: auto -16px 0;
