@@ -20,7 +20,6 @@
   "kv_namespaces": [{ "binding": "CACHE" }],
   "vars": {
     // 業務中台 Rust 版（2026-10-30 使用者「把網站 DEV 切到 Rust 版」）。Go 版同日刪掉，沒有可以退回的版本：Rust 有問題由業務中台修 Rust。
-    // 回應鍵的並存見 shared/utils/business-rust-compat.ts
     "NUXT_BUSINESS_BASE": "https://oingg-business-rust-dev-xradmqyx5q-as.a.run.app",
     "NUXT_BUSINESS_AUDIENCE": "https://oingg-business-rust-dev-xradmqyx5q-as.a.run.app",
     // 數據中台 DEV：打業務中台時順手叫醒它（2026-10-28，見 server/utils/business.ts 的 wakeAnalysis）；網址兼 IAM audience

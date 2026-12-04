@@ -303,7 +303,7 @@ export async function useDividendSourceChain(code: Ref<string>, stockShortName: 
   //
   // 全頁統一用年度目前做不到——FY 只有 eps 一支，另外 19 支（每股營收、營業成本、毛利、營業費用、
   // 營業利益、三率、每股股利、盈餘發放率）都還回「不支援 periodType FY」，圖表與表格沒有年度資料可
-  // 畫。已向 analysis-ts 提出需求。在那之前的作法不是寫但書去牽線，而是讓每個口徑在它自己出現的地方
+  // 畫。當時向 analysis-ts 提出需求（analysis-ts 已封存，之後歸數據中台）。在那之前的作法不是寫但書去牽線，而是讓每個口徑在它自己出現的地方
   // 標明自己：這一句寫「114 年度」，圖表標題寫「近四季」。
   //
   // 盈餘歸屬這一句對銀行也成立（年報有 EPS、也配息），所以它在 hasChain 之外先算——2891 中信金以前

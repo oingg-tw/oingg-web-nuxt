@@ -49,7 +49,7 @@ const metricCode = computed(() => drawnMetricCode(metricPage.metricCode, metricP
 const drawsHolding = computed(() => metricCode.value !== metricPage.metricCode)
 const metricText = computed(() => (drawsHolding.value ? holdingText?.data.value : pageText.value) ?? {})
 
-// The metric's own catalog entry — unit, formula, sources and (when analysis-ts has written them)
+// The metric's own catalog entry — unit, formula, sources and (when 數據中台 has written them)
 // the description/limitations/misreadings prose. Never a frontend copy of any of it: this app
 // reads metric metadata from GET /metrics precisely so the two can't disagree, and `eps` shipping
 // with description/limitations/misreadings all null (2026-09-20, requested from analysis-ts) is

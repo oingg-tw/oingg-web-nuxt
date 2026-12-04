@@ -28,9 +28,8 @@ html.dark {
   /* Near-black surface ladder (page < card < overlay), not pure black — #000000 paired
      with near-white text peaks past 17:1, which triggers "halation" (glowing/bleeding
      text edges) for the ~30-50% of people with meaningful astigmatism. #121212 is
-     Material Design's own recommended dark-theme base for exactly this reason. See
-     docs/ui-ux/accessibility-guidelines.md §7.2 for the research and contrast numbers behind
-     this change (primary text still 15.5:1 here — nowhere near AA/AAA risk). */
+     Material Design's own recommended dark-theme base for exactly this reason (primary text
+     still 15.5:1 here — nowhere near AA/AAA risk). */
   --el-bg-color-page: #121212;
   --el-bg-color: #1e1e1e;
   --el-bg-color-overlay: #2a2a2a;
@@ -181,11 +180,11 @@ html:not(.dark) {
   --el-color-warning-light-9: #f3f0e9;
 }
 
-/* 主色 block：鍵名完全照 bff-ts 的 accentColor 列舉（GOLD/BLUE/GREEN/PURPLE/ORANGE/RED/TEAL），沒有轉換層。每個（模式 × 主色）組合
+/* 主色 block：鍵名完全照業務中台的 accentColor 列舉（GOLD/BLUE/GREEN/PURPLE/ORANGE/RED/TEAL），沒有轉換層。每個（模式 × 主色）組合
    自己一個 block，新主色就加一個 block，不擴大既有選擇器。 */
 html.dark[data-theme-color='GOLD'] {
   /* 品牌金，避開紅綠免得跟漲跌色撞。色階用 Element Plus 深色公式（light-3/5/7/8/9 = 主色與卡片面 #1e1e1e 混 70/50/30/20/10%、
-     dark-2 = 與白混 80/20）；對頁面／卡片 9.3／8.3:1，金字壓在 light-9 上 6.84:1（accessibility-guidelines §7.1）。2026-09-06 試過
+     dark-2 = 與白混 80/20）；對頁面／卡片 9.3／8.3:1，金字壓在 light-9 上 6.84:1。2026-09-06 試過
      研究報告建議的 #E8C468，比較後改回（「比較完決定不用新金色，改回舊版」）。 */
   --el-color-primary: #d6b351;
   --el-color-primary-dark-2: #dec274;

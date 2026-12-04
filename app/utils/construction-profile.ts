@@ -25,8 +25,6 @@ export interface LatestValue { value: number | null, nullReason: string | null, 
 export type ConstructionMetrics = Record<string, LatestValue>
 export interface ConstructionCard { profile: ConstructionProfile, metrics: ConstructionMetrics }
 
-export const SUB_INDUSTRY_LABELS: Record<SubIndustry, string> = { developer: '建商', contractor: '營造', building_materials: '建材' }
-
 // 放哪幾組：分類的那一組；建商與營造的痕跡都 ≥ 總資產 10%（數據中台的 developerAndContractor）兩組都放，大的那組在前；判斷不了就沒有卡片
 export type ConstructionGroup = 'developer' | 'contractor' | 'materials'
 export function constructionGroups(profile: ConstructionProfile | null | undefined): ConstructionGroup[] {

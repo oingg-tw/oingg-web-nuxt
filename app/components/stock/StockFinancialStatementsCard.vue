@@ -75,10 +75,9 @@ const priorPeriodLabel = computed(() => periodLabel(priorYear.value, quarter.val
 // 數字一律走共用的 formatStatementAmount，不用 toLocaleString（2026-10-02）：toLocaleString 的輸出取決於執行環境的 ICU，SSR 在 Node、
 // hydration 在瀏覽器，同一個數字可能印出不同的分隔，而這張表是 SSR 內容
 
-// Receiving end of useStatementRowFocus.ts's jumpToStatementRow() — frontend groundwork for the
-// "trace a badge's number back to the original filing" feature (2026-09-10 plan), built ahead
-// of the still-pending provenance API from analysis-ts so the plumbing is ready the moment a
-// real caller (a future badge-dialog "查看計算依據" link) exists. No caller wires into this yet.
+// Receiving end of useStatementRowFocus.ts's jumpToStatementRow(): a metric page's 計算依據 section
+// (StockMetricProvenanceSection) jumps to the filing row its number came from (2026-09-10 plan:
+// 數字可回溯到原始申報資料).
 const { focusRequest } = useStatementRowFocus()
 const tableRef = ref<{ $el: HTMLElement } | null>(null)
 // 掛載後表頭與資料列畫好了才顯示表格（見模板的註解）：el-table 在自己的 onMounted 註冊欄位，下一次渲染才有列，所以等 nextTick

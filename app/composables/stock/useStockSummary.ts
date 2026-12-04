@@ -2,7 +2,7 @@ import type { AuditOpinions } from '~/utils/audit-opinion'
 import type { Delisting, TradingHalt, TradingStatuses } from '~/utils/trading-halt'
 
 // GET /stocks/{symbol} — 業務中台's real quote endpoint (confirmed live 2026-09-14 by reading
-// oingg-bff-ts/src/domainBff/stock/stock.openapi.ts directly, after a reported "打2330出404" bug:
+// 業務中台's stock OpenAPI (then oingg-bff-ts's stock.openapi.ts) directly, after a reported "打2330出404" bug:
 // this composable used to call a `/stocks/{symbol}/summary` path with a combined price/valuation/
 // marketCap shape that was never real — invented while writing this composable rather than
 // verified against 業務中台's own schema first, the exact mistake this app's own conventions say to

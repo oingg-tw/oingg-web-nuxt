@@ -1,4 +1,4 @@
-// The one way Nitro code talks to oingg-bff-ts (2026-09-19, the SEO build). Every upstream call
+// The one way Nitro code talks to 業務中台 (2026-09-19, the SEO build). Every upstream call
 // the server makes for a page goes through here so it fails fast and loudly（retry 0, 12s timeout,
 // the error propagates）— the cached functions in stock-data.ts/hub-data.ts must never cache a
 // failure, and defineCachedFunction only skips the write when the function throws.

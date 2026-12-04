@@ -1,4 +1,4 @@
-// Proxies GET {businessBase}/system/health (oingg-bff-ts) — this runs server-side (Nitro has no
+// Proxies GET {businessBase}/system/health (業務中台) — this runs server-side (Nitro has no
 // CORS restriction calling out to another origin), so useSystemHealth can poll a same-origin
 // /api/system-health from the browser instead of hitting 業務中台 directly, which fails with
 // a CORS error (業務中台 doesn't send Access-Control-Allow-Origin) even when it's perfectly

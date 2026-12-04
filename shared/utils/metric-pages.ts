@@ -110,7 +110,7 @@ export const METRIC_PAGES: MetricPageDefinition[] = [
   // 「公司到底有沒有賺更多」；杜邦是另一半（EPS 是每股利潤，杜邦講利潤怎麼來）。
   { slug: 'eps', metricCode: 'eps', timeframe: 'TTM', topic: '每股盈餘', titleKeywords: 'EPS 每股盈餘逐季數據', quarterlyGrowthMetricCode: 'epsGrowthRate', related: ['net-income-growth', 'roe', 'dupont'] },
   // 配股配息三頁 2026-09-21（「sidebar 配股配息底下要拆子項目」）：從資料完整度挑的。殖利率落選——只有 EOD（即時股價快照），
-  // metrics-history 拒絕 TTM／Q／FY，已向 analysis-ts 提需求，先留在配股配息頁的區塊。三支都有真的 TTM 歷史＋完整三段文案。
+  // metrics-history 拒絕 TTM／Q／FY，當時向 analysis-ts 提了需求（已封存，之後歸數據中台），先留在配股配息頁的區塊。三支都有真的 TTM 歷史＋完整三段文案。
   // 股利這一組預設年度（FY），是「有 TTM 就預設 TTM」通則的例外。盈餘發放率最早（使用者 2026-09-28「這一頁應該用 FY 而不是近四季去計算」，
   // 2026-10-08 年度資料到齊後確認）：近四季的分子是過去四季付出去的現金、分母是過去四季淨利，不是同一段盈餘；年度口徑是
   // 「那一年盈餘配出的股利 ÷ 那一年 EPS」。2330 2023：近四季 34.79%、年度 40.2%。
@@ -194,7 +194,7 @@ export const METRIC_PAGES: MetricPageDefinition[] = [
   // 起（抽 7 家 23～24 季）才開頁（使用者：「要」）；它＝營業現金流利潤率 − 資本支出占營收比（同日抽 10 家 231 季都在 0.01 內），
   // 所以對照畫營業現金流利潤率、接著讀這兩頁。
   // 連續獲利年數 2026-09-22 下架（「資料怪怪的」）：basis=FY 同一年回好幾列而且計數會動（2330 2024=5,5,5,6；1101 2025 年中歸零；
-  // 2454 與 2891 序列相同），型錄 metadata 沒錯、是序列不按年；等 analysis-ts 確認一年一列且單調再加回。
+  // 2454 與 2891 序列相同），型錄 metadata 沒錯、是序列不按年；要加回得等數據中台確認一年一列且單調（當時問的是 analysis-ts，已封存）。
   // 應計項目比率原本是徽章頁（2026-11-26 搬來）
   { slug: 'accruals-ratio', metricCode: 'accrualsRatio', timeframe: 'TTM', topic: '應計項目比率', titleKeywords: '應計項目比率與盈餘品質' },
   { slug: 'ocf-to-net-income', metricCode: 'ocfToNetIncome', timeframe: 'TTM', topic: '營業現金流對淨利比', titleKeywords: '營業現金流對淨利比' },

@@ -121,7 +121,7 @@ if (holes.length) {
   for (const line of holes) console.log(`  ${line}`)
 }
 
-// 頁名（2026-10-11 生態系詞彙表）：頁面就是那支指標本身時，頁名一律等於 analysis-ts 的 `name`；只有「同一支指標、不同頁面」
+// 頁名（2026-10-11 生態系詞彙表）：頁面就是那支指標本身時，頁名一律等於型錄（數據中台）的 `name`；只有「同一支指標、不同頁面」
 // （設了 valueTopic）可以有自己的頁名。有後綴的指標（近 3 年／近 5 年 現金流量股利保障倍數）頁名是「後綴 名稱」，同篩選器的 metricDisplayName
 // ponytail: topic 仍寫在 metric-pages.ts（SSR 標題、側欄、sitemap 都同步讀它），這裡只擋漂移；要完全不存一份得把頁名改成執行期讀型錄。
 const displayNameOf = metric => (metric.nameSuffix ? `${metric.nameSuffix} ${metric.name}` : metric.name)
