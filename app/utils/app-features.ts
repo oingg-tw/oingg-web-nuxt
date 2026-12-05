@@ -63,12 +63,12 @@ const HOLDINGS: AppFeature = { key: 'holdings', label: '持股管理', icon: Pie
 const MACRO: AppFeature = { key: 'macro', label: '總經特區', icon: Thermometer, to: '/macro' }
 // 大師徽章（/guru-indicators）2026-12-05 淘汰（使用者：「大師徽章這一頁淘汰，用來精簡頁面」），網址轉到新手專區（nuxt.config）
 
-// 頁首的導覽：照這個順序；有 items 的是下拉分組（2026-09-20「找股票應該要與篩選排行合併成下拉選單」，2026-10-21 名稱對齊點進去的內容）
+// 頁首的導覽：照這個順序；有 items 的是下拉分組（2026-09-20「找股票應該要與篩選排行合併成下拉選單」，2026-10-21 名稱對齊點進去的內容）。
+// 股東月曆 2026-12-05 收進找股票、排最後（使用者：「股東月曆請放進找股票之中」）；手機圖示格跟著這個順序
 export const APP_NAV: (AppFeature | AppNavGroup)[] = [
   SITEMAP,
   LEARN,
-  CALENDAR,
-  { key: 'find', label: '找股票', items: [SCREENER, RANK, INDUSTRIES] },
+  { key: 'find', label: '找股票', items: [SCREENER, RANK, INDUSTRIES, CALENDAR] },
   { key: 'mine', label: '我的股票', items: [TODAY, WATCHLIST, HOLDINGS] }
 ]
 
