@@ -144,7 +144,7 @@ useHubPageSeo({
 
     <div v-else class="learn-screen learn-screen--recap">
       <h1 class="learn-screen__title">{{ keep(recap.title) }}</h1>
-      <section class="app-card learn-card" aria-labelledby="learn-path-heading">
+      <section class="app-card learn-card learn-recap__path" aria-labelledby="learn-path-heading">
         <h2 id="learn-path-heading" class="learn-card__title">這堂課走過的路</h2>
         <ol class="learn-path" :class="{ 'learn-path--tiles': stops }">
           <li v-for="item in recap.path" :key="item.term" class="learn-path__item">
@@ -155,7 +155,7 @@ useHubPageSeo({
           </li>
         </ol>
       </section>
-      <section class="app-card learn-card" aria-labelledby="learn-quiz-heading">
+      <section class="app-card learn-card learn-recap__quiz" aria-labelledby="learn-quiz-heading">
         <h2 id="learn-quiz-heading" class="learn-card__title">考考你</h2>
         <p class="learn-quiz__question">{{ quiz.question }}</p>
         <div class="learn-quiz__options">
@@ -173,7 +173,7 @@ useHubPageSeo({
         </div>
         <p class="learn-quiz__feedback" aria-live="polite">{{ feedback }}</p>
       </section>
-      <div class="learn-nav learn-nav--stack">
+      <div class="learn-nav learn-nav--stack learn-recap__nav">
         <NuxtLink v-if="nextLesson" :to="learnLessonPath(nextLesson.slug)" class="el-button el-button--primary learn-nav__next">下一堂：{{ nextLesson.title }}</NuxtLink>
         <NuxtLink v-if="!nextLesson" to="/learn" class="el-button el-button--primary learn-nav__next">回新手專區</NuxtLink>
         <NuxtLink v-if="realLink" :to="realLink" class="learn-nav__link">用一家真的公司看這些數字</NuxtLink>
@@ -561,10 +561,34 @@ useHubPageSeo({
     grid-area: text;
   }
 
+  /* 小結也排成每一步的樣子（2026-12-05，使用者：「learn 這邊的頁面 電腦上面看 仍是呈現手機版本」，原本是置中的一欄 560px）：
+     標題橫跨上方，左邊是這堂課走過的路（每一步放圖的位置），右邊是考考你和按鈕 */
   .learn-screen--recap {
-    width: 100%;
-    max-width: 560px;
-    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    grid-template-areas: 'head head' 'path quiz' 'path nav';
+    align-content: center;
+    column-gap: 48px;
+    row-gap: 20px;
+  }
+
+  .learn-screen--recap > .learn-screen__title {
+    grid-area: head;
+  }
+
+  .learn-recap__path {
+    grid-area: path;
+    align-self: start;
+  }
+
+  .learn-recap__quiz {
+    grid-area: quiz;
+  }
+
+  .learn-recap__nav {
+    grid-area: nav;
+    align-self: start;
   }
 
   .learn-plate {

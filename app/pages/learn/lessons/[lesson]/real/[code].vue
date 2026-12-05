@@ -57,6 +57,7 @@ useHubPageSeo({
       <p class="learn-screen__sentence">
         真的公司每三個月公布一次財報，數字底下寫的是它算到哪一段時間。<template v-if="hasTrailing">「近四季」就是最近一年，跟課裡的「一年」同一個意思。</template>
       </p>
+      <div class="learn-real__compare">
       <SharedTable :label="`${lessonLabel}的數字：巷口咖啡與${name}`" table-class="learn-real__table" :scrollable="false">
         <thead>
           <tr>
@@ -76,9 +77,10 @@ useHubPageSeo({
           </tr>
         </tbody>
       </SharedTable>
+      </div>
       <p class="learn-real__hint">點名詞，看{{ name }}這個數字歷年的變化。</p>
-      <LearnCompanyPicker :current="`${name} ${code}`" :to="picked => learnRealPath(lesson.slug, picked)" />
-      <div class="learn-nav learn-nav--stack">
+      <LearnCompanyPicker class="learn-real__picker" :current="`${name} ${code}`" :to="picked => learnRealPath(lesson.slug, picked)" />
+      <div class="learn-nav learn-nav--stack learn-real__nav">
         <NuxtLink v-if="nextLesson" :to="learnLessonPath(nextLesson.slug)" class="el-button el-button--primary learn-nav__next">下一堂：{{ nextLesson.title }}</NuxtLink>
         <NuxtLink v-else to="/learn" class="el-button el-button--primary learn-nav__next">回新手專區</NuxtLink>
         <NuxtLink :to="learnLessonPath(lesson.slug, 'recap')" class="learn-nav__link">回小結</NuxtLink>
@@ -124,12 +126,44 @@ useHubPageSeo({
   font-size: 0.875rem;
 }
 
+/* 電腦上排成每一步的樣子（2026-12-05，使用者：「learn 這邊的頁面 電腦上面看 仍是呈現手機版本」，原本是置中的一欄 560px）：
+   標題橫跨上方，左邊是對照表（每一步放圖的位置），右邊是說明、換一家公司和按鈕 */
 @media (min-width: 768px) {
   .learn-real {
+    display: grid;
     flex: none;
-    width: 100%;
-    max-width: 560px;
-    margin: 0 auto;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas: 'head head' 'compare sentence' 'compare hint' 'compare picker' 'compare nav';
+    align-content: center;
+    column-gap: 48px;
+    row-gap: 16px;
+  }
+
+  .learn-real > .learn-screen__title {
+    grid-area: head;
+  }
+
+  .learn-real > .learn-screen__sentence {
+    grid-area: sentence;
+  }
+
+  .learn-real__compare {
+    grid-area: compare;
+    align-self: start;
+  }
+
+  .learn-real__hint {
+    grid-area: hint;
+  }
+
+  .learn-real__picker {
+    grid-area: picker;
+  }
+
+  .learn-real__nav {
+    grid-area: nav;
+    align-self: start;
   }
 }
 </style>

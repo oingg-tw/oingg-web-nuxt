@@ -39,6 +39,7 @@ const { breadcrumbs } = useHubPageSeo({
     <StockBreadcrumb :items="breadcrumbs" />
     <p class="learn-home__lead">七堂課，用一家假設的咖啡廳「巷口咖啡」，一步一張圖看懂財報。</p>
 
+    <div class="learn-home__body">
     <div class="app-card learn-home__shop">
       <span class="learn-home__shop-icon" aria-hidden="true"><el-icon size="1.375rem"><CoffeeCup /></el-icon></span>
       <span class="learn-home__shop-text">
@@ -75,6 +76,7 @@ const { breadcrumbs } = useHubPageSeo({
       </span>
       <el-icon class="learn-home__glossary-arrow" aria-hidden="true"><ArrowRight /></el-icon>
     </NuxtLink>
+    </div>
 
     <p class="hub-disclaimer">巷口咖啡是為了說明而假設的店，數字都是虛構的。以上為指標與方法本身的說明，不代表本站對任何個股之評等或投資建議。</p>
   </div>
@@ -82,7 +84,47 @@ const { breadcrumbs } = useHubPageSeo({
 
 <style scoped>
 .learn-home {
+  max-width: 1040px;
+  container-type: inline-size;
+}
+
+/* 手機與窄的視窗一欄，最寬 640px（每一堂一張卡片，順著一條線往下） */
+.learn-home__body {
   max-width: 640px;
+}
+
+/* 電腦上兩欄（2026-12-05，使用者：「learn 這邊的頁面 電腦上面看 仍是呈現手機版本」）：左邊是七堂課那條路，右邊是巷口咖啡、讀完的收尾與
+   指標辭典。880px：課的那一欄要 540px（標題、一句話與開始按鈕不折成兩行）＋右邊 300px＋間距 32px */
+@container (min-width: 880px) {
+  .learn-home__body {
+    display: grid;
+    max-width: none;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: 'lessons shop' 'lessons done' 'lessons glossary';
+    align-items: start;
+    column-gap: 32px;
+    row-gap: 16px;
+  }
+
+  .learn-home__body > .learn-home__shop {
+    grid-area: shop;
+  }
+
+  .learn-home__body > .learn-home__done {
+    grid-area: done;
+    margin: 0;
+  }
+
+  .learn-home__body > .learn-home__lessons {
+    grid-area: lessons;
+    margin: 0;
+  }
+
+  .learn-home__body > .learn-home__glossary {
+    grid-area: glossary;
+    margin: 0;
+  }
 }
 
 /* 七堂讀完的收尾 */
