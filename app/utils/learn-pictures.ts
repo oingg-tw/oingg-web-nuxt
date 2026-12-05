@@ -177,18 +177,19 @@ const PICTURES: Record<string, () => string> = {
   // 每一句說明就在自己那條箭頭旁邊：「出錢開店」在上面那條的上方，「賺的錢，發一部分」在下面那條的下方；人和店底下各一行。
   // 上面的箭頭帶一股（方形），下面的帶一枚錢（圓形）；櫥窗裡放一杯，這家店才看得出是咖啡廳
   intro() {
-    const ground = { 'stroke': C.faint, 'stroke-width': 2, 'stroke-linecap': 'round' }
-    const G = 96
-    let s = line(2, G, 100, G, ground) + line(218, G, 324, G, ground)
-    s += icons.person!(4, G - 27 * 1.4, 1.4) + icons.person!(58, G - 27 * 1.4, 1.4) + icons.person!(50.6 - 14 * 1.67, G - 27 * 1.67, 1.67, C.gold)
-    s += shop(223, G - 112, 1, { cup: true })
-    s += arrow(`M104 ${G - 54}H220`, [220, G - 54], 0) + share(122, G - 60, 12)
-    s += arrow(`M220 ${G - 26}H104`, [104, G - 26], 180) + coin(196, G - 26, 6.5)
-    s += text(162, G - 68, '出錢開店', { weight: 700, fill: C.value, anchor: 'middle' })
-    s += text(162, G - 5, '賺的錢，發一部分', { weight: 700, fill: C.value, anchor: 'middle' })
-    s += text(50.6, G + 21, '你和其他股東', { anchor: 'middle' }) + text(273, G + 21, '一杯 100 元', { weight: 700, fill: C.accent, anchor: 'middle' })
-    // 招牌橫幅頂端在 y 10、最底下那行字到 G + 25：上下各留約 8
-    return svg(W, G + 32, '你和其他股東出錢開了巷口咖啡；店裡一杯咖啡賣 100 元，賺的錢發一部分給股東', s)
+    // 人和店排在同一條水平的軸線上（y = A，店的正中間），兩條箭頭在軸線上下各 14：人的圖示原本貼著底、比箭頭低一截，
+    // 使用者 2026-12-05：「你和其他股東的圖示，請做垂直置中」。人不站在地上了，兩條地面線一起拿掉。
+    // 人底下那行字留在最底下、跟「一杯 100 元」同一行：跟著人往上的話，會跟「賺的錢，發一部分」排成一行，讀起來像同一句話
+    const A = 53, base = 96, people = A + 19.4
+    let s = icons.person!(4, people - 27 * 1.4, 1.4) + icons.person!(58, people - 27 * 1.4, 1.4) + icons.person!(50.6 - 14 * 1.67, people - 27 * 1.67, 1.67, C.gold)
+    s += shop(223, base - 112, 1, { cup: true })
+    s += arrow(`M104 ${A - 14}H220`, [220, A - 14], 0) + share(122, A - 20, 12)
+    s += arrow(`M220 ${A + 14}H104`, [104, A + 14], 180) + coin(196, A + 14, 6.5)
+    s += text(162, A - 28, '出錢開店', { weight: 700, fill: C.value, anchor: 'middle' })
+    s += text(162, A + 35, '賺的錢，發一部分', { weight: 700, fill: C.value, anchor: 'middle' })
+    s += text(50.6, base + 21, '你和其他股東', { anchor: 'middle' }) + text(273, base + 21, '一杯 100 元', { weight: 700, fill: C.accent, anchor: 'middle' })
+    // 招牌橫幅頂端在 y 10、最底下那行字到 base + 25：上下各留約 8
+    return svg(W, base + 32, '你和其他股東出錢開了巷口咖啡；店裡一杯咖啡賣 100 元，賺的錢發一部分給股東', s)
   },
   step1() {
     const m = mug({ ...BIG, liquid: 100, label: '100 元', labelSize: 20 })
