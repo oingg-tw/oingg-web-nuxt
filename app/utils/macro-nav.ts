@@ -9,6 +9,5 @@ export interface MacroNavNode {
 export const MACRO_NAV_ITEMS: MacroNavNode[] = [
   { label: '景氣時鐘', to: '/macro' },
   { label: '大事件年表', to: '/macro/market-events' },
-  { label: '股票風險溢酬', to: '/macro/equity-risk-premium' },
   ...MACRO_PAGES.map(page => ({ label: page.topic, to: macroPagePath(page.slug) }))
 ]

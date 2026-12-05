@@ -1,7 +1,7 @@
 import type { MacroPageDefinition } from '#shared/utils/macro-pages'
-import type { EquityRiskPremiumComponents, EquityRiskPremiumPageData, EquityRiskPremiumWindow, MacroPageData, MacroSeriesPoint, MarketEventDay, MarketEventMonth, MarketEventsPageData, TaiexPoint } from '#shared/types/hub'
+import type { MacroPageData, MacroSeriesPoint, MarketEventDay, MarketEventMonth, MarketEventsPageData, TaiexPoint } from '#shared/types/hub'
 
-// 總經特區（/macro/*）的資料：股權風險溢酬、大事件年表、總經序列頁，2026-10-08 從 hub-data.ts 拆出（2026-10-11 精簡：
+// 總經特區（/macro/*）的資料：大事件年表、總經序列頁（股票風險溢酬那一頁 2026-12-05 拿掉），2026-10-08 從 hub-data.ts 拆出（2026-10-11 精簡：
 // 只留對台股有顯著解釋力的項目，三個利率頁與五個序列頁刪除）。
 // 同一套 defineCachedFunction 規則（businessFetch 丟錯就不快取、具名、stale-while-revalidate），TTL 常數沿用 hub-data 的。
 // 加權指數月收盤只抓一次（cachedTaiexMonthly）：利率頁與總經序列頁畫的都是同一條線。
@@ -23,62 +23,6 @@ const cachedTaiexMonthly = defineCachedFunction(
     return taiex.entries.flatMap(({ tradeDate, close }) => (tradeDate && close !== null ? [{ tradeDate, close }] : []))
   },
   { name: 'hub-taiex-monthly', ...swrCache(TTL_STATIC, TTL_STATIC) }
-)
-
-// /macro/equity-risk-premium 的四個窗口（2026-09-29）。
-//
-// 先打一次不帶參數的，為的是拿 windowEnd——窗口終點由上游的資料覆蓋決定（目前 2026-07，受 10 年期
-// 公債殖利率那一支的最新月份限制），寫死會在下個月變成錯的。其餘三個窗口從那個終點往回推。
-//
-// 四次呼叫一個快取鍵：這四個數字是一組的，分開快取會讓它們落在不同世代，而這一頁的全部內容就是
-// 它們之間的差。
-const ERP_WINDOW_YEARS = [20, 10, 5] as const
-
-interface ErpResponse {
-  windowStart: string
-  windowEnd: string
-  months: number
-  erpGeometric: number | null
-  erpArithmetic: number | null
-  supplySide: (EquityRiskPremiumComponents & { erp: number | null }) | null
-}
-
-// 殖利率法：殖利率 −（無風險利率 − 預期通膨）＝殖利率 − 實質無風險利率。四捨五入到四位，跟上游其他數字同精度
-function dividendYieldErp(side: ErpResponse['supplySide']): number | null {
-  if (!side || side.dividendYield === null || side.riskFreeRate === null || side.expectedInflation === null) return null
-  return Math.round((side.dividendYield - (side.riskFreeRate - side.expectedInflation)) * 10000) / 10000
-}
-
-export const getEquityRiskPremium = defineCachedFunction(
-  async (): Promise<EquityRiskPremiumPageData> => {
-    const full = await businessFetch<ErpResponse>('/macro/equity-risk-premium')
-    // 窗口是 from／to 兩個 "YYYY-MM"（業務中台 4ae216f，2026-11-03；原本 startYear／startMonth／endYear／endMonth 四個數字，兩組一起送回 400）
-    const endYear = Number(full.windowEnd.slice(0, 4))
-    const rest = await Promise.all(
-      ERP_WINDOW_YEARS.map(years =>
-        businessFetch<ErpResponse>('/macro/equity-risk-premium', { query: { from: `${endYear - years}${full.windowEnd.slice(4)}`, to: full.windowEnd } })
-      )
-    )
-    const toWindow = (label: string, response: ErpResponse): EquityRiskPremiumWindow => ({
-      label,
-      windowStart: response.windowStart,
-      windowEnd: response.windowEnd,
-      months: response.months,
-      erpGeometric: response.erpGeometric,
-      erpArithmetic: response.erpArithmetic,
-      supplySideErp: response.supplySide?.erp ?? null,
-      dividendYieldErp: dividendYieldErp(response.supplySide)
-    })
-    const { erp: _erp, ...components } = full.supplySide ?? { erp: null }
-    return {
-      windows: [
-        toWindow('完整', full),
-        ...rest.map((response, index) => toWindow(`${ERP_WINDOW_YEARS[index]} 年`, response))
-      ],
-      components: full.supplySide ? (components as EquityRiskPremiumComponents) : null
-    }
-  },
-  { name: 'hub-equity-risk-premium', ...swrCache(TTL_DAILY, TTL_STATIC) }
 )
 
 // /macro/market-events 的一份資料 — 央行月報的加權指數月平均，事件本身是前端靜態資料。

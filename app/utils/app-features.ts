@@ -114,7 +114,7 @@ export const SITE_MAP: SiteMapGroup[] = [
     label: '我想學會看這些數字',
     links: [
       { label: '新手專區', to: '/learn', description: '七堂課，用一家假設的咖啡廳一步一張圖看懂財報，學完換成真的公司看' },
-      { ...MACRO, description: '景氣時鐘、股債風險溢酬與市場大事，看大環境走到哪裡' },
+      { ...MACRO, description: '景氣時鐘、利率物價等總經數字與市場大事，看大環境走到哪裡' },
       { label: '部落格', to: '/blog', description: '財報指標與殖利率觀念的文章，用真實案例說明' }
     ]
   },

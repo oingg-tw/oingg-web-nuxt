@@ -5,7 +5,7 @@ import type { LineSeriesSpec } from '~/components/stock/StockMultiSeriesLineChar
 // /macro/{slug} — 總經特區's shared template（2026-09-22,「Sidebar 就放不同指標跟大盤比較」）.
 //
 // One template driven by MACRO_PAGES in shared/utils/macro-pages.ts（this series, against the index,
-// over time）. 2026-10-11 精簡後只剩10 年期公債殖利率一頁；其餘總經頁（大事件年表、股票風險溢酬、景氣時鐘）
+// over time）. 2026-10-11 精簡後只剩10 年期公債殖利率一頁；其餘總經頁（大事件年表、景氣時鐘；股票風險溢酬 2026-12-05 拿掉）
 // 各有自己的 route file，Nuxt 會先解析那些靜態路由。不在註冊表裡的 slug 一律 404。
 //
 // NO CAUSAL CLAIM, the standing rule this zone needs most. Every one of these pairings has a folk

@@ -151,6 +151,8 @@ export default defineNuxtConfig({
     '/changelog': { redirect: { to: '/', statusCode: 301 } },
     // 大師徽章 2026-12-05 淘汰（使用者：「大師徽章這一頁淘汰，用來精簡頁面」）：網站導覽裡它排在「我想學會看這些數字」，所以轉到新手專區
     '/guru-indicators': { redirect: { to: '/learn', statusCode: 301 } },
+    // 股票風險溢酬 2026-12-05 拿掉（使用者：「macro/equity-risk-premium 請移除」）：轉到總經特區首頁
+    '/macro/equity-risk-premium': { redirect: { to: '/macro', statusCode: 301 } },
     // public/images 原本沒有 Cache-Control（2026-10-16 PSI：首頁主圖 95 KB、logo 7 KB 每次造訪都重新驗證或重新下載；/_nuxt 有一年
     // immutable）。檔名沒有雜湊，所以不用 immutable：換了圖最多一天就換新
     '/images/**': { headers: { 'cache-control': 'public, max-age=86400, stale-while-revalidate=604800' } },

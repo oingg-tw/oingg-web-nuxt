@@ -80,7 +80,6 @@ const ROUTES = [
   // { path: '/industries/sensitivity', stockLinksMin: 0, industryLinksMin: 30, tablesMin: 1, noDescriptionWindow: true, noBreadcrumb: true },
   // 總經特區的頁面不連到任何公司或類股，兩個連結下限是刻意的 0。2026-10-11 精簡後只剩四頁（見 macro-pages.ts）。
   { path: '/macro', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
-  { path: '/macro/equity-risk-premium', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
   // 自己有 route file 的總經頁逐一列出：它們不在 [slug] 模板上，抽樣模板成員碰不到。
   // 景氣時鐘（2026-10-11）2026-10-21 起就是 /macro（上面那一列），舊網址 301 過去
   { path: '/macro/market-events', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
@@ -126,6 +125,8 @@ const STATUS_CASES = [
   { path: '/industry/99-x', status: 404 },
   // 不在總經註冊表裡的網址 404（2026-10-11 刪掉的頁 2026-11-24 加回來，用原本的網址）
   { path: '/macro/nope', status: 404 },
+  // 股票風險溢酬 2026-12-05 拿掉，舊網址 301 到總經特區首頁
+  { path: '/macro/equity-risk-premium', status: 301, location: '/macro' },
   // A registered sector code with zero LISTED members — see the ROUTES comment above.
   { path: '/industry/13-electronics-legacy', status: 404 },
   { path: '/industry/19-conglomerate', status: 404 },

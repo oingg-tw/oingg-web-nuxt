@@ -29,7 +29,7 @@ export function useHoldingsMarket() {
   const market = useState<Record<string, HoldingMarket>>('holdings-market', () => ({}))
   const quotesFailed = useState('holdings-quotes-failed', () => false)
   const etfWindow = useState<{ from: string; to: string } | null>('holdings-etf-window', () => null)
-  // 大盤殖利率（GET /macro/equity-risk-premium 的 supplySide.dividendYield）：交易所公布的個股殖利率、依市值加權、
+  // 大盤殖利率（業務中台 GET /macro/equity-risk-premium 的 supplySide.dividendYield；網站那一頁 2026-12-05 拿掉了，這支上游端點照讀）：交易所公布的個股殖利率、依市值加權、
   // 只含上市公司。一天才變一次，分頁內抓一次。
   const marketYield = useState<{ value: number; date: string | null } | null>('holdings-market-yield', () => null)
 
