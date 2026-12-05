@@ -124,21 +124,21 @@ const icons: Record<string, (x: number, y: number, s?: number, fill?: string) =>
   person: (x, y, s = 1, fill = C.paper) => g(x, y, s, path(BUST, { fill, ...ik() }) + circle(14, 8.6, 4.8, { fill: C.paper, ...ik() }))
 }
 
-// The shop: the intro's storefront, also small in step 7. Drawn in a 100 × 112 box: sign, awning, window, door.
-// cup: a cup in the window (the intro only; at step 7's size it would be a speck).
-function shop(x: number, y: number, s = 1, { sign = true, lw = 1.8, cup = false } = {}) {
+// The shop, drawn in a 100 × 112 box with its base on y = 112: a coffee-coloured sign band with the name in white, a thin
+// awning under it, a window and a door. Big on the intro, small (no words on the band) in step 7 and lessons 2 and 7.
+// 2026-12-05 重畫（使用者：「我嫌那個咖啡廳的圖示醜」）：原本是五片半圓的波浪遮雨棚，招牌是浮在屋頂上的一塊白牌子，看起來像市場的攤位。
+// 現在招牌就是門面上緣那條橫幅（咖啡色、白字），底下一片實色的遮雨棚，窗戶放大；每一塊都是一個外框，沒有重複的花紋。
+// sign: the words on the band (the shop's name by default, another word such as 分店, or false for none). cup: a cup in the
+// window (the intro only; at the small size it would be a speck).
+function shop(x: number, y: number, s = 1, { sign = '巷口咖啡', lw = 1.8, cup = false, signSize = 13 }: { sign?: string | false, lw?: number, cup?: boolean, signSize?: number } = {}) {
   const k = ik(lw / s)
-  let inner = ''
-  if (sign) inner += rect(10, 0, 80, 22, { rx: 6, fill: C.paper, ...k }) + text(50, 15.5, '巷口咖啡', { size: 12.5 / s, weight: 700, fill: C.accent, anchor: 'middle' })
-  inner += rect(8, 40, 84, 72, { fill: C.paper, ...k })
-  const aw = 92 / 5
-  for (let i = 0; i < 5; i++) {
-    const ax = 4 + i * aw
-    inner += path(`M${n(ax)} 26H${n(ax + aw)}V40a${n(aw / 2)} ${n(aw / 2)} 0 0 1 ${n(-aw)} 0Z`, { fill: i % 2 ? C.paper : C.gold, ...k })
-  }
-  inner += rect(16, 58, 36, 28, { rx: 2, fill: C.glass, ...k })
-  if (cup) inner += mug({ ...TINY, x: 30.5, y: 65.5, w: 9, h: 12.5, r: 3, hw: 3.4, lw: 1.3 / s, handle: 1.7 / s }).svg
-  inner += rect(62, 64, 22, 48, { rx: 2, fill: C.beige, ...k }) + circle(79, 89, 1.8, { fill: C.ink })
+  let inner = rect(9, 50, 82, 62, { fill: C.paper, ...k })
+  inner += path('M9 46H91L96 58H4Z', { fill: C.gold, ...k })
+  inner += rect(6, 22, 88, 25, { rx: 5, fill: C.coffee, ...k })
+  if (sign) inner += text(50, 34.5 + (signSize / s) * 0.36, sign, { size: signSize / s, weight: 700, fill: C.white, anchor: 'middle' })
+  inner += rect(16, 66, 43, 28, { rx: 2, fill: C.glass, ...k })
+  if (cup) inner += mug({ ...TINY, x: 32.5, y: 73, w: 10, h: 14, r: 3.2, hw: 3.8, lw: 1.3 / s, handle: 1.8 / s }).svg
+  inner += rect(66, 68, 18, 44, { rx: 2, fill: C.beige, ...k }) + circle(70.5, 91, 1.8, { fill: C.ink })
   return g(x, y, s, inner)
 }
 
@@ -178,7 +178,7 @@ const PICTURES: Record<string, () => string> = {
   intro() {
     const ground = { 'stroke': C.faint, 'stroke-width': 2, 'stroke-linecap': 'round' }
     const cx = 163, G = 222
-    let s = shop(cx - 50, 10, 1, { cup: true }) + line(cx - 66, 122, cx + 66, 122, ground)
+    let s = shop(cx - 56, 122 - 112 * 1.12, 1.12, { cup: true }) + line(cx - 66, 122, cx + 66, 122, ground)
     s += text(cx, 143, '一杯 100 元', { weight: 700, fill: C.accent, anchor: 'middle' })
     s += line(cx - 66, G, cx + 66, G, ground)
     s += icons.person!(cx - 51.7, G - 27 * 1.55, 1.55) + icons.person!(cx + 8.3, G - 27 * 1.55, 1.55) + icons.person!(cx - 14 * 1.85, G - 27 * 1.85, 1.85, C.gold)
@@ -187,7 +187,8 @@ const PICTURES: Record<string, () => string> = {
     s += arrow('M216 86C264 106 256 192 214 204', [214, 204], 164) + coin(248.75, 148, 6.5)
     s += text(60, 144, '出錢', { weight: 700, fill: C.value, anchor: 'end' }) + text(60, 160, '開店', { weight: 700, fill: C.value, anchor: 'end' })
     s += text(264, 144, '賺的錢', { weight: 700, fill: C.value }) + text(264, 160, '發一部分', { weight: 700, fill: C.value })
-    return svg(W, H, '你和其他股東出錢開了巷口咖啡；店裡一杯咖啡賣 100 元，賺的錢發一部分給股東', s)
+    // 店的招牌橫幅頂端在 y 21、最底下那行字到 246：往上收 12，上下各留 6～9
+    return svg(W, 240, '你和其他股東出錢開了巷口咖啡；店裡一杯咖啡賣 100 元，賺的錢發一部分給股東', g(0, -12, 1, s))
   },
   step1() {
     const m = mug({ ...BIG, liquid: 100, label: '100 元', labelSize: 20 })
@@ -330,7 +331,7 @@ const STORY: Record<string, [string, () => string]> = {
     coin(112, 24, 9, 'light') + text(126, 28.5, '留下的錢', { size: 11 }) +
     arrow('M104 36C96 46 90 52 82 58', [82, 58], 145, { color: C.mute, width: 1.8, head: 5 }) + arrow('M120 36C134 46 152 52 166 58', [166, 58], 25, { color: C.mute, width: 1.8, head: 5 }) +
     ground(36, 102, 125) + iconsMore.machine!(45, 68, 2.05) + cap(69, 148, '換新咖啡機') +
-    ground(150, 216, 125) + shop(158, 69, 0.5, { sign: false, lw: 1.6 }) + rect(168.5, 64, 29, 15, { rx: 4, fill: C.paper, ...ink(1.4) }) + text(183, 75.5, '分店', { size: 10.5, weight: 700, fill: C.accent, anchor: 'middle' }) +
+    ground(150, 216, 125) + shop(158, 69, 0.5, { sign: '分店', lw: 1.6, signSize: 10 }) +
     cap(183, 148, '存著開分店')],
   'dividends-3': ['開店 5 年，每年都有發', () => {
     const xs = [32, 78, 124, 170, 216]
