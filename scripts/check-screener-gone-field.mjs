@@ -4,6 +4,8 @@
 //   - 分享連結的條件也一樣（不能默默少一個條件），訪客連結裡的「已經持有」照舊不帶
 //   - 按條件名稱可以換成別的指標
 //   - 普通股查詢被擋下時提示是中文，不是上游寫給工程師的理由
+//   - 網站的型錄還列著、上游已經拿掉（2026-12-05，型錄快取還沒更新時）：上游的 400 說哪一欄，條件就寫「已下架的條件」、不出提示；
+//     自己帶的欄位被擋下就不帶它再查一次
 //   - 普通股的欄位組合：業務中台讀取時略過的欄位不存回帳號（型錄暫時沒有可能只是部署時間差）；真的沒存成功的改動下一次查詢才補送；
 //     未儲存的那一組自己帶欄位，也不帶上游拿掉的
 // Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-screener-gone-field.mjs（要 A11Y_TEST_EMAIL／PASSWORD）
@@ -28,7 +30,9 @@ const roe = column('roe.TTM', 'ROE')
 const runResult = target => ({ screener: { count: 1, page: 1, pageSize: 20, totalPages: 1, columns: target.runColumns ?? [roe], results: [{ symbol: '2330', name: '台積電', values: { 'roe.TTM': { value: 30, knowledgeDate: '2026-09-30', nullReason: null } } }] }, columnPresetId: 'cc-a', preset: target.presets[0] })
 
 // failRun：普通股查詢回 400（欄位組合帶著拿掉的欄位，業務中台修好之前就是這樣）
-const mock = async (ctx, target, log, failRun = false) => {
+// reject：上游已經拿掉、網站型錄還列著的欄位。條件或自己帶的欄位用到它，就照業務中台的寫法回 400（普通股英文、ETF 中文）
+const rejectBody = (path, field) => ({ status: 400, contentType: 'application/problem+json', json: { title: 'Bad Request', status: 400, detail: path.includes('etf') ? `"${field}" 不是 GET /etf-screener/filters 列出的欄位。` : `Unknown filter field "${field}"` } })
+const mock = async (ctx, target, log, failRun = false, reject = null) => {
   await ctx.route('**/*', async (route) => {
     const req = route.request(); const url = new URL(req.url()); const p = url.pathname; const m = req.method()
     if (target) {
@@ -36,6 +40,7 @@ const mock = async (ctx, target, log, failRun = false) => {
       if (p === '/api/core/screener/column-presets' && m === 'GET') return route.fulfill({ json: { columnPresets: target.columnPresets } })
       if (/^\/api\/core\/screener\/presets\/[^/]+\/run$/.test(p)) {
         log.push(`run ${url.search}`)
+        if (reject && (target.current ?? target.presets[0].filters).some(filter => filter.field === reject)) return route.fulfill(rejectBody(p, reject))
         return failRun ? route.fulfill({ status: 400, contentType: 'application/problem+json', json: { title: 'Bad Request', status: 400, detail: `Unknown filter field "${GONE}.TTM"` } }) : route.fulfill({ json: runResult(target) })
       }
       if (/^\/api\/core\/screener\/column-presets\/[^/]+$/.test(p) && m === 'PATCH') {
@@ -48,11 +53,19 @@ const mock = async (ctx, target, log, failRun = false) => {
       }
       if (/^\/api\/core\/screener\/presets\/[^/]+$/.test(p) && m === 'PATCH') {
         log.push(`patch ${req.postData()}`)
+        const filters = JSON.parse(req.postData() ?? '{}').filters
+        if (filters) target.current = filters
         return route.fulfill({ json: { preset: target.presets[0] } })
       }
     }
     if (m === 'GET' || /identitytoolkit|securetoken/.test(url.host + p)) return route.continue()
-    if ((p === '/api/core/etf-screener' || p === '/api/core/screener') && m === 'POST') { log.push(`query ${req.postData()}`); return route.continue() }
+    if ((p === '/api/core/etf-screener' || p === '/api/core/screener') && m === 'POST') {
+      log.push(`query ${req.postData()}`)
+      const body = JSON.parse(req.postData() ?? '{}')
+      const sent = [...(body.filters ?? []).map(filter => filter.field), ...(body.columns ?? []).map(column => column.field ?? column)]
+      if (reject && sent.includes(reject)) return route.fulfill(rejectBody(p, reject))
+      return route.continue()
+    }
     log.push(`BLOCKED ${m} ${p}`)
     return route.abort()
   })
@@ -87,9 +100,9 @@ await lp.locator('.user-menu-button__trigger').first().waitFor({ state: 'attache
 const storageState = await loginCtx.storageState({ indexedDB: true })
 await loginCtx.close()
 
-async function openSaved(target, log, failRun) {
+async function openSaved(target, log, failRun, reject) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, storageState })
-  await mock(ctx, target, log, failRun)
+  await mock(ctx, target, log, failRun, reject)
   const page = await ctx.newPage()
   await page.goto(`${base}${target.path}`, { waitUntil: 'networkidle', timeout: 180000 })
   await page.waitForTimeout(1200)
@@ -211,6 +224,40 @@ for (const [name, path] of [['普通股', `/screener/common?f=${GONE}.TTM:1~&f=r
   await page.waitForTimeout(1500)
   await seesGone(name, page)
   check(!log.some(line => line.includes(GONE)), `${name}：沒有送查詢`, log.join(' | ').slice(0, 160))
+  await ctx.close()
+}
+
+const rows = page => page.locator('.screener-result-table .el-table__body tbody tr').count()
+for (const [name, saved, filters, reject] of [['普通股', SAVED[0], [range('roe.TTM', 15), range('debtRatio.Q', 1)], 'debtRatio.Q'], ['ETF', SAVED[1], [range('aum', 100), range('holders', 1)], 'holders']]) {
+  console.log(`\n== 型錄還列著、上游擋下：${name}的存檔`)
+  const log = []
+  // current：前面的情境移除條件時寫進了 SAVED 本身，這裡從存檔的條件重來
+  const target = { ...saved, current: filters, presets: [preset(saved.presets[0].id, filters)] }
+  const { ctx, page } = await openSaved(target, log, false, reject)
+  await page.locator('.condition-pill', { hasText: '已下架的條件' }).first().waitFor({ timeout: 30000 }).catch(() => {})
+  await seesGone(`${name}（上游擋下）`, page)
+  await page.getByRole('button', { name: '移除已下架的條件' }).click()
+  await page.waitForTimeout(4000)
+  check(!(await bodyText(page)).includes('這組篩選有指標已經下架') && (await rows(page)) > 0 && !(await toasts(page)).length, `${name}：移除之後查得到`, log.map(line => line.split(' ')[0]).join('、'))
+  await ctx.close()
+}
+
+console.log('\n== 型錄還列著、上游擋下：訪客連結')
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+  const log = []
+  await mock(ctx, null, log, false, 'debtRatio.Q')
+  const page = await ctx.newPage()
+  await page.goto(`${base}/screener/common?f=roe.TTM:15~&f=debtRatio.Q:1~`, { waitUntil: 'networkidle', timeout: 180000 })
+  await page.locator('.condition-pill', { hasText: '已下架的條件' }).first().waitFor({ timeout: 30000 }).catch(() => {})
+  await page.waitForTimeout(1500)
+  await seesGone('普通股訪客連結（上游擋下）', page)
+  log.length = 0
+  await page.goto(`${base}/screener/common?f=roe.TTM:15~&c=roe.TTM,debtRatio.Q`, { waitUntil: 'networkidle', timeout: 180000 })
+  await page.waitForTimeout(4000)
+  const queries = log.filter(line => line.startsWith('query'))
+  check(queries.length >= 2 && queries[0].includes('debtRatio.Q') && !queries.at(-1).includes('debtRatio.Q'), '自己帶的欄位被擋下：不帶它再查一次', `${queries.length} 次`)
+  check((await rows(page)) > 0 && !(await toasts(page)).length, '有結果、沒有錯誤提示', (await toasts(page)).join('、'))
   await ctx.close()
 }
 

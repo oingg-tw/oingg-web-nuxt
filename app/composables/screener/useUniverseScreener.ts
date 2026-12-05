@@ -156,10 +156,13 @@ export function useUniverseScreener(source: UniverseSource) {
   // 帳號（存檔、欄位組合）與網址來的欄位名換成畫面的 id；上游改過名的先換成新名
   const storedFieldId = (field: string) => snapshotFieldId(source.renamedFields?.[field] ?? field)
 
-  const knownFields = (fieldIds: string[]) => fieldIds.filter(fieldId => source.knownField(fieldId))
+  // 上游說不認得的欄位（rejectedFieldOf，2026-12-05；送出的 id）：這一頁當成型錄沒有它
+  const rejectedFields = new Set<string>()
+  const known = (fieldId: string) => !rejectedFields.has(snapshotField(fieldId)) && source.knownField(fieldId)
+  const knownFields = (fieldIds: string[]) => fieldIds.filter(known)
 
   function labelOf(fieldId: string): string {
-    if (!source.knownField(fieldId)) return GONE_FIELD_LABEL
+    if (!known(fieldId)) return GONE_FIELD_LABEL
     return locateFieldInSchema(source.categories.value, fieldId)?.metric.name ?? source.column(fieldId).label
   }
 
@@ -280,8 +283,8 @@ export function useUniverseScreener(source: UniverseSource) {
     try {
       const result = await source.run({
         filters: filtersOf(tab),
-        columns: tab.columns.map(column => snapshotField(column.field)),
-        sort: tab.sortField && tab.sortOrder ? { field: snapshotField(tab.sortField), order: tab.sortOrder } : null,
+        columns: knownFields(tab.columns.map(column => column.field)).map(snapshotField),
+        sort: tab.sortField && tab.sortOrder && known(tab.sortField) ? { field: snapshotField(tab.sortField), order: tab.sortOrder } : null,
         page,
         pageSize: PAGE_SIZE
       })
@@ -302,6 +305,19 @@ export function useUniverseScreener(source: UniverseSource) {
       tab.totalPages = 0
       // 不算查過：檔數不寫 0 檔、也不說「沒有符合」，失敗由下面的提示說（同普通股的 clearRunResult）
       tab.searched = false
+      // 上游以「不認得這個欄位」擋下（同普通股的 rejectField）：用到它的條件寫「已下架的條件」，結果區說明；不是條件就是自己帶的欄位
+      // 或排序，拿掉再查（新的那次接手 loading）。同一欄只認一次
+      const rejected = rejectedFieldOf(error)
+      if (rejected && !rejectedFields.has(rejected)) {
+        rejectedFields.add(rejected)
+        const gone = tab.slots.filter(slot => slot.fieldId !== null && snapshotField(slot.fieldId) === rejected)
+        for (const slot of gone) slot.fieldLabel = GONE_FIELD_LABEL
+        if (!gone.length) {
+          tab.columns = tab.columns.filter(column => known(column.field))
+          void search(tab)
+        }
+        return
+      }
       // 4xx 重試也不會好，請用戶調整；其他交給全站讀取失敗彈窗
       if (classifyApiError(error).kind === 'client') showErrorMessage(SEARCH_REJECTED_TEXT)
       else searchFailure.value = { tabId: tab.id, error }

@@ -43,6 +43,8 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
     return true
   }
   const { list: listColumnPresets, create: createColumnPreset, update: updateColumnPreset } = useScreenerColumnPresets()
+  // 上游說不認得的欄位（rejectedFieldOf，2026-12-05）：這一頁當成型錄沒有它，條件寫「已下架的條件」、自己帶的欄位與排序不送
+  const rejectedFields = new Set<string>()
 
   // Real bug fixed 2026-09-11 (reported live: 欄位表頭顯示異常, right after 業務中台 finally
   // seeded real GET /screener/column-preset-templates rows) — result column headers used to
@@ -62,6 +64,7 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
     // 類股、已經持有不在型錄裡（前端加的條件），從網址或存檔還原時名稱照膠囊原本的寫法
     if (fieldId === SECTOR_FIELD_ID) return '類股'
     if (isHeldField(fieldId)) return '已經持有'
+    if (rejectedFields.has(fieldId)) return GONE_FIELD_LABEL
     if (!schema.value) return fieldId
     for (const category of schema.value.categories) {
       for (const metric of category.metrics) {
@@ -242,6 +245,17 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
     tab.searched = false
   }
 
+  // 查詢被上游以「不認得這個欄位」擋下：用到它的條件寫「已下架的條件」（結果區自己說明，不出提示），回 'condition'；不是條件（自己帶的
+  // 欄位或排序）回 'column'，呼叫端不帶它再查。同一欄只認一次：拿掉之後上游還擋，就照舊出提示，不會一直重查
+  function rejectField(tab: ScreenerTab, error: unknown): 'condition' | 'column' | null {
+    const field = rejectedFieldOf(error)
+    if (!field || rejectedFields.has(field)) return null
+    rejectedFields.add(field)
+    const gone = tab.slots.filter(slot => slot.fieldId === field)
+    for (const slot of gone) slot.fieldLabel = GONE_FIELD_LABEL
+    return gone.length ? 'condition' : 'column'
+  }
+
   // Writes the tab's current on-screen columns/results back into its own cache slot —
   // call this after anything that changes what's displayed for the active column-preset,
   // so switching away and back reflects the latest edit without needing to refetch.
@@ -395,13 +409,13 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
           // directly on every call, so this is the entire request, no separate sync step.
           if (isLocal) {
             // 自己帶欄位時，上游拿掉的那一欄會讓業務中台整個回 400（存檔的欄位組合才是它讀取時略過）。同網址的 urlSelection
-            const columns = tab.columns.map(column => column.field).filter(field => !schema.value || field.startsWith('stock.') || locateFieldInSchema(categories.value, field))
+            const columns = tab.columns.map(column => column.field).filter(field => !rejectedFields.has(field) && (!schema.value || field.startsWith('stock.') || locateFieldInSchema(categories.value, field)))
             const result = await runStateless({
               filters,
               ...(columns.length ? { columns } : {}),
               ...scope,
               pagination: { page: targetPage, pageSize: tab.pageSize },
-              sort: tab.sortField && tab.sortOrder ? { field: tab.sortField, order: tab.sortOrder } : undefined
+              sort: tab.sortField && tab.sortOrder && !rejectedFields.has(tab.sortField) ? { field: tab.sortField, order: tab.sortOrder } : undefined
             })
             if (isStale()) return
             if (!isPageChangeOnly) tab.columnViewCache = {}
@@ -411,7 +425,10 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
               if (searchFailure.value?.tab.id === tab.id) searchFailure.value = null
             } else if (!append) {
               clearRunResult(tab)
-              if (!reportSearchFailure(tab, page, lastError.value)) showErrorMessage('搜尋失敗，請稍後再試')
+              const rejected = rejectField(tab, lastError.value)
+              // 擋下的是自己帶的欄位或排序：不帶它再查一次，新的那次接手 loading
+              if (rejected === 'column') void handleSearch(tab, page)
+              else if (!rejected && !reportSearchFailure(tab, page, lastError.value)) showErrorMessage(classifyApiError(lastError.value).kind === 'client' ? SEARCH_REJECTED_TEXT : '搜尋失敗，請稍後再試')
             } else {
               showErrorMessage('載入更多失敗，請稍後再試')
             }
@@ -451,15 +468,19 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
           const pagination = { page: targetPage, pageSize: tab.pageSize }
           let result = await run(tab.id, tab.columnPresetId ?? undefined, pagination, sort)
           if (isStale()) return
+          // 條件用到上游拿掉的欄位（rejectField）：不必再不帶排序試一次，結果區會說明
+          let goneCondition = !result && !append && rejectField(tab, lastError.value) === 'condition'
           // 存下來的排序那一欄已不在這組欄位裡（同一組欄位在別的篩選拿掉了那一欄）：業務中台只收代號或這次的欄位，回 400。不帶排序
           // 再跑一次，成功就清掉排序（排序的 watcher 存回帳號），整組照樣打得開
           // 只限第一頁：載入下一頁改成不帶排序，接上的是照代號排的那一頁，跟前面的列重複
-          if (!result && sort && !append && businessErrorStatus(lastError.value) === 400) {
+          if (!result && !goneCondition && sort && !append && businessErrorStatus(lastError.value) === 400) {
             result = await run(tab.id, tab.columnPresetId ?? undefined, pagination)
             if (isStale()) return
             if (result) {
               tab.sortField = null
               tab.sortOrder = null
+            } else {
+              goneCondition = rejectField(tab, lastError.value) === 'condition'
             }
           }
           // Filters just (potentially) changed, so every other cached column view for this
@@ -479,7 +500,7 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
             // as-is — clearing them here would wipe out everything the user has scrolled
             // through just because loading the NEXT batch failed.
             clearRunResult(tab)
-            if (!reportSearchFailure(tab, page, lastError.value)) showErrorMessage(SEARCH_REJECTED_TEXT)
+            if (!goneCondition && !reportSearchFailure(tab, page, lastError.value)) showErrorMessage(SEARCH_REJECTED_TEXT)
           } else {
             showErrorMessage('載入更多失敗，請稍後再試')
           }

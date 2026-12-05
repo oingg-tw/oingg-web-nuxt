@@ -45,6 +45,15 @@ export const goneSlot = (slots: TabFilterSlot[]) => slots.find(slot => slot.fiel
 // 查詢被擋下來（4xx）：上游的理由是寫給工程師的（英文、欄位 id、API 路徑），不給用戶看
 export const SEARCH_REJECTED_TEXT = '查不出結果，請調整條件或欄位後再試'
 
+// 上游不認得的欄位（2026-12-05，使用者回報普通股篩選跳「查不出結果，請調整條件或欄位後再試」）：網站的型錄還列著、上游已經拿掉時（伺服器的
+// 型錄快取最多舊 25 小時，瀏覽器分頁整個 session 留著第一次讀到的那份），存過的條件照送，上游回 400。讀出是哪一欄，呼叫端當成型錄沒有它：
+// 條件寫「已下架的條件」，自己帶的欄位或排序拿掉再查。普通股（POST /screener、存檔的 run）與 ETF（POST /etf-screener）各一種寫法
+// shortcut: 讀的是上游寫給工程師的 detail（措辭不保證）；業務中台的 400 帶錯誤代碼與欄位名之後改讀那兩欄
+export function rejectedFieldOf(error: unknown): string | null {
+  const detail = businessErrorDetail(error) ?? ''
+  return /^Unknown filter field "([^"]+)"$/.exec(detail)?.[1] ?? /^"([^"]+)" 不是 GET [/]etf-screener[/]filters 列出的欄位/.exec(detail)?.[1] ?? null
+}
+
 // 條件編輯（useScreenerConditionEditor）只碰頁籤的這三個欄位——普通股、特別股、ETF 三組的頁籤都滿足它，共用同一套條件流程
 export interface ConditionTab {
   slots: TabFilterSlot[]
