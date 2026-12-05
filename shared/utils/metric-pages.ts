@@ -391,7 +391,9 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   // 景氣循環度的四支篩選欄位（2026-11-29，使用者選「兩個都做」：合成與三支單一數字）：景氣循環度頁的表格與圖寫的就是它們
   cyclicalityPercentile: 'cyclicality', operatingMarginTrendDeviation: 'cyclicality', revenueMaxDrawdown: 'cyclicality', revenueMarketCorrelation: 'cyclicality',
   // 潰瘍指數與潰瘍表現指數（2026-12-05）：潰瘍指數頁畫的就是它們，連過去帶著期別（stockMetricPath 的 ?years=）
-  ulcerIndex: 'ulcer-index', ulcerPerformanceIndex: 'ulcer-index'
+  ulcerIndex: 'ulcer-index', ulcerPerformanceIndex: 'ulcer-index',
+  // 個股輪廓總分（2026-12-01 使用者要它進篩選；12-05 拿掉又放回）：個股輪廓頁的答句與表格最後一列寫的就是它
+  profileTotalPercentile: 'six-dimensions'
 }
 
 export function metricPageSlug(metricCode: string): string | null {

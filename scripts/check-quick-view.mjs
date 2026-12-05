@@ -8,7 +8,9 @@ import { chromium } from 'playwright'
 //   - 近期新聞（2026-11-16 起能釘，不在預設）：2330 列出新聞，卡片不比旁邊的圖表卡高
 //   - 重大訊息（2026-11-30 起能釘，不在預設）：列出公告，卡片不比旁邊的圖表卡高，多的在卡片裡捲
 //   - 重新整理（2026-11-28）：每張卡片從伺服器的第一個畫面到畫好，高度都不動（上次畫好的高度記在 cookie，佔位照它畫）；
-//     第一次來，手機第一個畫面裡的基本資料與六面向也不動
+//     第一次來，手機第一個畫面裡的前兩張（基本資料、本益比）也不動
+//   - 個股輪廓（2026-12-05 拿出預設，使用者：「只要讓輪廓卡片不要成為預設速覽就好了」）：預設裡沒有它；釘了之後雷達圖畫得出來、
+//     不比圖表卡高、軸名不黏在一起
 // 用法：先開伺服器（正式建置：PORT=3100 node --env-file=.env .output/server/index.mjs），
 //   QUICK_VIEW_CHECK_URL=http://localhost:3100 node scripts/check-quick-view.mjs
 const baseUrl = process.env.QUICK_VIEW_CHECK_URL ?? 'http://localhost:3000'
@@ -119,15 +121,17 @@ for (const { code, needChart } of [{ code: '2330', needChart: true }, { code: '2
     await dialog.waitFor({ state: 'hidden' })
   }
 
-  // 預設的前兩張：基本資料（2026-11-08，8 列表格）、六面向的雷達圖（2026-11-27，使用者：「雷達圖放進預設」「預設第二張如何?」）。
-  // 這兩張都不比圖表卡高（使用者：「我比較擔心他在電腦版 會把別的圖表比例撐高」）：跟第三張（本益比的圖）比。三張都先取消拉伸量自己的
-  // 高度，同一列被拉成一樣高的話比不出來
+  // 預設的前兩張：基本資料（2026-11-08，8 列表格）、本益比。個股輪廓的雷達圖 2026-11-27 到 12-05 是第二張，12-05 拿出預設（卡片標題寫
+  // 加權總分，使用者：「不要讓它是任何情況的預設值」）。基本資料與個股輪廓都不比圖表卡高（使用者：「我比較擔心他在電腦版 會把別的圖表比例
+  // 撐高」）：釘成基本資料、個股輪廓、本益比，跟第三張（本益比的圖）比。三張都先取消拉伸量自己的高度，同一列被拉成一樣高的話比不出來
   const cards = page.locator('.stock-quick-view-page__grid > *')
   const titleOf = index => cards.nth(index).locator('h3 a').textContent().then(text => text?.trim()).catch(() => '')
   expect(code, '預設第一張是基本資料', await waitFor(async () => (await titleOf(0)) === '基本資料'))
-  expect(code, '預設第二張是個股輪廓（六面向）', (await titleOf(1)) === '個股輪廓')
+  expect(code, '預設第二張是本益比', (await titleOf(1)) === '本益比')
+  expect(code, '預設裡沒有個股輪廓', (await cardOf(page, '個股輪廓').count()) === 0)
   expect(code, '基本資料卡 8 列', await waitFor(async () => (await cards.nth(0).locator('.fact-list__item').count()) === 8))
-  expect(code, '個股輪廓畫出雷達圖', await waitFor(async () => hasChart(cards.nth(1))))
+  await pinOnly(page, ['基本資料', '個股輪廓', '本益比'])
+  expect(code, '釘了個股輪廓：畫出雷達圖', await waitFor(async () => (await titleOf(1)) === '個股輪廓' && hasChart(cards.nth(1))))
   await waitFor(async () => hasChart(cards.nth(2)))
   const heights = await page.evaluate(() => {
     const three = [...document.querySelectorAll('.stock-quick-view-page__grid > *')].slice(0, 3)
@@ -229,7 +233,7 @@ for (const width of [375, 1440]) {
   }
   await page.goto(`${baseUrl}/stock/2330`, { waitUntil: 'networkidle' })
   const first = await settle()
-  expect('2330', `${width} 寬第一次來：基本資料與個股輪廓的高度不動`, first.slice(0, 2).every(seen => !seen.includes('→')), first.slice(0, 2).join(' / '))
+  expect('2330', `${width} 寬第一次來：基本資料與本益比的高度不動`, first.slice(0, 2).every(seen => !seen.includes('→')), first.slice(0, 2).join(' / '))
   await page.reload({ waitUntil: 'networkidle' })
   const again = await settle()
   expect('2330', `${width} 寬重新整理：每張卡片的高度都不動`, again.length >= 7 && again.every(seen => !seen.includes('→')), again.join(' / '))

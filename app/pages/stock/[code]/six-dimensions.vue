@@ -6,7 +6,7 @@ import type { RadarBreakdown } from '~/utils/six-dimensions'
 // 價值比率），各排在上市櫃公司的哪個位置。第一段是雷達圖加五列的表，第二段把每個面向的組成指標攤開（這家公司的數字與它的百分位），
 // 讀者看得出數字怎麼來。
 // 合規（使用者同日）：畫這個不算評等，「因為我沒給買進賣出持有與價位建議」。所以文字只寫位置，不寫強弱好壞、不寫回測報酬；
-// 總分 2026-12-01 到 12-05 有過，12-05 拿掉（見 six-dimensions.ts）。
+// 總分 2026-12-01 起有（使用者要的，見 six-dimensions.ts 的 profileTotal；之前「不出總分」是使用者在數據中台的決定），12-05 中午拿掉、同日晚上放回。
 // 數字全部是數據中台算好的（radar-breakdown），算法見 app/utils/six-dimensions.ts 開頭
 const route = useRoute()
 const code = computed(() => String(route.params.code))
@@ -30,13 +30,16 @@ const axes = computed(() => sixDimensionAxes(data.value))
 const hasAny = computed(() => axes.value.some(axis => axis.value !== null))
 const asOf = computed(() => data.value?.asOf ?? null)
 const emerging = computed(() => profile.value?.market === 'rotc')
+const total = computed(() => profileTotal(data.value))
+// 上游還沒帶總分那一格的快照（舊的）不畫總分那一列，不寫成「有面向算不出來」
+const hasTotal = computed(() => !!data.value?.total)
 
 const answer = computed(() => {
   if (emerging.value) return '個股輪廓只算上市櫃公司，興櫃公司不在比較範圍裡。'
   if (failure.value) return ''
   if (!data.value) return `目前沒有${stockShortName.value}的個股輪廓資料。`
   // 六個都算不出來：原因每個面向不一定一樣（產業不適用、歷史不夠長、不到一半有值），寫在下面的表
-  return sixDimensionsAnswer(axes.value, asOf.value) ?? `${stockShortName.value}的${PROFILE_AXES_TEXT}目前都算不出來，各自的原因在下面的表。`
+  return sixDimensionsAnswer(axes.value, asOf.value, total.value.value) ?? `${stockShortName.value}的${PROFILE_AXES_TEXT}目前都算不出來，各自的原因在下面的表。`
 })
 
 // 第二段：每個面向的組成指標。名稱、單位、選項（均線排列）照型錄；有好幾種期別的才寫期別（只有一種的寫了也沒有資訊）。
@@ -75,7 +78,7 @@ const closingNote = computed(() => {
 })
 // 面向的名稱只寫在 six-dimensions.ts（2026-11-27「價值」改叫「價值型」時，這一頁還有兩句各抄了一份）；跟著實際畫的軸走，面向增減了也對
 const axisNames = computed(() => axes.value.map(axis => axis.label).join('、'))
-const description = computed(() => clampDescription(`${stockShortName.value}（${code.value}）的個股輪廓：${axisNames.value}各自在上市櫃公司裡的百分位，以及每個面向由哪些指標組成。`))
+const description = computed(() => clampDescription(`${stockShortName.value}（${code.value}）的個股輪廓：總分與${axisNames.value}各自在上市櫃公司裡的百分位，以及每個面向由哪些指標組成。`))
 
 const { breadcrumbs } = useStockPageSeo({
   code,
@@ -97,7 +100,8 @@ const footer = computed(() => ({
 }))
 const guide = computed(() => [
   `個股輪廓把一家公司放進全部上市櫃公司裡，看它在${PROFILE_AXES_TEXT}上各排在哪裡：${axisNames.value}。每個面向取幾個指標，各自換成百分位之後平均，再換成全體的百分位。`,
-  '百分位是位置：0 是最低、100 是最高，同分的公司排在同一個位置。',
+  // 權重是數據中台的迴歸係數（2026-12-04，a0cb752d）：0.3829、0.22、0.0896、0.0922、0.0294 除以權重和
+  `百分位是位置：0 是最低、100 是最高，同分的公司排在同一個位置。總分也是百分位：${PROFILE_AXES_TEXT}加權平均（成長動能約 47%、價格趨勢約 27%、體質改善約 11%、財務安全約 11%、股東回饋約 4%）之後，再換成全體的百分位；${PROFILE_AXES_TEXT}都有值才算，所以金融保險業與用異業合併格式申報的公司沒有總分。`,
   '一個面向的組成指標不到一半有值（剛掛牌、歷史資料還不夠長的也算）時，這個面向算不出來，圖上那一個軸不連線。金融保險業，以及用異業合併格式申報財報的公司，只看其中幾個面向：圖上只畫這幾個，其餘在表格寫「不適用」。興櫃公司不在比較範圍裡。',
   '百分位只跟同一天的上市櫃公司相比，不代表股價之後的漲跌。'
 ])
@@ -137,6 +141,15 @@ const guide = computed(() => [
                 <td class="stock-six-dimensions-page__position">
                   <span v-if="axis.value !== null" class="stock-six-dimensions-page__track" aria-hidden="true"><span :style="{ width: `${axis.value}%` }" /></span>
                   <template v-else>{{ sixDimensionNullText(axis.nullReason) }}</template>
+                </td>
+              </tr>
+              <!-- 總分（2026-12-01）：面向加權平均後再排一次的百分位。放在最後一列、字加粗，同全站表格的合計列 -->
+              <tr v-if="hasTotal" class="stock-six-dimensions-page__total">
+                <th scope="row">總分</th>
+                <td class="seo-table__num">{{ percentileLabel(total.value, total.nullReason) }}</td>
+                <td class="stock-six-dimensions-page__position">
+                  <span v-if="total.value !== null" class="stock-six-dimensions-page__track" aria-hidden="true"><span :style="{ width: `${total.value}%` }" /></span>
+                  <template v-else>{{ profileTotalNullText(total.nullReason) }}</template>
                 </td>
               </tr>
             </tbody>
@@ -252,6 +265,10 @@ const guide = computed(() => [
   top: -4px;
   bottom: -4px;
   border-left: 2px dashed var(--el-text-color-secondary);
+}
+
+.stock-six-dimensions-page__total > * {
+  font-weight: 600;
 }
 
 /* 算不出來的原因寫在位置那一欄與分組列，句子可以折行（表格的格子預設不折）；這一欄吃掉剩下的寬度，面向與百分位照內容寬 */

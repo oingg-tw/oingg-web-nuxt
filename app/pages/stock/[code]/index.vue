@@ -589,9 +589,9 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
         </StockAnnouncementsCard>
         <!-- 六面向是雷達圖（SVG），不是 ECharts：內容區跟其他卡片讀取中的佔位同高，圖載到了不會把版面推動 -->
         <SharedChartCard v-else-if="item.spec.kind === 'six-dimensions' && !pageLoading('six-dimensions')">
-          <!-- 標題後面不接數字：總分 2026-12-01 到 12-05 放在這一格，12-05 拿掉（見 six-dimensions.ts）。也不接日期（11-29：粗體的日期
+          <!-- 標題後面接總分（2026-12-01，使用者：「放在個股輪廓卡片標題右邊當作總分」）：別的卡片放最新數值的那一格。不接日期（11-29：粗體的日期
                讀起來像一個數），日期在個股輪廓那一頁 -->
-          <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" value="" @remove="removeRow(item.slug, item.label)" /></template>
+          <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="profileTotalText(sixDimensions)" @remove="removeRow(item.slug, item.label)" /></template>
           <!-- 沒有資料時那一句也放在同高的內容區裡：這張是預設卡片，讀取中的佔位換成一行字會把下面整頁往上拉 -->
           <div class="stock-quick-view-page__six">
             <template v-if="sixHasValues">

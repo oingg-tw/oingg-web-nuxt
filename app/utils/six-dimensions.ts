@@ -28,6 +28,8 @@ export interface RadarBreakdown {
   symbol: string
   asOf: string | null
   axes: RadarAxis[]
+  // 總分（2026-12-01，見 profileTotal）。上游還沒帶這一格的快照沒有它
+  total?: { metricCode: string; value: number | null; nullReason: string | null } | null
 }
 
 // 軸的順序與名稱固定（詞彙表「個股輪廓」那一列）：每家公司的形狀才比得起來。上游多給的不畫、少給的當沒有值。
@@ -113,9 +115,22 @@ const NULL_TEXTS = new Map([
 ])
 export const sixDimensionNullText = (nullReason: string | null | undefined): string => NULL_TEXTS.get(nullReason ?? '') ?? ''
 
-// 總分（profileTotalPercentile：五個面向加權平均再排一次的百分位）2026-12-01 到 12-05 有過，卡片標題、答句、表格最後一列與篩選欄位都寫它。
-// 12-05 拿掉：數據中台轉述使用者當天在它那邊的決定（加權算總分有法律風險），照讀者先行，網站先停讀，上游再拿欄位。
-// 使用者同時要的是讓讀者自己給五個面向權重算分（「類似把 excel 搬上網站那樣」），跟業務中台一起設計中；網站不替讀者合成
+// 總分（2026-12-01，使用者：「希望六面向可以合成數字，放在篩選，也放在個股輪廓卡片標題右邊當作總分」；12-05 中午拿掉，同日晚上放回：「還是把
+// 個股輪廓的加權總分放回來。但是不要讓它是任何情況的預設值就好」，選了四個地方全部放回，個股輪廓卡片拿出指標速覽的預設）：數據中台把五個面向加權平均，再換成
+// 上市櫃全體的百分位（radar-breakdown 的 total；篩選欄位 profileTotalPercentile.EOD）。所以它也是百分位、同分取中間，畫面寫「總分 N」、取整數。
+// 權重 2026-12-04 起是迴歸係數（數據中台 a0cb752d，說是使用者同日依兩個完整景氣循環的回測定的；原本六個面向等權），數字寫在頁面的定義。
+// 五個面向都有值才有：金融保險業與異業合併格式的公司是 not_applicable_industry（三個面向的平均跟五個的不是同一把尺）；
+// 其餘是缺了哪個面向，原因上面五列已經寫了，這一格只說有面向算不出來
+export function profileTotal(breakdown: Pick<RadarBreakdown, 'total'> | null | undefined): { value: number | null; nullReason: string | null } {
+  const value = breakdown?.total?.value
+  return typeof value === 'number' && Number.isFinite(value) ? { value, nullReason: null } : { value: null, nullReason: breakdown?.total?.nullReason ?? null }
+}
+// 指標速覽卡片標題後面那一格（別的卡片放最新數值的地方）；沒有總分就空著，同景氣循環度
+export const profileTotalText = (breakdown: Pick<RadarBreakdown, 'total'> | null | undefined): string => {
+  const { value } = profileTotal(breakdown)
+  return value === null ? '' : `總分 ${percentileLabel(value)}`
+}
+export const profileTotalNullText = (nullReason: string | null | undefined): string => (nullReason === NOT_APPLICABLE ? sixDimensionNullText(NOT_APPLICABLE) : '有面向算不出來')
 
 // 第 k 個軸在半徑 r 的座標：第一個軸在正上方，順時針；原點是圖的中心
 function radarPoint(k: number, r: number, count: number): [number, number] {
@@ -172,9 +187,11 @@ export function radarGeometry(values: (number | null)[], radius: number): RadarG
 }
 
 // 卡片之前那一句（至多 80 字）：最高與最低各在哪個位置；不適用與算不出來的面向分開說。一個都沒有回 null，由頁面寫原因
-export function sixDimensionsAnswer(axes: (Pick<SixDimensionAxis, 'label' | 'value'> & { nullReason?: string | null })[], asOf: string | null | undefined): string | null {
+export function sixDimensionsAnswer(axes: (Pick<SixDimensionAxis, 'label' | 'value'> & { nullReason?: string | null })[], asOf: string | null | undefined, total: number | null = null): string | null {
   const known = axes.filter((axis): axis is { label: string; value: number } => axis.value !== null)
   if (!known.length) return null
+  // 有總分就先寫總分（五個面向都有值才有，所以後面不會接「不適用／算不出來」）
+  if (total !== null) return `總分 ${percentileLabel(total)}。${sixDimensionsAnswer(axes, asOf)}`
   const labelsOf = (notApplicable: boolean) => axes.filter(axis => axis.value === null && (axis.nullReason === NOT_APPLICABLE) === notApplicable).map(axis => axis.label)
   const [notApplicable, missing] = [labelsOf(true), labelsOf(false)]
   const missingText = `${notApplicable.length ? `${notApplicable.join('、')}不適用。` : ''}${missing.length ? `${missing.join('、')}算不出來。` : ''}`
