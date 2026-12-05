@@ -284,7 +284,7 @@ export type QuickViewChart =
   | { kind: 'river'; river: 'pe' | 'pb' | 'ps' }
   | { kind: 'metric'; metricCode: string; holdingMetricCode?: string; bankOnly?: string; topic: string; timeframe: 'TTM' | 'Q' | 'FY'; partCodes?: string[]; negatedPartCodes?: string[]; partOthers?: Record<string, string>; compareMetricCode?: string; rightMetricCode?: string; rightMetricBar?: boolean }
   | { kind: 'balance'; part: 'current' | 'noncurrent' | 'debt' | 'bankAssets' | 'equity' | 'intangible' }
-  | { kind: 'dividend' | 'monthly-revenue' | 'monthly-revenue-growth' | 'dupont' | 'book-value-flow' | 'margins' | 'solvency' | 'cash-cycle' | 'cash-flow' | 'profile' | 'holders' | 'news' | 'announcements' | 'six-dimensions' | 'cyclicality' }
+  | { kind: 'dividend' | 'monthly-revenue' | 'monthly-revenue-growth' | 'dupont' | 'book-value-flow' | 'margins' | 'solvency' | 'cash-cycle' | 'cash-flow' | 'profile' | 'holders' | 'news' | 'announcements' | 'six-dimensions' | 'cyclicality' | 'ulcer-index' }
 
 // 組成頁的圖＝母項的互動卡片加上成分，StockMetricCompositionPage 畫的就是這張
 function compositionChart(parentSlug: string): QuickViewChart {
@@ -301,6 +301,8 @@ const RELATIONSHIP_PAGES: Record<string, { topic: string; chart?: QuickViewChart
   'six-dimensions': { topic: '個股輪廓', chart: { kind: 'six-dimensions' } },
   // 景氣循環度（2026-11-28）：位置條、四項特徵的百分位、年度營業利益率與趨勢線（StockCyclicalityCard）；能釘，不在預設裡
   cyclicality: { topic: '景氣循環度', chart: { kind: 'cyclicality' } },
+  // 潰瘍指數（2026-12-05，使用者選「可以釘選、不放預設」）：近 1 年的回落曲線，標題後面接潰瘍指數（pages/stock/[code]/index.vue）
+  'ulcer-index': { topic: '潰瘍指數', chart: { kind: 'ulcer-index' } },
   // 持有人結構（2026-11-12）：集保股權分散的堆疊柱，跟那一頁同一張圖
   holders: { topic: '持有人結構', chart: { kind: 'holders' } },
   // 近期新聞（2026-11-16，使用者選「先不放預設，只做成可以釘」）：不是圖，是最新 5 則標題的卡片（StockNewsCard），跟基本資料一樣能釘
@@ -387,7 +389,9 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   endorsementGuaranteeToEquity: 'guarantees', loansToOthersToEquity: 'guarantees', relatedPartySalesToRevenue: 'guarantees', relatedPartyPurchasesToCostOfRevenue: 'guarantees',
   mainlandChinaInvestmentToEquity: 'investments',
   // 景氣循環度的四支篩選欄位（2026-11-29，使用者選「兩個都做」：合成與三支單一數字）：景氣循環度頁的表格與圖寫的就是它們
-  cyclicalityPercentile: 'cyclicality', operatingMarginTrendDeviation: 'cyclicality', revenueMaxDrawdown: 'cyclicality', revenueMarketCorrelation: 'cyclicality'
+  cyclicalityPercentile: 'cyclicality', operatingMarginTrendDeviation: 'cyclicality', revenueMaxDrawdown: 'cyclicality', revenueMarketCorrelation: 'cyclicality',
+  // 潰瘍指數與潰瘍表現指數（2026-12-05）：潰瘍指數頁畫的就是它們，連過去帶著期別（stockMetricPath 的 ?years=）
+  ulcerIndex: 'ulcer-index', ulcerPerformanceIndex: 'ulcer-index'
 }
 
 export function metricPageSlug(metricCode: string): string | null {
@@ -397,7 +401,10 @@ export function metricPageSlug(metricCode: string): string | null {
 // 普通股結果表的一格連到那家公司這支指標的頁（篩選與觀察清單共用）；這支指標沒有頁回 null，點了是整列
 export function stockMetricPath(symbol: string, field: string): string | null {
   const slug = metricPageSlug(field.split('.')[0] ?? '')
-  return slug ? `/stock/${symbol}/${slug}` : null
+  if (!slug) return null
+  // 潰瘍指數頁的計算期間是網址的 ?years=（1／3／5／10，同欄位的 1Y／3Y／5Y／10Y_1D）：篩選結果的「潰瘍指數 3 年」點過去就是近 3 年；近 1 年是預設，不帶
+  const years = slug === 'ulcer-index' ? field.match(/\.(3|5|10)Y_1D$/)?.[1] : undefined
+  return `/stock/${symbol}/${slug}${years ? `?years=${years}` : ''}`
 }
 
 // 指標總覽不列的頁（2026-11-29，使用者：「metrics 頁面的分類好好整理下，這對新手來說夠直覺嗎?」）：這家公司用不到的。用不到是數據中台說的——

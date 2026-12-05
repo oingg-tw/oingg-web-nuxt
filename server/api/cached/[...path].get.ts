@@ -56,6 +56,9 @@ const ALLOW_LIST: { pattern: RegExp; ttl: 'minute' | 'quote' | 'hourly' | 'daily
   // 景氣循環度的個股明細（2026-11-28，/cyclicality 與指標速覽可以釘的卡片；業務中台照轉數據中台的 cyclicality-breakdown，沒有參數）：
   // 月營收或季報那一批跑完才重算，一小時。興櫃與不在母體的是 404（not_in_cyclicality_universe），不快取
   { pattern: /^stocks\/\d{4}\/cyclicality-breakdown$/, ttl: 'hourly' },
+  // 潰瘍指數的個股明細（2026-12-05，/ulcer-index 與指標速覽可以釘的卡片；業務中台照轉數據中台的 ulcer-breakdown）。lookbackYears 只收
+  // 1／3／5／10（業務中台其他的回 400），每天收盤後算一次，一小時。這檔沒有收盤價是 404，不快取
+  { pattern: /^stocks\/\d{4}\/ulcer-breakdown$/, ttl: 'hourly', query: { lookbackYears: /^(1|3|5|10)$/ } },
   // 應收帳款帳齡（同日，/receivables-aging）：一季一份財報附註，一天的快取就夠
   { pattern: /^stocks\/\d{4}\/receivables-aging$/, ttl: 'daily' },
   // 減資（2026-11-24，股本變化年增率頁）：includeUpcoming 列已公告、還沒恢復買賣的，公告跟得上要一小時

@@ -33,7 +33,7 @@ const registrySlugs = METRIC_PAGES.map(page => `/${page.slug}`)
 const METRIC_ROUTES = new Set(registrySlugs)
 
 // Routes with their own page file, which no registry knows about.
-const FIXED_ROUTES = ['', '/six-dimensions', '/cyclicality', '/dividend', '/dividend-fill', '/margins', '/solvency', '/dupont', '/cash-cycle', '/guarantees', '/investments', '/equity-source', '/equity-composition', '/cash-flow-composition', '/operating-expense-composition', '/shareholder-yield-composition', '/current-asset-composition', '/non-current-asset-composition', '/intangible-assets', '/debt-composition', '/monthly-revenue', '/monthly-revenue-growth', '/metrics', '/financial-statements', '/balance-sheet', '/income-statement', '/cash-flow-statement']
+const FIXED_ROUTES = ['', '/six-dimensions', '/cyclicality', '/ulcer-index', '/dividend', '/dividend-fill', '/margins', '/solvency', '/dupont', '/cash-cycle', '/guarantees', '/investments', '/equity-source', '/equity-composition', '/cash-flow-composition', '/operating-expense-composition', '/shareholder-yield-composition', '/current-asset-composition', '/non-current-asset-composition', '/intangible-assets', '/debt-composition', '/monthly-revenue', '/monthly-revenue-growth', '/metrics', '/financial-statements', '/balance-sheet', '/income-statement', '/cash-flow-statement']
 
 // 迭代時只跑受影響的那幾頁（2026-09-29）。`STOCK_PAGES_ROUTES=roic,metrics` 逗號分隔，`index` 指
 // 個股首頁。跟 STOCK_PAGES_WIDTH／STOCK_PAGES_SYMBOL 同一個慣例。實測 2 條 29 秒，整份是 68 條 × 兩個寬度。
@@ -54,7 +54,7 @@ const BANK_ONLY_ROUTES = new Set(['/net-revenue', '/net-revenue-composition', '/
 const BANK_SYMBOLS = new Set(['2801', '2834', '2881', '2882', '2891'])
 const ALL_ROUTES = [...FIXED_ROUTES, '/net-revenue-composition', '/asset-composition', ...registrySlugs].filter(route => !BANK_ONLY_ROUTES.has(route) || BANK_SYMBOLS.has(symbol))
 // 掛 StockMetricGuide 的路由：四個關係頁加上所有指標／徽章頁（2026-10-12）
-const GUIDE_ROUTES = new Set(['/dupont', '/cash-cycle', '/margins', '/dividend-fill', '/guarantees', '/investments', '/six-dimensions', '/cyclicality', ...registrySlugs])
+const GUIDE_ROUTES = new Set(['/dupont', '/cash-cycle', '/margins', '/dividend-fill', '/guarantees', '/investments', '/six-dimensions', '/cyclicality', '/ulcer-index', ...registrySlugs])
 const routeFilter = (process.env.STOCK_PAGES_ROUTES ?? '')
   .split(',')
   .map(entry => entry.trim())
@@ -216,7 +216,9 @@ for (const route of ROUTES) {
     //
     // The index route ('') is 指標速覽 since 2026-10-18: its table is SSR-rendered from the default pins.
     // /financial-statements 的三張表是切換期別的互動元件（el-table），最新一期的 SSR 表格在 /balance-sheet 等三頁、頁尾連過去（2026-10-14）
-    ssrTables: ownNoindex || route === '/financial-statements' || (ssr.match(/<table[^>]*data-ssr-table/g) ?? []).length >= 1,
+    // /ulcer-index 2026-12-05 起沒有表：使用者在設計圖選 B，問到「歷史要不要放表格」選「不放」（每月一個數字 132 個月太長，年底值又跟圖重複）；
+    // 四個數字在第一張卡片上、伺服器端就有，歷史在圖上
+    ssrTables: ownNoindex || route === '/financial-statements' || route === '/ulcer-index' || (ssr.match(/<table[^>]*data-ssr-table/g) ?? []).length >= 1,
     // /dividend 原本要兩張表（每季配息＋歷年股利）；2026-10-15 改成一頁一張表（使用者：「一個指標只能留一個表」），跟其他頁同一個下限
     // 每頁恰好一個頁尾，且有免責（2026-10-11 使用者：「個股瀏覽頁面的底部希望可以統一元件去管理」，免責每頁都放）。
     // 兩句免責都含「不代表本站對」：個股頁的那句與徽章頁的那句。資料來源那一行不強制——/metrics 是連結目錄，沒有數字就不列來源。

@@ -15,6 +15,7 @@ import type { StockNewsResponse } from '#shared/types/stock-news'
 import type { MaterialAnnouncementsResponse } from '#shared/types/material-announcements'
 import type { RadarBreakdown } from '~/utils/six-dimensions'
 import type { CyclicalityBreakdown } from '~/utils/cyclicality'
+import type { UlcerBreakdown } from '~/utils/ulcer-index'
 import type { RiverCellsByTimeframe, RiverLatest, RiverMissing } from '#shared/types/stock-metric-page'
 import type { RiverKind } from '#shared/utils/metric-pages'
 import type { BalanceCompositionKind } from '#shared/utils/balance-composition'
@@ -343,13 +344,19 @@ const PAGE_DATA: Record<Exclude<QuickViewChart['kind'], 'river' | 'metric' | 'pr
   'announcements': 'announcements',
   // 六面向（2026-11-27）與景氣循環度（11-28）不在 /api/stock 底下：數據中台算好的個股明細經快取轉發讀，跟那一頁同一支（pageUrl）
   'six-dimensions': 'radar-breakdown',
-  'cyclicality': 'cyclicality-breakdown'
+  'cyclicality': 'cyclicality-breakdown',
+  // 潰瘍指數（2026-12-05）：同一支快取轉發，卡片固定畫近 1 年（個股頁才換計算期間）
+  'ulcer-index': 'ulcer-breakdown?lookbackYears=1'
 }
-const pageUrl = (kind: keyof typeof PAGE_DATA) => (LISTED_ONLY_KINDS.has(kind) ? `/api/cached/stocks/${code.value}/${PAGE_DATA[kind]}` : `/api/stock/${code.value}/${PAGE_DATA[kind]}`)
+// 經 /api/cached 讀數據中台個股明細的那幾張（其餘讀 /api/stock）。興櫃有潰瘍指數，所以這一組跟 LISTED_ONLY_KINDS 分開
+const CACHED_KINDS: ReadonlySet<string> = new Set(['six-dimensions', 'cyclicality', 'ulcer-index'])
+const pageUrl = (kind: keyof typeof PAGE_DATA) => (CACHED_KINDS.has(kind) ? `/api/cached/stocks/${code.value}/${PAGE_DATA[kind]}` : `/api/stock/${code.value}/${PAGE_DATA[kind]}`)
 // 這兩張的 404 是查無資料（不在比較範圍），當成讀到了、沒有值：卡片才分得出「沒有」與讀不到（讀不到留空，見下面 loadedEmpty）
 const NOT_FOUND: Partial<Record<keyof typeof PAGE_DATA, unknown>> = {
   'six-dimensions': { asOf: null, axes: [] },
-  'cyclicality': { value: null, nullReason: 'not_in_universe' }
+  'cyclicality': { value: null, nullReason: 'not_in_universe' },
+  // 這檔沒有收盤價
+  'ulcer-index': { symbol: '', lookbackYears: 1, current: null, drawdown: null, history: null }
 }
 const pinnedKinds = computed(() => new Set(pinnedSlugs.value.map(slug => quickViewChartOf(slug)?.kind)))
 const pageData = new Map<string, Ref<unknown>>()
@@ -397,6 +404,9 @@ const sixHasValues = computed(() => sixAxes.value.some(axis => axis.value !== nu
 // 景氣循環度（2026-11-28，能釘、不在預設）：標題後面接百分位（同其他指標卡片接最新數值），卡片自己畫位置條、四項與趨勢圖
 const cyclicality = usePageData<CyclicalityBreakdown>('cyclicality')
 const cyclicalityHead = computed(() => (typeof cyclicality.value?.value === 'number' ? `百分位 ${Math.round(cyclicality.value.value)}` : ''))
+// 潰瘍指數（2026-12-05，能釘、不在預設）：近 1 年的回落曲線（StockUlcerDrawdownChart，同個股頁第一張），標題後面接近 1 年的潰瘍指數
+const ulcer = usePageData<UlcerBreakdown>('ulcer-index')
+const ulcerHead = computed(() => (typeof ulcer.value?.current?.ulcerIndex === 'number' ? `近 1 年 ${ulcerPercentText(ulcer.value.current.ulcerIndex)}` : ''))
 // 金融業的資產負債表不分流動與非流動，那兩塊沒有可畫的期別：落到下面的空卡，不要整格消失
 const hasBalanceRows = (part: BalanceCompositionKind) => !!balanceComposition.value?.periods.some(period => pickBalanceComposition(part, period))
 const cashCycleEntry = computed(() => latestCashCycleEntry(cashCycleSeries.value?.groups?.TTM_CYCLE_20?.entries ?? []))
@@ -594,6 +604,11 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
         <StockCyclicalityCard v-else-if="item.spec.kind === 'cyclicality' && !pageLoading('cyclicality')" :breakdown="cyclicality" :short-name="stockShortName">
           <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="cyclicalityHead" @remove="removeRow(item.slug, item.label)" /></template>
         </StockCyclicalityCard>
+        <SharedChartCard v-else-if="item.spec.kind === 'ulcer-index' && !pageLoading('ulcer-index')">
+          <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="ulcerHead" @remove="removeRow(item.slug, item.label)" /></template>
+          <StockUlcerDrawdownChart v-if="(ulcer?.drawdown?.dates.length ?? 0) > 1" :breakdown="ulcer" />
+          <p v-else-if="ulcer" class="stock-quick-view-page__chart-empty">目前沒有{{ stockShortName }}的潰瘍指數。</p>
+        </SharedChartCard>
         <SharedChartCard v-else>
           <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="valueText(item.field, item.slug)" @remove="removeRow(item.slug, item.label)" /></template>
           <p v-if="loadedEmpty(item.spec.kind)" class="stock-quick-view-page__chart-empty">目前沒有這張圖的資料。</p>
