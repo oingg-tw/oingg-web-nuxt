@@ -125,7 +125,8 @@ const icons: Record<string, (x: number, y: number, s?: number, fill?: string) =>
 }
 
 // The shop: the intro's storefront, also small in step 7. Drawn in a 100 × 112 box: sign, awning, window, door.
-function shop(x: number, y: number, s = 1, { sign = true, lw = 1.8 } = {}) {
+// cup: a cup in the window (the intro only; at step 7's size it would be a speck).
+function shop(x: number, y: number, s = 1, { sign = true, lw = 1.8, cup = false } = {}) {
   const k = ik(lw / s)
   let inner = ''
   if (sign) inner += rect(10, 0, 80, 22, { rx: 6, fill: C.paper, ...k }) + text(50, 15.5, '巷口咖啡', { size: 12.5 / s, weight: 700, fill: C.accent, anchor: 'middle' })
@@ -136,6 +137,7 @@ function shop(x: number, y: number, s = 1, { sign = true, lw = 1.8 } = {}) {
     inner += path(`M${n(ax)} 26H${n(ax + aw)}V40a${n(aw / 2)} ${n(aw / 2)} 0 0 1 ${n(-aw)} 0Z`, { fill: i % 2 ? C.paper : C.gold, ...k })
   }
   inner += rect(16, 58, 36, 28, { rx: 2, fill: C.glass, ...k })
+  if (cup) inner += mug({ ...TINY, x: 30.5, y: 65.5, w: 9, h: 12.5, r: 3, hw: 3.4, lw: 1.3 / s, handle: 1.7 / s }).svg
   inner += rect(62, 64, 22, 48, { rx: 2, fill: C.beige, ...k }) + circle(79, 89, 1.8, { fill: C.ink })
   return g(x, y, s, inner)
 }
@@ -169,21 +171,23 @@ function frame(x: number, num: string, title: string) {
 const dots = (x: number, y: number) => [0, 1, 2].map(i => circle(x + i * 5.5, y, 1.5, { fill: C.label })).join('')
 
 const PICTURES: Record<string, () => string> = {
+  // 開場的大圖：店在上、你和其他股東在下，兩條弧線一左一右圍成一圈（2026-12-05 重畫，使用者：「圖例說明有點醜」「我想改的是上面那張比較大的圖」）。
+  // 原本股東在左、店在右，兩條弧線夾在中間：說明只能擠在圖的上下緣（底下一度三行字、三種字樣），上面三分之一是空的。改成直的以後，
+  // 每一句說明就在自己那條弧線旁邊，店和人都在正中間，圖也把底板填滿（跟每一步的圖一樣大）。櫥窗裡放一杯，這家店才看得出是咖啡廳。
+  // 左邊的弧線（出錢開店）帶一股（方形），右邊的（賺的錢發一部分）帶一枚錢（圓形），都放在弧線的中點；說明每行最多四個字，兩側才放得下
   intro() {
     const ground = { 'stroke': C.faint, 'stroke-width': 2, 'stroke-linecap': 'round' }
-    let s = line(10, 172, 118, 172, ground) + line(192, 172, 316, 172, ground)
-    s += icons.person!(10, 172 - 27 * 1.55, 1.55) + icons.person!(70, 172 - 27 * 1.55, 1.55) + icons.person!(62 - 14 * 1.85, 172 - 27 * 1.85, 1.85, C.gold)
-    s += shop(204, 60, 1)
-    // 圖上的字只有四處（2026-12-05，使用者：「圖例說明有點醜」；原本底下三行字擠在一起，上面空一大塊）：兩條箭頭各一句、寫在自己那一側；
-    // 標題問的兩件事「一杯」與「你」用同一個強調色。「股東（包括你）」拆開：金色那個人頭上標「你」，「股東」在下面那一句裡。
-    // 上面的箭頭帶一股（方形），下面的帶一枚錢（圓形），都放在弧線的中點；下面的弧線不低過字那一行
-    s += arrow('M108 112C124 72 170 64 199 100', [199, 100], 52) + share(142.6, 71.5, 12)
-    s += text(148.6, 62.5, '出錢開店', { weight: 700, fill: C.value, anchor: 'middle' })
-    s += arrow('M201 150C183 184 129 184 111 152', [111, 152], -119) + coin(156, 175.8, 6.5)
-    s += text(62, 122, '你', { weight: 700, fill: C.accent, anchor: 'middle' })
-    s += text(10, 199, '賺的錢，發一部分給股東', { weight: 700, fill: C.value }) + text(254, 199, '一杯 100 元', { weight: 700, fill: C.accent, anchor: 'middle' })
-    // 畫的東西在 y 51～202：上下各留 12，整張圖在底板上才置中
-    return svg(326, 176, '股東一起出錢開了巷口咖啡，你是其中一個；店裡一杯咖啡賣 100 元，賺的錢發一部分給股東', g(0, -39, 1, s))
+    const cx = 163, G = 222
+    let s = shop(cx - 50, 10, 1, { cup: true }) + line(cx - 66, 122, cx + 66, 122, ground)
+    s += text(cx, 143, '一杯 100 元', { weight: 700, fill: C.accent, anchor: 'middle' })
+    s += line(cx - 66, G, cx + 66, G, ground)
+    s += icons.person!(cx - 51.7, G - 27 * 1.55, 1.55) + icons.person!(cx + 8.3, G - 27 * 1.55, 1.55) + icons.person!(cx - 14 * 1.85, G - 27 * 1.85, 1.85, C.gold)
+    s += text(cx, G + 20, '你和其他股東', { anchor: 'middle' })
+    s += arrow('M112 204C70 192 62 106 110 86', [110, 86], -22.6) + share(71.25, 142, 12)
+    s += arrow('M216 86C264 106 256 192 214 204', [214, 204], 164) + coin(248.75, 148, 6.5)
+    s += text(60, 144, '出錢', { weight: 700, fill: C.value, anchor: 'end' }) + text(60, 160, '開店', { weight: 700, fill: C.value, anchor: 'end' })
+    s += text(264, 144, '賺的錢', { weight: 700, fill: C.value }) + text(264, 160, '發一部分', { weight: 700, fill: C.value })
+    return svg(W, H, '你和其他股東出錢開了巷口咖啡；店裡一杯咖啡賣 100 元，賺的錢發一部分給股東', s)
   },
   step1() {
     const m = mug({ ...BIG, liquid: 100, label: '100 元', labelSize: 20 })
