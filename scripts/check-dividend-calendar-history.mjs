@@ -39,10 +39,10 @@ const chipDays = card.locator('.dividend-calendar-card__cell-chips')
 const dataRows = dialog => dialog.locator('.dividend-calendar-day__table tbody tr:not(.dividend-calendar-day__group)')
 const payCells = dialog => dialog.locator('.dividend-calendar-day__table tbody tr td:last-child')
 const DATE = /\d+\/\d+/
-// 格子的 aria-label「11/17 有 53 筆除權息」最多的那一天
+// 格子的筆數「53 筆除權息」最多的那一天（寬的格子裡筆數是視覺隱藏，textContent 照樣讀得到）
 async function busiestCell() {
   const cells = card.locator('.dividend-calendar-card__cell--events')
-  const labels = await cells.evaluateAll(list => list.map(cell => cell.getAttribute('aria-label') ?? ''))
+  const labels = await cells.evaluateAll(list => list.map(cell => cell.querySelector('.dividend-calendar-card__cell-count')?.textContent ?? ''))
   const totals = labels.map(label => [...label.matchAll(/(\d+) 筆/g)].reduce((sum, match) => sum + Number(match[1]), 0))
   return { cell: cells.nth(totals.indexOf(Math.max(...totals))), total: Math.max(...totals) }
 }

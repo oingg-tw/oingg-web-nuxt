@@ -282,7 +282,9 @@ watch(view, current => {
           </div>
         </template>
         <!-- 有事件的日子是真的 <button>（2026-10-08；原本是 click-div，鍵盤到不了），沒事件的日子維持 <div>——42 顆 disabled 按鈕
-             對螢幕閱讀器只是噪音。aria-label 含可見的日號（2.5.3）。格子放什麼看格子自己的寬度，永遠一行：窄的（手機約 45px）只放筆數，
+             對螢幕閱讀器只是噪音。按鈕的名稱就是格子裡的字（2.5.3：看得到的字要依序在名稱裡，語音操控說「點 00939」才點得到），只在頭尾補上
+             只有讀屏器聽得到的月份與「除權息」，中間不插字：原本 aria-label「2026-12-01 有 4 筆除權息」，桌機寬看得到的代號與「+2」不在裡面，
+             axe 報 label-content-name-mismatch（2026-12-06 量到）。所以筆數排在代號後面，寬的格子裡是視覺隱藏、不是不顯示。格子放什麼看格子自己的寬度，永遠一行：窄的（手機約 45px）只放筆數，
              6.25rem 起一顆代號加「+N」，10.625rem 起兩顆（兩顆六位數代號加「+12」約 160px）。原本 768px 起一律兩顆，768～1024 寬的格子
              只有 136px，兩顆折成兩行，資料到了每一列長高、下面被推下去（2026-11-15 正式建置量到 0.014）。今天與過去的日子用 main.css 的 .app-calendar-day 那一組 -->
         <template #date-cell="{ data }">
@@ -295,15 +297,14 @@ watch(view, current => {
               'app-calendar-day--today': data.day === today,
               'app-calendar-day--past': data.day < today
             }"
-            :aria-label="cellEvents(data).length ? `${data.day} 有 ${cellEvents(data).length} 筆除權息${data.day === today ? '，今天' : ''}` : undefined"
             @click="cellEvents(data).length && openDetail(data.day)"
           >
             <span class="app-calendar-day__head">
+              <span v-if="cellEvents(data).length" class="visually-hidden">{{ `${Number(data.day.slice(5, 7))} 月 ` }}</span>
               <span class="dividend-calendar-card__cell-day app-calendar-day__num">{{ data.day.split('-').pop() }}</span>
               <span v-if="data.day === today" class="app-calendar-day__today">今天</span>
             </span>
             <template v-if="cellEvents(data).length">
-              <span class="dividend-calendar-card__cell-count">{{ cellEvents(data).length }} 筆</span>
               <span class="dividend-calendar-card__cell-chips">
                 <el-tag
                   v-for="(row, index) in cellEvents(data).slice(0, 2)"
@@ -323,6 +324,7 @@ watch(view, current => {
                   +{{ cellEvents(data).length - 2 }}
                 </span>
               </span>
+              <span class="dividend-calendar-card__cell-count">{{ cellEvents(data).length }} 筆<span class="visually-hidden">除權息</span></span>
             </template>
           </component>
         </template>
@@ -454,8 +456,14 @@ watch(view, current => {
 }
 
 @container (min-width: 6.25rem) {
+  /* 看不到但讀屏器念得到（同 .visually-hidden）：按鈕的名稱靠它說共幾筆 */
   .dividend-calendar-card__cell-count {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .dividend-calendar-card__cell-chips {

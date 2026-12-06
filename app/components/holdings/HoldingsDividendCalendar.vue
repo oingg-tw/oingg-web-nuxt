@@ -66,7 +66,9 @@ function openDetail(day: string) {
           </el-button-group>
         </div>
       </template>
-      <!-- 有事件的格子是按鈕（點了看明細），沒有的是 div。aria-label 寫出日期與每一件事，螢幕閱讀器不必打開對話框。
+      <!-- 有事件的格子是按鈕（點了看明細），沒有的是 div。名稱寫出日期與每一件事，螢幕閱讀器不必打開對話框。名稱就是格子裡的字，只在頭尾補上
+           讀屏器才聽得到的月份與每一件事（2.5.3：看得到的字要依序在名稱裡；原本 aria-label「12 月 1 日：…」沒有看得到的「01」與「+1」，
+           axe 報 label-content-name-mismatch，2026-12-06 同股東月曆一起量到），所以筆數排在名稱後面，768px 起是視覺隱藏、不是不顯示。
            手機只放筆數：375px 的格子約 45px 寬，名稱放不下；768px 起才顯示名稱。今天與過去的日子用 main.css 的 .app-calendar-day 那一組 -->
       <template #date-cell="{ data }">
         <component
@@ -78,15 +80,14 @@ function openDetail(day: string) {
             'app-calendar-day--today': data.day === asOf,
             'app-calendar-day--past': data.day < asOf
           }"
-          :aria-label="itemsFor(data.day).length ? `${dayLabel(data.day)}${data.day === asOf ? '（今天）' : ''}：${itemsFor(data.day).map(item => `${item.event.name}${item.label}`).join('、')}` : undefined"
           @click="itemsFor(data.day).length && openDetail(data.day)"
         >
           <span class="app-calendar-day__head">
+            <span v-if="itemsFor(data.day).length" class="visually-hidden">{{ `${Number(data.day.slice(5, 7))} 月 ` }}</span>
             <span class="holdings-dividend-calendar__day app-calendar-day__num">{{ data.day.split('-').pop() }}</span>
             <span v-if="data.day === asOf" class="app-calendar-day__today">今天</span>
           </span>
           <template v-if="itemsFor(data.day).length">
-            <span class="holdings-dividend-calendar__count">{{ itemsFor(data.day).length }} 筆</span>
             <span class="holdings-dividend-calendar__chips">
               <el-tag
                 v-for="item in itemsFor(data.day).slice(0, 2)"
@@ -100,6 +101,7 @@ function openDetail(day: string) {
               </el-tag>
               <span v-if="itemsFor(data.day).length > 2" class="holdings-dividend-calendar__more">+{{ itemsFor(data.day).length - 2 }}</span>
             </span>
+            <span class="holdings-dividend-calendar__count">{{ itemsFor(data.day).length }} 筆<span class="visually-hidden">：{{ itemsFor(data.day).map(item => `${item.event.name}${item.label}`).join('、') }}</span></span>
           </template>
         </component>
       </template>
@@ -164,8 +166,14 @@ function openDetail(day: string) {
 }
 
 @media (min-width: 768px) {
+  /* 看不到但讀屏器念得到（同 .visually-hidden）：按鈕的名稱靠它說共幾筆、每一件事 */
   .holdings-dividend-calendar__count {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .holdings-dividend-calendar__chips {
