@@ -45,7 +45,7 @@ function confirm() {
         v-for="template in selectableTemplates"
         :key="template.id"
         type="button"
-        class="app-card guest-picker__tile"
+        class="app-card app-card--no-bleed guest-picker__tile"
         :aria-pressed="selectedTemplateId === template.id"
         :class="{ 'is-selected': selectedTemplateId === template.id }"
         @click="pickTemplate(template.id)"

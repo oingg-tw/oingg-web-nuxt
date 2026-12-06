@@ -133,7 +133,7 @@ const qrDialogVisible = ref(false)
        bar a pSEO research doc names — this card was the single largest contributor at 240px, ahead
        of the breadcrumb's 48px). Horizontal padding (20px) untouched — this only removes the
        card's own top/bottom whitespace. -->
-  <el-card class="summary-card" shadow="never" :body-style="{ padding: '12px 20px' }">
+  <el-card class="summary-card" shadow="never">
     <div class="summary-card__corner-right">
       <!-- `warning`（琥珀色）是全站收藏／星號的既有顏色（StockExDividendCard 也用）；`plain` 未收藏時是主題正確的描邊、收藏後整顆
            填色，不新增色票（2026-09-14，預設灰圓鈕在深色模式像沒樣式的灰點）。2026-09-19 起圖示＋可見文字，不需要 aria-label。
@@ -316,6 +316,12 @@ const qrDialogVisible = ref(false)
 /* position:relative anchor for the two corner icon groups — el-card's own root is this
    component's outermost box, so absolute children measure top/left/right against the whole
    card's edge (including its own padding), landing them in the visual corners. */
+/* 內距讀 el-card 的 --el-card-padding（2026-12-06）：預設 20，手機的資料頁卡片貼齊兩側時是 16（main.css），字跟頁面的 16px 對齊；
+   原本寫死在 body-style 的 12px 20px，手機頁尾那排按鈕也寫死 -20px 伸到卡片兩邊 */
+.summary-card :deep(.el-card__body) {
+  padding: 12px var(--el-card-padding);
+}
+
 .summary-card {
   position: relative;
   border-radius: 12px;
@@ -337,7 +343,7 @@ const qrDialogVisible = ref(false)
    文字按鈕的框被 main.css 的高對比模式規則蓋掉。不設 overflow: hidden——最愛的清單選單（不搬到 body）會被裁掉，圓角改由兩端的按鈕自己帶 */
 .summary-card__mobile-actions {
   display: flex;
-  margin: 12px -20px -12px;
+  margin: 12px calc(-1 * var(--el-card-padding)) -12px;
   box-shadow: inset 0 1px 0 var(--el-border-color-lighter);
 }
 

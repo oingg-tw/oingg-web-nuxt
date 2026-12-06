@@ -75,7 +75,7 @@ defineExpose({ displayedSymbols: computed(() => metricTable.value?.displayedSymb
 <template>
   <!-- 一段一張卡片（同篩選結果的 SharedTable custom）：工具列與表格在卡片上；卡片版面（容器 722px 以下）拿掉外層，不疊卡片 -->
   <div class="watchlist-table">
-    <SharedTable custom class="watchlist-table__card">
+    <SharedTable custom class="watchlist-table__card app-card--no-bleed">
       <SharedMetricTable
         ref="metricTable"
         :key="resetKey"

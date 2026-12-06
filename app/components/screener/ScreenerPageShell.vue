@@ -155,7 +155,7 @@ function fromElOrder(order: 'ascending' | 'descending' | null): 'asc' | 'desc' |
 
         <section class="screener-shell__results" :aria-labelledby="`${uid}-results`">
           <!-- 全站表格的卡片（SharedTable custom）：標題、顯示欄位與表格在同一張卡片上；手機（卡片版面）拿掉，見 CSS -->
-          <SharedTable custom class="screener-shell__results-card">
+          <SharedTable custom class="screener-shell__results-card app-card--no-bleed">
           <div class="screener-shell__results-header">
             <h2 :id="`${uid}-results`" ref="resultsHeading" tabindex="-1" class="app-page__h2 screener-shell__results-title">篩選結果</h2>
             <!-- 提醒在 live region 裡照樣念，畫面上是後面那個 aria-hidden 的：擠在檔數那一格裡，手機會折成三到五行（2026-11-01），

@@ -637,6 +637,21 @@ textarea {
   background: var(--el-card-bg-color);
 }
 
+/* 手機的資料頁：卡片貼齊螢幕兩側（2026-12-06，使用者選方案 B「按照建議」，設計 https://claude.ai/artifact/A25Vap8xKGfsRc79zivSyL）。原本頁面外距 16＋框 1＋
+   卡片內距 16～20 疊成 33～37，左右吃掉 18～21% 的寬度；量過的財經網站與 Material 3 都只留一層 16。拿掉左右框與圓角、伸到頁面外距那 16px，
+   el-card 的內距改 16：標題、答句、卡片裡的字都對齊在 16px。上下的框與卡片間的間距照舊，區塊靠它們分開。
+   只在資料頁（layouts/default.vue 的 DATA_SECTIONS 給 main 的 class）；帳號、外觀設定這類像設定的頁面照舊有框（像 iOS 設定），對話框不在 main 裡。
+   不貼齊的：卡片裡的卡片；清單的一筆（li：篩選與觀察清單的結果卡片、持股卡片，使用者 11-07「篩選結果的手機不用動」、11-14 持股卡片照舊）；
+   app-card--no-bleed（手機上變成無框外層的結果區、篩選頁訪客的策略圖示格） */
+@media not all and (min-width: 768px) {
+  .app-shell__content--bleed :is(.app-card, .el-card):not(li, .app-card--no-bleed, :is(.app-card, .el-card) *) {
+    margin-inline: -16px;
+    border-inline-width: 0;
+    border-radius: 0;
+    --el-card-padding: 16px;
+  }
+}
+
 /* 「新增」的格子（2026-11-09，使用者：「電腦版的新增，現在有篩選的新增 與欄位的新增兩個版本。請統一採用篩選的那個模板，也就是icon在上，
    文字在下的grid排版」）：新增篩選與新增欄位組合共用，原本寫在 ScreenerNewPresetDialog。三欄，圖示在上、文字在下，同手機選單的圖示格
    （AppFeatureMenu）；右上角的數字是那一格底下有幾個（幾組範本、幾個欄位）。格子本身是卡片（.app-card），這裡只管版面 */

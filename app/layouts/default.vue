@@ -34,6 +34,11 @@
 // StockPageNav.vue — just no longer one this layout mounts or knows about.
 const contentWidthMode = useContentWidthMode()
 const centered = computed(() => contentWidthMode.value === 'centered')
+// 資料頁（2026-12-06，使用者選方案 B，設計 https://claude.ai/artifact/A25Vap8xKGfsRc79zivSyL）：手機上卡片貼齊螢幕兩側，規則在 main.css 的卡片那一段。
+// 帳號、外觀設定、新手專區、網站導覽這類頁面不在清單裡，卡片照舊（像 iOS 設定的分組）。新的資料頁區段要加進這裡
+const route = useRoute()
+const DATA_SECTIONS = /^\/(stock|etf|preferred|reit|industry|industries|rank|market|macro|calendar|screener|watchlist|holdings|today|share)(\/|$)/
+const bleed = computed(() => DATA_SECTIONS.test(route.path))
 
 // 手機版的兩個全螢幕滑層（2026-09-23）— see AppSlideLayer.vue and useSlideLayer.ts. Mounted here
 // rather than inside either header because a layer must be a SIBLING of the sliding stage: the
@@ -83,7 +88,7 @@ const stageStyle = computed(() => {
 
       <AppSystemHealthBanner />
 
-      <main id="main-content" class="app-shell__content" :class="{ 'app-shell__content--centered': centered }" tabindex="-1">
+      <main id="main-content" class="app-shell__content" :class="{ 'app-shell__content--centered': centered, 'app-shell__content--bleed': bleed }" tabindex="-1">
         <div class="app-shell__inner" :class="{ 'app-shell__inner--centered': centered }">
           <!-- 全站橫幅（站內信，2026-11-16）：維護、緊急狀況，伺服器就畫好 -->
           <AppNoticeBanner />
