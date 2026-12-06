@@ -181,7 +181,7 @@ function toggle(symbol: string, event?: MouseEvent) {
           <!-- 表頭跟資料到了的表頭按鈕同一個樣子（圖示、欄名、折行），只是不能按 -->
           <th><span class="symbol-table__head">名稱<SharedSortIcon :state="sort.key === 'symbol' ? sort.order : null" /></span></th>
           <th v-for="column in tableColumns" :key="column.key" class="symbol-table__skeleton-num">
-            <span class="symbol-table__stack"><span v-for="item in stackOf(column)" :key="item.key" class="symbol-table__head"><SharedSortIcon :state="sort.key === item.key ? sort.order : null" />{{ item.label }}</span></span>
+            <span class="symbol-table__stack"><span v-for="item in stackOf(column)" :key="item.key" class="symbol-table__head">{{ item.label }}<SharedSortIcon :state="sort.key === item.key ? sort.order : null" /></span></span>
           </th>
           <th v-if="slots.detail"><span class="visually-hidden">明細</span></th>
         </tr>
@@ -232,7 +232,7 @@ function toggle(symbol: string, event?: MouseEvent) {
           <template #header>
             <span class="symbol-table__stack">
               <button v-for="item in stackOf(column)" :key="item.key" type="button" class="symbol-table__head" aria-haspopup="menu" :aria-expanded="menu.open && menu.key === item.key" @click="openMenu(item.key, $event)">
-                <SharedSortIcon :state="sort.key === item.key ? sort.order : null" />{{ item.label }}<span class="visually-hidden">{{ sortStateText(item.key) }}</span>
+                {{ item.label }}<SharedSortIcon :state="sort.key === item.key ? sort.order : null" /><span class="visually-hidden">{{ sortStateText(item.key) }}</span>
               </button>
             </span>
           </template>

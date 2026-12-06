@@ -9,7 +9,7 @@
 //   2. 訪客按「＋新增」開登入，不偷建
 //   3. 條件流程：新增條件 → 挑數字欄位 → 下限設成不可能的數 → 0 檔 → 「移除最後一個條件」→ 檔數回來（沒有「搜尋」按鈕，自動查）；
 //      再加一個顯示欄位（表頭多一欄）、點表頭打開欄位選單排序（第一列換人）
-//   4. 版面：1440 寬沒有橫向捲軸、排序箭頭不是一顆菱形、表格捲動區可聚焦、第一個畫面至少 8 列、沒有一口氣載完；欄位超出時右緣淡出、
+//   4. 版面：1440 寬沒有橫向捲軸、排序箭頭不是一顆菱形而且在欄名後面、表格捲動區可聚焦、第一個畫面至少 8 列、沒有一口氣載完；欄位超出時右緣淡出、
 //      第一個畫面就看得到橫向捲軸而且拖得動；往下捲表頭黏在頁首下面。375 寬沒有橫向捲軸、結果是卡片、卡片區不是巢狀捲動
 // 另外 ETF、特別股的個別頁：SSR 就有標題與內容、一圖一表（同個股頁那一條，scripts/page-shape.mjs）、找不到的代號 noindex。
 import { chromium } from 'playwright'
@@ -277,6 +277,12 @@ for (const target of PAGES) {
       rowsCount,
       total: Number((document.querySelector('.screener-shell__count')?.textContent ?? '').match(/([\d,]+) 檔/)?.[1]?.replaceAll(',', '') ?? 0),
       caretGap: Math.round(downTop - upBottom),
+      // 排序圖示在欄名後面，每一欄都是（2026-12-06，使用者問「為什麼有的排序icon在中文前面有些在後面？」之後「按照建議」）
+      iconsBefore: [...(table?.querySelectorAll('th .screener-result-table__head') ?? [])].filter((head) => {
+        const icon = head.querySelector('.sort-icon')?.getBoundingClientRect()
+        const label = head.querySelector('.screener-result-table__column-label')?.getBoundingClientRect()
+        return !icon || !label || icon.left < label.right - 1
+      }).map(head => head.dataset.field),
       region: `${wrap?.getAttribute('tabindex')}/${wrap?.getAttribute('role')}/${wrap?.getAttribute('aria-label')}`,
       scrollsX: !!wrap && wrap.scrollWidth > wrap.clientWidth,
       scrollLeft: wrap?.scrollLeft ?? 0,
@@ -293,6 +299,7 @@ for (const target of PAGES) {
   let desktop = await measureDesktop()
   expect(target.name, '1440 寬沒有橫向捲軸', desktop.overflow <= 0, `超出 ${desktop.overflow}px`)
   expect(target.name, '排序箭頭兩個三角形分開（不是菱形）', desktop.caretGap >= 1, `間隔 ${desktop.caretGap}px`)
+  expect(target.name, '排序圖示在欄名後面，每一欄都是', desktop.iconsBefore.length === 0, desktop.iconsBefore.join('、') || '每一欄都是')
   expect(target.name, '表格捲動區可用鍵盤聚焦、有名稱', /^0\/region\/\S+/.test(desktop.region), desktop.region)
   // 上方控制項不佔太多高度（2026-10-15「就是擔心上面的篩選太高，佔用了下面的結果表格」）：1440×900 量到 11 列，門檻留 3 列給條件變多
   expect(target.name, '第一個畫面至少 8 列', desktop.firstScreenRows >= 8, `${desktop.firstScreenRows} 列`)

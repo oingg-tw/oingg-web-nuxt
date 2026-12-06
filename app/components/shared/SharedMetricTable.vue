@@ -759,7 +759,7 @@ watch(() => props.loading, (loading, wasLoading) => {
         <tr :class="{ 'smt-skeleton__pinned': skeletonHeadHeight }" :style="{ height: skeletonHeadHeight }">
           <th><span class="smt-skeleton__head smt-skeleton__head--start"><span>代號</span><span class="smt-skeleton__caret" /></span></th>
           <th><span class="smt-skeleton__head smt-skeleton__head--start"><span>名稱</span><span class="smt-skeleton__caret" /></span></th>
-          <th v-for="column in orderedColumns" :key="column.field"><span class="smt-skeleton__head"><span class="smt-skeleton__caret" /><span>{{ displayLabel(column) }}</span></span></th>
+          <th v-for="column in orderedColumns" :key="column.field"><span class="smt-skeleton__head"><span>{{ displayLabel(column) }}</span><span class="smt-skeleton__caret" /></span></th>
         </tr>
       </thead>
       <tbody>
@@ -841,7 +841,7 @@ watch(() => props.loading, (loading, wasLoading) => {
           <!-- 點表頭打開欄位選單（2026-10-22，SharedColumnMenu）：排序、移動、移除都在選單裡；表頭上沒有直接刪除的 X
                （2026-10-21 使用者拿掉的，一按就刪）。排序的箭頭是 SharedSortIcon，el-table 自己的箭頭藏起來（見 CSS） -->
           <button type="button" class="screener-result-table__head" :class="{ 'screener-result-table__head--start': column.wide }" :data-field="column.field" aria-haspopup="menu" :aria-expanded="menu.open && menu.field === column.field">
-            <SharedSortIcon :state="activeSort.field === column.field ? activeSort.order : null" /><span class="screener-result-table__column-label">{{ displayLabel(column) }}</span><span class="visually-hidden">{{ sortStateText(column.field) }}</span>
+            <span class="screener-result-table__column-label">{{ displayLabel(column) }}</span><SharedSortIcon :state="activeSort.field === column.field ? activeSort.order : null" /><span class="visually-hidden">{{ sortStateText(column.field) }}</span>
           </button>
         </template>
         <template #default="{ row }">
@@ -1368,8 +1368,8 @@ watch(() => props.loading, (loading, wasLoading) => {
   display: none;
 }
 
-/* 格子的內距＝內容格的內距減掉按鈕自己的 4px，欄名才跟下面的數字切齊（一般 12px、第一欄 16px，同全站表格）。原本一律 4px，欄名比數字
-   往外 4～8px（2026-10-23 量到） */
+/* 格子的內距＝內容格的內距減掉按鈕自己的 4px，表頭才跟下面的內容切齊（一般 12px、第一欄 16px，同全站表格）：數字欄是排序圖示對齊數字的
+   右緣，文字欄是欄名對齊字的左緣。原本一律 4px，欄名比數字往外 4～8px（2026-10-23 量到） */
 .screener-result-table :deep(th:has(.screener-result-table__head) .cell) {
   padding: 0 8px;
 }
@@ -1411,8 +1411,9 @@ watch(() => props.loading, (loading, wasLoading) => {
   outline-offset: -2px;
 }
 
-/* 欄名的字靠左（2026-12-06，使用者：「screener/common 表格標頭中文字本身請靠左」）：數字欄的表頭整塊照舊貼右、跟下面的數字切齊（按鈕的
-   justify-content），折成兩行時兩行從同一個左緣起排；原本照按鈕的 text-align: right，「現金股利殖／利率」的第二行貼在右邊 */
+/* 欄名的字靠左（2026-12-06，使用者：「screener/common 表格標頭中文字本身請靠左」）：數字欄的表頭整塊照舊貼右（按鈕的 justify-content），
+   折成兩行時兩行從同一個左緣起排；原本照按鈕的 text-align: right，「現金股利殖／利率」的第二行貼在右邊。排序圖示在欄名後面，每一欄都是
+   （同一天，使用者問「為什麼有的排序icon在中文前面有些在後面？」之後「按照建議」：原本只有代號、名稱在後面，其他欄都在前面） */
 .screener-result-table__column-label {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -1539,7 +1540,7 @@ watch(() => props.loading, (loading, wasLoading) => {
   text-align: right;
 }
 
-/* 同表頭按鈕（.screener-result-table__head）：排序圖示一格、欄名在旁邊折行，至少 32px 高 */
+/* 同表頭按鈕（.screener-result-table__head）：欄名折行、後面接排序圖示，至少 32px 高 */
 .smt-skeleton__head {
   display: flex;
   align-items: center;
@@ -1566,10 +1567,11 @@ watch(() => props.loading, (loading, wasLoading) => {
   white-space: nowrap;
 }
 
+/* 跟 SharedSortIcon 一樣大（10×12）：圖示在欄名後面，數字欄的欄名右緣就看它多寬，不一樣大的話資料到了欄名會左右跳 */
 .smt-skeleton__caret {
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 10px;
+  height: 12px;
 }
 
 .smt-skeleton__name {

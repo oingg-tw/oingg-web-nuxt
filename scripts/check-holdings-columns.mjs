@@ -11,6 +11,7 @@
 //   - 手機：損益是持股自己的卡片，指標是篩選的卡片；沒有橫向捲動。2026-11-14 的手機整理：總覽每一列左右（名稱左、金額右）、未計入收成一行、
 //     頁首兩顆並排；持股明細的標題列照方案 B（標題、切換、沒有框的分享同一行）；排序照方案 A：損益與指標都是一行字加方向、沒有框，
 //     寬螢幕損益的表頭打開指標同一個選單（只有排序）
+//   - 損益的表頭：排序圖示在欄名後面，每一欄都是（2026-12-06）
 //   - 重新整理時骨架跟資料一樣高（兩種檢視、寬窄都量；名稱長的 ETF 00878 也在）；登入後沒有 hydration 警告；axe 亮、暗
 // 持股、交易紀錄、欄位組合、方案是攔截的假資料（寫入記下來比對，其他寫入一律擋下），指標數字讀真的本機業務中台。
 //
@@ -181,6 +182,16 @@ console.log('損益（1440，預設）')
   check(state.etfReads === 0, `損益檢視不問指標（/etf-screener ${state.etfReads} 次）`)
   await shot(page, 'pnl-1440')
   check(await axe(page, '.holdings-page__list-head, .view-table') === '0', 'axe（損益）')
+  // 排序圖示在欄名後面，每一欄都是（2026-12-06，使用者問「為什麼有的排序icon在中文前面有些在後面？」之後「按照建議」）
+  const iconsBefore = await page.evaluate(() => [...document.querySelectorAll('.view-table .el-table__header-wrapper .symbol-table__head')].filter((head) => {
+    const icon = head.querySelector('.sort-icon')?.getBoundingClientRect()
+    const text = [...head.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim())
+    if (!icon || !text) return true
+    const range = document.createRange()
+    range.selectNodeContents(text)
+    return icon.left < range.getBoundingClientRect().right - 1
+  }).map(head => head.textContent.split('，')[0].trim()))
+  check(iconsBefore.length === 0, `損益：排序圖示在欄名後面（${iconsBefore.join('、') || '每一欄都是'}）`)
   // 方案 A（2026-11-14）：點表頭打開指標檢視同一個選單，只有排序；選了表格照著排（代號由大到小：2881A 在最前面）
   const nameHead = page.locator('.view-table .symbol-table__head', { hasText: '名稱' })
   await nameHead.click()
