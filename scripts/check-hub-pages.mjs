@@ -420,6 +420,8 @@ for (const route of ROUTES.filter(entry => entry.path.startsWith(only))) {
   expect(route.path, 'outline', outlineIsValid([...ssr.matchAll(/<h([1-3])[\s>]/g)].map(match => Number(match[1]))))
   expect(route.path, 'title brand', title.endsWith('｜安盈選股') || route.path === '/', title)
   expect(route.path, 'title length ≤ 32', route.path === '/' || cjkLength(title) <= 32, `${cjkLength(title)}`)
+  // 同一句問句不接兩次（新手專區一步的標題本身就是「營收是什麼？」時，分頁標題不寫成「營收是什麼？營收是什麼？」，2026-12-06）
+  expect(route.path, 'title repeats no question', !/([^？]+？)\1/.test(title), title)
   // Length window only for indexable pages（a noindex page still gets a description, just not a
   // search-snippet-tuned one）; the landing page keeps its own hand-written copy.
   expect(route.path, 'description 60–90', route.path === '/' || route.noindex || route.noDescriptionWindow || (cjkLength(description) >= 60 && cjkLength(description) <= 90), `${cjkLength(description)}`)

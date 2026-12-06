@@ -50,10 +50,12 @@ const termNames = (terms: LearnTerm[]) => {
   const names = terms.map(term => term.name)
   return names.length > 2 ? `${names.slice(0, -1).join('、')}與${names.at(-1)}` : names.join('與')
 }
-// 標題連品牌（｜安盈選股，5 字）最多 32 字（check-hub-pages）：名詞長的那幾步放不下這一步的標題，改寫第幾堂
+// 標題連品牌（｜安盈選股，5 字）最多 32 字（check-hub-pages）：名詞長的那幾步放不下這一步的標題，改寫第幾堂。這一步的標題本身就是
+// 這個問句（第 1 堂第 1 步「營收是什麼？」）時也寫第幾堂，不重複兩次
 const stepSeoTitle = (item: LearnStep) => {
-  const full = `${termNames(item.terms)}是什麼？${item.title}`
-  return cjkWidth(full) <= 27 ? full : `${termNames(item.terms)}是什麼？新手專區${lessonLabel}`
+  const question = `${termNames(item.terms)}是什麼？`
+  const full = item.title === question ? '' : `${question}${item.title}`
+  return full && cjkWidth(full) <= 27 ? full : `${question}新手專區${lessonLabel}`
 }
 // 標題本身是問句時不再接「。」
 const sentenceOf = (text: string) => (/[？。！]$/.test(text) ? text : `${text}。`)
