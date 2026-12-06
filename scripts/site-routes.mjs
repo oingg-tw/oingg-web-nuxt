@@ -17,7 +17,7 @@ export const ALL_ROUTES = [
   '/preferred/2881a', '/preferred/2881a/redemption', '/preferred/2881a/dividends', '/preferred/2881a/terms',
   '/reit/01001t', '/reit/01001t/nav', '/reit/01001t/liquidity', '/reit/01001t/holders', '/reit/01001t/distributions', '/reit/01001t/properties', '/reit/01001t/profile',
   '/screener/common', '/screener/common?template=low-pb-financial-strength', '/screener/etf', '/screener/preferred', '/screener/reits',
-  '/macro', '/macro?cycle=15', '/macro/market-events', '/macro/bond-yield', '/macro/policy-rate', '/macro/money-supply', '/macro/exchange-rate', '/macro/inflation', '/macro/gdp-growth', '/macro/unemployment', '/market/alerts', '/market/announcements',
+  '/macro', '/macro?cycle=15', '/macro/market-events', '/macro/bond-yield', '/macro/policy-rate', '/macro/money-supply', '/macro/exchange-rate', '/macro/inflation', '/macro/gdp-growth', '/macro/unemployment', '/market/alerts', '/market/announcements', '/market/block-trades',
   '/industries', '/industries/cycle', '/industries/dividend', '/industries/growth', ...INDUSTRY_FACETS.map(facet => `/industry/24-semiconductor${facet.suffix}`),
   '/rank', '/rank/dividend-yield', '/learn', '/learn/glossary', '/learn/dupont', '/learn/dividend-source/2330',
   // 新手專區的課（2026-12-04）：第 1 堂的每一個畫面；第 2 堂起是同一個模板，只挑第 5 堂的幾種變化：沒有路線圖的開場、沒有數字的名詞、用點串起的小結，以及小結之後「換成真的公司」那一頁

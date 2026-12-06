@@ -1,7 +1,10 @@
 // 注意與處置股票頁（app/utils/market-alerts.ts）：還沒結束的處置、處置中與將處置的順序、注意股票的筆數說法
 // Run: node scripts/check-market-alerts.mjs
 import assert from 'node:assert/strict'
-import { attentionAnswer, dispositionAnswer, liveDispositions, mergeMarkets } from '../app/utils/market-alerts.ts'
+import { formatMoney } from '../shared/utils/number-format.ts'
+import { attentionAnswer, blockTradesAnswer, dispositionAnswer, liveDispositions, mergeMarkets } from '../app/utils/market-alerts.ts'
+
+Object.assign(globalThis, { formatMoney })
 
 const disposed = (symbol, start, end) => ({ symbol, companyName: symbol, market: 'sii', announcementDate: start, reason: '連續三次', dispositionStartDate: start, dispositionEndDate: end, dispositionMeasures: null })
 const today = '2026-11-24'
@@ -34,4 +37,16 @@ assert.equal(attentionAnswer(lists(full, [attention('1528', '2026-11-23')])), '2
 // 讀滿 50 筆但最舊的一筆是前一天：最近那一天都列到了
 assert.equal(attentionAnswer(lists([...full.slice(1), attention('9999', '2026-11-20', 'sii')], [])), '2026-11-23 有 49 檔被列為注意股票。')
 assert.equal(attentionAnswer(lists([], [])), '最近沒有注意股票。')
+// 鉅額交易的答句：兩所都收完、只有一所開始收、那天都沒有、還沒有任何資料
+const trade = (symbol, companyName, market, turnoverNtd) => ({ symbol, companyName, market, tradeType: 'paired', tradePrice: 100, volume: 1000000, turnoverNtd })
+const both = { sii: '2026-12-04', otc: '2026-12-04' }
+const trades = [trade('2330', '台積電', 'sii', 861300000), trade('2454', '聯發科', 'sii', 808800000), trade('3529', '力旺', 'otc', 50000000)]
+assert.equal(blockTradesAnswer({ tradeDate: '2026-12-04', coverage: both, items: trades }), '2026-12-04 有上市 2 筆、上櫃 1 筆鉅額交易，合計 17.2億元；金額最大的是台積電 8.613億元、聯發科 8.088億元。')
+// 上櫃還沒開始收：只算上市，並說上櫃還沒有資料（不是那天上櫃沒有成交）
+assert.equal(blockTradesAnswer({ tradeDate: '2026-12-04', coverage: { sii: '2026-12-04', otc: null }, items: trades.slice(0, 1) }), '2026-12-04 上市有 1 筆鉅額交易，合計 8.613億元；金額最大的是台積電 8.613億元。上櫃還沒有資料。')
+assert.equal(blockTradesAnswer({ tradeDate: '2026-12-07', coverage: both, items: [] }), '2026-12-07 上市櫃都沒有鉅額交易。')
+assert.equal(blockTradesAnswer({ tradeDate: '2026-12-07', coverage: { sii: null, otc: '2026-12-07' }, items: [] }), '2026-12-07 上櫃沒有鉅額交易。上市還沒有資料。')
+assert.equal(blockTradesAnswer({ tradeDate: null, coverage: { sii: null, otc: null }, items: [] }), '目前還沒有鉅額交易的資料。')
+// 沒有簡稱的寫代號；兩所都收完、那天有一所沒有鉅額交易就寫 0 筆
+assert.equal(blockTradesAnswer({ tradeDate: '2026-12-04', coverage: both, items: [trade('1234', null, 'otc', 20000000)] }), '2026-12-04 有上市 0 筆、上櫃 1 筆鉅額交易，合計 2,000萬元；金額最大的是1234 2,000萬元。')
 console.log('PASS: market alerts')

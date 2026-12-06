@@ -69,6 +69,8 @@ const ALLOW_LIST: { pattern: RegExp; ttl: 'minute' | 'quote' | 'hourly' | 'daily
   // 分開讀（market，見 market-alerts.ts 的 mergeMarkets）；重大訊息是單一來源、沒有這個參數
   { pattern: /^market\/(attention-stocks|disposed-stocks)$/, ttl: 'hourly', query: { limit: COUNT, market: /^(sii|otc)$/ } },
   { pattern: /^market\/material-announcements$/, ttl: 'hourly', query: { limit: COUNT } },
+  // 鉅額交易（2026-12-06，/market/block-trades）：兩所都收完的最近一個交易日，全市場一份、沒有參數，一小時
+  { pattern: /^market\/block-trades$/, ttl: 'hourly' },
   // 開休市日（2026-11-28，記一筆交易的預設日期）：證交所一年公告一份、整份幾十列，一天。不收 from、to：每一組查詢字串各是一個快取鍵
   { pattern: /^market\/calendar$/, ttl: 'daily' },
   // 現金增資（2026-11-26，/calendar/capital-increases 與個股配息頁那一行）：數據中台三個陣列，全市場一份、個股照 symbols 查，一小時
