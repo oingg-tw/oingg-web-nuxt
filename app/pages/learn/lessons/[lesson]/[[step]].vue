@@ -82,7 +82,7 @@ useHubPageSeo({
 
 <template>
   <LearnLessonShell :lesson="lesson" :number="number" :current="current">
-    <div v-if="current === 'intro'" class="learn-screen">
+    <div v-if="current === 'intro'" class="learn-screen learn-screen--intro">
       <div class="learn-screen__head">
         <h1 class="learn-screen__title">{{ keep(intro.title) }}</h1>
       </div>
@@ -538,12 +538,14 @@ useHubPageSeo({
 }
 
 @media (min-width: 768px) {
+  /* 圖與字等寬等高（2026-12-06 方案 A）：原本圖佔 1.15 份、字那欄跟著字量垂直置中，左邊一大塊、右邊一小欄，每一步按鈕的位置都不同。
+     兩欄一樣寬，字那欄拉到跟圖一樣高，按鈕貼在底下、對齊圖的下緣 */
   .learn-screen:not(.learn-screen--recap) {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas: 'head head' 'plate text';
-    align-content: center;
-    align-items: center;
+    align-content: start;
+    align-items: stretch;
     column-gap: 48px;
     row-gap: 20px;
   }
@@ -554,21 +556,30 @@ useHubPageSeo({
 
   .learn-screen:not(.learn-screen--recap) > .learn-plate {
     grid-area: plate;
-    align-self: center;
   }
 
   .learn-screen:not(.learn-screen--recap) > .learn-screen__text {
     grid-area: text;
   }
 
+  .learn-screen__text > .learn-nav {
+    margin-top: auto;
+  }
+
+  /* 開場的圖框被拉到跟右欄一樣高時，插圖在框裡垂直置中；每一步的圖不這樣做：同一堂每一步的圖要停在同一個位置 */
+  .learn-screen--intro > .learn-plate {
+    justify-content: center;
+  }
+
   /* 小結也排成每一步的樣子（2026-12-05，使用者：「learn 這邊的頁面 電腦上面看 仍是呈現手機版本」，原本是置中的一欄 560px）：
      標題橫跨上方，左邊是這堂課走過的路（每一步放圖的位置），右邊是考考你和按鈕 */
+  /* 方案 A 同一條：兩欄一樣寬、靠上；左邊那張卡拉到跟右欄一樣高，按鈕對齊它的下緣 */
   .learn-screen--recap {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto auto auto;
     grid-template-areas: 'head head' 'path quiz' 'path nav';
-    align-content: center;
+    align-content: start;
     column-gap: 48px;
     row-gap: 20px;
   }
@@ -579,7 +590,6 @@ useHubPageSeo({
 
   .learn-recap__path {
     grid-area: path;
-    align-self: start;
   }
 
   .learn-recap__quiz {
@@ -588,7 +598,7 @@ useHubPageSeo({
 
   .learn-recap__nav {
     grid-area: nav;
-    align-self: start;
+    align-self: end;
   }
 
   .learn-plate {

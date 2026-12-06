@@ -148,31 +148,34 @@ const counter = computed(() => (props.current === 'intro' ? `第 ${props.number}
 }
 
 @media (min-width: 768px) {
+  /* 頂列跟內容同一欄寬（2026-12-06 方案 A，使用者：「我電腦版新手專區的閱讀體感是視覺上的不平衡」，設計
+     https://claude.ai/artifact/EEqt7u5RThixG1tTHbsYHW）：原本課名貼螢幕最左、✕ 貼最右，內容卻是置中的一欄。
+     第一列課名與 ✕，進度條自己一列 */
   .learn-lesson__bar {
-    position: relative;
     flex-wrap: wrap;
-    /* 右邊留給 ✕（12＋44＋16） */
-    padding: 12px 72px 0 24px;
+    width: 100%;
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 16px 32px 0;
+    box-sizing: border-box;
     column-gap: 16px;
   }
 
-  /* ✕ 釘在右上角：這一列會自己換行（寬的時候進度條跟課名同一列、窄一點才自己一列），放在流裡會被排進課名與進度條中間 */
+  /* ✕ 在第一列的最右邊；按鈕 44px、圖示在中間，往外推 12px，圖示的右緣才對齊內容欄 */
   .learn-lesson__close {
-    position: absolute;
-    top: 12px;
-    right: 12px;
+    margin-left: auto;
+    margin-right: -12px;
   }
 
   .learn-lesson__name {
     display: block;
   }
 
-  /* 進度條自己一列，置中，跟內容同寬 */
+  /* 進度條自己一列、跟內容同寬：不設最大寬度，不然 1440 寬時它塞得進第一列、跟課名排在一起 */
   .learn-lesson__progress {
     order: 3;
     flex-basis: 100%;
-    max-width: 960px;
-    margin: 12px auto 0;
+    margin: 4px 0 0;
     gap: 16px;
   }
 
@@ -207,10 +210,11 @@ const counter = computed(() => (props.current === 'intro' ? `第 ${props.number}
     display: none;
   }
 
+  /* 內容靠上（方案 A）：原本垂直置中，1440×900 上下各空約 200px，一欄浮在畫面中間 */
   .learn-lesson__main {
     max-width: 1040px;
-    justify-content: center;
-    padding: 24px 32px 48px;
+    justify-content: flex-start;
+    padding: 40px 32px 48px;
   }
 }
 </style>

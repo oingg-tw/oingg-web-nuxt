@@ -129,13 +129,14 @@ useHubPageSeo({
 /* 電腦上排成每一步的樣子（2026-12-05，使用者：「learn 這邊的頁面 電腦上面看 仍是呈現手機版本」，原本是置中的一欄 560px）：
    標題橫跨上方，左邊是對照表（每一步放圖的位置），右邊是說明、換一家公司和按鈕 */
 @media (min-width: 768px) {
+  /* 方案 A（2026-12-06，同每一步的畫面）：兩欄一樣寬、靠上。左邊的對照表照自己的高度：表格卡片拉長只會在列底下多一塊空白 */
   .learn-real {
     display: grid;
     flex: none;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto auto auto auto;
     grid-template-areas: 'head head' 'compare sentence' 'compare hint' 'compare picker' 'compare nav';
-    align-content: center;
+    align-content: start;
     column-gap: 48px;
     row-gap: 16px;
   }
