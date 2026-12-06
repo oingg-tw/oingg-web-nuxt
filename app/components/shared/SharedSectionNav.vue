@@ -53,6 +53,14 @@ const props = defineProps<{
 const route = useRoute()
 // 物件綁定而不是 :aria-current="… : undefined"：undefined 也會蓋掉 router 在完全符合那一項設的 aria-current="page"
 const parentMark = (to: string) => (to === props.activeTo && to !== route.path ? { 'aria-current': 'true' as const } : {})
+// 組標題開始新的一組：一組是一個 <li>，裡面是組標題與它自己的清單（aria-labelledby），讀屏器念得出「現在持有的，清單，6 項」
+// （2026-12-06，使用者選「讀屏器不念兩次」那一項也含這個：原本組標題是清單裡的一列，跟連結一起算項數）。第一個組標題之前的項目直接放在外層清單
+const groups = computed(() => props.items.reduce<{ heading?: string; items: typeof props.items }[]>((all, item) => {
+  if (item.heading || !all.length) all.push({ heading: item.heading, items: [] })
+  all.at(-1)!.items.push(item)
+  return all
+}, []))
+const groupId = useId()
 const current = computed(() => {
   const page = props.items.find(item => item.to === route.path || item.to === props.activeTo)?.label ?? null
   return page && props.currentDetail ? `${page}・${props.currentDetail}` : page
@@ -62,14 +70,23 @@ const current = computed(() => {
 <template>
   <!-- Narrow widths. The list markup is repeated below rather than extracted into a third
        component: it is five lines, and both copies must exist in the DOM simultaneously. -->
-  <AppBottomNav :current="current" :label="`${label}清單`">
+  <AppBottomNav :current="current">
     <nav :aria-label="label">
       <ul class="rail-list">
-        <template v-for="item in items" :key="item.to">
-          <li v-if="item.heading" class="rail-heading">{{ item.heading }}</li>
-          <li :class="{ 'rail-divided': item.divided }">
-            <NuxtLink :to="item.to" class="rail-item" v-bind="parentMark(item.to)">{{ item.label }}</NuxtLink>
+        <template v-for="(group, index) in groups" :key="index">
+          <li v-if="group.heading">
+            <p :id="`${groupId}-sheet-${index}`" class="rail-heading">{{ group.heading }}</p>
+            <ul class="rail-sublist" :aria-labelledby="`${groupId}-sheet-${index}`">
+              <li v-for="item in group.items" :key="item.to" :class="{ 'rail-divided': item.divided }">
+                <NuxtLink :to="item.to" class="rail-item" v-bind="parentMark(item.to)">{{ item.label }}</NuxtLink>
+              </li>
+            </ul>
           </li>
+          <template v-else>
+            <li v-for="item in group.items" :key="item.to" :class="{ 'rail-divided': item.divided }">
+              <NuxtLink :to="item.to" class="rail-item" v-bind="parentMark(item.to)">{{ item.label }}</NuxtLink>
+            </li>
+          </template>
         </template>
       </ul>
     </nav>
@@ -77,14 +94,23 @@ const current = computed(() => {
     <slot name="after" />
   </AppBottomNav>
 
-  <AppNavRail :label="`${label}導覽（釘選）`">
+  <AppNavRail>
     <nav :aria-label="label">
       <ul class="rail-list">
-        <template v-for="item in items" :key="item.to">
-          <li v-if="item.heading" class="rail-heading">{{ item.heading }}</li>
-          <li :class="{ 'rail-divided': item.divided }">
-            <NuxtLink :to="item.to" class="rail-item" v-bind="parentMark(item.to)">{{ item.label }}</NuxtLink>
+        <template v-for="(group, index) in groups" :key="index">
+          <li v-if="group.heading">
+            <p :id="`${groupId}-rail-${index}`" class="rail-heading">{{ group.heading }}</p>
+            <ul class="rail-sublist" :aria-labelledby="`${groupId}-rail-${index}`">
+              <li v-for="item in group.items" :key="item.to" :class="{ 'rail-divided': item.divided }">
+                <NuxtLink :to="item.to" class="rail-item" v-bind="parentMark(item.to)">{{ item.label }}</NuxtLink>
+              </li>
+            </ul>
           </li>
+          <template v-else>
+            <li v-for="item in group.items" :key="item.to" :class="{ 'rail-divided': item.divided }">
+              <NuxtLink :to="item.to" class="rail-item" v-bind="parentMark(item.to)">{{ item.label }}</NuxtLink>
+            </li>
+          </template>
         </template>
       </ul>
     </nav>

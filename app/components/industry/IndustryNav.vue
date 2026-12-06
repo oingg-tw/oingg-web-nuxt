@@ -18,11 +18,11 @@ const current = computed(() => (onIndex.value ? DIVIDEND_LABEL : activeLabelFor(
 </script>
 
 <template>
-  <AppBottomNav :current="current" label="產業特區清單">
+  <AppBottomNav :current="current">
     <StockPageNavList :items="items" label="產業特區" />
   </AppBottomNav>
 
-  <AppNavRail label="產業特區導覽（釘選）">
+  <AppNavRail>
     <StockPageNavList :items="items" label="產業特區" />
   </AppNavRail>
 </template>

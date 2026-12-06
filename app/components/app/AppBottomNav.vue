@@ -9,7 +9,8 @@
 // 這次補上的行為（原本只有個股頁有這條，而且以下都沒有）：
 //   - 點外面（遮罩）、按 Esc 會收起來，Esc 收起時焦點回到這條（<details> 本身只能點 summary 開關）
 //   - 換頁時收起來（同一個元件在不同路由間被重用時，<details> 會保持打開）
-//   - 展開的清單可以用鍵盤捲動（tabindex=0＋名稱；AppNavRail 早就有同樣的處理）
+//   - 展開的清單可以用鍵盤捲動（tabindex=0；AppNavRail 早就有同樣的處理）。不取名、不是 region：名稱只在裡面的 <nav>，
+//     原本 region「X清單」包著 <nav>「X」，讀屏器念兩次（2026-12-06，使用者選「讀屏器不念兩次」）
 //   - <body> 的底部留白與 scroll-padding 由這裡統一加（main.css 的 has-bottom-nav-bar），聚焦到底部的
 //     控制項時瀏覽器會把它捲到這條上方，不會被蓋住
 //   - 手機的返回鍵、返回手勢收起清單，不離開這一頁（2026-12-06，對照使用者給的側欄設計文件，使用者選「返回鍵關掉面板」）：
@@ -17,8 +18,6 @@
 const props = defineProps<{
   // 目前所在的頁名；沒有就只顯示「其他頁面」
   current?: string | null
-  // 展開後清單區的名稱（給螢幕閱讀器）
-  label: string
 }>()
 
 const detailsRef = ref<HTMLDetailsElement>()
@@ -75,7 +74,7 @@ useHead({ bodyAttrs: { class: 'has-bottom-nav-bar' } })
       <span v-if="props.current" class="app-bottom-nav__current">目前：{{ props.current }}</span>
       <span class="app-bottom-nav__chevron" aria-hidden="true" />
     </summary>
-    <div class="app-bottom-nav__sheet" tabindex="0" role="region" :aria-label="label">
+    <div class="app-bottom-nav__sheet" tabindex="0">
       <slot />
     </div>
   </details>

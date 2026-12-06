@@ -38,6 +38,7 @@ const mark = (item: StockNavNode) => (item.current === undefined ? {} : { 'aria-
 // 只有一列（或還在讀）就沒有東西可排：不畫握把、不掛拖曳
 const draggable = computed(() => props.sortableItems.length > 1 && !props.sortableItems.some(item => item.skeleton))
 const sortableList = ref<HTMLElement>()
+const headingId = useId()
 const dragKeys = computed(() => props.sortableItems.map(item => ({ field: item.label })))
 const { headerClassFor: dragClassFor } = useColumnDrag({
   headerCells: () => Array.from(sortableList.value?.children ?? []) as HTMLElement[],
@@ -60,11 +61,13 @@ const { headerClassFor: dragClassFor } = useColumnDrag({
         </NuxtLink>
       </li>
       <template v-if="sortableItems.length">
-        <li v-if="sortableHeading" class="rail-heading">{{ sortableHeading }}</li>
         <!-- 沒有小標題也要跟上面的骨幹隔一條線（2026-10-21，使用者：「etf sidebar 指標速覽下面要有橫線 這邊樣式全站沒有統一嗎」）：
-             原本線畫在小標題上，ETF 不給小標題就連線也沒了。上面沒有骨幹列時不畫 -->
+             原本線畫在小標題上，ETF 不給小標題就連線也沒了。上面沒有骨幹列時不畫。
+             小標題跟它那一段清單在同一個 <li>，清單用 aria-labelledby 指向它（2026-12-06，使用者選「讀屏器不念兩次」那一項也含這個：
+             原本小標題是外層清單的一列，跟連結一起算項數） -->
         <li :class="{ 'rail-divided': !sortableHeading && leadingItems.length }">
-          <ul ref="sortableList" class="stock-page-nav__sublist">
+          <p v-if="sortableHeading" :id="headingId" class="rail-heading">{{ sortableHeading }}</p>
+          <ul ref="sortableList" class="rail-sublist" :aria-labelledby="sortableHeading ? headingId : undefined">
             <li v-for="(item, index) in sortableItems" :key="item.skeleton ? `skeleton-${index}` : item.label" class="stock-page-nav__pinned" :class="dragClassFor({ field: item.label }, index)" :aria-hidden="item.skeleton || undefined">
               <span v-if="item.skeleton" class="rail-item"><span class="app-skeleton app-skeleton--inline stock-page-nav__skeleton" /></span>
               <!-- draggable="false"：連結自己的原生拖曳（拖出網址）會搶走整列的拖曳 -->
@@ -94,13 +97,6 @@ const { headerClassFor: dragClassFor } = useColumnDrag({
 /* 列、組標題、分隔線、目前頁的樣子在 main.css 的 .rail-*（全站側欄共用，2026-10-20）；這裡只留個股側欄自己才有的東西 */
 .stock-page-nav {
   width: 100%;
-}
-
-/* 釘選那一段是巢狀清單：不再加上下內距 */
-.stock-page-nav__sublist {
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .stock-page-nav__icon {

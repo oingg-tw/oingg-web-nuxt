@@ -46,10 +46,10 @@ function move(oldIndex: number, newIndex: number) {
 </script>
 
 <template>
-  <AppBottomNav :current="currentLabel" label="觀察清單導覽">
+  <AppBottomNav :current="currentLabel">
     <StockPageNavList :items="fixedNodes" :sortable-items="listNodes" :sortable-heading="listNodes.length ? '清單' : ''" label="觀察清單" @reorder="move" />
   </AppBottomNav>
-  <AppNavRail label="觀察清單導覽（釘選）">
+  <AppNavRail>
     <StockPageNavList :items="fixedNodes" :sortable-items="listNodes" :sortable-heading="listNodes.length ? '清單' : ''" label="觀察清單" @reorder="move" />
   </AppNavRail>
 </template>

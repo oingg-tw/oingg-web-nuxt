@@ -25,11 +25,11 @@ function reorderPinned(oldIndex: number, newIndex: number) {
 </script>
 
 <template>
-  <AppBottomNav :current="activeLabel" label="個股頁面清單">
+  <AppBottomNav :current="activeLabel">
     <StockPageNavList :code="code" :sortable-items="pinnedNodes" @reorder="reorderPinned" />
   </AppBottomNav>
 
-  <AppNavRail label="個股頁面導覽（釘選）">
+  <AppNavRail>
     <StockPageNavList :code="code" :sortable-items="pinnedNodes" @reorder="reorderPinned" />
   </AppNavRail>
 </template>

@@ -342,6 +342,13 @@ textarea {
   list-style: none;
 }
 
+/* 巢狀的清單（一組、展開的排行、可以拖曳的那一段）：不再加上下內距 */
+.rail-sublist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .rail-item {
   display: flex;
   align-items: center;
@@ -389,7 +396,8 @@ textarea {
   color: var(--el-text-color-secondary);
 }
 
-.rail-list > .rail-heading:first-child {
+/* 一組是一個 <li>：組標題＋它自己的清單（.rail-sublist，用 aria-labelledby 指向組標題）。最上面那一組不加線 */
+.rail-list > li:first-child > .rail-heading:first-child {
   margin-top: 0;
   padding-top: 4px;
   border-top: 0;

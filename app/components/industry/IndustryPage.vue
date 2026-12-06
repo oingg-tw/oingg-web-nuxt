@@ -54,10 +54,10 @@ const footer = {
 <template>
   <div class="app-page industry-page">
     <h1 class="app-page__title">{{ heading }}</h1>
-    <AppBottomNav :current="topic" :label="`${sectorName}清單`">
+    <AppBottomNav :current="topic">
       <StockPageNavList :items="overviewNodes" :sortable-items="facetNodes" :label="sectorName" @reorder="move" />
     </AppBottomNav>
-    <AppNavRail :label="`${sectorName}導覽（釘選）`">
+    <AppNavRail>
       <StockPageNavList :items="overviewNodes" :sortable-items="facetNodes" :label="sectorName" @reorder="move" />
     </AppNavRail>
     <StockBreadcrumb :items="breadcrumbs" />

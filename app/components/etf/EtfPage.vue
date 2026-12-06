@@ -62,10 +62,10 @@ const footer = computed(() => ({
     :footer="footer"
   >
     <template #nav>
-      <AppBottomNav :current="topic" :label="`${navLabel}清單`">
+      <AppBottomNav :current="topic">
         <StockPageNavList :items="overviewNodes" :sortable-items="facetNodes" :label="navLabel" @reorder="move" />
       </AppBottomNav>
-      <AppNavRail :label="`${navLabel}導覽（釘選）`">
+      <AppNavRail>
         <StockPageNavList :items="overviewNodes" :sortable-items="facetNodes" :label="navLabel" @reorder="move" />
       </AppNavRail>
     </template>
