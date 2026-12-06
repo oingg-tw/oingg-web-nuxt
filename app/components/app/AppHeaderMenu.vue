@@ -49,7 +49,7 @@ function focusSearch() {
           v-model="keyword"
           class="app-header-menu__input"
           :fetch-suggestions="fetchSuggestions"
-          popper-class="app-header-menu__popper"
+          popper-class="app-header-menu__popper app-search-popper"
           placeholder="搜尋股票代號或名稱，例如 2330 或 台積電"
           aria-label="搜尋股票代號或名稱"
           clearable
@@ -60,11 +60,11 @@ function focusSearch() {
             <el-icon><Search /></el-icon>
           </template>
           <template v-if="!keyword.trim() && history?.length" #header>
-            <p class="app-header-menu__history-head">最近搜尋</p>
+            <p class="app-search-popper__head">最近搜尋</p>
           </template>
           <template #default="{ item }">
             <p v-if="item.code === NO_MATCH_SENTINEL" class="app-header-menu__no-match">{{ item.name }}</p>
-            <p v-else-if="item.code === CLEAR_HISTORY_SENTINEL" class="app-header-menu__clear-history">{{ item.name }}</p>
+            <p v-else-if="item.code === CLEAR_HISTORY_SENTINEL" class="app-search-popper__clear">{{ item.name }}</p>
             <div v-else class="app-header-menu__option">
               <span class="app-header-menu__option-name">
                 {{ item.name }}
@@ -163,17 +163,6 @@ function focusSearch() {
   color: var(--el-text-color-secondary);
 }
 
-/* 搜尋紀錄（2026-11-20）：清單上面的標題，最後一列「清除搜尋紀錄」是動作，用主題色跟股票分開 */
-.app-header-menu__history-head {
-  margin: 0;
-  color: var(--el-text-color-secondary);
-}
-
-.app-header-menu__clear-history {
-  margin: 0;
-  color: var(--el-color-primary);
-}
-
 /* 「找不到」那一列（useStockSearch 的 NO_MATCH_SENTINEL）是一句說明，不是可選的選項 */
 .app-header-menu__no-match {
   margin: 0;
@@ -196,18 +185,6 @@ function focusSearch() {
   margin-top: 8px;
 }
 
-/* Element Plus's own .el-autocomplete-suggestion__wrap default ships `padding: 10px 0` — a
-   vertical dead zone above/below the option list where the dropdown is still visually open but
-   nothing is hoverable/clickable (reported live: "我剛誤以為我滑鼠壞掉"). */
-/* 搜尋紀錄的標題（el-autocomplete 的 header，2026-11-20）：跟下面的列對齊（左右 20px），不畫 Element 預設那條 3:1 的灰線 */
-.app-header-menu__popper .el-autocomplete-suggestion__header {
-  padding: 8px 20px 0;
-  border-bottom: 0;
-}
-
-.app-header-menu__popper .el-autocomplete-suggestion__wrap {
-  padding: 0;
-}
 
 /* 高度要設在裡面的 .el-input__wrapper（根元素的高度只管根元素；Element 的 small 尺寸約 27px，2026-09-20「高度怪怪」）。
    44px，跟同一列的每個控制項一樣（2026-10-21 由 48 改；48 是首頁大搜尋框的高度，放在頁首就是唯一一個比別人高的） */

@@ -113,7 +113,7 @@ function handleSubmit() {
         v-model="keyword"
         class="landing-stock-search__input"
         :fetch-suggestions="fetchSuggestions"
-        popper-class="landing-stock-search__popper"
+        popper-class="landing-stock-search__popper app-search-popper"
         placeholder="代號或名稱，例如 2330"
         aria-label="輸入股票代號或名稱"
         enterkeyhint="search"
@@ -125,11 +125,11 @@ function handleSubmit() {
           <el-icon><Search /></el-icon>
         </template>
         <template v-if="!keyword.trim() && history?.length" #header>
-          <p class="landing-stock-search__history-head">最近搜尋</p>
+          <p class="app-search-popper__head">最近搜尋</p>
         </template>
         <template #default="{ item }">
           <p v-if="item.code === NO_MATCH_SENTINEL" class="landing-stock-search__no-match">{{ item.name }}</p>
-          <p v-else-if="item.code === CLEAR_HISTORY_SENTINEL" class="landing-stock-search__clear-history">{{ item.name }}</p>
+          <p v-else-if="item.code === CLEAR_HISTORY_SENTINEL" class="app-search-popper__clear">{{ item.name }}</p>
           <div v-else class="landing-stock-search__option">
             <span class="landing-stock-search__option-name">
               {{ item.name }}
@@ -249,16 +249,6 @@ function handleSubmit() {
   background: var(--el-fill-color-light);
 }
 
-.landing-stock-search__history-head {
-  margin: 0;
-  color: var(--el-text-color-secondary);
-}
-
-.landing-stock-search__clear-history {
-  margin: 0;
-  color: var(--el-color-primary);
-}
-
 .landing-stock-search__hint {
   padding: 12px 4px;
   color: var(--el-text-color-secondary);
@@ -311,15 +301,4 @@ function handleSubmit() {
   height: 48px;
 }
 
-/* 同 AppHeaderMenu 的修法：Element Plus 預設的 .el-autocomplete-suggestion__wrap padding 留了一塊「下拉看起來開著但滑鼠點不到」
-   的死區（「我剛誤以為我滑鼠壞掉」）。 */
-.landing-stock-search__popper .el-autocomplete-suggestion__wrap {
-  padding: 0;
-}
-
-/* 搜尋紀錄的標題，同 AppHeaderMenu 的同一條 */
-.landing-stock-search__popper .el-autocomplete-suggestion__header {
-  padding: 8px 20px 0;
-  border-bottom: 0;
-}
 </style>

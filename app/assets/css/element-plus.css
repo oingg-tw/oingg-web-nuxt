@@ -284,6 +284,39 @@ html .el-calendar__title {
 html .el-calendar__button-group .el-button-group {
   display: inline-flex;
 }
+/* 搜尋框的下拉（頁首與首頁大搜尋框；2026-12-06 從兩個元件各自的一份收成這一份，使用者：「最近搜尋 搜尋紀錄 這個下拉似乎有點跑版 有點擠了」）。
+   兩個 el-autocomplete 的 popper-class 都帶 app-search-popper。Element 的樣式表載在這個檔之後，所以選擇器都多一層、比它的重
+   - 死區：Element 預設 .el-autocomplete-suggestion__wrap 上下各 10px，下拉看起來開著、那一截卻點不到（「我剛誤以為我滑鼠壞掉」），歸零
+   - 列高 34 → 40：名稱、ETF／特別股標籤與代號原本擠成一團
+   - 「最近搜尋」是這一串的標題，不是選項：小一號、灰字，上面 12px、下面 4px；不畫 Element 預設那條 3:1 的灰線
+   - 「清除搜尋紀錄」是動作，留在最後一列（方向鍵走得到）：主題色，上面一條線跟股票分開。線畫在字那一層、左右伸到列的邊（列是 Element 畫的 li，左右內距 20px） */
+.app-search-popper .el-autocomplete-suggestion__wrap {
+  padding: 0;
+}
+
+.app-search-popper .el-autocomplete-suggestion li {
+  line-height: 40px;
+}
+
+.app-search-popper .el-autocomplete-suggestion__header {
+  padding: 12px 20px 4px;
+  border-bottom: 0;
+}
+
+.app-search-popper__head {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 20px;
+  color: var(--el-text-color-secondary);
+}
+
+.app-search-popper__clear {
+  margin: 0 -20px;
+  padding: 0 20px;
+  border-top: 1px solid var(--app-divider);
+  color: var(--el-color-primary);
+}
+
 /* 全站提示（ElMessage，以及讀取失敗那條固定提示）的外觀。2026-10-22 第二次重新設計（使用者：「el-message__content 太醜可以重新設計嗎
    然後全站統一」，方案頁 https://claude.ai/artifact/S9N9Y2MkCpFN2Pg9Df3VuV 選 B）：一塊深色底、淺色字，沒有框也沒有色條；類型只看左邊的圖示。
    2026-10-08 那一版是浮層底＋左側 4px 類型色條，色條跟著圓角彎起來像被裁掉一角，外面又一圈灰框加陰影，資訊類是灰圖示配灰色條、看不出類型。
