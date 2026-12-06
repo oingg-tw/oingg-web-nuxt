@@ -154,7 +154,7 @@ function save() {
     class="column-settings"
     :class="sheet ? ['column-settings--sheet', 'condition-panel', { 'condition-panel--narrow': step === 'list' }] : { 'column-settings--pick': step === 'pick' }"
     :modal-class="sheet ? 'condition-panel-overlay' : undefined"
-    :align-center="false"
+    :align-center="!sheet"
     destroy-on-close
     lock-scroll
   >
@@ -174,9 +174,8 @@ function save() {
           </span>
         </li>
       </ol>
-      <div class="column-settings__footer">
-        <el-button :id="`${uid}-add`" @click="startAdd">＋ 新增欄位</el-button>
-        <el-button v-if="defaults" :disabled="sameAsDefaults" @click="resetDefaults">重設預設欄位</el-button>
+      <div v-if="defaults" class="column-settings__footer">
+        <el-button :disabled="sameAsDefaults" @click="resetDefaults">重設預設欄位</el-button>
       </div>
       <p v-if="notice" class="column-settings__notice">
         {{ notice.text }}<NuxtLink v-if="notice.plan" to="/account/plan" class="column-settings__plan">看方案<span aria-hidden="true"> →</span></NuxtLink>
@@ -185,11 +184,13 @@ function save() {
     <ScreenerIndicatorPickerBody v-if="step === 'pick'" :categories="categories" :active="open && step === 'pick'" :hide-period="false" @select="pick" />
     <p class="visually-hidden" role="status">{{ status }}</p>
     <template #footer>
-      <!-- 貼底面板的按鈕同篩選條件面板（large） -->
-      <template v-if="step === 'list'">
+      <!-- 貼底面板的按鈕同篩選條件面板（large）。新增欄位在左下角（2026-12-06，使用者：「欄位設定 新增欄位按鈕是不是可以放在彈窗的footer
+           也就是左下角」），取消、儲存在右邊，同設定範圍的「重置」在左、「上一步／完成」在右 -->
+      <div v-if="step === 'list'" class="column-settings__dialog-footer">
+        <el-button :id="`${uid}-add`" class="column-settings__add" :size="sheet ? 'large' : undefined" @click="startAdd">＋ 新增欄位</el-button>
         <el-button :size="sheet ? 'large' : undefined" @click="open = false">取消</el-button>
         <el-button type="primary" :size="sheet ? 'large' : undefined" @click="save">儲存</el-button>
-      </template>
+      </div>
       <!-- 貼底面板的上一步同篩選條件面板的「上一步：條件清單」 -->
       <el-button v-else :size="sheet ? 'large' : undefined" @click="backToList">{{ sheet ? '上一步：欄位清單' : '上一步' }}</el-button>
     </template>
@@ -262,6 +263,23 @@ function save() {
 .column-settings__footer .el-button {
   min-height: 44px;
   margin: 0;
+}
+
+/* 彈窗的按鈕列：新增欄位靠左，取消、儲存靠右；放不下就整列換行（手機貼底面板的 large 按鈕） */
+.column-settings__dialog-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.column-settings__dialog-footer .el-button {
+  min-height: 44px;
+  margin: 0;
+}
+
+.column-settings__add {
+  margin-right: auto !important;
 }
 
 .column-settings__notice {
