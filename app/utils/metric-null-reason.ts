@@ -51,6 +51,9 @@ export const NULL_REASON_LABELS: Record<string, string> = {
   // 2026-11-24 數據中台：最新交易日那檔沒有成交（livePriceChange／livePriceChangeRate），原本標 missing_input。交易所對沒成交的也不給漲跌，
   // 所以不改用最近一次收盤算；篩選照舊排除。管理站的標籤是同一句（a3282d8）
   no_trade: '當天沒有成交',
+  // 會計準則還沒生效（數據中台 2026-12-06，讀者先行；使用者在它那邊核准）：IFRS 15 的合約負債、合約資產 2018 年起才有科目，IFRS 16 的
+  // 使用權資產 2019 年起，之前那幾期原本是 0、看起來像真的沒有，改成空值帶這個原因。結構性、不會恢復，格子寫「不適用」（NOT_APPLICABLE_REASONS）
+  standard_not_effective: '當時的會計準則還沒有這個科目',
   // REIT 的近一年分配率（數據中台 2026-11-24，GET /reits/{代號}/distribution-yield-spread，讀者先行）：往前 13 個月查不到任何分配紀錄
   //（多一個月給年配的除息日誤差）。使用者要「讓用戶知道這段不在 MOPS 範圍」，但同一個代碼也包含掛牌後還沒開始分配的月份，分不出是哪一種，
   // 所以兩種都寫。目前是 01001T 2006-03～2008-04、01004T 2007-04～2007-09 與 2008-11～2009-09、01007T 2007-10。格子寫尚無資料
@@ -125,7 +128,7 @@ export function reasonedCellText(point: NullablePoint | null | undefined, format
 //（資料在，這個指標算不出來——本身就是關於公司的事實）、尚無資料（我們沒有這家公司這一期的紀錄）。原本全部塌成不適用或尚無資料，
 // 10 檔樣本 108 個 null 徽章有 96 個被說成「我們沒有數字」，含 35 個 insufficient_history。業務中台 之後把同一個區分寫進契約（3a59133）。
 // 不適用＝結構性、不會恢復：模型不適用於這個產業，或興櫃本來就沒有這項數字（交易所不公布、只申報半年報）
-const NOT_APPLICABLE_REASONS = new Set(['not_applicable_industry', 'not_published_by_exchange', 'semiannual_only', 'not_listed'])
+const NOT_APPLICABLE_REASONS = new Set(['not_applicable_industry', 'not_published_by_exchange', 'semiannual_only', 'not_listed', 'standard_not_effective'])
 // 我們手上沒有這筆紀錄（不是算不出來）：開放資料沒有、來源沒收錄，格子跟沒有原因一樣寫尚無資料
 const NO_RECORD_REASONS = new Set(['not_in_open_data', 'no_distribution_records'])
 export function nullReasonShortText(nullReason: string | null | undefined): string {

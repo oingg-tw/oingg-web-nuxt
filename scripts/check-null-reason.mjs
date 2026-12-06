@@ -72,6 +72,9 @@ assert.equal(screenerNullText('roe.TTM', 'insufficient_history'), null)
 assert.equal(screenerNullText('listedYears.EOD', 'not_listed'), '未上市櫃')
 assert.equal(nullReasonShortText('not_listed'), '不適用')
 assert.ok(NULL_REASON_LABELS.not_listed)
+// 會計準則還沒生效（數據中台 2026-12-06）：合約負債、合約資產 2018 年前，使用權資產 2019 年前。結構性，格子寫不適用
+assert.equal(NULL_REASON_LABELS.standard_not_effective, '當時的會計準則還沒有這個科目')
+assert.equal(nullReasonShortText('standard_not_effective'), '不適用')
 
 // 每一期的說明（2026-11-21）：數據中台的代碼與參數 → 句子；金額千元；同一句只寫一次；不認得的代碼不寫
 assert.equal(periodNoteText({ code: 'large_net_other_income_expenses', amount: 59607, ratioToRevenue: 37.91, operatingMarginAboveGrossMargin: true }), '營業利益含其他收益及費損 5,961萬元（占營收 37.91%），營業利益率因此高過毛利率。')
