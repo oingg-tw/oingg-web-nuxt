@@ -6,7 +6,7 @@ import { Menu, Search } from '@element-plus/icons-vue'
 // 兩個角落按鈕都開「全螢幕滑入圖層」而不是對話框（2026-09-23，「比照元大券商軟體」）：方向跟按鈕同側——選單在左上，圖層從左
 // 進、把頁面推右；搜尋在右上則相反。左側原本是回首頁的 AppLogo，改成選單觸發；右側收成一個搜尋圖示。
 // 這個檔案不再擁有對話框、捲動鎖或路由 watcher：圖層由版面渲染（它得是滑動舞台的兄弟，不然這個頁首的 backdrop-filter 會把
-// fixed 子元素困在 65px 的盒子裡），AppSlideLayer 管捲動鎖與 Escape，useSlideLayer 管讓手機返回鍵關圖層的 history entry。
+// fixed 子元素困在 65px 的盒子裡），AppSlideLayer 管捲動鎖與 Escape，useSlideLayer 管讓手機返回鍵關圖層的 history entry（app/utils/back-entry.ts）。
 const { toggle } = useSlideLayer()
 
 // Closing on navigation still has to happen — a link inside a layer routes without unmounting

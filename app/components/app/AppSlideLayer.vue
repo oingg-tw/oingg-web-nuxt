@@ -105,7 +105,9 @@ function onKeydown(event: KeyboardEvent) {
        keeps its markup (crawlers and the link-depth check still read it) but is out of the tab
        order and out of the accessibility tree, so no focus can land behind the fold and axe sees no
        aria-hidden-focus violation. The stage gets the same treatment from the layout while a layer
-       is open, which is what stops Tab walking into the page underneath. -->
+       is open, which is what stops Tab walking into the page underneath.
+       Links inside hand over the back-button history entry before their own close runs, so moving to
+       another page replaces that entry instead of leaving it behind (app/utils/back-entry.ts). -->
   <div
     class="slide-layer"
     :class="[`slide-layer--${side}`, { 'slide-layer--open': open }]"
@@ -113,6 +115,7 @@ function onKeydown(event: KeyboardEvent) {
     role="dialog"
     :aria-label="label"
     @keydown="onKeydown"
+    @click.capture="releaseBackEntryOnLink"
   >
     <!-- ICON ONLY, by direct decision（2026-09-23,「關閉改成合適的logo就好，不要放文字」）, which
          reverses element-plus.css's own .dialog-close-button rule for this surface — that rule wants「a

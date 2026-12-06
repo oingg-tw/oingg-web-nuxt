@@ -51,28 +51,19 @@ export function useSlideLayer() {
   // containing block permanently and reintroduce the bug above.
   const stageClass = computed(() => (openLayer.value ? `is-pushed-${PUSH_DIRECTION[openLayer.value]}` : sliding.value ? 'is-settling' : null))
 
-  // A history entry with the SAME url, so the phone's back button / back gesture closes the layer
-  // instead of leaving the page — the behaviour a reader coming from a broker app will expect, and
-  // the one they will otherwise try first. Deliberately NOT a route or a query parameter: a /search
-  // or /menu url would be a thin page (and /menu would duplicate the existing /sitemap), and this
-  // repo forbids view state in urls outright — check-hub-pages.mjs asserts `no query links`.
-  let pushedEntry = false
-
-  function onPopState() {
-    // The entry we pushed has been popped: the layer is what the reader was dismissing.
-    pushedEntry = false
-    openLayer.value = null
-    settleAfterClose()
-  }
-
+  // The phone's back button / back gesture closes the layer instead of leaving the page — the
+  // behaviour a reader coming from a broker app will expect, and the one they will otherwise try
+  // first: a history entry with the same url, kept in app/utils/back-entry.ts (shared with the
+  // 其他頁面 sheet, and module-level so the instance that closes knows what the one that opened pushed).
   function open(id: SlideLayerId) {
     if (openLayer.value === id) return
     openLayer.value = id
     sliding.value = true
-    if (import.meta.client && !pushedEntry) {
-      history.pushState(null, '', location.href)
-      pushedEntry = true
-      window.addEventListener('popstate', onPopState, { once: true })
+    if (import.meta.client) {
+      pushBackEntry(() => {
+        openLayer.value = null
+        settleAfterClose()
+      })
     }
   }
 
@@ -80,13 +71,7 @@ export function useSlideLayer() {
     if (!openLayer.value) return
     openLayer.value = null
     settleAfterClose()
-    // Consume our own history entry so the reader's next back press leaves the page as usual,
-    // rather than silently doing nothing because a stale entry is still sitting there.
-    if (import.meta.client && pushedEntry) {
-      pushedEntry = false
-      window.removeEventListener('popstate', onPopState)
-      history.back()
-    }
+    if (import.meta.client) consumeBackEntry()
   }
 
   function toggle(id: SlideLayerId) {

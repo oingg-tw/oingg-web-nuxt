@@ -12,6 +12,8 @@
 //   - 展開的清單可以用鍵盤捲動（tabindex=0＋名稱；AppNavRail 早就有同樣的處理）
 //   - <body> 的底部留白與 scroll-padding 由這裡統一加（main.css 的 has-bottom-nav-bar），聚焦到底部的
 //     控制項時瀏覽器會把它捲到這條上方，不會被蓋住
+//   - 手機的返回鍵、返回手勢收起清單，不離開這一頁（2026-12-06，對照使用者給的側欄設計文件，使用者選「返回鍵關掉面板」）：
+//     同功能選單，打開時推一筆同網址的 history entry（app/utils/back-entry.ts）
 const props = defineProps<{
   // 目前所在的頁名；沒有就只顯示「其他頁面」
   current?: string | null
@@ -32,7 +34,12 @@ function close(returnFocus: boolean) {
 // 展開時收起手指點開的圖表提示框：它浮在遮罩與清單上面（2026-10-22 使用者）
 function onToggle() {
   open.value = !!detailsRef.value?.open
-  if (open.value) hideChartTips()
+  if (open.value) {
+    hideChartTips()
+    pushBackEntry(() => close(false))
+  }
+  // 自己收起（遮罩、Esc、summary、Tab 出去）退掉那一筆；返回鍵收起或換頁時那一筆已經不在，這裡什麼都不做
+  else consumeBackEntry()
 }
 
 // 鍵盤 Tab 出了清單就收起來，焦點不會落到遮罩後面看不清楚的地方。點遮罩時焦點到 body（relatedTarget 是 null），那一下由遮罩自己收
@@ -62,7 +69,7 @@ useHead({ bodyAttrs: { class: 'has-bottom-nav-bar' } })
        連結或圖表上（換頁、點開提示框）。現在後面整片（連頁首）由遮罩接住，點遮罩只收清單；收在 click 而不是 pointerdown，手指放開時遮罩
        還在，那一下不會穿到後面。在 <details> 前面、同一個 z-index：清單畫在遮罩上面 -->
   <div v-if="open" class="app-bottom-nav__overlay" aria-hidden="true" @click="close(false)" />
-  <details ref="detailsRef" class="app-bottom-nav" @toggle="onToggle" @focusout="onFocusOut">
+  <details ref="detailsRef" class="app-bottom-nav" @toggle="onToggle" @focusout="onFocusOut" @click.capture="releaseBackEntryOnLink">
     <summary ref="summaryRef" class="app-bottom-nav__bar">
       <span class="app-bottom-nav__label">其他頁面</span>
       <span v-if="props.current" class="app-bottom-nav__current">目前：{{ props.current }}</span>
