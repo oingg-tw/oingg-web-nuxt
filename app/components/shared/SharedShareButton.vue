@@ -26,7 +26,7 @@ const props = defineProps<{
   accounts?: { id: string; name: string }[]
 }>()
 
-// 讀到自己有哪些連結之後才出現：讀不到就分不出「分享」還是「已分享」（業務中台 還沒上線這支時也是這樣，上線後自動出現）。
+// 讀到自己有哪些連結之後才出現：讀不到就分不出「分享」還是「已分享」。
 // 還在問的時候畫一個同樣大小的骨架（2026-10-20，使用者：「不要閃動」）：原本空著，手機上工具列換行，按鈕一出現就多長一行、把下面的
 // 持股卡片往下推（/holdings 375 寬量到 0.0089）。讀不到就不畫（同原本）
 const { shares, ensureShares, shareOf, saveShare, revokeShare } = useShares()

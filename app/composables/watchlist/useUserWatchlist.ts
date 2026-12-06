@@ -3,7 +3,7 @@
 //
 // 形狀跟 pinnedMetricSlugs 那種「整份取代的使用者設定」不一樣，不能照搬 useStockPinnedMetricsSync：
 //   - 每一筆有自己的 UUID，刪除是 DELETE /watchlist/{uuid}，不是 /watchlist/{symbol}——前端必須保留 id。
-//   - 新增是單筆 POST，沒有整份取代；**不是冪等**：重複加入回 409，未知代號回 404（POST 會先跟 analysis-ts 查一次報價）。
+//   - 新增是單筆 POST，沒有整份取代；**不是冪等**：重複加入回 409，未知代號回 404（業務中台寫入前先對證券清單查一次；當時是跟 analysis-ts 查報價）。
 // 配額不要硬編碼：GET /billing/entitlement 的 quotas.watchlistItems 是唯一權威（null = 無限）。業務中台 2026-09-28 實測回報那個
 // 上限**目前沒有被強制**（enforceQuota 漏掛在 watchlist），補上之後會回 403 code: "quota_exceeded"，這裡已經準備好那條路。
 export interface UserWatchlistItem {

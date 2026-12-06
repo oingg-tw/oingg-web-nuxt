@@ -37,7 +37,7 @@ export interface ScreenerPaginationParams {
 }
 
 // 整個結果集的排序（業務中台 2026-09-01 實測）：伺服器在分頁前排，用這個 GET 端點的 query。sortField 只能是 "symbol" 或這次執行的
-// 欄位 key；"name" 不支援（公司名是每次請求另外從 analysis-ts 接上的，不在可查詢的資料裡），在 SharedMetricTable 做頁內排序。
+// 欄位 key；"name" 不支援（公司名是業務中台每次請求另外接上的，不在可查詢的資料裡），在 SharedMetricTable 做頁內排序。
 // 兩個欄位要一起給，只給一個會 400，所以包成一個物件。
 export interface ScreenerSortParams {
   field: string

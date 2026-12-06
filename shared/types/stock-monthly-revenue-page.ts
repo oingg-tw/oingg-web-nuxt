@@ -32,8 +32,8 @@ export interface MonthlyRevenueEntry {
   cumulativeChangePct: number | null
   // Why each rate is null（數據中台 2026-11-19, the <field>NullReason convention）: zero_or_negative_denominator
   //（the base month or last year's total ≤ 0）, insufficient_history（the filing has nothing to compare with）,
-  // missing_input（this month has no revenue）; null when the rate has a value. Optional until 業務中台
-  // forwards them — without one, a null still reads「尚無資料」.
+  // missing_input（this month has no revenue）; null when the rate has a value. 業務中台 forwards them
+  //（checked on DEV 2026-12-06）; still optional: without one, a null reads「尚無資料」.
   yoyChangePctNullReason?: string | null
   momChangePctNullReason?: string | null
   cumulativeChangePctNullReason?: string | null

@@ -1,12 +1,12 @@
 // 公司 logo — read straight from mops-ts's public GCS bucket, not through 業務中台（2026-09-23）.
 //
-// WHY WE READ THE MANIFEST OURSELVES rather than having analysis-ts forward it: the file is a
+// WHY WE READ THE MANIFEST OURSELVES rather than having 數據中台 forward it: the file is a
 // symbol → {filename, size, luminance} map with no second-order computation in it, so a hop
-// through analysis-ts and 業務中台 would be pure forwarding. Four hops (mops → analysis → 業務中台 → our
+// through 數據中台 and 業務中台 would be pure forwarding. Four hops (mops → 數據中台 → 業務中台 → our
 // cache) also means four places a stale copy can sit, and this file changes often — mops re-runs
 // `--weak-only`, adds overrides for wrong picks, and re-crawls sites that were down. A wrong
 // FILENAME does not render a stale logo, it renders a broken image, because the extension is not
-// fixed（png / ico / jpg / svg / gif / webp all appear）. analysis-ts agreed and holds no copy.
+// fixed（png / ico / jpg / svg / gif / webp all appear）. analysis-ts（數據中台's predecessor）agreed and held no copy.
 //
 // No CORS is needed and none was asked for: this runs on the server, and the browser only ever
 // sees the finished <img src>.

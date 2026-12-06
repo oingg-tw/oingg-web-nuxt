@@ -52,12 +52,12 @@ export const SCORE_METRICS = ['threeMarginsRising', 'piotroskiFScore', 'altmanZS
 // 與欄位。代號照詞彙表與數據中台 8dd7598；型錄同步到之前就先列，一出現就藏住。2026-12-04 起五支（價值比率 valuePercentile 拿掉，同日離開型錄）
 export const SIX_DIMENSION_METRICS = ['growthMomentumPercentile', 'priceTrendPercentile', 'fundamentalImprovementPercentile', 'financialSafetyPercentile', 'shareholderReturnPercentile']
 // 外資持股三個月變化（2026-11-27 跟著徽章進型錄）：只有上櫃公司有值（證交所的匯出資料沒有外資持股比率），當條件會把上市整批篩掉、
-// 畫面上看不出來——同 11-24 數據中台先不放外資／投信四個篩選欄位的理由。徽章頁與 /learn 照舊看得到。使用者 2026-11-27 確認先不列（「其他比照建議」）；上市有資料時拿掉這一項
+// 畫面上看不出來——同 11-24 數據中台先不放外資／投信四個篩選欄位的理由。/learn 照舊看得到。使用者 2026-11-27 確認先不列（「其他比照建議」）；上市有資料時拿掉這一項
 export const PICKER_UNLISTED_METRICS = ['yieldOnCost1y', 'yieldOnCost3y', 'yieldOnCost5y', 'yieldOnCost10y', ...SCORE_METRICS, ...SIX_DIMENSION_METRICS, 'foreignHoldingChange3m']
 
 // 改名的欄位 id，整個 id 對（上面那張表是用指標對）：類股欄位 2026-11-16 從 sector.code 改叫 sector.name（詞彙檢核 X17 第 1 步，業務中台兩個都收，
 // 之後才用 migration 改寫存檔、再把 sector.code 改成真的代碼）。不放進上面那張表：它對的是型錄裡的指標，類股是網站自己加的。
-// 2 年窗口 2026-11-26 換成 3 年（全站窗口統一成 1／3／5／10 年；業務中台 0033 改寫存檔，數據中台之後拿掉 2 年）：網址與舊快取裡的 2 年照這裡換
+// 2 年窗口 2026-11-26 換成 3 年（全站窗口統一成 1／3／5／10 年；業務中台 0033 改寫存檔，數據中台也拿掉了 2 年，2026-12-06 型錄已經沒有）：網址與舊快取裡的 2 年照這裡換
 export const RENAMED_FIELD_IDS: Record<string, string> = {
   'sector.code': 'sector.name',
   'beta.2Y_1W': 'beta.3Y_1W',

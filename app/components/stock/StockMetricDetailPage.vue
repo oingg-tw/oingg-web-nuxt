@@ -117,7 +117,7 @@ const compareTimeframes = computed<MetricsHistoryTimeframe[]>(() => {
   return (['TTM', 'Q', 'FY'] as const).filter(tf => periods.includes(tf))
 })
 
-// 右軸的第二支（registry 的 rightMetricCode；名稱、單位、期別從型錄讀，同徽章頁）。rightMetricBar 畫成柱子（股本變化的流通股數）
+// 右軸的第二支（registry 的 rightMetricCode；名稱、單位、期別從型錄讀）。rightMetricBar 畫成柱子（股本變化的流通股數）
 const rightMetric = computed(() => {
   const code = metricPage.rightMetricCode
   const metric = code ? findMetricInSchema(filterSchema.value?.categories ?? [], code)?.metric : undefined
@@ -126,7 +126,7 @@ const rightMetric = computed(() => {
   return { code, name: metric.name, unit: metric.unit ?? '', timeframes: (['TTM', 'Q', 'FY'] as const).filter(tf => periods.includes(tf)), bar: metricPage.rightMetricBar }
 })
 
-// 通則區（StockMetricGuide）的內容：前端文案優先、型錄補空，徽章頁共用同一個解析
+// 通則區（StockMetricGuide）的內容：前端文案優先、型錄補空，/learn 與組成頁也用同一個解析（metricGuideFrom）
 const guide = computed(() => metricGuideFrom(copy.value, metricText.value))
 const definition = computed(() => guide.value.definition[0] ?? null)
 // 歷年變化表一律單季口徑（2026-10-12）；沒有單季的指標退回頁面本身的口徑

@@ -63,8 +63,8 @@ export const MARKET_EVENTS: MarketEvent[] = [
   // The two entries below are OUTSIDE the current index series（which starts 1999-01）and render
   // nothing today — the page filters events to the window the line actually covers. They are here
   // ahead of the data because gov-ts's CBC monthly view（export.monthly_stock_market_summary）
-  // carries 加權指數月平均 back to 1987-05, and the page switches to it once analysis-ts exposes a
-  //`/macro/*` endpoint for it（requested 2026-09-22）. Adding them now means the switch is one edit
+  // carries 加權指數月平均 back to 1987-05, and the page switches to it once 數據中台 exposes a
+  //`/macro/*` endpoint for it（requested from analysis-ts 2026-09-22; analysis-ts is archived and this belongs to 數據中台 now）. Adding them now means the switch is one edit
   // rather than two, and the filter guarantees they stay invisible until there is a line under them.
   //
   // 「1990 台灣泡沫」itself is NOT here and will not be, even with the deeper data. It is named

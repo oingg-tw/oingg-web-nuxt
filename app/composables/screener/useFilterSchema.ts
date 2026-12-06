@@ -58,8 +58,8 @@ export interface Metric {
   // nameSuffix), across all 94 metrics, not just the ~15 with a badge.
   nameSuffix?: string
   // Optional English name, added by analysis-ts 2026-09-12 alongside the nameSuffix rename above
-  // — only populated on the ~15 metrics that already had a guru badge (badge.nameEn existed
-  // first); the other ~79 metrics carry `undefined` here until analysis-ts backfills them.
+  // — first only on the ~15 metrics that already had a guru badge (badge.nameEn existed first);
+  // every metric carries one now (295 of 295 on 2026-12-06).
   nameEn?: string
   // 只給搜尋比對、畫面不顯示的別名：英文縮寫（PBR、P/B）、其他英文寫法、台灣俗稱（淨值比）。analysis-ts 9236756d（2026-10-22，
   // 使用者：「要建立別名表也是可以的喔 跟上游提需求」），每支都有，沒有是 []
@@ -86,9 +86,9 @@ export interface Metric {
   // Real, checkable link to the methodology's own primary/secondary source — wired in by 業務中台
   // 2026-09-10 (commit 71572ca), same treatment as formulaLatex (relayed cross-session per
   // direct request: "後端有給 referenceUrl，你前端忠實呈現就好。不然這樣我管理起來要兩邊跑" —
-  // don't maintain this twice). `null`/absent on any metric analysis-ts hasn't documented a
+  // don't maintain this twice). `null`/absent on any metric 數據中台 hasn't documented a
   // reference for yet; most of the 84 metrics already have a real value (mostly Wikipedia, a
-  // few practitioner sources like Seeking Alpha for chowderNumber) as of this date. Replaces
+  // few practitioner sources like Seeking Alpha for chowderNumber) on 2026-09-10 (154 of 295 on 2026-12-06). Replaces
   // the former guru-badges.ts's hardcoded `sourceUrl` field (git history; the file went with the 大師徽章 page on 2026-12-05).
   referenceUrl?: string | null
   // A direct link to the ORIGINAL academic paper (author/year/journal), distinct from
@@ -98,9 +98,8 @@ export interface Metric {
   // "guru badge" methodologies (13 of them per their own commit history), never on a plain
   // indicator — a badge can have neither, either, or both; when both exist, the badge dialog
   // should prefer this one (per direct request 2026-09-10: "徽章彈窗 有 academicSourceUrl 就用
-  // 沒有的話 referenceUrl 才當備案"). Not yet wired through 業務中台's own GET /metrics as of this
-  // date (confirmed live via curl: 0/86 metrics carry the field at all, even though it exists in
-  // analysis-ts's own codebase) — same "request sent, build ahead of it" pattern as sources was.
+  // 沒有的話 referenceUrl 才當備案"). Built ahead of 業務中台 forwarding it (0/86 metrics carried
+  // it on 2026-09-10); it does now (33 of 295 metrics on 2026-12-06).
   academicSourceUrl?: string | null
   // Curated "guru badge" data — wired in by 業務中台 2026-09-10 (commit a128d28), migrated from
   // app/utils/guru-badges.ts's own former hardcoded GURU_BADGES array per direct request
@@ -120,7 +119,7 @@ export interface Metric {
   // to be absent) — matches this file's own convention for every other 業務中台-sourced field.
   //
   // NOT the same as 業務中台's own separate, existing `source` (singular) field on the real API
-  // response — that one's a free-text tooltip analysis-ts has never populated (always null) and
+  // response — that one's a free-text tooltip 數據中台 has never populated (always null, still on 2026-12-06) and
   // isn't modeled in this interface at all. Don't conflate the two if extending this later.
   sources?: string[]
   // Whether GET /stocks/:symbol/metric-provenance supports this metricCode — added by analysis-ts
@@ -200,7 +199,7 @@ export interface MetricBadge {
   // badge instead.
   name: string
   nameEn: string
-  // Reserved for future use by analysis-ts — undefined on every badge as of this date.
+  // Reserved for future use by 數據中台 — undefined on every badge (still so on 2026-12-06).
   nameSuffix?: string
   author: string
   summary: string

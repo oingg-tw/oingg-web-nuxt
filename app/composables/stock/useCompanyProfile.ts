@@ -16,13 +16,11 @@ export interface NormalizedCompanyProfile {
   // 讀 declaredDataTypeName（useCompanyProfileDetail 已經在讀）：代碼 declaredDataType 業務中台 506f4ff 拿掉了（2026-11-09）。
   // Which basis this company's METRICS were computed on, added 2026-09-22 (21fdd2d4). Distinct
   // from the two fields above, which describe what the company FILES: 249 companies file only
-  // individual statements and so had no computed metrics at all until analysis-ts started deriving
-  // them from the individual report.
+  // individual statements and so had no computed metrics at all until analysis-ts（數據中台's
+  // predecessor）started deriving them from the individual report.
   //
-  // This is the field to check before labelling anything「個體報表」. Verified live: "2"（合併）on
-  // every symbol sampled. The "1"（個體）side is analysis-ts's stated contract but NOT yet observed
-  // here — 20 symbols sampled the day it shipped were all "2", with their backfill still running,
-  // so treat a "1" as expected-but-unseen rather than confirmed.
+  // This is the field to check before labelling anything「個別報表」: "2"＝合併, "1"＝個別（the glossary's
+  // 財報口徑; 個體 is a third kind the ecosystem has never collected）. Nothing on the site reads it today.
   metricDataType: string | null
   // 面額（parValue、parValueCurrency、isNoParValue）2026-11-08 不讀了：唯一的讀者是摘要卡那句，使用者「Summary不該放說明文字」
 }

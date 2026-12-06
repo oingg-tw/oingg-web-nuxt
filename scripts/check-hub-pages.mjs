@@ -548,7 +548,7 @@ for (const sector of hubSectors) {
 }
 
 // 除權息月覽（2026-10-21）的試算規則與檔數：今年 1～12 月各一格；這個月之後的格子是試算、來源是去年同月，其餘是今年自己。每一格的檔數
-// 要等於那個月清單裡的不重複代號數——現在兩者出自同一份清單，analysis-ts 的每月檔數端點接上之後，這一條就是兩支端點的對帳
+// 要等於那個月清單裡的不重複代號數：檔數來自數據中台的每月檔數（monthly-counts），清單是另一支端點，這一條是兩支端點的對帳
 const exMonths = await (await fetch(`${baseUrl}/api/hub/ex-dividend-months`)).json()
 const exYear = Number(exMonths.current.slice(0, 4))
 expect('/calendar/months', '12 cells of this year, in order', exMonths.cells.length === 12 && exMonths.cells.every((cell, index) => cell.month === `${exYear}-${String(index + 1).padStart(2, '0')}`))

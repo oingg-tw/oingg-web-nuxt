@@ -5,8 +5,8 @@ import type { BlogPostSummary } from '#shared/types/blog'
 // marketing track rather than AppPinnedSidebar's authenticated APP_FEATURES list.
 definePageMeta({ layout: 'landing' })
 
-// 文章在業務中台（2026-11-20 起，管理站寫、人按發布；原本是網站 repo 的 content/blog），經 /api/cached 讀，同 /changelog。
-// 業務中台只回已發布的文章、新到舊。讀不到就整頁 503，同 /changelog：空的列表會被讀成「沒有文章」
+// 文章在業務中台（2026-11-20 起，管理站寫、人按發布；原本是網站 repo 的 content/blog），經 /api/cached 讀（當時照 /changelog，那一頁 2026-11-25 拿掉了）。
+// 業務中台只回已發布的文章、新到舊。讀不到就整頁 503：空的列表會被讀成「沒有文章」
 const { data, error } = await useFetch<{ entries: BlogPostSummary[] }>('/api/cached/blog-posts', { key: 'blog-posts' })
 if (error.value || !data.value) throw createError({ statusCode: 503, statusMessage: '文章列表暫時無法取得', fatal: true })
 const posts = computed(() => data.value?.entries ?? [])
@@ -15,7 +15,7 @@ const categoryLabel = (post: BlogPostSummary): string | null => {
   return key ? BLOG_CATEGORIES[key] : null
 }
 
-// 主題（2026-11-19，使用者選「少數大主題」；欄名照詞彙表二之十一叫 category）：照 /changelog 的做法，篩選是連結（?category=），
+// 主題（2026-11-19，使用者選「少數大主題」；欄名照詞彙表二之十一叫 category）：篩選是連結（?category=，當時照 /changelog 的做法），
 // 伺服器就篩好，canonical 不帶查詢字串。只列有文章的主題，空的那類點了只會是空清單；有文章的主題不到兩類就不放這一排
 const route = useRoute()
 const category = computed(() => blogCategoryOf(route.query.category))

@@ -35,7 +35,7 @@ import { createHash } from 'node:crypto'
 //
 // 每條規則收哪些查詢參數、什麼格式（2026-10-29）：查詢字串是使用者送來的，每一組不同的值都是一個永遠不過期的 KV 鍵（swr 時 Nitro
 // 不給 KV 到期時間）加一次打業務中台——實測 /api/cached/securities?probe=… 回 200、寫進一個新鍵。不在表上的參數、格式不對的值一律丟掉。
-// shortcut: 值只驗格式、不列舉，合法值的組合（limit、from、symbols）仍造得出新鍵；KV 鍵數明顯變多時再替 KV 寫入補到期時間
+// 值只驗格式、不列舉，合法值的組合（limit、from、symbols）仍造得出新鍵；鍵不會一直累積：2026-11-14 起 KV 鍵過了 maxAge＋staleMaxAge 就到期（server/utils/swr-cache.ts）
 const COUNT = /^\d{1,5}$/
 const ALLOW_LIST: { pattern: RegExp; ttl: 'minute' | 'quote' | 'hourly' | 'daily'; query?: Record<string, RegExp> }[] = [
   { pattern: /^stocks\/\d{4}$/, ttl: 'quote' },

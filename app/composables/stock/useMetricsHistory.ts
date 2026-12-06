@@ -182,7 +182,8 @@ export function useMetricsHistory(symbol: Ref<string | undefined>, metricCodes: 
       cached = projected
     } else {
       pending.value = true
-      // Client-only fetch on a cache miss — see useStockBadges.ts's own identical guard for why
+      // Client-only fetch on a cache miss: on the server an un-awaited $fetch could write the cache into
+      // the payload after this render took the pending branch (hydration mismatch)
       // (SSR takes the pending branch, never fires the request; a cache hit — e.g. one pre-warmed
       // by useStockPageDigest — still renders in SSR).
       if (import.meta.server) return

@@ -1,6 +1,6 @@
 // The guard that makes frontend-owned metric copy safe (2026-09-22).
 //
-// shared/utils/metric-copy.ts holds the reader-facing prose; analysis-ts still owns the maths.
+// shared/utils/metric-copy.ts holds the reader-facing prose; 數據中台 owns the maths.
 // Prose in a different service from the formula it describes can rot silently — analysis-ts revised
 // `sue` on the very day this split was agreed (formulaVersion 3, drift term removed, whole market
 // recomputed), and copy written against the old formula would have gone on describing something
@@ -33,7 +33,7 @@ const API = process.env.API_BASE ?? 'http://localhost:5400'
 // before 業務中台 had synced.
 //
 // But that test could have gone the other way, which is why `formulaVersion` leads the pin now: an
-// integer analysis-ts bumps whenever a computation's MEANING changes (5785a6d2, reaching this app
+// integer 數據中台 bumps whenever a computation's MEANING changes (analysis-ts 5785a6d2, reaching this app
 // in 業務中台 b3e67e0 — which needed a DB column, since the catalog is persisted rather than proxied).
 // It is the one signal that catches what a formula string cannot. ROE's denominator moved from
 // period-end equity to an average without `Equity` changing its symbol; only analysis-ts choosing to
@@ -45,12 +45,12 @@ const API = process.env.API_BASE ?? 'http://localhost:5400'
 // formula string shows.
 //
 // The backend's own three prose fields sat in this hash for a few hours while formulaVersion was in
-// flight, and are deliberately OUT again. analysis-ts now keeps those narratives as a developer
+// flight, and are deliberately OUT again. analysis-ts then kept those narratives as a developer
 // reference rather than reader-facing copy (the reader-facing version is shared/utils/metric-copy.ts),
 // so their text will move for reasons that have nothing to do with the maths — every one of those
 // would have been a false alarm.
 //
-// `validTimeframes` is analysis-ts's name for the period list; 業務中台 expands it into `fields[]`
+// `validTimeframes` is 數據中台's name for the period list; 業務中台 expands it into `fields[]`
 // with key and period both set to each token, so `fields[].period` IS that field rather than an
 // approximation of it.
 const pinOf = (metric) => createHash('sha256').update([

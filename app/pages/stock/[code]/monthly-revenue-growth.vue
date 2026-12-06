@@ -16,7 +16,7 @@
 // the next month）would be a separate daily chart with release markers.
 //
 // SEPARATE FROM /stock/:code/revenue-growth, which is the metric page for revenueGrowthRate.Q — the same idea at QUARTERLY resolution,
-// computed by analysis-ts from the financial statements. This page is the monthly filing（MOPS t187ap05_L）, which arrives on the 10th
+// computed by 數據中台 from the financial statements. This page is the monthly filing（MOPS t187ap05_L）, which arrives on the 10th
 // of the following month and is the earliest number a reader gets about a company's current trading.
 const route = useRoute()
 const code = computed(() => String(route.params.code))

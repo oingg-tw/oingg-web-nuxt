@@ -13,8 +13,8 @@ import type { PreferredStockEntry } from '#shared/types/screener-detail'
 // 日期 UI this note explained was removed from both consuming pages rather than left permanently
 // showing "待查證" for everyone (git history of usePreferredStockList.ts, deleted 2026-10-15, has the full removal note).
 
-// 負凸性提示 — analysis-ts no longer pre-thresholds this server-side (see premiumRate's own
-// comment), so the >2% cutoff is now this app's own call to make, per analysis-ts's explicit
+// 負凸性提示 — upstream no longer pre-thresholds this server-side (see premiumRate's own
+// comment), so the >2% cutoff is now this app's own call to make, per analysis-ts's（數據中台's predecessor）explicit
 // note that the threshold decision moved to the frontend. Unchanged from the previous
 // server-side behavior — just relocated, not a new judgment.
 const NEGATIVE_CONVEXITY_PREMIUM_THRESHOLD_PCT = 2

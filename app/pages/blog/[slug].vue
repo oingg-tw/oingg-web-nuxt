@@ -5,7 +5,7 @@ definePageMeta({ layout: 'landing' })
 const route = useRoute()
 const slug = String(route.params.slug)
 
-// 文章在業務中台（2026-11-20 起，原本是網站 repo 的 content/blog），經 /api/cached 讀，同 /changelog。草稿、排程中、下架、不存在的
+// 文章在業務中台（2026-11-20 起，原本是網站 repo 的 content/blog），經 /api/cached 讀（當時照 /changelog，那一頁 2026-11-25 拿掉了）。草稿、排程中、下架、不存在的
 // 業務中台都回 404，網址代號格式不對的 /api/cached 自己就 404，所以兩種都是這一頁的 404；其他讀取失敗是 503，不把文章說成不存在
 const [{ data: post, error }, { data: list }] = await Promise.all([
   useFetch<BlogPost>(`/api/cached/blog-posts/${slug}`, { key: `blog-post-${slug}` }),

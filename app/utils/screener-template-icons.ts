@@ -38,7 +38,7 @@ export function filterTemplateCategoryIcon(category: string): Component {
 // icon vocabulary (the one the 大師徽章 page used until 2026-12-05) — each strategy's real subject
 // (value/volatility/dividend stability/resilience/earnings quality/turnaround/growth) already
 // maps cleanly onto one of those 8 dimensions, a much more meaningful signal than which internal
-// catalog bucket analysis-ts happened to file it under. Falls back to the category icon (never a
+// catalog bucket 數據中台 happened to file it under. Falls back to the category icon (never a
 // bare unmatched default) so a future template this list hasn't been updated for still gets a
 // reasonable icon instead of none.
 const FILTER_TEMPLATE_NAME_KEYWORDS: { pattern: RegExp; icon: Component }[] = [

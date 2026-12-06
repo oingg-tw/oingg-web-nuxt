@@ -36,7 +36,9 @@ export function useFinancialStatement(symbol: Ref<string | undefined>, statement
     if (inFlightKey === key) return
     inFlightKey = key
     pending.value = true
-    // Client-only fetch on a cache miss — see useStockBadges.ts's own identical guard for why.
+    // Client-only fetch on a cache miss: on the server an un-awaited $fetch could write the cache into the
+    // payload after this render took the pending branch (hydration mismatch); `pending` is set first, so the
+    // server's markup is the same loading state as the client's first render.
     if (import.meta.server) return
     try {
       const result = await apiFetch<FinancialStatementResponse>(`/stocks/${targetSymbol}/financial-statement`, {

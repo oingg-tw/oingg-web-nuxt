@@ -60,7 +60,7 @@ const INDEXABLE_SUFFIXES = ['', '/profile', '/six-dimensions', '/cyclicality', '
 // rejoined by itself, 0 → 176 URLs, which is the whole point of the mechanism: every entry can
 // now ship the moment its DATA is real, ahead of its prose, without anyone tracking the gap.
 // Derived from the live catalog rather than kept as a hand-maintained
-// exclusion list: an entry starts being listed the moment analysis-ts writes its text, and stops
+// exclusion list: an entry starts being listed the moment 數據中台 writes its text, and stops
 // if one is ever cleared, with no edit here or in hub-slugs.ts to remember. The catalog call is
 // the shared cached one, so this costs at most one 業務中台 request per sitemap build.
 //

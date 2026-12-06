@@ -12,10 +12,10 @@
 //   6. 清理：刪掉 A 之後再用原本那個 LINE 登入 → 是全新的 line:{sub}（不會把 A 復活），再刪掉
 //
 // Run（三個都要開著）：
-//   業務中台開模擬：cd ../oingg-business-ts && LINE_LOGIN_STUB=1 PORT=4210 npx tsx src/index.ts
+//   業務中台開模擬：在 ../oingg-business-rust 帶 LINE_LOGIN_STUB=1、PORT=4210 起一份（本機起法見那個 repo 的 CLAUDE.md，tools/local-restart.sh）
 //   網站指向它：NUXT_BUSINESS_BASE=http://localhost:4210 pnpm dev --port 3000
 //   node --env-file=.env scripts/check-line-link-e2e.mjs（Firebase 的 web API key 從 .env 讀，不印出來）
-// 跑完把模擬的業務中台關掉、網站照平常重開（開著模擬時業務中台的 security:check 會 FAIL，提醒你）。
+// 跑完把模擬的業務中台關掉、網站照平常重開（業務中台在正式設定或 Cloud Run 上看到 LINE_LOGIN_STUB=1 會拒絕啟動）。
 import { chromium } from 'playwright'
 const base = 'http://localhost:3000'
 const apiKey = process.env.NUXT_PUBLIC_FIREBASE_API_KEY

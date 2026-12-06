@@ -271,7 +271,7 @@ watch(
 // Symbol and every metric field are real backend sorts now (業務中台, confirmed live
 // 2026-09-01) — el-table just needs to tell the parent what was clicked, not reorder
 // anything itself, so every such column stays sortable="custom" (see the template). "name"
-// is the one exception: company name isn't part of analysis-ts's queryable screener data
+// is the one exception: company name isn't part of 數據中台's queryable screener data
 // (業務中台 stitches it in per-request from a separate endpoint), so a full-result-set sort
 // by name isn't something the backend can do without fetching every matching row first —
 // scoped out for now. Its column is plain `sortable` instead, which el-table already

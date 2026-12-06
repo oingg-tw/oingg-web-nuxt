@@ -134,7 +134,7 @@ export async function readOrNull<T>(request: Promise<T>, tag: string): Promise<T
 // 指標速覽、觀察清單、持股報價三處都走這一支，要調整（例如拆批）只改這裡。
 // ponytail: 不拆批。早上量到 12 欄單檔冷快取超過 業務中台 的 10 秒、整批 502（逐欄 0.3～1.9 秒），當天下午重量：三檔新的
 // 冷股票 12 欄一次送 0.33～0.35 秒，拆成 4 欄×3 批並行反而 0.7～1.3 秒、還吃三倍 業務中台 每 IP 每 60 秒 300 次的額度。
-// 早上的慢是本機 analysis-ts 回填期間的暫時現象（見記憶「本機讀 DEV 資料」），讀不到時由全站彈窗自動重試。若雲端
+// 早上的慢是當時本機 analysis-ts 回填期間的暫時現象，讀不到時由全站彈窗自動重試。若雲端
 // 也量到欄數一多就逾時，再在這裡拆批——特殊欄位（stock.*）不能自成一批，只送特殊欄位 業務中台 會回 400。
 export interface ScreenerValuesResult<V> {
   results: { symbol: string; values: Record<string, V | undefined> }[]

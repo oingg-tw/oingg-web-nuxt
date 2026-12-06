@@ -9,7 +9,7 @@ import type { UniverseSource } from '~/composables/screener/useUniverseScreener'
 // 現在整份清單兩個請求：
 //   - 一次 POST /screener/values（持股頁 loadQuotes 同一支，≤200 檔）：股價、前一日收盤，加上表格上
 //     每一個型錄欄位（固定的本益比等與使用者自己加的）。估值用交易所公布的 exchange*，不是
-//     /stocks/{code} 的 live*——後者是 analysis-ts 自算、虧損公司是負的本益比（1101 = -21.49，交易所
+//     /stocks/{code} 的 live*——後者是數據中台自算、虧損公司是負的本益比（1101 = -21.49，交易所
 //     為空值；業務中台 2026-10-06 確認兩者不同指標）。排行與產業頁也都用 exchange*。
 //   - 一次 GET /stocks/ex-dividend-notices（≤100 檔，經 /api/cached 快取一小時）。2026-10-06 起這支也回「已除息、
 //     還沒發放」的那幾筆（status realized），所以「除息／發放」欄寫得出發放日了。2026-10-20 起現金或配股有一個還沒發就留著：

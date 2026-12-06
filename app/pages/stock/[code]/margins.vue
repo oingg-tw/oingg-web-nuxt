@@ -25,7 +25,7 @@ import type { MetricsHistoryEntry } from '#shared/types/metrics-history'
 // company, not an arithmetic fact — so the page was built without it, and every sentence written
 // here describes the decomposition and nothing else, the same line this app holds on the rank and
 // screener pages. The 三率三升 SECTION added later the same day（「三率三升的徽章可以加上去了」）does
-// not cross that line: it is analysis-ts's published badge, with its own citation, its own strict
+// not cross that line: it is 數據中台's published badge, with its own citation, its own strict
 // definition and its own misreadings text, rendered verbatim — the same standing as every other
 // guru badge on this site. See that section's own comment.
 
@@ -206,7 +206,7 @@ const breakdownLabel = (topic: string) => `${stockShortName.value} ${code.value}
 // misreadings — with no sentence of this app's own beyond the question and the value line. That is
 // the standing rule for metric prose, and it matters more than usual on this one: 三率三升 is an
 // evaluative idiom, and the framing this page deliberately avoided when it was built（see this
-// file's own top comment）is safe to show now precisely BECAUSE analysis-ts publishes it as a
+// file's own top comment）is safe to show now precisely BECAUSE 數據中台 publishes it as a
 // stated rule with a citation, a strict definition（雙重驗證: each rate must beat both the previous
 // quarter and the same quarter last year）and its own misreadings warning that 3 分 says nothing
 // about the SIZE of the profit. Writing that framing here instead would have been this app
@@ -250,7 +250,7 @@ const risingAnswer = computed(() => {
   if (!entry || entry.value === null) {
     // Deliberately does NOT name a cause. It said「資料還沒回補」while threeMarginsRising existed
     // only for 2330; after the 2026-09-21 market-wide backfill（1,745 of 2,058 symbols scored）the
-    // remaining nulls are analysis-ts's own insufficient_history / missing_input — a company
+    // remaining nulls are 數據中台's own insufficient_history / missing_input — a company
     // genuinely lacking a prior-quarter or year-ago figure, not a gap waiting to be filled. Stating
     // what the evaluation REQUIRES is true in both cases; blaming a backfill would not be.
     return `${stockShortName.value}最新一季的三率三升尚無資料。這項評定需要三個比率各自的單季數字，以及上一季與去年同季的同期數字，缺其中任何一項就沒有分數。`

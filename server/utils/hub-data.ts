@@ -136,7 +136,7 @@ const SECTOR_COLUMNS = ['stock.price', 'exchangePeRatio.EOD', 'livePbRatio.EOD',
 const SECTOR_PAGE_SIZE = 100
 const SECTOR_MAX_PAGES = 30
 
-// 跟 analysis-ts 同一個算法（statistics.ts 的 percentile＋round2）：下界加上權重乘差距，再四捨五入到兩位。原本是兩數加權相加後 toFixed(2)，
+// 照 2026-10-25 當時 analysis-ts 的算法（它的 statistics.ts：percentile＋round2）：下界加上權重乘差距，再四捨五入到兩位。原本是兩數加權相加後 toFixed(2)，
 // 兩數平均剛好落在 .005 時浮點誤差偏向另一邊，類股頁跟總覽頁差 0.01（2026-10-25 量到 4 個類股，例如紡織 2.60 對 2.61；換寫法後 34/34 一致）
 function quantile(sorted: number[], q: number): number | null {
   if (!sorted.length) return null
@@ -152,7 +152,7 @@ function sectorStat(values: (number | null)[]): SectorStat {
 }
 
 function sectorStats(rows: SectorCompanyRow[]): SectorStats {
-  // 殖利率只算 14 天內有成交的公司（2026-10-25，跟 analysis-ts 的 sector-dividend-summary 同一條規則，總覽頁與類股頁才是同一個數字）：
+  // 殖利率只算 14 天內有成交的公司（2026-10-25，跟上游 sector-dividend-summary 同一條規則（2026-10-25 對齊當時的 analysis-ts），總覽頁與類股頁才是同一個數字）：
   // 停牌、很久沒成交的公司，最後一筆殖利率不是現況（觀光的 4804 最後成交 4/13、5703 10/7）。截止日＝這個類股最新的資料日往前 14 天
   const latest = maxIsoDate(rows.map(row => row.dividendYieldDate))
   const cutoff = latest ? new Date(Date.parse(latest) - 14 * 86_400_000).toISOString().slice(0, 10) : null
@@ -779,7 +779,7 @@ export const getExDividendMonth = defineCachedFunction(
   { name: 'hub-ex-dividend-month-v2', getKey: (month: string) => month, ...swrCache(TTL_DAILY, TTL_STATIC) }
 )
 
-// 每個月有幾檔除權息（業務中台 00329e4 轉發 analysis-ts GET /stocks/ex-dividend-calendar/monthly-counts，跟行事曆同一批列、同一個分類；
+// 每個月有幾檔除權息（業務中台 00329e4 轉發數據中台（當時是 analysis-ts）的 GET /stocks/ex-dividend-calendar/monthly-counts，跟行事曆同一批列、同一個分類；
 // 兩端都含，最多 24 個月）。unclassified ＝ type 是 null
 const getExDividendMonthlyCounts = defineCachedFunction(
   async (from: string, to: string) =>

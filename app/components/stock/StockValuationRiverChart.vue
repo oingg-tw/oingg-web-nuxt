@@ -28,7 +28,7 @@ import type { LookbackWindow } from '~/utils/lookback-window'
 //   * Its own <el-card>/StockCardTitle/expand-toggle chrome and its summary-layer percentile
 //     gauge. Those belonged to 公司健檢's card-track spec; a metric page is a document（question →
 //     answer → one chart）, so this is just the chart and the page owns the card around it.
-//   * 原本逐支抓資料的單一指標 history composable。資料現在來自 analysis-ts 的 valuation-river 端點（2026-10-08，見資料段的註解）。
+//   * 原本逐支抓資料的單一指標 history composable。資料現在來自數據中台的 valuation-river 端點（2026-10-08 起，當時是 analysis-ts；見資料段的註解）。
 const props = defineProps<{
   symbol: string
   kind: RiverKind
@@ -65,7 +65,7 @@ const riverTimeframe = defineModel<RiverTimeframe>('timeframe', { default: 'TTM'
 // 回來之前決定（見下面的 fetchYears），useChartPeriod 要等資料才能呼叫
 const activeWindow = ref<LookbackWindow>('近5年')
 
-// ---- 資料：analysis-ts 的河流圖專用端點（2026-10-08，經 業務中台 轉出）----
+// ---- 資料：數據中台的河流圖專用端點（2026-10-08 起，當時是 analysis-ts；經業務中台轉出）----
 // 之前用 metrics-history 的季資料自己拼（每季一個股價點、底數用換算過的每股值），踩過兩次：先是底數換算到今天的
 // 股數、股價與比率卻是當時原值，河道整條偏掉（2755「河流圖怪怪的」）；改成 價÷倍數 之後一致了，但遇到分割或大
 // 比例配股，股價線與河道會一起斷崖（5904 面額 10→1 顯示成 −90%）。analysis-ts 的使用者因此決定做專用端點：
@@ -196,7 +196,7 @@ const hasAnyData = computed(() => points.value.some(point => point.price !== nul
 
 // 5 visible bands（「河道請幫我分五條」）means 6 boundary levels — a band is the gap between two
 // adjacent ones. The multiples are NOT a fixed site-wide ladder（「依各股歷史區間自動切」）: each stock's
-// own P5～P95 split evenly, computed by analysis-ts（see the data comment above）.
+// own P5～P95 split evenly, computed by 數據中台（see the data comment above）.
 const BAND_COUNT = 5
 const levels = computed<number[] | null>(() => {
   const multiples = river.value?.bandMultiples

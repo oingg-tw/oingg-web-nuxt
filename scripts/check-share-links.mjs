@@ -7,7 +7,7 @@
 //     帳戶、勾了報酬率提醒推算得出平均成本（2026-11-09）；axe。
 //   - 訪客：分享頁的標題（持股是「○○分享的持股」）、noindex、檔數、備註只在分享了才出現、沒有操作欄、找不到是 404；axe。
 //   - 加到我的觀察清單：一次 POST /watchlists 帶整批與 sourceShareToken；存過的靠帳號裡的清單認出來。
-// 分享頁用站內換頁打開（請求從瀏覽器發，才攔得到）；SSR 那一條要等 業務中台 上線後實際打一次。
+// 分享頁用站內換頁打開（請求從瀏覽器發，才攔得到）；SSR 那一條這支腳本攔不到，要對 DEV 的真分享連結實際打一次。
 //
 // Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-share-links.mjs（要 A11Y_TEST_EMAIL／PASSWORD；DIR＝截圖目錄，可省略）
 import { chromium } from 'playwright'
