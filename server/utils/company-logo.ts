@@ -146,6 +146,10 @@ const BOX_MAX_WIDTH = 160
 // The cost is real and stated rather than buried: coverage drops from ~1,834 to ~1,078. A company
 // that loses its logo renders no logo at all — this card never substitutes an initial or a
 // placeholder mark, which would assert we hold something we do not.
+//
+// 現況（2026-12-06，公開觀測站告知）：門檻沒變，但公開觀測站把內容夠大的橫式字標補邊到 1.32（比 4:3 窄一點；在 40px 高的底塊裡
+// 內容短邊 ≥ 8.9px 才補，同 3231 緯創；透明底補透明、白底補白），使用者在 mops-ts 看過 540 家的樣張後決定。所以約 346 家的字標
+// 現在過得了這一關，覆蓋率比上面的數字多；仍超過 4:3 的約 195 家照舊不顯示（滿版色塊底，或字太小）。摘要卡的框放得下 1.32
 const MAX_ASPECT_RATIO = 4 / 3
 
 function isSquareEnough(image: ManifestImage): boolean {
