@@ -21,7 +21,7 @@ const items = computed(() => {
 })
 // 對照頁換了公司（/real/2412），網址就不是清單上那一個（/real/2330），照樣標成目前位置
 const activeTo = computed(() => (props.current === 'real' ? learnRealPath(props.lesson.slug) : undefined))
-// 手機的底部列「目前：毛利率・2/7」：手機的內容區不寫「第 2 步，共 7 步」那一行（加了網站頁首與底部列，最長的幾步要省回這一行才是一個畫面）
+// 手機的底部列「目前：毛利率・2/7」：手機沒有側欄與麵包屑，第幾步寫在這裡
 const detail = computed(() => (typeof props.current === 'number' ? `${props.current}/${props.lesson.steps?.length ?? 0}` : `第 ${props.number} 堂`))
 </script>
 
@@ -76,18 +76,11 @@ const detail = computed(() => (typeof props.current === 'number' ? `${props.curr
   text-wrap: pretty;
 }
 
-/* 第幾步、第幾堂：電腦寫在標題上面一行；手機寫在底部列（「目前：毛利率・2/7」，外框的 detail），原本看頂上的進度條 */
+/* 標題與麵包屑（電腦）。在哪一步：電腦看側欄與麵包屑，手機看底部列（「目前：毛利率・2/7」，外框的 detail），原本看頂上的進度條 */
 .learn-screen__head {
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-
-.learn-screen__count {
-  display: none;
-  margin: 0;
-  color: var(--el-text-color-secondary);
-  font-size: 0.875rem;
 }
 
 /* 上一步／下一步：手機貼在畫面底部（內容短時靠 margin-top: auto 推到底，長時 sticky 跟著畫面），停在網站的底部列上方；底下留給 home indicator 與鍵盤；
@@ -146,10 +139,6 @@ const detail = computed(() => (typeof props.current === 'number' ? `${props.curr
     margin: 12px 0 0;
     padding: 0;
     background: none;
-  }
-
-  .learn-screen__count {
-    display: block;
   }
 }
 </style>

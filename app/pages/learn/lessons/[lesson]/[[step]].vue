@@ -67,7 +67,9 @@ const seo = current === 'intro'
         crumb: `第 ${current} 步`
       }
 // 描述 60～90 字（check-hub-pages）：兩個名詞的那一步會超過，從句子的邊界截
-useHubPageSeo({
+// 麵包屑（2026-12-06，使用者：「電腦版的麵包屑元件呢」）：電腦在標題下面，同新手專區其他頁；手機不放，一步一個畫面放不下那一行，
+// 在哪裡看底部列的「目前：毛利率・2/7」
+const { breadcrumbs } = useHubPageSeo({
   title: seo.title,
   description: clampDescription(seo.description),
   path: route.path,
@@ -84,8 +86,8 @@ useHubPageSeo({
   <LearnLessonShell :lesson="lesson" :number="number" :current="current">
     <div v-if="current === 'intro'" class="learn-screen learn-screen--intro">
       <div class="learn-screen__head">
-        <p class="learn-screen__count">{{ lessonLabel }}</p>
         <h1 class="learn-screen__title">{{ keep(intro.title) }}</h1>
+        <StockBreadcrumb class="app-wide-only" :items="breadcrumbs" />
       </div>
       <div class="learn-plate">
         <div class="learn-plate__picture" v-html="learnPicture(intro.picture)" />
@@ -113,11 +115,11 @@ useHubPageSeo({
 
     <div v-else-if="step" class="learn-screen">
       <div class="learn-screen__head">
-        <p class="learn-screen__count">第 {{ current }} 步，共 {{ steps.length }} 步</p>
         <div class="learn-screen__titles">
           <h1 class="learn-screen__title">{{ keep(step.title) }}</h1>
           <span v-for="other in otherTitles" :key="other" class="learn-screen__title learn-screen__sizer" aria-hidden="true" :data-title="keep(other)" />
         </div>
+        <StockBreadcrumb class="app-wide-only" :items="breadcrumbs" />
       </div>
       <figure class="learn-plate">
         <figcaption class="learn-plate__caption">{{ step.caption }}</figcaption>
@@ -145,8 +147,8 @@ useHubPageSeo({
 
     <div v-else class="learn-screen learn-screen--recap">
       <div class="learn-screen__head">
-        <p class="learn-screen__count">{{ lessonLabel }}・小結</p>
         <h1 class="learn-screen__title">{{ keep(recap.title) }}</h1>
+        <StockBreadcrumb class="app-wide-only" :items="breadcrumbs" />
       </div>
       <section class="app-card learn-card learn-recap__path" aria-labelledby="learn-path-heading">
         <h2 id="learn-path-heading" class="learn-card__title">這堂課走過的路</h2>

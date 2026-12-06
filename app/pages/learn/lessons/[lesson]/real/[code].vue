@@ -36,7 +36,7 @@ const cells = computed(() => rows.map((row, index) => {
 const hasTrailing = rows.some(row => 'metric' in row.source && row.source.timeframe === 'TTM')
 
 const lessonLabel = `第 ${number} 堂`
-useHubPageSeo({
+const { breadcrumbs } = useHubPageSeo({
   title: computed(() => `${lessonLabel}換成${name.value}：${rows[0]!.term}等 ${rows.length} 個數字`),
   description: computed(() => `新手專區${lessonLabel}「${lesson.title}」教的${rows.map(row => row.term).join('、')}，巷口咖啡的數字和${name.value}（${code.value}）的並排。`),
   path: route.path,
@@ -54,8 +54,8 @@ useHubPageSeo({
   <LearnLessonShell :lesson="lesson" :number="number" current="real">
     <div class="learn-real">
       <div class="learn-screen__head">
-        <p class="learn-screen__count">{{ lessonLabel }}・真的公司</p>
         <h1 class="learn-screen__title">把巷口咖啡換成{{ name }}</h1>
+        <StockBreadcrumb class="app-wide-only" :items="breadcrumbs" />
       </div>
       <p class="learn-screen__sentence">
         真的公司每三個月公布一次財報，數字底下寫的是它算到哪一段時間。<template v-if="hasTrailing">「近四季」就是最近一年，跟課裡的「一年」同一個意思。</template>
