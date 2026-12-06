@@ -66,6 +66,9 @@ export const SMALL_LAYER_SHARE = 0.02
 
 export interface StackLayer {
   name: string
+  // 提示框寫的名字：併了小項的「其他」只寫自己的名字（2026-12-06，使用者：「我希望把含使用權資產，也就是後面那一大段拿掉」「在圖表的tooltip上面拿掉」，
+  // 2330 非流動資產組成的提示框寬到 540px）。圖例照寫含了誰，含了哪些在圖上還是說得到。沒有就用 name
+  shortName?: string
   // null：這一期沒有值（應收帳款帳齡沒有逾期占比的那幾季，2026-11-24），圖上留白、提示框不列；大小照 0 判斷
   values: (number | null)[]
 }
@@ -94,6 +97,7 @@ export function foldSmallLayers(layers: StackLayer[], others: Record<string, str
       if (!sources) return layer
       return {
         name: `${layer.name}（含${sources.map(source => source.name).join('、')}）`,
+        shortName: layer.name,
         values: layer.values.map((value, index) => sources.reduce<number | null>((sum, source) => (source.values[index] == null ? sum : (sum ?? 0) + source.values[index]!), value))
       }
     })

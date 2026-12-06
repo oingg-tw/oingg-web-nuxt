@@ -45,6 +45,8 @@ const folded = foldSmallLayers([
   { name: '應收票據及帳款', values: [54.92, 42.32, 60.72, 39.1] }
 ], ASSET_OTHERS)
 assert.deepEqual(folded.map(layer => layer.name), ['存貨', '其他流動資產（含流動金融資產）', '應收票據及帳款'])
+// 提示框只寫「其他流動資產」（2026-12-06），圖例照寫含了誰；沒併的層沒有短名稱
+assert.deepEqual(folded.map(layer => layer.shortName), [undefined, '其他流動資產', undefined])
 assert.deepEqual(folded[1].values.map(value => Math.round(value * 100) / 100), [21.84, 16.9, 12.8, 17.23])
 // 有一期到 2% 就照畫（那一期看得到）
 assert.equal(foldSmallLayers([{ name: '存貨', values: [97.5, 98.5] }, { name: '流動金融資產', values: [2, 1] }, { name: '其他流動資產', values: [0.5, 0.5] }], ASSET_OTHERS).length, 3)

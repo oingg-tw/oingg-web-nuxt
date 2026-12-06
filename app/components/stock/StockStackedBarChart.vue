@@ -103,7 +103,7 @@ const chartOption = computed(() => {
         const rows = layers
           .filter(layer => layer.values[index] !== null)
           // 千分位與有效位數（2026-10-12「不要出現 2446 而是要 2,446」「有效數字位元太少」）
-          .map(layer => `<div>${layer.name}　${formatValue(layer.values[index] ?? 0)}</div>`)
+          .map(layer => `<div>${layer.shortName ?? layer.name}　${formatValue(layer.values[index] ?? 0)}</div>`)
           .join('')
         const note = props.tooltipNote?.(index)
         const noteRow = note ? `<div style="white-space:normal;max-width:min(16em,calc(100vw - 48px));margin-top:4px">${note}</div>` : ''
