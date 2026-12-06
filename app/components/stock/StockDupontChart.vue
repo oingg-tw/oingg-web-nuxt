@@ -67,7 +67,7 @@ const emptyReason = computed<'history' | 'none'>(() => (props.data.series?.entri
         <el-radio-button value="Q">單季</el-radio-button>
       </el-radio-group>
     </template>
-    <StockMultiSeriesLineChart v-if="ascending.length" :entries="shown" :series="lines" :palette="financial ? 'compare' : undefined" unit="%" :unit-right="financial ? '倍' : '倍 / 次'" :format="fixedRateText" />
+    <StockMultiSeriesLineChart v-if="ascending.length" :entries="shown" :series="lines" hero right-lane :palette="financial ? 'compare' : undefined" unit="%" :unit-right="financial ? '倍' : '倍 / 次'" :format="fixedRateText" />
     <p v-else-if="emptyReason === 'history'" class="stock-dupont-chart__line">
       三項裡有一項還算不出來，所以暫時沒有這張圖。
     </p>

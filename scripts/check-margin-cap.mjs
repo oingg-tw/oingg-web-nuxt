@@ -1,7 +1,7 @@
 // 利益率圖的縱軸上限（app/utils/margin-cap.ts）：5314 世紀的真資料、控股公司（大多超出）、沒有超出、剛好一半
 // Run: node scripts/check-margin-cap.mjs（pnpm selfcheck 會跑）
 import assert from 'node:assert/strict'
-import { cappedPoint, fenceBounds, marginBounds } from '../app/utils/margin-cap.ts'
+import { cappedPoint, fenceBounds, laneTop, marginBounds } from '../app/utils/margin-cap.ts'
 
 // 5314 單季近 5 年的營業利益率：8 期 −110%～−523%，其餘 11%～48% → 只截下面
 const operating5314 = [-420.22, -522.73, -458.63, -294.31, -191.06, 37.81, -149.51, -219.72, -110.28, 14.65, 48.11, 39.76, 20.4, 46.8, 43.07, 47.88, 44.87, 19.72, 11.48, 13.34]
@@ -36,5 +36,15 @@ const roe2330 = [29.75, 31.44, 34.5, 37.6, 40.14, 37.6, 33.42, 29.27, 26.17, 25.
 const npm2330 = [37.61, 38.47, 40.62, 42.73, 44.92, 44.75, 43.33, 41.42, 38.75, 38.12, 37.81, 39.08, 40.51, 41.64, 42.86, 43.63, 45.03, 46.97, 50.37, 51.54]
 assert.equal(fenceBounds([...roe2330, ...npm2330]), null)
 assert.equal(fenceBounds([1, 500, 2]), null)
+
+// 右軸那條道的頂（2026-12-06 杜邦分析）：2731 近 5 年的週轉率與權益乘數到 4.21 → 5；2330 到 1.71 → 2；2912 的權益乘數 7.14 → 8；
+// 剛好在刻度上的不往上跳；沒有值、有負值照原本自動
+assert.equal(laneTop([0.31, 2.69, 2.67, 4.21]), 5)
+assert.equal(laneTop([0.41, 0.57, 1.46, 1.71]), 2)
+assert.equal(laneTop([1.33, 7.14]), 8)
+assert.equal(laneTop([0.3, 1.5]), 1.5)
+assert.equal(laneTop([12.4]), 15)
+assert.equal(laneTop([]), null)
+assert.equal(laneTop([-0.5, 2]), null)
 
 console.log('PASS: margin cap')

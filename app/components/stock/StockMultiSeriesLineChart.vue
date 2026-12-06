@@ -119,6 +119,11 @@ const props = defineProps<{
   // 時間上的區段，畫成灰底（2026-10-21，類股月營收圖的「景氣收縮期」）：跟 negativeBand 的漲跌色淡底用色相分開。from／to 是 x 軸上的
   // 標籤，to 是 null 就畫到最後一期；圖例多一項（說明每一段，連太窄寫不下字的那種），提示框標出這一期落在哪一段
   periods?: { from: string; to: string | null; label: string }[]
+  // 第一條是主角（2026-12-06 杜邦分析，使用者：「杜邦分析按照建議改版」，設計 https://claude.ai/artifact/YX3Uo41NuoRJn7Uri38AYm）：
+  // 主角 3.5px、畫點；其餘是配角，2px（2026-09-30 線寬規格的下限）、不畫點，被截到邊上的點照樣是箭頭。四條線碰在一起時一眼找得到主角
+  hero?: boolean
+  // 右軸的線放進圖的下方一條道（同上，app/utils/margin-cap.ts 的 laneTop）：右軸從 0 開始、最大值是資料最大值取整的 2.5 倍，刻度只寫到資料的範圍
+  rightLane?: boolean
 }>()
 
 const { resolvedMode, color: accentColorName, market } = useAppTheme()
@@ -223,13 +228,23 @@ const logCapOf = (series: LineSeriesSpec, value: number | null) => (series.growt
 const logCapped = computed(() => [0, 1].map(axisIndex => props.series.some(series => axisIndexOf(series) === axisIndex
   && props.entries.some(entry => logCapOf(series, entry.values[series.code]?.value ?? null)))))
 
+// 主角與配角（hero）、右軸那條道的頂（rightLane）
+const isHero = (index: number) => !!props.hero && index === 0
+const isSupport = (index: number) => !!props.hero && index > 0
+const rightTop = computed(() => (props.rightLane && props.unitRight
+  ? laneTop(props.entries.flatMap(entry => props.series.filter(series => axisIndexOf(series) === 1).flatMap((series) => {
+      const value = entry.values[series.code]?.value
+      return value == null ? [] : [value]
+    })))
+  : null))
+
 // 圖例與單位畫在圖外（SharedChartLegend）：單軸一組；雙軸左右各一組，各帶自己那一軸的單位。截了的那一軸多一項箭頭的說明
 const legendGroups = computed<ChartLegendGroup[]>(() => {
   const items: ChartLegendItem[] = props.series.map((series, index) => series.type === 'bar'
     ? { name: series.name, color: series.signColored ? priceColors.value.up : seriesColors.value[index]!, kind: 'bar' }
     : series.type === 'range'
       ? { name: series.name, color: seriesColors.value[index]!, kind: 'band' }
-      : { name: series.name, color: seriesColors.value[index]!, kind: 'line', dash: series.lineType, symbol: series.symbol })
+      : { name: series.name, color: seriesColors.value[index]!, kind: 'line', dash: series.lineType, symbol: isSupport(index) ? undefined : series.symbol })
   const periods: ChartLegendItem[] = periodNames.value.map(name => ({ name, color: periodFill.value.color, kind: 'band' }))
   const cap = (axis: number): ChartLegendItem[] => (capBounds.value[axis] || logCapped.value[axis]
     ? [{ name: fencedAxis(axis) || logCapped.value[axis] ? FENCE_NOTE : MARGIN_CAP_NOTE, color: chartInk.value.muted, kind: 'arrow' }]
@@ -306,7 +321,10 @@ const chartOption = computed(() => {
             splitLine: { show: false },
             axisLabel: { formatter: axisNumber },
             ...logAxis.value[1],
-            ...capBounds.value[1]
+            ...capBounds.value[1],
+            ...(rightTop.value
+              ? { min: 0, max: rightTop.value * LANE_SPAN, interval: rightTop.value / 2, axisLabel: { formatter: (value: number) => (value > rightTop.value! * 1.001 ? '' : axisNumber(value)) } }
+              : {})
           }]
         : [])
     ],
@@ -354,13 +372,13 @@ const chartOption = computed(() => {
       ...(series.type === 'bar'
         ? { barMaxWidth: 18, barMinWidth: series.barMinWidth, itemStyle: { color: series.signColored ? priceColors.value.up : seriesColors.value[index] } }
         : {
-            symbol: series.symbol,
+            symbol: isSupport(index) ? 'none' : series.symbol,
             // 高齡友善介面的線條規格（2026-09-30 直接指示）：折線 ≤ 2 條、線寬 ≥ 2.5px、轉折點
             // ≥ 8px 實心標記。規格表寫主要資料折線最小 2.0px、建議 2.5–3.0px，這裡取建議區間的下緣。
             symbolSize: 8,
             // 截了的線每一點都畫：ECharts 在窄圖上會自動略過一些點，箭頭也跟著不見（375 寬時 5314 的 −100% 那排只剩一兩個）
             showAllSymbol: capsAxis(series) && capBounds.value[axisIndexOf(series)] ? true : 'auto',
-            lineStyle: { width: 2.5, type: series.lineType, color: seriesColors.value[index] },
+            lineStyle: { width: isHero(index) ? 3.5 : isSupport(index) ? 2 : 2.5, type: series.lineType, color: seriesColors.value[index] },
             itemStyle: { color: seriesColors.value[index] },
             // `connectNulls: false` on purpose — a period with no filed figure leaves a real gap
             // in the line rather than a straight segment implying a value that was never reported.

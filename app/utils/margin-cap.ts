@@ -65,3 +65,17 @@ export function fenceBounds(values: number[]): MarginBounds | null {
     ...(above ? { max: Math.ceil(max / step) * step } : {})
   }
 }
+
+// 右軸的線放進圖的下方一條道（2026-12-06，杜邦分析，使用者：「杜邦分析按照建議改版」，設計 https://claude.ai/artifact/YX3Uo41NuoRJn7Uri38AYm）：
+// 右軸從 0 畫到這個值的 `LANE_SPAN` 倍，線就落在圖的下方 40%，刻度只寫到這個值。兩條軸各自定刻度時，右軸的線落在哪個高度是巧合：
+// 2731 雄獅的兩個倍數（約 2.5）疊在淨利率（約 5%）上、2912 統一超的權益乘數（約 7 倍）整條疊在 ROE（約 28%）上。
+// 這個值是右軸這一段的最大值取到好讀的刻度（1、1.5、2、2.5、3、4、5、6、8 乘上十的次方）；沒有值、有負值（不會在下方那條道裡）回 null，照原本自動
+export const LANE_SPAN = 2.5
+
+export function laneTop(values: number[]): number | null {
+  if (!values.length || values.some(value => value < 0)) return null
+  const max = Math.max(...values)
+  if (!(max > 0)) return null
+  const magnitude = 10 ** Math.floor(Math.log10(max))
+  return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map(step => step * magnitude).find(top => top >= max * (1 - 1e-9))!
+}
