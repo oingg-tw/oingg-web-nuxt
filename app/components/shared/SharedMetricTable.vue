@@ -1411,9 +1411,12 @@ watch(() => props.loading, (loading, wasLoading) => {
   outline-offset: -2px;
 }
 
+/* 欄名的字靠左（2026-12-06，使用者：「screener/common 表格標頭中文字本身請靠左」）：數字欄的表頭整塊照舊貼右、跟下面的數字切齊（按鈕的
+   justify-content），折成兩行時兩行從同一個左緣起排；原本照按鈕的 text-align: right，「現金股利殖／利率」的第二行貼在右邊 */
 .screener-result-table__column-label {
   min-width: 0;
   overflow-wrap: anywhere;
+  text-align: left;
 }
 
 .screener-result-table__cell {
