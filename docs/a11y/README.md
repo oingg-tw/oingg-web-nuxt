@@ -4,7 +4,7 @@
 
 | 腳本 | 範圍 | 指令 |
 |---|---|---|
-| `scripts/check-a11y-pages.mjs` | 公開頁（首頁、月曆、篩選器、產業追蹤、特別股、ETF、大師徽章、部落格、網站導覽、無障礙聲明、指標速覽…）與登入頁 | `node --env-file=.env scripts/check-a11y-pages.mjs` |
+| `scripts/check-a11y-pages.mjs` | 公開頁（首頁、股東月曆、篩選器與選股策略、產業索引、特別股、ETF、REIT、部落格、網站導覽、無障礙聲明、指標速覽…）與登入頁 | `node --env-file=.env scripts/check-a11y-pages.mjs` |
 | `scripts/check-stock-pages.mjs` | 個股頁全家族（68 條路由） | `node scripts/check-stock-pages.mjs`（`STOCK_PAGES_WIDTH=375` 再一次） |
 | `scripts/check-hub-pages.mjs` | hub／排行／指標／總經頁 | `node scripts/check-hub-pages.mjs`（`HUB_PAGES_WIDTH=375` 再一次） |
 

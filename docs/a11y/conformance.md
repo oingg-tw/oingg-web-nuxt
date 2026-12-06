@@ -4,6 +4,8 @@
 
 最近更新：2026-10-08。
 
+2026-12-06 附註：樣本頁裡的 /guru-indicators（大師徽章）2026-12-05 淘汰了，網址轉到 /learn；下一輪認證換樣本頁時一起更新。
+
 ## 方式縮寫
 
 - **axe**：`scripts/check-a11y-pages.mjs`（公開頁）、`check-stock-pages.mjs`（個股頁）、`check-hub-pages.mjs`（hub／排行／指標／總經頁）跑的 axe-core 4.13，標籤 wcag2a／wcag2aa／wcag21a／wcag21aa／wcag22aa／best-practice。
