@@ -148,7 +148,7 @@ const qrDialogVisible = ref(false)
         @update:visible="(open: boolean) => { pickerOpen = open ? 'desktop' : null }"
       >
         <template #reference>
-          <el-button ref="desktopStar" type="warning" :plain="!isFavorite" class="summary-card__favorite-btn" :aria-expanded="pickerOpen === 'desktop'" aria-haspopup="true" @click="onFavoriteClick">
+          <el-button ref="desktopStar" text type="warning" class="summary-card__favorite-btn" :aria-expanded="pickerOpen === 'desktop'" aria-haspopup="true" @click="onFavoriteClick">
             <el-icon aria-hidden="true"><component :is="isFavorite ? StarFilled : Star" /></el-icon>{{ isFavorite ? '已加最愛' : '加入最愛' }}
           </el-button>
         </template>
@@ -374,7 +374,8 @@ const qrDialogVisible = ref(false)
   display: none;
   position: absolute;
   top: 12px;
-  right: 20px;
+  /* 文字按鈕沒有框，看得到的是星星與字：按鈕內距 12px，所以離邊 8px，字的右緣才跟左邊內容一樣離卡片邊 20px */
+  right: 8px;
   z-index: 1;
 }
 
@@ -393,58 +394,8 @@ const qrDialogVisible = ref(false)
   margin-right: 6px;
 }
 
-/* Real WCAG failure found live via axe 2026-09-19, once these three favorite-toggle buttons
-   gained visible "加入最愛"/"已加最愛" text: Element Plus's own default filled `type="warning"`
-   button is white text on #e6a23c, 2.18:1 — an icon-only circle never tripped this (icons only
-   need the 3:1 non-text floor), but 16px TEXT needs 4.5:1. Near-black clears ~9.6:1 against the
-   same #e6a23c. Scoped to just these three toggle buttons, not a blanket .el-button--warning fix
-   — other warning buttons elsewhere in the app haven't been individually re-checked for the same
-   gap. `.el-button--warning` qualifier on the shared `.summary-card__action-btn` class keeps this
-   from touching its sibling share/QR buttons, which aren't type="warning". */
-/* 2026-10-08 起只在深色模式：C3 把淺色的 --el-color-warning 改成 #8a6823 之後，近黑字在它上面只剩 3.39:1（hover 的 dark-2
-   上 2.42:1），淺色改回 Element Plus 預設的白字（5.14:1，hover 7.20:1）。深色的警告色仍是 #e6a23c，近黑字照舊。 */
-html.dark .summary-card__favorite-btn:not(.is-plain) {
-  --el-button-text-color: #1a1a1a;
-  --el-button-hover-text-color: #1a1a1a;
-}
-
-/* The PLAIN half of the same bug, found 2026-09-20 — the 2026-09-19 fix above scoped itself
-   `:not(.is-plain)` and so only ever covered the filled 已加最愛 state. `:plain` is bound to
-   `!isFavorite`, i.e. the not-yet-favourited state every first-time visitor sees, and Element
-   Plus renders that as #e6a23c on #fdf6ec: 2.04:1 text (needs 4.5) AND a #e6a23c border at
-   2.19:1 against the white card (SC 1.4.11 non-text needs 3:1). Both fail.
-   #8a6823 is this app's own darkened GOLD accent (the 2026-09-19 pass that took the five light
-   accents to 4.5:1 text contrast) rather than a new hex: 4.79:1 on the button's tinted fill and
-   ~5:1 as a border on white, so one value clears both criteria.
-   Why check-stock-pages.mjs never caught it: that script only loads 2330, where axe doesn't flag
-   this node; it reproduces on 1101 and was confirmed pre-existing by re-running against a stash
-   of unrelated work. */
-/* **只在淺色模式**（2026-09-30）。#8a6823 是為了印在淺底上挑的，深色模式下按鈕的底色變成
-   Element Plus 的 #292218，同一個金色掉到 3.06:1——低於 4.5:1，實測 axe 在深色模式會報
-   color-contrast on .summary-card__favorite-btn > span。這是 2026-09-20 那次修正沒有涵蓋的另一半：
-   當時只量了淺色。
-   深色模式用 Element Plus 自己的 #e6a23c，不為深色另外發明一個色：文字在 #292218 上是 7.18:1。
-   邊框要另外指定——EP 深色的 plain 邊框預設實測只有 3.03:1（非文字門檻剛好是 3:1，等於沒有餘裕），
-   改用同一個 #e6a23c 之後是 8.56:1。 */
-html:not(.dark) .summary-card__favorite-btn.is-plain {
-  --el-button-text-color: #8a6823;
-  --el-button-border-color: #8a6823;
-  --el-button-hover-border-color: #8a6823;
-}
-
-html.dark .summary-card__favorite-btn.is-plain {
-  --el-button-border-color: #e6a23c;
-  --el-button-hover-border-color: #e6a23c;
-}
-
-/* 同上，只在深色：淺色 plain 的 hover 底是 #8a6823，用 Element Plus 預設的白字 */
-html.dark .summary-card__favorite-btn.is-plain {
-  /* hover 的字色跟 :not(.is-plain) 那條一樣用近黑，不是 #8a6823（2026-09-28）。plain warning 一
-     hover，Element Plus 就把底填成實心的 #e6a23c，而上一版把 hover 字色留在 #8a6823——金字印在
-     橘底上，實測 2.35:1，穩定不變（三個個股頁都有）。#1a1a1a 在同一個 #e6a23c 上是 ~9.6:1，那正是
-     上面那條為已加入最愛的填滿狀態算過的值，所以 hover 與按下去之後看起來是同一種處理。 */
-  --el-button-hover-text-color: #1a1a1a;
-}
+/* 桌機的加入最愛是文字按鈕，同手機頁尾那一顆（2026-12-06，使用者：「個股瀏覽 右上角的 加入最愛太搶顯眼了 那個外框我不愛」）：原本是有框、有底色的
+ 警告色按鈕，為它的框與填滿底色在淺色、深色各寫了一組對比修正（git 有），文字按鈕都用不到。金字在淺色卡片上約 5:1、深色的 #e6a23c 在卡片上約 6:1 */
 
 /* Height fixed, width free — the shape a mixed set of icons and wordmarks needs. `width`/`height`
    attributes on the element give the browser the intrinsic ratio so the row is the right size
