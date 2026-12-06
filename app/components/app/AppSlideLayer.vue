@@ -168,7 +168,9 @@ function onKeydown(event: KeyboardEvent) {
   display: flex;
   flex-direction: column;
   background: var(--el-bg-color);
-  transition: transform 0.22s ease;
+  /* 關著的時候滑走之後看不見（2026-12-06）：原本只推到畫面外，頁面一被撐寬（手機上過寬的圖表提示框）就滑得出來 */
+  visibility: hidden;
+  transition: transform 0.22s ease, visibility 0s linear 0.22s;
 }
 
 .slide-layer--left {
@@ -179,8 +181,11 @@ function onKeydown(event: KeyboardEvent) {
   transform: translateX(100%);
 }
 
+/* 打開時馬上看得見（visibility 不延遲），關上時等滑完才藏（上面那一條的 0.22s） */
 .slide-layer--open {
+  visibility: visible;
   transform: translateX(0);
+  transition: transform 0.22s ease;
 }
 
 /* The panel is phone/tablet only — at desktop width the header carries its own nav and search, and

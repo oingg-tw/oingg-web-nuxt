@@ -331,8 +331,11 @@ export function chartTheme(mode: 'LIGHT' | 'DARK', ratio: number) {
   return {
     textStyle: { fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif' },
     // confine：提示框留在圖的範圍裡。右邊放不下時 ECharts 會翻到游標左邊、不管畫面邊緣，手機上整個跑出左邊（2026-11-11 量到 320 寬 left −165）；
-    // 站上的圖都跟卡片一樣寬，留在圖裡就在畫面裡
-    tooltip: { appendTo: 'body', confine: true, backgroundColor: CHART_TOOLTIP.backgroundColor, borderColor: CHART_TOOLTIP.borderColor, textStyle: { color: CHART_TOOLTIP_INK.primary } },
+    // 站上的圖都跟卡片一樣寬，留在圖裡就在畫面裡。
+    // 最寬是畫面減左右各 16px（電腦最多 32em），長的那一行換行（2026-12-06，使用者：「手機版本當圖表tooltip過長，就有整個網站跑板問題，
+    // 讓我可以把右邊的搜尋頁圖層滑出來」）：ECharts 的提示框不換行，非流動資產組成那一行有 540px 寬（375 的手機），比圖寬時 confine 也留不住，
+    // 超出畫面右緣的部分把整頁撐寬
+    tooltip: { appendTo: 'body', confine: true, extraCssText: 'max-width:min(32em,calc(100vw - 32px));white-space:normal;box-sizing:border-box', backgroundColor: CHART_TOOLTIP.backgroundColor, borderColor: CHART_TOOLTIP.borderColor, textStyle: { color: CHART_TOOLTIP_INK.primary } },
     legend: { textStyle: { color: ink.muted, fontSize } },
     categoryAxis: { ...valueLike, axisTick: { show: false } },
     valueAxis: numericAxis,
