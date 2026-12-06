@@ -225,7 +225,12 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
   function applyRunResult(tab: ScreenerTab, result: StatelessScreenerRunResult, requestedFields: string[], append = false) {
     tab.results = append ? [...tab.results, ...result.results] : result.results
     tab.resultColumns = inRequestedOrder(result.columns, requestedFields)
-    tab.columns = tab.resultColumns.map(column => ({ field: column.field, label: columnLabelFrom(column.metricName, column.fieldName) }))
+    // 表頭的指標名稱讀型錄的顯示名稱（2026-12-06，業務中台回報）：POST /screener 回的 metricName 只有 name、沒有 nameSuffix，同名的
+    // 現金流量股利保障倍數（近 3 年、近 5 年…）每一欄都寫成「現金流量股利保障倍數（年度）」。同觀察清單（useWatchlistColumns）；型錄還沒有的欄位照回應的
+    tab.columns = tab.resultColumns.map((column) => {
+      const located = schema.value ? locateFieldInSchema(schema.value.categories, column.field) : null
+      return { field: column.field, label: columnLabelFrom(located ? metricDisplayName(located.metric) : column.metricName, column.fieldName) }
+    })
     tab.page = result.page
     tab.pageSize = result.pageSize
     tab.totalPages = result.totalPages

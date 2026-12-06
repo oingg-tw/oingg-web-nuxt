@@ -471,6 +471,19 @@ for (const [name, path, kept] of GONE_COLUMN_URLS.filter(([name]) => !only || on
   await context.close()
 }
 
+// 同名指標的每一欄表頭都不一樣（2026-12-06，業務中台回報）：POST /screener 回的 metricName 只有名稱，現金流量股利保障倍數的年度、
+// 近 3 年、近 5 年原本都寫「現金流量股利保障倍數（年度）」；表頭改讀型錄的顯示名稱，同觀察清單
+if (!only || only.includes('普通股')) {
+  console.log('\n== 普通股 同名指標的表頭')
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const page = await context.newPage()
+  await page.goto(`${baseUrl}/screener/common?f=roe.TTM:15~&c=dividendCoverageRatio.FY,dividendCoverageRatio3y.FY,dividendCoverageRatio5y.FY`, { waitUntil: 'load', timeout: 180000 })
+  await visible(page.locator('.screener-result-table .el-table__body tbody tr'), 90000)
+  const labels = (await page.locator('.smt-table-view .el-table__header th .screener-result-table__column-label').allTextContents()).filter(label => label.includes('現金流量股利保障倍數'))
+  expect('普通股', '同名指標的三欄表頭都不一樣', labels.length === 3 && new Set(labels).size === 3, labels.join('、'))
+  await context.close()
+}
+
 await browser.close()
 
 // ── 個別頁（ETF、特別股，2026-10-15）：伺服器端就有標題與內容（不靠瀏覽器再讀）、一圖一表、找不到的代號 noindex。
