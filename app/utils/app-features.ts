@@ -1,4 +1,4 @@
-import { Calendar, Compass, Filter, Memo, /* OfficeBuilding（產業索引先隱藏）, */ PieChart, Reading, Star } from '@element-plus/icons-vue'
+import { Calendar, Compass, Connection, Filter, Memo, /* OfficeBuilding（產業索引先隱藏）, */ PieChart, Reading, Star } from '@element-plus/icons-vue'
 import { defineComponent, h, type Component } from 'vue'
 
 // 圖示（2026-11-09，使用者從 https://claude.ai/artifact/2o2bYgjRtHUbEsVmatFztG 選的）：導覽、篩選、觀察清單、外觀設定、產業索引不變；
@@ -43,6 +43,8 @@ export interface AppNavGroup {
 // 股東月曆：2026-09-16 由 dashboard 改名配息月曆；2026-11-25 改名股東月曆（使用者：「配息月曆改名股東月曆，這樣就可以把現金增資放到
 // sidebar」），底下是配息的月曆、全年除權息，之後加現金增資。2026-07 的 620 筆除息全是普通股、2026-10 的 17 筆有 8 筆是 ETF
 const CALENDAR: AppFeature = { key: 'calendar', label: '股東月曆', icon: Calendar, to: '/calendar' }
+// 集團股（2026-12-07，使用者選「兩塊都做」：基本資料頁一段＋這一頁；設計稿寫的入口是找股票 › 集團股）
+const BUSINESS_GROUPS: AppFeature = { key: 'business-groups', label: '集團股', icon: Connection, to: '/business-groups' }
 // 網站導覽：/sitemap 是給人看的 HTML 網站地圖（不是 sitemap.xml）。2026-09-20 放回第一位（「導覽順位要在Logo後面 也就是第一位」）
 const SITEMAP: AppFeature = { key: 'sitemap', label: '網站導覽', icon: Compass, to: '/sitemap' }
 // 股票篩選：普通股／特別股／ETF 三組篩選的入口（2026-10-15 起 ETF、特別股都收在 /screener 底下）
@@ -69,7 +71,7 @@ const MACRO: AppFeature = { key: 'macro', label: '總經特區', icon: Thermomet
 export const APP_NAV: (AppFeature | AppNavGroup)[] = [
   SITEMAP,
   LEARN,
-  { key: 'find', label: '找股票', items: [SCREENER, RANK, /* INDUSTRIES, */ CALENDAR] },
+  { key: 'find', label: '找股票', items: [SCREENER, RANK, BUSINESS_GROUPS, /* INDUSTRIES, */ CALENDAR] },
   { key: 'mine', label: '我的股票', items: [TODAY, WATCHLIST, HOLDINGS] }
 ]
 
@@ -130,6 +132,7 @@ export const SITE_MAP: SiteMapGroup[] = [
       { label: 'ETF 篩選', to: SCREENER_PATHS.etf, description: '依規模、費用率、配息頻率比較 ETF' },
       { label: 'REITs 總覽', to: SCREENER_PATHS.reits, description: '比較 REITs 的淨值折溢價與近 12 個月分配率' },
       { ...RANK, description: '單一指標由高到低的全市場排行' },
+      { ...BUSINESS_GROUPS, description: '上市櫃公司依財報附註串成的集團，看一家公司跟哪些公司同集團' },
       // { ...INDUSTRIES, description: '證交所各類股的殖利率與股利成長' }
     ]
   },

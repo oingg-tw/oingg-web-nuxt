@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AuditOpinions } from '~/utils/audit-opinion'
 import type { RegulatoryEvents } from '~/utils/regulatory-events'
+import type { BusinessGroupOfStock } from '~/utils/business-group'
 import type { StockSeriesResponse } from '#shared/types/stock-series'
 // 基本資料（2026-11-08，使用者：「請設計卡片，放基本資料，如上市櫃年數，董事長是誰等等。並設計基本資料頁面」；設計頁
 // https://claude.ai/artifact/56HsmA1SowvPxnZ4vJzha4）：四段，各一個問題、一句答案、一張表格卡片。指標速覽的基本資料卡點標題進來。
@@ -15,7 +16,7 @@ const { stock, profile, stockShortName, stockPending } = useStockDetailSummary(c
 // 會計師意見（2026-11-22）同理：跟摘要卡同一份網站快取，這裡自己再讀一次（同一個 useAsyncData 鍵再讀，Nuxt 會取消摘要那一個請求重打）
 // 主要管理階層薪酬（2026-11-22）：伺服器的 series 計畫 profile（近 5 年 FY），同一套快取
 // 裁罰、違反申報規定與經營權異動（2026-11-28）：同會計師意見，讀不到（或 404：不在公司目錄）就不畫那一段，不寫成「查不到」
-const [{ data: detail, status }, { data: audit }, { data: regulatory }, { data: series }] = await Promise.all([
+const [{ data: detail, status }, { data: audit }, { data: regulatory }, { data: series }, { data: businessGroup }] = await Promise.all([
   useCompanyProfileDetail(code),
   useAsyncData(
     () => `audit-opinions-${code.value}`,
@@ -27,7 +28,13 @@ const [{ data: detail, status }, { data: audit }, { data: regulatory }, { data: 
     () => apiFetch<RegulatoryEvents>(`/stocks/${code.value}/regulatory-events`, { baseURL: BUSINESS_CACHED_BASE }).catch(() => null),
     { watch: [code] }
   ),
-  useFetch<StockSeriesResponse>(() => `/api/stock/${code.value}/series`, { query: { page: 'profile' }, key: () => `stock-series-profile-${code.value}`, watch: [code] })
+  useFetch<StockSeriesResponse>(() => `/api/stock/${code.value}/series`, { query: { page: 'profile' }, key: () => `stock-series-profile-${code.value}`, watch: [code] }),
+  // 集團股（2026-12-07）：讀不到（快照重算中是 502）就不畫那一段，不寫成「找不到」
+  useAsyncData(
+    () => `business-group-${code.value}`,
+    () => apiFetch<BusinessGroupOfStock>(`/stocks/${code.value}/business-group`, { baseURL: BUSINESS_CACHED_BASE }).catch(() => null),
+    { watch: [code] }
+  )
 ])
 // 404（數據中台的公司目錄沒有這家，例如已經離開櫃買名單）：說沒有資料，不收錄這一頁
 const missing = computed(() => status.value === 'success' && !detail.value)
@@ -77,6 +84,9 @@ const auditWarnings = computed(() => (audit.value?.entries ?? []).filter(isAudit
 // 裁罰、違反申報規定與經營權異動（2026-11-28，使用者 11-25 挑的交易所警示資料）：答句說有幾筆或從哪天以來查不到，表格只列日期、種類、
 // 金額，底下一句寫對象與法條；違規事由連到公開資訊觀測站的專區。興櫃沒有這類來源，整段不畫
 // 基本資料讀不到的公司整頁只有一句「目前沒有…」（下面的 v-if="facts"）：這一段不畫，頁尾的出處也跟著不列
+// 集團股（2026-12-07，使用者選「兩塊都做」）：公司那一段之後。不屬於集團只寫一句（附註看不到就說找不到），沒有卡片
+const groupAnswer = computed(() => (facts.value ? businessGroupAnswer(businessGroup.value, stockShortName.value) : null))
+const groupTree = computed(() => (businessGroup.value?.group ? businessGroupTree(businessGroup.value.group, code.value) : []))
 const regulatoryText = computed(() => (facts.value ? regulatoryAnswer(regulatory.value, stockShortName.value) : null))
 const regulatoryList = computed(() => (hasRegulatoryCoverage(regulatory.value) ? regulatoryRows(regulatory.value) : []))
 const regulatoryLinks = computed(() => (hasRegulatoryCoverage(regulatory.value) ? regulatorySources(regulatory.value) : []))
@@ -129,6 +139,7 @@ const footer = computed(() => ({
   sources: [
     '公開資訊觀測站、櫃買中心：公司基本資料',
     ...(keyManagementText.value ? ['公開資訊觀測站：財務報告附註（主要管理階層薪酬）'] : []),
+    ...(businessGroup.value?.group ? ['公開資訊觀測站：財務報告附註（子公司、被投資公司與關係人；集團由本站串接）'] : []),
     ...(regulatoryText.value ? [`臺灣證券交易所（2026）${regulatoryDatasets('上市')}`, `證券櫃檯買賣中心（2026）${regulatoryDatasets('上櫃')}`] : [])
   ],
   freshness: detail.value?.generatedDate ? `出表日 ${detail.value.generatedDate}` : null,
@@ -150,6 +161,13 @@ const footer = computed(() => ({
     <template v-if="facts">
       <StockQuestionSection id="stock-profile-company" :question="`${stockShortName}是什麼樣的公司？`" :answer="companyAnswer">
         <SharedChartCard><SharedFactList :items="facts.company" :label="`${stockShortName}的公司概況`" /></SharedChartCard>
+      </StockQuestionSection>
+      <StockQuestionSection v-if="groupAnswer" id="stock-profile-group" :question="`${stockShortName}屬於哪個集團？`" :answer="groupAnswer">
+        <div v-if="businessGroup?.group" class="app-card stock-profile-page__group">
+          <p class="stock-profile-page__group-title"><strong>{{ businessGroup.group.name }}</strong><span>{{ businessGroup.group.members.length }} 家上市櫃公司</span></p>
+          <BusinessGroupTree :nodes="groupTree" />
+        </div>
+        <NuxtLink :to="businessGroup?.group ? `/business-groups#c-${code}` : '/business-groups'" class="hub-inline-link stock-profile-page__group-more">看其他集團 ›</NuxtLink>
       </StockQuestionSection>
       <StockQuestionSection id="stock-profile-officers" :question="`誰在經營${stockShortName}？`" :answer="officersAnswer">
         <SharedChartCard><SharedFactList :items="facts.officers" :label="`${stockShortName}的經營團隊`" /></SharedChartCard>
@@ -227,7 +245,8 @@ const footer = computed(() => ({
     </template>
     <p v-else-if="missing" class="hub-answer">目前沒有{{ stockShortName }}的基本資料。</p>
     <!-- 什麼算示警放在最後一張卡片之後（卡片前的文字只寫答案） -->
-    <template v-if="facts && (auditAnswerText || regulatoryText)" #guide>
+    <template v-if="facts && (auditAnswerText || regulatoryText || groupAnswer)" #guide>
+      <StockMetricGuide v-if="groupAnswer" id-prefix="stock-profile-group" topic="集團" definition-question="集團怎麼判斷的？" :definition="BUSINESS_GROUP_GUIDE" />
       <StockMetricGuide
         v-if="auditAnswerText"
         id-prefix="stock-profile-audit"
@@ -244,6 +263,29 @@ const footer = computed(() => ({
 </template>
 
 <style scoped>
+/* 卡片內距照全站的 --el-card-padding：手機的資料頁卡片貼齊螢幕時是 16，跟標題、答句對齊 */
+.stock-profile-page__group {
+  padding: 14px var(--el-card-padding, 20px) 8px;
+}
+
+.stock-profile-page__group-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.stock-profile-page__group-title span {
+  font-size: 0.875rem;
+  color: var(--el-text-color-secondary);
+}
+
+.stock-profile-page__group-more {
+  align-self: flex-start;
+}
+
 /* 裁罰那張表的種類可以折行（表格的格子預設不折）：手機放不下日期、種類、金額三欄時折種類，不讓表格左右捲；兩行的字數盡量平均，
    不留一個字在第二行（不支援的瀏覽器照一般折行） */
 .stock-profile-page__event-kind {

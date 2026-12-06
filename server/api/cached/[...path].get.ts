@@ -92,7 +92,11 @@ const ALLOW_LIST: { pattern: RegExp; ttl: 'minute' | 'quote' | 'hourly' | 'daily
   { pattern: /^blog-posts$/, ttl: 'minute' },
   { pattern: /^blog-posts\/(?=[a-z0-9-]{1,100}$)[a-z0-9]+(?:-[a-z0-9]+)*$/, ttl: 'minute' },
   // REITs 總覽（2026-10-29，/screener/reits）：收盤與淨值一天一次，業務中台也回 max-age=3600
-  { pattern: /^reits$/, ttl: 'hourly' }
+  { pattern: /^reits$/, ttl: 'hourly' },
+  // 集團股（2026-12-07，基本資料頁「X屬於哪個集團？」與 /business-groups；業務中台照轉數據中台的 business-group）：數據中台每批收尾重算快照，
+  // 一小時。不屬於任何集團是 200、group null；快照重算中是 502，不快取
+  { pattern: /^stocks\/\d{4}\/business-group$/, ttl: 'hourly' },
+  { pattern: /^stocks\/business-groups$/, ttl: 'hourly' }
 ]
 
 const TTL_SECONDS = { minute: 60, quote: 15 * 60, hourly: HOUR, daily: 24 * HOUR }
