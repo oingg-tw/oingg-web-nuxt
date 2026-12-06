@@ -20,6 +20,8 @@ const position = computed(() => list.value?.entries.findIndex(entry => entry.slu
 const prevPost = computed(() => (position.value >= 0 ? list.value!.entries[position.value + 1] ?? null : null))
 const nextPost = computed(() => (position.value > 0 ? list.value!.entries[position.value - 1] ?? null : null))
 const category = computed(() => blogCategoryOf(post.value?.category))
+// 文章裡的圖（2026-12-07）：業務中台把 chart 區塊換成 figure.blog-chart，這裡切開，圖用網站的圖表元件畫（app/utils/blog-chart.ts）
+const segments = computed(() => blogBodySegments(post.value?.bodyHtml ?? ''))
 
 useSeoMeta({
   // Brand suffix now comes from nuxt.config.ts's global `titleTemplate` (2026-09-19).
@@ -61,8 +63,11 @@ useHead({
       </p>
     </header>
 
-    <!-- 業務中台轉好、跳脫過的 HTML（標籤白名單見 BlogPost.bodyHtml） -->
-    <div class="blog-post__body" v-html="post.bodyHtml" />
+    <!-- 業務中台轉好、跳脫過的 HTML（標籤白名單見 BlogPost.bodyHtml）；圖表區塊另外畫，不放進 blog-post__body，文章的段落樣式才不會套到圖卡裡 -->
+    <template v-for="(segment, index) in segments" :key="index">
+      <div v-if="segment.kind === 'html'" class="blog-post__body" v-html="segment.html" />
+      <BlogChart v-else :spec="segment.spec" :caption="segment.caption" />
+    </template>
 
     <p class="blog-post__disclaimer">
       本文僅為財經知識說明，不構成任何有價證券之買賣建議或獲利保證，實際投資決策請自行判斷並審慎評估風險。
@@ -136,6 +141,11 @@ useHead({
   font-size: 1.75rem;
   font-weight: 600;
   line-height: 1.3;
+}
+
+/* 圖之後的那一段：開頭的大標題照樣留上方的間距 */
+.blog-chart + .blog-post__body :deep(h2):first-child {
+  margin-top: 56px;
 }
 
 .blog-post__body :deep(h2):first-child {
