@@ -71,7 +71,7 @@ const dataSources = computed(() => collectMetricSources(filterSchema.value?.cate
 // 頁尾第一個連結是新手專區的完整說明（2026-10-12「把教學、說明與指標頁面分開」）：這一頁只留一句定義
 const TOPIC_GUIDE = findLearnTopic('dupont')!
 const footerLinks = computed(() => [
-  { to: learnTopicPath(TOPIC_GUIDE.slug), label: `${TOPIC_GUIDE.topic}怎麼看（新手專區）` },
+  ...(learnStepForTerm(TOPIC_GUIDE.topic) ? [{ to: learnStepForTerm(TOPIC_GUIDE.topic)!, label: `${TOPIC_GUIDE.topic}怎麼看（新手專區）` }] : []),
   { to: `/stock/${code.value}/roe`, label: 'ROE' },
   { to: `/stock/${code.value}/net-profit-margin`, label: '稅後淨利率' },
   { to: `/stock/${code.value}/margins`, label: '財報三率' },

@@ -51,8 +51,10 @@ const partPages = computed(() => partCodes.flatMap((partCode) => {
   const page = METRIC_PAGES.find(item => item.metricCode === partCode)
   return page ? [{ to: `/stock/${code.value}/${page.slug}`, label: page.topic }] : []
 }))
+// 頁尾第一個連結是教這個名詞的那一課（2026-12-06 起；原本是舊版新手專區的指標教學頁，同一天淘汰）：沒有一堂教的就不放
+const learnStep = learnStepForTerm(metricPage.topic)
 const footerLinks = computed(() => [
-  { to: metricPath(metricPage.metricCode), label: `${metricPage.topic}怎麼看（新手專區）` },
+  ...(learnStep ? [{ to: learnStep, label: `${metricPage.topic}怎麼看（新手專區）` }] : []),
   { to: `/stock/${code.value}/${metricPage.slug}`, label: metricPage.topic },
   ...partPages.value,
   { to: `/stock/${code.value}/income-statement`, label: `${stockShortName.value} ${code.value} 最新一期的損益表` }

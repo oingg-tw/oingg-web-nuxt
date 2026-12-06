@@ -133,6 +133,8 @@ export default defineNuxtConfig({
     '/screener': { redirect: { to: '/screener/common', statusCode: 301 } },
     // 今日摘要 2026-11-30 從持股管理搬到我的股票（/holdings/today 只在 DEV 上了幾個小時）
     '/holdings/today': { redirect: { to: '/today', statusCode: 301 } },
+    // 配息從哪來淘汰（2026-12-06，使用者：「教學功能被learn幾堂課完整取代了」）：同一家公司的第 1 堂真的公司對照頁
+    '/learn/dividend-source/**': { redirect: { to: '/learn/lessons/earnings/real/**', statusCode: 301 } },
     // 用分數篩的四個範本 2026-11-10 拿掉（shared/utils/hub-slugs.ts 的 SCREENER_TEMPLATE_SLUGS），條件說明頁接回篩選頁
     '/screener/common/financial-resilience': { redirect: { to: '/screener/common', statusCode: 301 } },
     '/screener/common/earnings-quality': { redirect: { to: '/screener/common', statusCode: 301 } },

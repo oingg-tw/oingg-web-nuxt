@@ -39,7 +39,7 @@ const subject = isEtf ? ` ETF ${label}` : label
 // 篩過的表寫「債券型 ETF 總費用率」
 const tableSubject = computed(() => (fundType.value ? `${fundType.value} ETF ${label}` : subject))
 const metric = computed(() => (definition.metricCode ? findMetricInSchema(catalog.value?.categories ?? [], definition.metricCode)?.metric ?? null : null))
-const metricPageIndexable = !!definition.metricCode && isIndexableMetricSlug(metricSlug(definition.metricCode))
+// 教這個名詞的那一課（2026-12-06 起；原本連舊版新手專區的指標教學頁）
 
 // 「前 50 檔」原本是寫死的字面值，出現在標題、description、h1、答句與 caption 五處。
 // 2026-10-01 改成實際列數，因為 growthBaseFloor 會讓一頁的列數少於 50（營收成長年增率實測剩 29 列）。
@@ -181,8 +181,8 @@ const { breadcrumbs } = useHubPageSeo({
       </p>
       <p class="hub-answer">
         <NuxtLink v-if="isEtf" to="/screener/etf" class="hub-inline-link">用 ETF 篩選加上其他條件</NuxtLink>
-        <NuxtLink v-else-if="metricPageIndexable" :to="metricPath(definition.metricCode!)" class="hub-inline-link">看{{ label }}的指標說明</NuxtLink>
-        <NuxtLink v-else to="/learn" class="hub-inline-link">看本站所有指標怎麼看</NuxtLink>
+        <NuxtLink v-else-if="learnStepForTerm(label)" :to="learnStepForTerm(label)!" class="hub-inline-link">看{{ label }}怎麼算（新手專區）</NuxtLink>
+        <NuxtLink v-else to="/learn" class="hub-inline-link">到新手專區從第 1 堂看起</NuxtLink>
       </p>
     </section>
 

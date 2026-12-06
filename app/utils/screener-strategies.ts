@@ -45,7 +45,8 @@ export function templateConditions(filters: TemplateFilter[], categories: Parame
       label: located ? metricDisplayName(located.metric) : metricCode,
       period: UNSTATED_PERIODS.has(period) ? '' : (located ? formatPeriodLabel(period) ?? period : period),
       range: rangeText(filter, located?.metric.unit ?? '', located?.metric.options),
-      metricPage: isIndexableMetricSlug(metricSlug(metricCode)) ? metricPath(metricCode) : null
+      // 教這個名詞的那一課（2026-12-06 起；原本連舊版新手專區的指標教學頁）
+      metricPage: learnStepForTerm(located ? metricDisplayName(located.metric) : metricCode)
     }
   })
 }

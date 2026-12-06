@@ -92,32 +92,12 @@ const ROUTES = [
   { path: '/macro/inflation', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
   { path: '/macro/gdp-growth', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
   { path: '/macro/unemployment', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
-  // 新手專區（2026-12-04 改版）：首頁是七堂課，指標的連結搬到指標辭典（原本首頁下半的六組）
+  // 新手專區（2026-12-04 改版）：首頁是七堂課；舊版的指標教學頁、六組、指標辭典 2026-12-06 淘汰（下面的轉址）
   { path: '/learn', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0 },
-  { path: '/learn/glossary', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, metricLinksMin: 20 },
   // 七堂課：每一堂的開場、每一步、小結各一頁（假設的店，沒有個股列表；小結連到台積電的指標頁）
   ...LEARN_LESSONS.flatMap(learnLessonPaths).map(path => ({ path, stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, noStockLinks: true })),
   // 小結之後「換成真的公司」（2026-12-05）：一張對照表，名詞連到台積電的指標頁；不給收錄
-  ...LEARN_LESSONS.filter(lesson => lesson.recap?.realRows).map(lesson => ({ path: learnRealPath(lesson.slug), stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1, noStockLinks: true, noindex: true })),
-  // 六組的組頁（2026-10-12 結構重做）：先看的幾個＋每個 category 一張全部指標表
-  ...['earnings', 'cash-quality', 'safety', 'dividends', 'valuation', 'growth'].map(slug => ({ path: `/learn/${slug}`, stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1, metricLinksMin: 10 })),
-  { path: '/learn/dupont', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, noStockLinks: true },
-  { path: '/learn/cash-cycle', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, noStockLinks: true },
-  { path: '/learn/dividend-fill', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, noStockLinks: true },
-  // 配息從哪來（2026-10-12 從 /stock/:code/dividend-source 搬來）：個股的數字頁，放在新手專區
-  { path: '/learn/dividend-source/2330', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
-  { path: '/learn/three-margins-rising', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, noStockLinks: true, noindex: true },
-  { path: '/learn/piotroski-f-score', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, noStockLinks: true },
-  // roe/gross-margin joined METRIC_PAGE_SLUGS 2026-09-20 (the badge-page family) — no longer
-  // noindex, so the shared description-length window (60–90 CJK) now applies for real.
-  { path: '/learn/roe', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, noStockLinks: true },
-  { path: '/learn/gross-margin', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, noStockLinks: true },
-  // liveGrahamNumber deliberately NOT in METRIC_PAGE_SLUGS yet — see that array's own comment
-  // (hub-slugs.ts): its meta description truncates under the 60-CJK floor once
-  // clampDescription(text, 90) runs on its ASCII-heavy raw text. `noindex: true` here both
-  // documents that as a known, accepted gap and skips the description-length assertion (same as
-  // every other noindex route in this list), rather than silently exempting just this one check.
-  { path: '/learn/live-graham-number', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, noStockLinks: true, noindex: true }
+  ...LEARN_LESSONS.filter(lesson => lesson.recap?.realRows).map(lesson => ({ path: learnRealPath(lesson.slug), stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1, noStockLinks: true, noindex: true }))
 ]
 
 const STATUS_CASES = [
@@ -140,9 +120,15 @@ const STATUS_CASES = [
   // 用分數篩的四個範本 2026-11-10 拿掉，說明頁接回篩選頁
   ...['financial-resilience', 'earnings-quality', 'turnaround', 'growth-momentum'].map(slug => ({ path: `/screener/common/${slug}`, status: 301, location: '/screener/common' })),
   { path: '/screener/nope', status: 404 },
-  { path: '/learn/nope', status: 404 },
-  // camelCase input must not become a second URL for the same page.
-  { path: '/learn/piotroskiFScore', status: 404 },
+  // 舊版新手專區（2026-12-06 淘汰，使用者：「我認為舊版本的新手專區可以全部刪掉了」）：六組 → 問同一題的那一堂，指標 → 教它的那一步，
+  // 配息從哪來 → 同一家公司的第 1 堂對照頁，其餘回新手專區（retiredLearnTarget）
+  { path: '/learn/glossary', status: 301, location: '/learn' },
+  { path: '/learn/safety', status: 301, location: '/learn/lessons/safety' },
+  { path: '/learn/cash-quality', status: 301, location: '/learn/lessons/cash' },
+  { path: '/learn/gross-margin', status: 301, location: '/learn/lessons/earnings/2' },
+  { path: '/learn/dupont', status: 301, location: '/learn' },
+  { path: '/learn/nope', status: 301, location: '/learn' },
+  { path: '/learn/dividend-source/2330', status: 301, location: '/learn/lessons/earnings/real/2330' },
   // 2026-10-12 搬到 /learn，沒有對外發布所以不轉址
   { path: '/metrics', status: 404 },
   // The badge-page catch-all (app/pages/stock/[code]/[slug].vue, 2026-09-20) must throw a real

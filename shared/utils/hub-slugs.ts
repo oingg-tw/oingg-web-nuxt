@@ -426,17 +426,3 @@ export function metricCodeFromSlug(slug: string): string {
   return slug.replace(/-([a-z0-9])/g, (_, char: string) => char.toUpperCase())
 }
 
-// 新手專區的指標教學頁（2026-10-12 從 /metrics/{slug} 搬到 /learn/{slug}；沒有對外發布，舊網址直接拿掉）
-export function metricPath(code: string): string {
-  return `/learn/${metricSlug(code)}`
-}
-
-// 可索引的 /metrics/{code} 頁：從 Piotroski F-Score 一頁（2026-09-19「先來 f score 徽章作為示範就足夠」）長到三頁（09-20），每一頁
-// 都驗過三段文案齊全、meta description 經 clampDescription(text, 90) 後仍過 60 個 CJK 字的下限。liveGrahamNumber 文案齊但不在：
-// 原始描述混了太多 ASCII，90 字元的裁切只剩 56 個 CJK 等效字——那是共用模板的缺口，不在這裡繞過。其餘指標同一個模板、
-// noindex follow、不進 sitemap。跟個股頁 METRIC_PAGES 的 slug 是不同詞彙表，'roe'／'gross-margin' 同字是巧合不是互通。
-export const METRIC_PAGE_SLUGS: string[] = ['piotroski-f-score', 'roe', 'gross-margin']
-
-export function isIndexableMetricSlug(slug: string): boolean {
-  return METRIC_PAGE_SLUGS.includes(slug)
-}

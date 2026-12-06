@@ -35,9 +35,9 @@ const unavailable = computed(() => fills.value.filter(fill => fill.unavailableRe
 // 頁尾第一個連結是新手專區的完整說明（2026-10-12「把教學、說明與指標頁面分開」）：這一頁只留一句定義
 const TOPIC_GUIDE = findLearnTopic('dividend-fill')!
 const footerLinks = computed(() => [
-  { to: learnTopicPath(TOPIC_GUIDE.slug), label: `${TOPIC_GUIDE.topic}怎麼看（新手專區）` },
+  ...(learnStepForTerm(TOPIC_GUIDE.topic) ? [{ to: learnStepForTerm(TOPIC_GUIDE.topic)!, label: `${TOPIC_GUIDE.topic}怎麼看（新手專區）` }] : []),
   { to: `/stock/${code.value}/dividend`, label: '配股配息' },
-  { to: `/learn/dividend-source/${code.value}`, label: '配息從哪來' }
+  { to: learnRealPath('earnings', code.value), label: '配息從哪來（新手專區）' }
 ])
 
 const limitAnswer = computed(() => {

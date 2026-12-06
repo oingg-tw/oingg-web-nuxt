@@ -57,7 +57,7 @@ for (const lesson of LEARN_LESSONS.filter(item => item.steps)) {
       const screen = await fit(page)
       check(fits(screen), `${tag} ${path} 一個畫面（${fitText(screen)}）`)
       if (path.endsWith('/recap')) {
-        const real = lesson.recap.realRows ? learnRealPath(lesson.slug) : lesson.recap.realCompany
+        const real = learnRealPath(lesson.slug)
         check(m.links.includes(real), `${tag} ${path} 連到真的公司 ${real}`)
         continue
       }

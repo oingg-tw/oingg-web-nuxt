@@ -93,11 +93,12 @@ const { breadcrumbs } = useHubPageSeo({
 </template>
 
 <style scoped>
+/* 手機 12px：第 1 堂的對照頁有五列（2026-12-06 起，原本連配息從哪來），加上網站頁首與底部列要省這幾 px 才是一個畫面 */
 .learn-real {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 /* 名詞那一欄吃掉剩下的寬度，兩欄數字照內容寬；長的名詞（營業現金流對淨利比）可以折行 */

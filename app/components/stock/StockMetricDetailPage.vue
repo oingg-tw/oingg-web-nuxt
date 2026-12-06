@@ -83,9 +83,10 @@ const guideTopic = computed(() => (drawsHolding.value && holdingTopic.value) || 
 // for most pages on purpose: a page that links to everything adjacent links to nothing.
 const related = resolveRelatedPages(metricPage.related)
 // 頁尾的相關頁面（2026-10-11 統一進 StockPageFooter）：原始數字 → 公開說明 → 接著可以看
-// 頁尾第一個連結是新手專區的完整說明（2026-10-12「把教學、說明與指標頁面分開」）：這一頁只留一句定義
+// 頁尾第一個連結是教這個名詞的那一課（2026-12-06 起；原本是舊版新手專區的指標教學頁，同一天淘汰）：沒有一堂教的就不放。這一頁只留一句定義（2026-10-12「把教學、說明與指標頁面分開」）
+const learnStep = computed(() => learnStepForTerm(guideTopic.value))
 const footerLinks = computed(() => [
-  { to: metricPath(metricCode.value), label: `${guideTopic.value}怎麼看（新手專區）` },
+  ...(learnStep.value ? [{ to: learnStep.value, label: `${guideTopic.value}怎麼看（新手專區）` }] : []),
   { to: `/stock/${code.value}/financial-statements`, label: `${stockShortName.value} ${code.value} 的財務報表原始數字` },
   ...(metricText.value?.referenceUrl ? [{ to: metricText.value.referenceUrl, label: `${guideTopic.value}的公開說明`, external: true }] : []),
   ...related.map(item => ({ to: `/stock/${code.value}/${item.slug}`, label: item.topic }))

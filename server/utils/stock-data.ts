@@ -414,7 +414,6 @@ const SERIES_PLANS: Record<StockSeriesPage, SeriesPagePlan> = {
   // That mismatch is the page's own subject, not a gap — see the page's second question.
   // dividendHistory 2026-09-25: 盈餘發放率改讀盈餘所屬年度（見那一頁自己的註解）。這支端點的
   // fiscalYear 就是盈餘歸屬年度不是發放年度，而近四季那支的分子是發放窗口——兩者答的是不同問題。
-  'dividend-source': { groups: ['FY_CHAIN_1', 'FY_CHAIN_2'], dividendHistory: true },
   // 現金循環的組成（2026-09-26）。五支一組拿，因為這一頁的重點就是它們互相加減得出來——分開拿會讓
   // 「同一期的五個數字」變成五次可能落在不同快取世代的讀取，而那正好會讓恆等式在畫面上對不起來。
   //

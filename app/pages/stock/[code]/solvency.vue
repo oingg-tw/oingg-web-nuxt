@@ -74,7 +74,7 @@ const dataSources = computed(() => collectMetricSources(filterSchema.value?.cate
 // 頁尾前的定義區（2026-10-14 指標頁一致性盤點，「關係頁補定義區」）：這一頁的主線是流動比率，定義取型錄的第一句
 const definition = computed(() => firstSentence(currentRatioText.value?.description))
 const footerLinks = computed(() => [
-  { to: metricPath('currentRatio'), label: '流動比率怎麼看（新手專區）' },
+  ...(learnStepForTerm('流動比率') ? [{ to: learnStepForTerm('流動比率')!, label: '流動比率怎麼看（新手專區）' }] : []),
   { to: `/stock/${code.value}/current-ratio`, label: '流動比率' },
   { to: `/stock/${code.value}/quick-ratio`, label: '速動比率' },
   { to: `/stock/${code.value}/debt-ratio`, label: '負債比率' },

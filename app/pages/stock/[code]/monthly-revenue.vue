@@ -16,7 +16,7 @@ const { stock, profile, stockShortName, stockPending } = useStockDetailSummary(c
 const TOPIC_GUIDE = findLearnTopic('monthly-revenue')!
 const footerLinks = computed(() => [
   { to: `/stock/${code.value}/monthly-revenue-growth`, label: '月營收年增率' },
-  { to: learnTopicPath(TOPIC_GUIDE.slug), label: `${TOPIC_GUIDE.topic}怎麼看（新手專區）` },
+  ...(learnStepForTerm(TOPIC_GUIDE.topic) ? [{ to: learnStepForTerm(TOPIC_GUIDE.topic)!, label: `${TOPIC_GUIDE.topic}怎麼看（新手專區）` }] : []),
   { to: `/stock/${code.value}/revenue-growth`, label: '營收成長年增率（季報）' }
 ])
 

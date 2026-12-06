@@ -1,33 +1,16 @@
 <script setup lang="ts">
-// 新手專區一堂課的外框（2026-12-04，設計畫布 v3）：側欄是這一堂的路線，底下是這一個畫面（頁面自己排，上一步／下一步也是）。
+// 新手專區一堂課的外框（2026-12-04，設計畫布 v3）：新手專區的側欄（LearnNav），底下是這一個畫面（頁面自己排，上一步／下一步也是）。
 // 網站的版面（2026-12-06，使用者：「新手專區 回到網站的版面」）：原本照畫布 v3 學語言的 app 那樣自己一層，不用網站的頁首與側欄，
 // 上面一條進度條、右上一個 ✕。理由是讀者只看這一步、手機少了頁首和底部列才塞得進一個畫面；電腦上兩個理由都不成立，一直在補洞
-//（12-05「仍是呈現手機版本」、12-06 的不平衡、✕ 放哪、離開時跳一下）。現在跟網站其他頁一樣有頁首與側欄：側欄列新手專區，再列
-// 這一堂的開場、每一步、小結與真的公司，目前那一個標起來，取代原本的進度條；手機的「其他頁面」是同一份清單。
-// current：第幾步，或開場、小結、小結之後「換成真的公司」那一頁（real）
-const props = defineProps<{ lesson: LearnLesson, number: number, current: number | 'intro' | 'recap' | 'real' }>()
-const items = computed(() => {
-  const steps = props.lesson.steps ?? []
-  // 第 1 堂分兩段（整家店 5 步、每一股 2 步）：後面那段的第一步上面畫一條分隔線，同原本進度條中間空的那一格
-  const groupStarts = new Set((props.lesson.groups ?? []).slice(0, -1).reduce<number[]>((starts, size) => [...starts, (starts.at(-1) ?? 0) + size], []))
-  const real = props.lesson.recap?.realRows ? learnRealPath(props.lesson.slug) : props.lesson.recap?.realCompany
-  return [
-    { label: '新手專區', to: '/learn' },
-    { label: '開場', to: learnLessonPath(props.lesson.slug), heading: `第 ${props.number} 堂　${props.lesson.title}` },
-    ...steps.map((step, index) => ({ label: step.label, to: learnLessonPath(props.lesson.slug, index + 1), divided: groupStarts.has(index) })),
-    { label: '小結', to: learnLessonPath(props.lesson.slug, 'recap') },
-    ...(real ? [{ label: '真的公司', to: real }] : [])
-  ]
-})
-// 對照頁換了公司（/real/2412），網址就不是清單上那一個（/real/2330），照樣標成目前位置
-const activeTo = computed(() => (props.current === 'real' ? learnRealPath(props.lesson.slug) : undefined))
-// 手機的底部列「目前：毛利率・2/7」：手機沒有側欄與麵包屑，第幾步寫在這裡
-const detail = computed(() => (typeof props.current === 'number' ? `${props.current}/${props.lesson.steps?.length ?? 0}` : `第 ${props.number} 堂`))
+//（12-05「仍是呈現手機版本」、12-06 的不平衡、✕ 放哪、離開時跳一下）。現在跟網站其他頁一樣有頁首與側欄；側欄列七堂課，正在上的那一堂
+// 展開它的每一步，取代原本的進度條（同一天，使用者：「不管切到哪一堂。左邊sidebar都要顯示第一到第七堂」）
+// current：第幾步，或開場、小結、小結之後「換成真的公司」那一頁（real）。側欄自己看網址，這裡只給頁面用
+defineProps<{ lesson: LearnLesson, number: number, current: number | 'intro' | 'recap' | 'real' }>()
 </script>
 
 <template>
   <div class="learn-lesson">
-    <SharedSectionNav label="新手專區" :items="items" :active-to="activeTo" :current-detail="detail" />
+    <LearnNav />
     <slot />
   </div>
 </template>

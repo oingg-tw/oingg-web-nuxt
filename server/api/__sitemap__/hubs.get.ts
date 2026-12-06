@@ -6,7 +6,7 @@
 // - /industry/{code}-{slug}: sectors with ≥ 5 ranked rows（fewer → the page is noindex）;
 // - /rank/{slug}: every RANK_PAGES entry, lastmod = the ranking's own latest knowledgeDate;
 // - /screener/{slug}: AVAILABLE templates that have a slug;
-// - /learn/{slug}: the METRIC_PAGE_SLUGS allow-list plus the LEARN_TOPICS pages（新手專區，2026-10-12）;
+// - /learn/lessons/{課}/…: every screen of every lesson（新手專區，2026-12-04；the old /learn/{slug} pages went on 2026-12-06 and 301 to the lessons）;
 // - /preferred/{code}（2026-10-18 moved from /screener/preferred）and /etf/{code}（2026-10-18 moved from /screener/etf）: every preferred stock and ETF（2026-10-15, the per-symbol
 //   pages of the screener zone）; /reit/{code}（2026-10-30）: every listed REIT.
 // No lastmod where none is truthful（industry pages, condition pages）.
@@ -28,12 +28,8 @@ export default defineEventHandler(async () => {
     urls.push(ranking?.asOf ? { loc: rankPath(page.slug), lastmod: ranking.asOf } : { loc: rankPath(page.slug) })
   }
 
-  for (const slug of METRIC_PAGE_SLUGS) urls.push({ loc: `/learn/${slug}` })
-  for (const topic of LEARN_TOPICS) urls.push({ loc: learnTopicPath(topic.slug) })
-  for (const group of LEARN_GROUPS) urls.push({ loc: learnTopicPath(group.slug) })
-  // 新手專區的課（2026-12-04）：開場、每一步、小結各一個網址；指標辭典
+  // 新手專區的課（2026-12-04）：開場、每一步、小結各一個網址。舊版的指標教學頁、主題、六組與指標辭典 2026-12-06 淘汰（301 到課程）
   for (const lesson of LEARN_LESSONS) for (const loc of learnLessonPaths(lesson)) urls.push({ loc })
-  urls.push({ loc: '/learn/glossary' })
 
   // 總經特區（2026-09-22）— /macro/{slug} is a dynamic route, so @nuxtjs/sitemap cannot discover
   // it the way it discovers the zone's static route files. No lastmod: the upstream schedule is not

@@ -52,11 +52,11 @@ const [{ data: filterSchema }, { data: breakdown, error: breakdownError, pending
 const dataSources = computed(() => collectMetricSources(filterSchema.value?.categories ?? [], ['bvps']))
 const definition = computed(() => firstSentence(bvpsText.value?.description))
 const footerLinks = computed(() => [
-  { to: metricPath('bvps'), label: '每股淨值怎麼看（新手專區）' },
+  ...(learnStepForTerm('每股淨值') ? [{ to: learnStepForTerm('每股淨值')!, label: '每股淨值怎麼看（新手專區）' }] : []),
   { to: `/stock/${code.value}/equity-composition`, label: '淨值組成' },
   { to: `/stock/${code.value}/equity-growth`, label: '淨值成長年增率' },
   { to: `/stock/${code.value}/balance-sheet`, label: `${stockShortName.value} ${code.value} 最新一期的資產負債表` },
-  { to: `/learn/dividend-source/${code.value}`, label: '配息從哪來' }
+  { to: learnRealPath('earnings', code.value), label: '配息從哪來（新手專區）' }
 ])
 
 // 讀取失敗交給全站彈窗（2026-10-11）

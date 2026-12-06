@@ -20,12 +20,11 @@ import type { ExDividendNotice } from '~/composables/stock/useExDividendNotices'
 // since; git history has it) — StockSeriesPage (shared/types/
 // stock-series.ts) and the series plan behind it (server/utils/stock-data.ts) keep the wider set
 // for the eventual redesign; only the DIGEST TEXT side narrowed.
-export type StockDigestPage = 'index' | 'dividend' | 'dividend-source' | 'financial-statements'
+export type StockDigestPage = 'index' | 'dividend' | 'financial-statements'
 
 export const STOCK_DIGEST_PAGE_TOPIC: Record<StockDigestPage, string> = {
   index: '指標速覽',
   dividend: '配股配息',
-  'dividend-source': '配息從哪來',
   'financial-statements': '財務報表'
 }
 
@@ -349,7 +348,7 @@ const META_DESCRIPTION_MAX = 90
 // points while measuring only ~55 by the checks' own rule, so the clamp cut it BELOW the 60-CJK
 // floor those checks enforce — the clamp and the check disagreeing about the same sentence.
 //
-// It was first recorded as a per-metric quirk: hub-slugs.ts's METRIC_PAGE_SLUGS still excludes
+// It was first recorded as a per-metric quirk: hub-slugs.ts's METRIC_PAGE_SLUGS（gone since 2026-12-06 with the old 新手專區）excluded
 // live-graham-number with a note saying its description「mixes enough ASCII that the shared
 // 90-RAW-CHARACTER clamp truncates it down to 56 CJK-equivalent chars, under that floor」and that
 // this was「a gap in the shared /metrics page template affecting this one metric」. It was never

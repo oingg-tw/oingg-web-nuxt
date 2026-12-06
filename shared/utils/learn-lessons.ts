@@ -70,9 +70,8 @@ export interface LearnLesson {
     // icon：learnPathIcon 的鍵，沒有就畫一個點
     path: { icon?: 'cup' | 'coins' | 'share' | 'wallet', label: string, value: string, term: string }[]
     quiz: { question: string, options: LearnQuizOption[] }
-    // 小結「用一家真的公司看這些數字」連去哪：第 1 堂是配息從哪來（realCompany，整條損益表鏈，可以換一家）；
-    // 其他堂是對照頁（realRows：這堂的名詞，巷口咖啡與那家公司並排）
-    realCompany?: string
+    // 小結「用一家真的公司看這些數字」連去的對照頁（realRows：這堂的名詞，巷口咖啡與那家公司並排）。第 1 堂原本連配息從哪來
+    //（/learn/dividend-source，整條損益表鏈），2026-12-06 淘汰後跟其他堂一樣是對照頁
     realRows?: LearnRealRow[]
   }
 }
@@ -170,7 +169,14 @@ export const LEARN_LESSONS: LearnLesson[] = [
           { text: '股本 200 萬元 ÷ 20 萬股', correct: false, feedback: '這樣算出的 10 元，是開店時每一股的錢。要用淨利 80 萬元來除。' }
         ]
       },
-      realCompany: '/learn/dividend-source/2330'
+      // 比率與每股數字：巷口咖啡一年 500 萬元的營收、80 萬元的淨利跟一家上市公司的金額並排沒有意思，其他堂也只放比率與每股數字
+      realRows: [
+        { term: '毛利率', shop: '70%', source: { metric: 'grossMargin', timeframe: 'TTM' }, unit: '%', page: 'gross-margin' },
+        { term: '營業利益率', shop: '20%', source: { metric: 'operatingMargin', timeframe: 'TTM' }, unit: '%', page: 'operating-margin' },
+        { term: '稅後淨利率', shop: '16%', source: { metric: 'netProfitMargin', timeframe: 'TTM' }, unit: '%', page: 'net-profit-margin' },
+        { term: '每股盈餘', shop: '4 元', source: { metric: 'eps', timeframe: 'TTM' }, unit: '元', page: 'eps' },
+        { term: '現金股利', shop: '2.4 元', source: { metric: 'dividendPerShare', timeframe: 'TTM' }, unit: '元', page: 'dividend' }
+      ]
     }
   },
   {
@@ -586,3 +592,24 @@ export function learnRealPath(slug: string, code: string = LEARN_REAL_DEFAULT_CO
 
 // 這台瀏覽器讀完的課（cookie，伺服器第一個畫面就照它畫，首頁的「讀完了／接下來」不會跳）。只記課的代號，不帶身分
 export const LEARN_PROGRESS_COOKIE = 'learn-finished'
+
+// 這個名詞是哪一堂哪一步教的（名詞卡上的名字一樣就是）：個股頁頁尾、排行與選股策略的「怎麼看」連到這裡。2026-12-06 舊版新手專區
+//（每個指標一頁的教學、六組、指標辭典）淘汰之後，教一個名詞的只剩課程的那一步；沒有一堂教的回 null，呼叫端就不放連結
+export function learnStepForTerm(name: string): string | null {
+  for (const lesson of LEARN_LESSONS) {
+    const index = (lesson.steps ?? []).findIndex(step => step.terms.some(term => term.name === name))
+    if (index >= 0) return learnLessonPath(lesson.slug, index + 1)
+  }
+  return null
+}
+
+// 舊版新手專區的網址（/learn/{組、主題或指標}、/learn/glossary）301 到哪（2026-12-06，使用者：「我認為舊版本的新手專區可以全部刪掉了」）：
+// 六組 → 問同一題的那一堂；指標 → 教它的那一步（對照頁的 realRows 寫著每一堂教的名詞與它在個股頁的網址，舊的指標教學頁跟個股頁同一個 slug）；
+// 其餘回新手專區
+const RETIRED_GROUP_LESSONS: Record<string, string> = { earnings: 'earnings', dividends: 'dividends', valuation: 'valuation', 'cash-quality': 'cash', safety: 'safety', growth: 'growth' }
+export function retiredLearnTarget(slug: string): string {
+  const lesson = RETIRED_GROUP_LESSONS[slug]
+  if (lesson) return learnLessonPath(lesson)
+  const row = LEARN_LESSONS.flatMap(item => item.recap?.realRows ?? []).find(item => item.page === slug)
+  return (row && learnStepForTerm(row.term)) || '/learn'
+}

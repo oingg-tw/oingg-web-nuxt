@@ -137,12 +137,15 @@ const CASH_FLOW_LINKS = [
   { slug: 'fcf-conversion-rate', topic: '自由現金流轉換率' },
   { slug: 'capex-to-revenue', topic: '資本支出占營收比' }
 ]
+// 頁尾第一個連結是教這個名詞的那一課（2026-12-06 起；原本是舊版新手專區的指標教學頁，同一天淘汰）：沒有一堂教的就不放
+const learnStep = learnStepForTerm(page.topic)
+const learnLink = learnStep ? [{ to: learnStep, label: `${page.learnLabel}（新手專區）` }] : []
 const footerLinks = computed(() => props.kind === 'cashFlow' ? [
-  { to: metricPath(page.metricCode), label: `${page.learnLabel}（新手專區）` },
+  ...learnLink,
   ...CASH_FLOW_LINKS.map(link => ({ to: `/stock/${code.value}/${link.slug}`, label: link.topic })),
   { to: `/stock/${code.value}/cash-flow-statement`, label: `${stockShortName.value} ${code.value} 最新一期的現金流量表` }
 ] : [
-  { to: metricPath('learnMetricCode' in page ? page.learnMetricCode : page.metricCode), label: `${page.learnLabel}（新手專區）` },
+  ...learnLink,
   ...(isBank.value ? BANK_SIBLINGS : SIBLINGS).filter(sibling => `/${sibling.slug}` !== page.pathSuffix).map(sibling => ({ to: `/stock/${code.value}/${sibling.slug}`, label: sibling.topic })),
   ...(props.kind === 'debt' ? [{ to: `/stock/${code.value}/debt-ratio`, label: '負債比率' }] : []),
   ...(props.kind === 'equity' ? [{ to: `/stock/${code.value}/equity-source`, label: '淨值從哪來' }, { to: `/stock/${code.value}/equity-growth`, label: '淨值成長年增率' }] : []),

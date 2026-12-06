@@ -103,7 +103,8 @@ const overviewAnswer = computed(() => joinSentences([todayYieldText.value, ownRa
 
 
 const footerLinks = computed(() => [
-  { to: `/learn/dividend-source/${code.value}`, label: `${stockShortName.value} ${code.value} 的配息從哪來（新手專區）` },
+  // 配息從哪來（2026-12-06 起是第 1 堂的真的公司對照頁：這家公司的毛利率、淨利率、每股盈餘到現金股利跟巷口咖啡並排；原本的 /learn/dividend-source 淘汰）
+  { to: learnRealPath('earnings', code.value), label: `${stockShortName.value} ${code.value} 的配息從哪來（新手專區）` },
   { to: `/stock/${code.value}/dividend-payout-ratio`, label: '盈餘發放率' },
   { to: `/stock/${code.value}/dividend-coverage-ratio`, label: '現金流量股利保障倍數' }
 ])

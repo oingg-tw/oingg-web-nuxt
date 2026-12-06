@@ -92,8 +92,6 @@ export default defineEventHandler(async () => {
   const urls: { loc: string }[] = []
   for (const symbol of symbols) {
     for (const suffix of INDEXABLE_SUFFIXES) urls.push({ loc: `/stock/${symbol}${suffix}` })
-    // 配息從哪來 2026-10-12 搬到新手專區
-    urls.push({ loc: `/learn/dividend-source/${symbol}` })
     // METRIC_PAGES (the 指標專頁 family) sits behind the pilot gate: this
     // is a per-symbol × per-metric page family that could add thousands of URLs at once, and
     // 2026-09-19's call was to watch how the first batch indexes before widening. It was held out

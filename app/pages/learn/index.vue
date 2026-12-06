@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ArrowRight, Check, Coin, CoffeeCup, Notebook, Present, PriceTag, TrendCharts, Umbrella, Wallet } from '@element-plus/icons-vue'
+import { Check, Coin, CoffeeCup, Present, PriceTag, TrendCharts, Umbrella, Wallet } from '@element-plus/icons-vue'
 // /learn — 新手專區首頁（2026-12-04 改版，使用者「開工吧」，設計畫布 v3 的 C-home-phone）：七堂課，用一家假設的咖啡廳「巷口咖啡」
 // 一步一張圖看懂財報。一條路由上往下：讀完的打勾，下一堂框起來、放「開始」，還沒畫好完整畫面的課寫「準備中」、不能點。
 // 讀到哪裡記在這台瀏覽器的 cookie（課程小結寫的），伺服器第一個畫面就照它畫，不會跳。
-// 原本的首頁（用一家真實公司的配息一步一步拆，2026-10-12）拆成兩處：真實公司那條拆解在 /learn/dividend-source/{代號}，
-// 第 1 堂的小結連過去；六組指標搬到指標辭典（/learn/glossary）。
+// 2026-12-06 起有新手專區的側欄（七堂課，LearnNav），同新手專區每一頁；舊版的頁面（配息從哪來、六組、每個指標的教學、指標辭典）同一天拿掉
+//（使用者：「我認為舊版本的新手專區可以全部刪掉了」），舊網址 301 到教同一件事的那一堂（pages/learn/[slug].vue）。
 const NuxtLink = resolveComponent('NuxtLink')
 const ICONS = { cup: CoffeeCup, gift: Present, coin: Coin, tag: PriceTag, wallet: Wallet, umbrella: Umbrella, trend: TrendCharts }
 
@@ -37,6 +37,7 @@ const { breadcrumbs } = useHubPageSeo({
   <div class="app-page app-page--compact learn-home">
     <h1 class="app-page__title">新手專區</h1>
     <StockBreadcrumb :items="breadcrumbs" />
+    <LearnNav />
     <p class="learn-home__lead">七堂課，用一家假設的咖啡廳「巷口咖啡」，一步一張圖看懂財報。</p>
 
     <div class="learn-home__body">
@@ -68,14 +69,6 @@ const { breadcrumbs } = useHubPageSeo({
       </li>
     </ol>
 
-    <NuxtLink to="/learn/glossary" class="app-card learn-home__glossary">
-      <el-icon size="1.25rem" class="learn-home__glossary-icon" aria-hidden="true"><Notebook /></el-icon>
-      <span class="learn-home__shop-text">
-        <strong>指標辭典</strong>
-        <span>遇到看不懂的詞，查這裡</span>
-      </span>
-      <el-icon class="learn-home__glossary-arrow" aria-hidden="true"><ArrowRight /></el-icon>
-    </NuxtLink>
     </div>
 
     <p class="hub-disclaimer">巷口咖啡是為了說明而假設的店，數字都是虛構的。以上為指標與方法本身的說明，不代表本站對任何個股之評等或投資建議。</p>
@@ -93,15 +86,14 @@ const { breadcrumbs } = useHubPageSeo({
   max-width: 640px;
 }
 
-/* 電腦上兩欄（2026-12-05，使用者：「learn 這邊的頁面 電腦上面看 仍是呈現手機版本」）：左邊是七堂課那條路，右邊是巷口咖啡、讀完的收尾與
-   指標辭典。880px：課的那一欄要 540px（標題、一句話與開始按鈕不折成兩行）＋右邊 300px＋間距 32px */
+/* 電腦上兩欄（2026-12-05，使用者：「learn 這邊的頁面 電腦上面看 仍是呈現手機版本」）：左邊是七堂課那條路，右邊是巷口咖啡與讀完的收尾。880px：課的那一欄要 540px（標題、一句話與開始按鈕不折成兩行）＋右邊 300px＋間距 32px */
 @container (min-width: 880px) {
   .learn-home__body {
     display: grid;
     max-width: none;
     grid-template-columns: minmax(0, 1fr) 300px;
-    grid-template-rows: auto auto 1fr;
-    grid-template-areas: 'lessons shop' 'lessons done' 'lessons glossary';
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'lessons shop' 'lessons done';
     align-items: start;
     column-gap: 32px;
     row-gap: 16px;
@@ -121,10 +113,6 @@ const { breadcrumbs } = useHubPageSeo({
     margin: 0;
   }
 
-  .learn-home__body > .learn-home__glossary {
-    grid-area: glossary;
-    margin: 0;
-  }
 }
 
 /* 七堂讀完的收尾 */
@@ -154,8 +142,7 @@ const { breadcrumbs } = useHubPageSeo({
   line-height: 1.7;
 }
 
-.learn-home__shop,
-.learn-home__glossary {
+.learn-home__shop {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -257,13 +244,11 @@ const { breadcrumbs } = useHubPageSeo({
   text-decoration: none;
 }
 
-a.learn-home__card:hover,
-.learn-home__glossary:hover {
+a.learn-home__card:hover {
   border-color: var(--el-color-primary);
 }
 
-a.learn-home__card:focus-visible,
-.learn-home__glossary:focus-visible {
+a.learn-home__card:focus-visible {
   outline: 2px solid var(--el-color-primary);
   outline-offset: 2px;
 }
@@ -304,18 +289,4 @@ a.learn-home__card:focus-visible,
   font-size: 1rem;
 }
 
-.learn-home__glossary {
-  margin-bottom: 16px;
-  color: var(--el-text-color-primary);
-  text-decoration: none;
-}
-
-.learn-home__glossary-icon {
-  color: var(--el-color-primary-dark-2);
-}
-
-.learn-home__glossary-arrow {
-  margin-left: auto;
-  color: var(--el-text-color-secondary);
-}
 </style>

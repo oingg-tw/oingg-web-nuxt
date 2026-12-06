@@ -30,7 +30,7 @@ const nextLesson = LEARN_LESSONS.slice(number).find(item => item.steps) ?? null
 // 開場的「這堂課怎麼算」就是小結「這堂課走過的路」那幾站，還沒有數字：同一組圖示、同樣的名稱，開頭看路線，結尾看路線上的答案。
 // 只有每一站都畫了圖示的課才有（第 1 堂）；其他堂開場只寫幾步、幾分鐘
 const stops = recap.path.every(item => item.icon) ? recap.path : null
-const realLink = recap.realRows ? learnRealPath(lesson.slug) : recap.realCompany
+const realLink = learnRealPath(lesson.slug)
 
 // 走到小結就算讀完這一堂（首頁的「讀完了／接下來」）。cookie 在伺服器那一刻就寫，首頁第一個畫面就照它畫
 const finished = useCookie<string[]>(LEARN_PROGRESS_COOKIE, { maxAge: 60 * 60 * 24 * 365, sameSite: 'lax', default: () => [] })
