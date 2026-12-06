@@ -57,8 +57,8 @@ const openPanel = page => page.evaluate(() => {
   const b = body.getBoundingClientRect()
   const style = getComputedStyle(body)
   const rect = (el) => { const r = el.getBoundingClientRect(); return { name: el.textContent.trim().slice(0, 10), left: r.left, right: r.right, top: r.top, bottom: r.bottom } }
-  // 重置刻意放在頁尾最左邊（2026-11-29 設定範圍方案 A），不跟其他按鈕量 8px
-  const buttons = [...dialog.querySelectorAll('.el-dialog__footer .el-button:not(.condition-panel__reset)')].filter(el => el.getClientRects().length).map(rect)
+  // 重置刻意放在頁尾最左邊（2026-11-29 設定範圍方案 A），欄位設定的新增欄位也是（2026-12-06），不跟其他按鈕量 8px
+  const buttons = [...dialog.querySelectorAll('.el-dialog__footer .el-button:not(.condition-panel__reset):not(.column-settings__add)')].filter(el => el.getClientRects().length).map(rect)
   return {
     title: dialog.querySelector('.el-dialog__title')?.textContent.trim() ?? '',
     titleLeft: dialog.querySelector('.el-dialog__title').getBoundingClientRect().left - d.left,
