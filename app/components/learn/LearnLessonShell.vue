@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Close } from '@element-plus/icons-vue'
-// 新手專區一堂課的外框（2026-12-04，設計畫布 v3）：上面 ✕ 回新手專區與進度條，底下是這一個畫面（頁面自己排，上一步／下一步也是）。
+// 新手專區一堂課的外框（2026-12-04，設計畫布 v3）：上面是進度條與右上的 ✕（回新手專區），底下是這一個畫面（頁面自己排，上一步／下一步也是）。
+// ✕ 在右上（2026-12-06，使用者：「為什麼關閉在左上？這樣用戶體驗會一致嗎？」）：照使用者 2026-09-23 的規則「左上用上一頁，右上才用關閉」，
+// 全站對話框、底部面板、公告橫幅的 ✕ 也都在右上。原本照畫布 v3 放左上（學語言的 app 那樣），跟全站反過來
 // 不用網站的頁首與側欄（頁面 layout: false）：一步一個畫面、手機不捲動（畫布的規則），讀者只看這一步。
 // 電腦版照畫布 v2 的「電腦版的一步」：課名寫在左上，進度條自己一列，每一段底下寫那一步的名稱。
 // current：第幾步，或開場、小結、小結之後「換成真的公司」那一頁（real，2026-12-05：進度條跟小結一樣是滿的）
@@ -27,9 +29,6 @@ const counter = computed(() => (props.current === 'intro' ? `第 ${props.number}
 <template>
   <div class="learn-lesson">
     <header class="learn-lesson__bar">
-      <NuxtLink to="/learn" class="learn-lesson__close" aria-label="回新手專區">
-        <el-icon size="1.25rem"><Close /></el-icon>
-      </NuxtLink>
       <p class="learn-lesson__name">第 {{ number }} 堂　{{ lesson.title }}</p>
       <div
         class="learn-lesson__progress"
@@ -47,6 +46,9 @@ const counter = computed(() => (props.current === 'intro' ? `第 ${props.number}
         </span>
       </div>
       <span class="learn-lesson__count" :aria-hidden="current === 'intro' ? undefined : 'true'">{{ counter }}</span>
+      <NuxtLink to="/learn" class="learn-lesson__close" aria-label="回新手專區">
+        <el-icon size="1.25rem"><Close /></el-icon>
+      </NuxtLink>
     </header>
     <main id="learn-main" class="learn-lesson__main">
       <slot />
@@ -68,7 +70,7 @@ const counter = computed(() => (props.current === 'intro' ? `第 ${props.number}
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: env(safe-area-inset-top, 0px) 16px 0 4px;
+  padding: env(safe-area-inset-top, 0px) 4px 0 16px;
   min-height: 56px;
 }
 
@@ -147,9 +149,18 @@ const counter = computed(() => (props.current === 'intro' ? `第 ${props.number}
 
 @media (min-width: 768px) {
   .learn-lesson__bar {
+    position: relative;
     flex-wrap: wrap;
-    padding: 12px 24px 0 12px;
+    /* 右邊留給 ✕（12＋44＋16） */
+    padding: 12px 72px 0 24px;
     column-gap: 16px;
+  }
+
+  /* ✕ 釘在右上角：這一列會自己換行（寬的時候進度條跟課名同一列、窄一點才自己一列），放在流裡會被排進課名與進度條中間 */
+  .learn-lesson__close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
   }
 
   .learn-lesson__name {

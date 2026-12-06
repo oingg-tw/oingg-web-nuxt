@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import zhTw from 'element-plus/es/locale/lang/zh-tw'
-const route = useRoute()
 // One app-shell layout for every width (layouts/default.vue, 2026-09-19 — see its own comment
 // for why the former desktop/mobile split, chosen here from a cookie-seeded isWide, re-mounted
 // the whole page on every cookie-less first visit). A page can still opt into the standalone
 // landing layout via definePageMeta({ layout: 'landing' }) (index.vue, blog, design).
-const layoutName = computed(() => (route.meta.layout as 'landing' | undefined) ?? 'default')
+// <NuxtLayout> 不帶 name（2026-12-06）：Nuxt 自己照頁面的 layout 算，結果跟原本這裡算的一樣；帶了 name，Nuxt 就不提供「換版面時舊版面
+// 留著舊頁」的保護，換頁那一刻新頁先畫在舊的那一層、外框到了才跳到原位（使用者：「電腦版 learn/lessons/earnings 點下左上關閉時 會跳動」）
 
 // Mounted once, app-wide, so the mode/color → <html> sync (see useAppTheme.ts) is live from
 // the very first page regardless of which one that happens to be.
@@ -79,7 +79,7 @@ onMounted(() => {
            都好了才換掉舊頁，中階手機要 0.6～1.6 秒，期間畫面完全沒動、像沒點到。超過 200ms 才出現；主色純色（背景不用漸層的規則） -->
       <NuxtLoadingIndicator color="var(--el-color-primary)" :height="3" />
       <NuxtRouteAnnouncer />
-      <NuxtLayout :name="layoutName">
+      <NuxtLayout>
         <NuxtPage />
       </NuxtLayout>
       <UserLoginDialog />

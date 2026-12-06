@@ -4,7 +4,7 @@
 // 每一步教的名詞（營收、毛利率…）也各是一頁。畫面與文字都在 shared/utils/learn-lessons.ts，這一頁只排版。
 // 手機一步一個畫面、不捲動（畫布的規則）：標題、圖、一句說明、點開才出現的問題、名詞卡，按鈕貼在畫面底部；電腦版標題橫跨上方，
 // 下面圖在左、字在右（2026-12-05 起標題在圖的上面，見 .learn-screen__head）。
-definePageMeta({ layout: false, key: route => route.fullPath })
+definePageMeta({ layout: 'bare', key: route => route.fullPath })
 
 const route = useRoute()
 const found = findLearnLesson(String(route.params.lesson))

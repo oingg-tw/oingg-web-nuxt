@@ -127,6 +127,34 @@ for (const lesson of LEARN_LESSONS.filter(item => item.steps)) {
   check(await page.getByText(`${label}・讀完了`).isVisible(), `走到小結之後，首頁寫「${label}・讀完了」`)
   await context.close()
 }
+// ✕ 回新手專區（2026-12-06，使用者：「電腦版 learn/lessons/earnings 點下左上關閉時 會跳動 而且為什麼關閉在左上？」）：✕ 在右上
+// （使用者 2026-09-23 的規則「左上用上一頁，右上才用關閉」）；換頁時課程頁留到新手專區連同網站外框準備好才換，中間沒有一格
+// 新手專區的標題畫在外框之外（app.vue 的 <NuxtLayout> 帶了 name、或課程頁用 layout: false，標題會先出現在 0,0）
+for (const [tag, options] of [['手機', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['電腦', { viewport: { width: 1440, height: 900 } }]]) {
+  const context = await browser.newContext(options)
+  await context.addCookies([{ name: 'analytics-consent', value: 'denied', url: base }])
+  await context.addInitScript(() => {
+    window.__learnFrames = []
+    const tick = () => {
+      const h1 = [...document.querySelectorAll('h1')].find(h => h.getBoundingClientRect().height > 0)
+      if (location.pathname === '/learn' && h1) window.__learnFrames.push(Math.round(h1.getBoundingClientRect().top))
+      if (window.__learnFrames.length < 600) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  const page = await context.newPage()
+  await page.goto(base + learnLessonPath(LEARN_LESSONS[0].slug), { waitUntil: 'networkidle' })
+  const close = page.locator('a[aria-label="回新手專區"]')
+  const box = await close.boundingBox()
+  check(box && box.x > page.viewportSize().width / 2, `${tag} 課程的 ✕ 在右上（x ${Math.round(box?.x ?? -1)}）`)
+  await close.click()
+  // 網址先換、頁面後畫：等新手專區的標題出來再多收幾格（只等網址就讀，一格都還沒畫）
+  await page.getByRole('heading', { level: 1, name: '新手專區' }).waitFor()
+  await page.waitForTimeout(300)
+  const frames = await page.evaluate(() => window.__learnFrames)
+  check(frames.length > 0 && Math.min(...frames) >= 40, `${tag} 按 ✕ 回新手專區，標題沒有先畫在網站外框之外（最上 ${Math.min(...frames)}px）`)
+  await context.close()
+}
 await browser.close()
 
 console.log(failures.length ? `\n${failures.length} 項沒過` : '\n新手專區的課檢查通過')

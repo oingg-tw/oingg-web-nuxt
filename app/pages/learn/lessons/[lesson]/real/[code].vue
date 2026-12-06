@@ -4,7 +4,7 @@
 // 原本小結直接連到那家公司某一個指標的頁面：那一頁第一句是「單季…、近四季…」，課程沒教過；一堂教三、四個名詞，也只連到一個。
 // 這一頁把這堂課的名詞跟巷口咖啡並排，一句話講清楚數字底下寫的期間，每一列再連到那個數字的歷年頁面。
 // 數字跟個股頁同一個來源（/api/learn/real，伺服器一次讀好），這一頁只排版。不給搜尋引擎收錄：內容很薄，每家公司一頁
-definePageMeta({ layout: false, key: route => route.fullPath })
+definePageMeta({ layout: 'bare', key: route => route.fullPath })
 
 const route = useRoute()
 const code = computed(() => String(route.params.code))
