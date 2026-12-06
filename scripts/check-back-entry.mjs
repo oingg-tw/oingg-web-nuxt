@@ -19,6 +19,9 @@ async function visit(...paths) {
     await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 60000 })
   }
   await page.waitForTimeout(600)
+  // DEV 有 Cookie 說明橫幅（本機 dev 沒有），它蓋住底部的「其他頁面」列：拒絕一次就不再出現
+  const consent = page.locator('.consent-banner button', { hasText: '拒絕' })
+  if (await consent.isVisible()) { await consent.click(); await page.waitForTimeout(300) }
 }
 const back = async () => { await page.goBack({ timeout: 30000 }).catch(() => {}); await settle() }
 const layerOpen = () => page.locator('.slide-layer--open').count()
@@ -82,7 +85,9 @@ await page.locator('.app-bottom-nav__bar').click(); await page.waitForTimeout(40
 const target = await page.evaluate(() => [...document.querySelectorAll('.app-bottom-nav__sheet a[href]')]
   .map(a => a.getAttribute('href')).find(h => h.startsWith('/stock/2330/') && h !== '/stock/2330/eps'))
 await page.locator(`.app-bottom-nav__sheet a[href="${target}"]`).first().click()
-await page.waitForURL(u => new URL(u).pathname === target, { timeout: 30000 }); await settle()
+await page.waitForURL(u => new URL(u).pathname === target, { timeout: 30000 })
+// 面板在新頁畫出來時才收（換頁的 watcher 看的是頁面讀完後的路由）：DEV 讀資料比本機慢，等它收起而不是固定等
+await page.waitForFunction(() => !document.querySelector('.app-bottom-nav')?.open, null, { timeout: 15000 }).catch(() => {}); await settle()
 check(!(await sheetOpen()), `從面板換頁到 ${target} 後面板收起`)
 await back()
 check(path() === '/stock/2330/eps', `從面板換頁後，返回到 /stock/2330/eps（${path()}）`)
