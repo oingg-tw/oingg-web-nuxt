@@ -150,9 +150,9 @@ useHead({
 }
 
 .blog-post__body :deep(p) {
-  margin: 0 0 20px;
+  margin: 0 0 1.5em;
   font-size: 1.125rem;
-  line-height: 1.75;
+  line-height: 1.7;
   letter-spacing: 0.02em;
   color: var(--el-text-color-secondary);
 }
@@ -163,12 +163,21 @@ useHead({
 
 .blog-post__body :deep(ul),
 .blog-post__body :deep(ol) {
-  margin: 0 0 20px;
+  margin: 0 0 1.5em;
   padding-left: 24px;
   font-size: 1.125rem;
-  line-height: 1.75;
+  line-height: 1.7;
   letter-spacing: 0.02em;
   color: var(--el-text-color-secondary);
+}
+
+/* 易讀指南（2026-12-07，使用者「三項都改」）：行距 1.7、段距 1.5 個字高；手機字級 16px，375 寬每行約 20 個中文字（指南建議 20～29 字，18px 只有 17 字） */
+@media not all and (min-width: 768px) {
+  .blog-post__body :deep(p),
+  .blog-post__body :deep(ul),
+  .blog-post__body :deep(ol) {
+    font-size: 1rem;
+  }
 }
 
 .blog-post__body :deep(li) {
