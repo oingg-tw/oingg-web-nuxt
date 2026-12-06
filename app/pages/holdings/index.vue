@@ -638,9 +638,10 @@ async function submit() {
               <li v-if="dayDate">今日漲跌是 {{ dayDate }} 的收盤價對前一個有成交日的收盤價（跟觀察清單的漲跌相同），總覽的漲跌幅依前一日市值加權；那天沒有成交的持股不計入。上市、上櫃的收盤價更新時間不同（見下面的資料更新時間），還沒更新的那幾檔，明細標出它的日期、不計入總覽。除息當天的漲跌包含配息造成的下跌，不是對除息參考價。</li>
               <li>預估年度股利＝持有股數 × 每股現金股利。普通股是一年份的現金股利（已換算配股後的股數）：{{ ANNUAL_CASH_DIVIDEND_BASIS }}。ETF 採近 12 個月已除息的配息<template v-if="etfWindow">，區間是 {{ etfWindow.from }}～{{ etfWindow.to }}</template>。特別股採發行條件所訂年股息。只反映已除息、董事會已決議或已公告的股利，不代表未來配息金額。</li>
               <li>殖利率是交易所公布的每檔殖利率，依市值加權<template v-if="yieldDates">（{{ yieldDates }}）</template><template v-if="portfolioYield.coverage < 0.995">，涵蓋 {{ (portfolioYield.coverage * 100).toFixed(0) }}% 的市值（ETF 等沒有公布殖利率的不計入）</template>。<template v-if="marketYield">大盤是上市公司依市值加權<template v-if="marketYield.date">（{{ marketYield.date }}）</template>，不含上櫃，台積電等權值股的占比很大。</template>殖利率是股利除以股價，股價下跌也會讓它變高，不是報酬率。</li>
-              <!-- shortcut: 時間抄自上游排程（twse-ts、tpex-ts、fundclear-ts 的 scheduler.config.ts，mops-ts deploy/README.md，2026-11-12），
+              <!-- shortcut: 時間是數據中台讀得到的時刻（2026-12-06 回覆，依 PRD 11-23～12-04 平日的批次紀錄）：收盤價請求時直接讀交易所日行情
+                   （櫃買 11-21 起 16:10 抓，原本寫的 17:00 那班 11-28 拿掉了），交易所公布的殖利率要等批次跑完，股利現讀公開觀測站。
                    上游改排程不會通知這裡；上游有提供排程時間的 API 時改讀它 -->
-              <li>資料更新時間（台北時間）：收盤價在每個交易日上櫃約 17:00、上市約 17:50 更新；殖利率上市約 17:35、上櫃約 18:35；股利每天 06:10～09:00。交易所或公司晚發布時會跟著延後。</li>
+              <li>資料更新時間（台北時間）：收盤價在每個交易日上櫃約 16:10、上市約 17:50 更新；殖利率上市約 17:40、上櫃約 18:40；股利跟著公開資訊觀測站，每天早上一批，之後約每 3 小時一次。交易所或公司晚發布時會跟著延後。</li>
             </ul>
           </details>
 
