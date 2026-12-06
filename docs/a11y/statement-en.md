@@ -14,7 +14,7 @@ This is the English text of the statement published at `/accessibility`. The Chi
 
 ## Scope
 
-The whole site, public and signed-in: the landing page, 股東月曆 (shareholder calendar), the 普通股／特別股／ETF screeners and their condition pages, the individual 特別股 and ETF pages, 產業索引 (industry index) and every sector page, every 個股 page family, 排行 (rankings), 指標說明 (metric explanations), 總經特區 (macro zone), the blog, and the signed-in tools 持股管理 (holdings), 觀察清單 (watchlist), 個人資料設定 and 外觀設定.
+The whole site, public and signed-in: the landing page, 股東月曆 (shareholder calendar), the 普通股／特別股／ETF screeners and the 選股策略 (screening strategies) page, the individual 特別股 and ETF pages, 產業索引 (industry index) and every sector page, every 個股 page family, 排行 (rankings), 指標說明 (metric explanations), 總經特區 (macro zone), the blog, and the signed-in tools 持股管理 (holdings), 觀察清單 (watchlist), 個人資料設定 and 外觀設定.
 
 **Third-party content:** the sign-in dialog is rendered by FirebaseUI. Its markup is Firebase's; the site overrides its colours where contrast required it and lists anything it cannot change under *Known limitations*.
 
