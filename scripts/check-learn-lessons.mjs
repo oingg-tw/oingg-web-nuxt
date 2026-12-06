@@ -5,6 +5,7 @@
 // 那家公司的數字（要連得到業務中台）、連得到下一堂與小結；小結連得到它。標題、描述長度、標題層級與 axe 在 check-hub-pages（HUB_PAGES_ONLY=/learn）。
 // 2026-12-06 起課程用網站的版面（使用者：「新手專區 回到網站的版面」）：「一個畫面」量的是課程本身（網站的頁尾接在後面），手機到底部列上緣、
 // 內容在上一步／下一步上面結束，電腦到視窗底；側欄列這一堂的每一個畫面、標出目前那一個，手機的底部列寫「目前：毛利率・2/7」。
+// 側欄跟排行的同一套（2026-12-06）：七堂各一列按鈕，只有這一堂展開，按了收起來（這一堂標成目前位置）、再按展開；真的公司不在側欄。
 // Run: 本機 dev（:3000）開著，node scripts/check-learn-lessons.mjs（LEARN_URL= 換伺服器）
 import { chromium } from 'playwright'
 import { LEARN_LESSONS, learnLessonPath, learnLessonPaths, learnRealPath } from '../shared/utils/learn-lessons.ts'
@@ -163,12 +164,34 @@ for (const lesson of LEARN_LESSONS.filter(item => item.steps)) {
   }))
   check(rail.header && ['/learn', ...paths].every(path => rail.links.includes(path)), `電腦 ${lesson.slug} 有網站頁首，側欄列新手專區與這一堂的 ${paths.length} 個畫面`)
   check(rail.current.length === 1 && rail.current[0] === paths[2], `電腦 側欄標出目前那一步（${rail.current.join('、')}）`)
+  // 跟排行側欄同一套（2026-12-06，使用者：「新手專區sidebar item 打開以後 無法收合回去呢」）：七堂各一列按鈕，只有這一堂展開；
+  // 按一下收起來，這一堂標成目前位置，再按一下展開。真的公司不在側欄（同一天，使用者：「真的公司從新手專區的sidebar移除」）
+  const toggles = desk.locator('.app-nav-rail .rail-toggle')
+  const expanded = await toggles.evaluateAll(list => list.map(button => button.getAttribute('aria-expanded')))
+  check(expanded.length === 7 && expanded[0] === 'true' && expanded.filter(value => value === 'true').length === 1, `電腦 側欄七堂各一列，只有這一堂展開（${expanded.join('、')}）`)
+  const mine = toggles.first()
+  const list = desk.locator(`#${await mine.getAttribute('aria-controls')}`)
+  await mine.click()
+  const closed = { expanded: await mine.getAttribute('aria-expanded'), current: await mine.getAttribute('aria-current'), shown: await list.isVisible() }
+  await mine.click()
+  const reopened = await list.isVisible()
+  check(closed.expanded === 'false' && closed.current === 'true' && !closed.shown && reopened, `電腦 按這一堂收起來、標成目前位置，再按一下展開（${JSON.stringify(closed)}，再展開 ${reopened}）`)
+  check(!rail.links.some(href => href.includes('/real/')), '電腦 側欄沒有真的公司')
+  await desk.goto(base + learnRealPath(lesson.slug), { waitUntil: 'networkidle' })
+  const realMark = await desk.evaluate(() => ({
+    lesson: document.querySelector('.app-nav-rail .rail-toggle[aria-current="true"]')?.textContent.trim(),
+    pages: document.querySelectorAll('.app-nav-rail a[aria-current="page"]').length
+  }))
+  check(realMark.lesson === lesson.title && realMark.pages === 0, `電腦 真的公司那一頁，側欄標出這一堂（${realMark.lesson}，另外標了 ${realMark.pages} 列）`)
   await desk.close()
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   await phone.goto(base + paths[2], { waitUntil: 'networkidle' })
   const bar = (await phone.locator('.app-bottom-nav__current').textContent())?.trim()
   const want = `目前：${lesson.steps[1].label}・2/${lesson.steps.length}`
   check(bar === want, `手機 底部列寫「${want}」（${bar}）`)
+  await phone.goto(base + paths[0], { waitUntil: 'networkidle' })
+  const introBar = (await phone.locator('.app-bottom-nav__current').textContent())?.trim()
+  check(introBar === '目前：開場・第 1 堂', `手機 開場的底部列寫「目前：開場・第 1 堂」（${introBar}）`)
   await phone.close()
 }
 await browser.close()

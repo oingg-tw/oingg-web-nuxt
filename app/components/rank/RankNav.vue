@@ -26,7 +26,7 @@ function toggle(key: string) {
   open.value = next
 }
 // 目前這一頁所在的那一類被收起來時，那一列標成目前位置（2026-12-06，對照使用者給的側欄設計文件，使用者選「排行分類顯示目前位置」）：
-// 原本收起來就看不出自己在哪一類。展開時由排行那一列自己標（NuxtLink 的 aria-current="page"），不標兩個。樣子是 .rail-item[aria-current]
+// 原本收起來就看不出自己在哪一類。展開時由排行那一列自己標（NuxtLink 的 aria-current="page"），不標兩個。樣子是 main.css 的 .rail-toggle[aria-current]
 const currentWhenClosed = (key: string) => (currentPage.value?.category === key && !open.value.has(key) ? 'true' : undefined)
 const categoryTitle = (key: string) => RANK_CATEGORIES.find(category => category.key === key)?.title ?? ''
 // 手機底部條「目前：獲利・五年平均 ROE」
@@ -43,12 +43,12 @@ const current = computed(() => (currentPage.value ? `${categoryTitle(currentPage
           <p :id="`rank-nav-sheet-group-${group.key}`" class="rail-heading">{{ group.name }}</p>
           <ul class="rail-sublist" :aria-labelledby="`rank-nav-sheet-group-${group.key}`">
             <li v-for="category in group.categories" :key="category.key">
-              <button type="button" class="rail-item rank-nav__toggle" :aria-expanded="open.has(category.key)" :aria-controls="`rank-nav-sheet-${category.key}`" :aria-current="currentWhenClosed(category.key)" @click="toggle(category.key)">
-                <el-icon class="rank-nav__chevron" aria-hidden="true"><ArrowRight /></el-icon><span>{{ category.title }}</span><span class="rank-nav__count">{{ category.pages.length }}</span>
+              <button type="button" class="rail-item rail-toggle" :aria-expanded="open.has(category.key)" :aria-controls="`rank-nav-sheet-${category.key}`" :aria-current="currentWhenClosed(category.key)" @click="toggle(category.key)">
+                <el-icon class="rail-chevron" aria-hidden="true"><ArrowRight /></el-icon><span class="rail-toggle__name">{{ category.title }}</span><span class="rail-count">{{ category.pages.length }}</span>
               </button>
               <ul v-show="open.has(category.key)" :id="`rank-nav-sheet-${category.key}`" class="rail-sublist">
                 <li v-for="page in category.pages" :key="page.slug">
-                  <NuxtLink :to="rankPath(page.slug)" class="rail-item rank-nav__page">{{ page.short ?? page.label }}</NuxtLink>
+                  <NuxtLink :to="rankPath(page.slug)" class="rail-item rail-nested">{{ page.short ?? page.label }}</NuxtLink>
                 </li>
               </ul>
             </li>
@@ -66,12 +66,12 @@ const current = computed(() => (currentPage.value ? `${categoryTitle(currentPage
           <p :id="`rank-nav-rail-group-${group.key}`" class="rail-heading">{{ group.name }}</p>
           <ul class="rail-sublist" :aria-labelledby="`rank-nav-rail-group-${group.key}`">
             <li v-for="category in group.categories" :key="category.key">
-              <button type="button" class="rail-item rank-nav__toggle" :aria-expanded="open.has(category.key)" :aria-controls="`rank-nav-rail-${category.key}`" :aria-current="currentWhenClosed(category.key)" @click="toggle(category.key)">
-                <el-icon class="rank-nav__chevron" aria-hidden="true"><ArrowRight /></el-icon><span>{{ category.title }}</span><span class="rank-nav__count">{{ category.pages.length }}</span>
+              <button type="button" class="rail-item rail-toggle" :aria-expanded="open.has(category.key)" :aria-controls="`rank-nav-rail-${category.key}`" :aria-current="currentWhenClosed(category.key)" @click="toggle(category.key)">
+                <el-icon class="rail-chevron" aria-hidden="true"><ArrowRight /></el-icon><span class="rail-toggle__name">{{ category.title }}</span><span class="rail-count">{{ category.pages.length }}</span>
               </button>
               <ul v-show="open.has(category.key)" :id="`rank-nav-rail-${category.key}`" class="rail-sublist">
                 <li v-for="page in category.pages" :key="page.slug">
-                  <NuxtLink :to="rankPath(page.slug)" class="rail-item rank-nav__page">{{ page.short ?? page.label }}</NuxtLink>
+                  <NuxtLink :to="rankPath(page.slug)" class="rail-item rail-nested">{{ page.short ?? page.label }}</NuxtLink>
                 </li>
               </ul>
             </li>
@@ -81,42 +81,3 @@ const current = computed(() => (currentPage.value ? `${categoryTitle(currentPage
     </nav>
   </AppNavRail>
 </template>
-
-<style scoped>
-.rank-nav__chevron {
-  flex: none;
-  color: var(--el-text-color-secondary);
-  transition: transform 0.15s;
-}
-
-.rank-nav__toggle[aria-expanded='true'] {
-  font-weight: 600;
-}
-
-.rank-nav__toggle[aria-expanded='true'] .rank-nav__chevron {
-  transform: rotate(90deg);
-}
-
-/* 收起來的目前那一類（currentWhenClosed）：底線只畫在名稱下，整列畫的話靠右的數字也會被畫到 */
-.rank-nav__toggle[aria-current] {
-  text-decoration: none;
-}
-
-.rank-nav__toggle[aria-current] > span:not(.rank-nav__count) {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-thickness: 2px;
-}
-
-/* 這一類有幾種排行：靠右、次要字色，不跟名稱擠 */
-.rank-nav__count {
-  margin-left: auto;
-  font-weight: 400;
-  color: var(--el-text-color-secondary);
-}
-
-/* 展開的排行跟分類名稱的字對齊（箭頭 16px＋間距 8px＋列的左邊 20px） */
-.rank-nav__page {
-  padding-left: 44px;
-}
-</style>

@@ -1,44 +1,50 @@
 <script setup lang="ts">
+import { ArrowRight } from '@element-plus/icons-vue'
+
 // 新手專區的側欄（2026-10-12 重做；2026-12-06 七堂課都列出來，使用者：「我想的是不管切到哪一堂。左邊sidebar都要顯示第一到第七堂。
-// 而且光是learn這一頁使用體驗就與其他頁面不同了」）：新手專區、七堂課（正在上的那一堂展開它的每一步、小結與真的公司；開場就是那一堂
-// 本身那一列）。新手專區每一頁都用這一份，首頁與課程頁，跟排行的側欄同一個樣子（RankNav）。指標辭典與六組同一天跟著舊版新手專區拿掉
-//（使用者：「我認為舊版本的新手專區可以全部刪掉了」）。兩份 DOM（窄螢幕的「其他頁面」、寬螢幕的釘選側欄）的理由在 SharedSectionNav.vue；
-// 列、組標題、分隔線的樣子在 main.css 的 .rail-*
+// 而且光是learn這一頁使用體驗就與其他頁面不同了」）。新手專區每一頁都用這一份，首頁與課程頁。同一天改成排行側欄那一套（使用者：「新手專區
+// sidebar item 打開以後 無法收合回去呢 另外這邊的風格有做到全站一致嗎」）：每一堂是一列按鈕，點了在原地展開或收起它的開場、每一步與小結，
+// 正在上的那一堂自己展開；收起來的用 v-show，連結照樣在伺服器的 HTML 裡。列上只寫課名、不寫「第 N 堂」：加了箭頭，最長的「第 1 堂 賺多少、
+// 發多少？」一列放不下（側欄字寬 200px），第幾堂寫在麵包屑與手機底部列。真的公司同一天從側欄拿掉（使用者：「真的公司從新手專區的sidebar移除」），
+// 從小結的按鈕去。兩份 DOM（窄螢幕的「其他頁面」、寬螢幕的釘選側欄）的理由在 SharedSectionNav.vue；列、組標題、展開的樣子在 main.css 的 .rail-*
 const route = useRoute()
 
 const lessons = LEARN_LESSONS.filter(lesson => lesson.steps?.length)
 const numberOf = (lesson: LearnLesson) => LEARN_LESSONS.indexOf(lesson) + 1
-const open = computed(() => {
+// 每一堂展開的畫面：開場、每一步（第 1 堂兩段中間一條分隔線，同原本進度條中間空的那一格）、小結
+const rows = lessons.map((lesson) => {
+  const groupStarts = new Set((lesson.groups ?? []).slice(0, -1).reduce<number[]>((starts, size) => [...starts, (starts.at(-1) ?? 0) + size], []))
+  const labels = ['開場', ...lesson.steps!.map(step => step.label), '小結']
+  return { lesson, screens: learnLessonPaths(lesson).map((to, index) => ({ label: labels[index]!, to, divided: groupStarts.has(index - 1) })) }
+})
+// 這一頁在哪一堂（開場、每一步、小結、真的公司都算）
+const here = computed(() => {
   const slug = /^\/learn\/lessons\/([a-z-]+)/.exec(route.path)?.[1]
   return lessons.find(lesson => lesson.slug === slug) ?? null
 })
-// 正在上的那一堂展開的畫面：每一步（第 1 堂兩段中間一條分隔線，同原本進度條中間空的那一格）、小結、真的公司
-const screens = computed(() => {
-  const lesson = open.value
-  if (!lesson) return []
-  const steps = lesson.steps ?? []
-  const groupStarts = new Set((lesson.groups ?? []).slice(0, -1).reduce<number[]>((starts, size) => [...starts, (starts.at(-1) ?? 0) + size], []))
-  return [
-    ...steps.map((step, index) => ({ label: step.label, to: learnLessonPath(lesson.slug, index + 1), divided: groupStarts.has(index) })),
-    { label: '小結', to: learnLessonPath(lesson.slug, 'recap'), divided: false },
-    ...(lesson.recap?.realRows ? [{ label: '真的公司', to: learnRealPath(lesson.slug), divided: false }] : [])
-  ]
+const open = ref(new Set<string>(here.value ? [here.value.slug] : []))
+// 走到下一堂（小結的「下一堂」）時那一堂也展開；使用者自己打開、收起的照舊
+watch(here, (lesson) => {
+  if (lesson && !open.value.has(lesson.slug)) open.value = new Set([...open.value, lesson.slug])
 })
-// 對照頁換了公司（/real/2412），網址不是清單上那一個（/real/2330），照樣把「真的公司」標成目前位置。物件綁定：undefined 也會蓋掉
-// 路由在完全符合那一列設的 aria-current="page"（見 SharedSectionNav）
-const parentTo = computed(() => (open.value && route.path.startsWith(`/learn/lessons/${open.value.slug}/real/`) ? learnRealPath(open.value.slug) : undefined))
-const mark = (to: string) => (to === parentTo.value && to !== route.path ? { 'aria-current': 'true' as const } : {})
+function toggle(slug: string) {
+  const next = new Set(open.value)
+  if (!next.delete(slug)) next.add(slug)
+  open.value = next
+}
+// 這一頁所在的那一堂收起來了，或這一頁沒有自己那一列（真的公司）：那一堂標成目前位置，同排行收起來的分類
+const currentOf = (row: (typeof rows)[number]) =>
+  here.value === row.lesson && (!open.value.has(row.lesson.slug) || !row.screens.some(screen => screen.to === route.path)) ? 'true' : undefined
 
-// 手機底部列「目前：毛利率・2/7」：手機沒有側欄與麵包屑，在哪一步寫在這裡（開場「第 1 堂」，小結、真的公司後面接第幾堂）
+// 手機底部列「目前：毛利率・2/7」：手機沒有側欄與麵包屑，在哪一步寫在這裡（開場、小結、真的公司後面接第幾堂）
 const current = computed(() => {
-  const lesson = open.value
-  if (lesson) {
-    const screen = screens.value.find(item => item.to === route.path || item.to === parentTo.value)
-    const step = lesson.steps!.findIndex((_, index) => learnLessonPath(lesson.slug, index + 1) === route.path)
-    if (step >= 0) return `${screen!.label}・${step + 1}/${lesson.steps!.length}`
-    return screen ? `${screen.label}・第 ${numberOf(lesson)} 堂` : `第 ${numberOf(lesson)} 堂`
-  }
-  return route.path === '/learn' ? '新手專區' : null
+  const lesson = here.value
+  if (!lesson) return route.path === '/learn' ? '新手專區' : null
+  const steps = lesson.steps ?? []
+  const step = steps.findIndex((_, index) => learnLessonPath(lesson.slug, index + 1) === route.path)
+  if (step >= 0) return `${steps[step]!.label}・${step + 1}/${steps.length}`
+  const screen = route.path === learnLessonPath(lesson.slug, 'recap') ? '小結' : route.path.startsWith(`${learnLessonPath(lesson.slug)}/real/`) ? '真的公司' : '開場'
+  return `${screen}・第 ${numberOf(lesson)} 堂`
 })
 </script>
 
@@ -51,11 +57,13 @@ const current = computed(() => {
         <li>
           <p id="learn-nav-sheet-lessons" class="rail-heading">七堂課</p>
           <ul class="rail-sublist" aria-labelledby="learn-nav-sheet-lessons">
-            <li v-for="lesson in lessons" :key="lesson.slug">
-              <NuxtLink :to="learnLessonPath(lesson.slug)" class="rail-item learn-nav__lesson"><span class="learn-nav__number">第 {{ numberOf(lesson) }} 堂</span>{{ lesson.title }}</NuxtLink>
-              <ul v-if="lesson === open" class="rail-sublist">
-                <li v-for="screen in screens" :key="screen.to" :class="{ 'rail-divided': screen.divided }">
-                  <NuxtLink :to="screen.to" class="rail-item learn-nav__screen" v-bind="mark(screen.to)">{{ screen.label }}</NuxtLink>
+            <li v-for="row in rows" :key="row.lesson.slug">
+              <button type="button" class="rail-item rail-toggle" :aria-expanded="open.has(row.lesson.slug)" :aria-controls="`learn-nav-sheet-${row.lesson.slug}`" :aria-current="currentOf(row)" @click="toggle(row.lesson.slug)">
+                <el-icon class="rail-chevron" aria-hidden="true"><ArrowRight /></el-icon><span class="rail-toggle__name">{{ row.lesson.title }}</span>
+              </button>
+              <ul v-show="open.has(row.lesson.slug)" :id="`learn-nav-sheet-${row.lesson.slug}`" class="rail-sublist">
+                <li v-for="screen in row.screens" :key="screen.to" :class="{ 'rail-divided': screen.divided }">
+                  <NuxtLink :to="screen.to" class="rail-item rail-nested">{{ screen.label }}</NuxtLink>
                 </li>
               </ul>
             </li>
@@ -72,11 +80,13 @@ const current = computed(() => {
         <li>
           <p id="learn-nav-rail-lessons" class="rail-heading">七堂課</p>
           <ul class="rail-sublist" aria-labelledby="learn-nav-rail-lessons">
-            <li v-for="lesson in lessons" :key="lesson.slug">
-              <NuxtLink :to="learnLessonPath(lesson.slug)" class="rail-item learn-nav__lesson"><span class="learn-nav__number">第 {{ numberOf(lesson) }} 堂</span>{{ lesson.title }}</NuxtLink>
-              <ul v-if="lesson === open" class="rail-sublist">
-                <li v-for="screen in screens" :key="screen.to" :class="{ 'rail-divided': screen.divided }">
-                  <NuxtLink :to="screen.to" class="rail-item learn-nav__screen" v-bind="mark(screen.to)">{{ screen.label }}</NuxtLink>
+            <li v-for="row in rows" :key="row.lesson.slug">
+              <button type="button" class="rail-item rail-toggle" :aria-expanded="open.has(row.lesson.slug)" :aria-controls="`learn-nav-rail-${row.lesson.slug}`" :aria-current="currentOf(row)" @click="toggle(row.lesson.slug)">
+                <el-icon class="rail-chevron" aria-hidden="true"><ArrowRight /></el-icon><span class="rail-toggle__name">{{ row.lesson.title }}</span>
+              </button>
+              <ul v-show="open.has(row.lesson.slug)" :id="`learn-nav-rail-${row.lesson.slug}`" class="rail-sublist">
+                <li v-for="screen in row.screens" :key="screen.to" :class="{ 'rail-divided': screen.divided }">
+                  <NuxtLink :to="screen.to" class="rail-item rail-nested">{{ screen.label }}</NuxtLink>
                 </li>
               </ul>
             </li>
@@ -86,20 +96,3 @@ const current = computed(() => {
     </nav>
   </AppNavRail>
 </template>
-
-<style scoped>
-/* 第幾堂用次要字色、跟課名之間 8px（rail-item 的 gap），一列放得下：最長的「第 1 堂 賺多少、發多少？」約 190px，側欄字寬 200px */
-.learn-nav__number {
-  flex: none;
-  color: var(--el-text-color-secondary);
-}
-
-.learn-nav__lesson[aria-current] .learn-nav__number {
-  color: inherit;
-}
-
-/* 展開的每一步跟課名的字對齊（「第 1 堂」約 50px＋間距 8px＋列的左邊 20px） */
-.learn-nav__screen {
-  padding-left: 78px;
-}
-</style>
