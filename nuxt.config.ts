@@ -37,7 +37,8 @@ export default defineNuxtConfig({
     // — a noindex URL inside a sitemap is a contradiction Search Console reports (2026-09-19).
     // /industries/sensitivity：2026-11-04 先隱藏、導到 /industries/cycle（見那一頁），導走的網址不放進網站地圖
     // /industries 與 /industries/overview：2026-11-09 產業索引先隱藏，/industries 畫殖利率分析（標準網址是 /industries/dividend），overview 導回 /industries
-    exclude: ['/appearance', '/holdings', '/holdings/**', '/watchlist', '/watchlist/**', '/profile', '/account', '/account/**', '/newsletter/**', '/calendar', '/auth/**', '/share/**', '/industries/sensitivity', '/industries', '/industries/overview'],
+    // /industries/** 與 /industry/**：產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」），轉到首頁（見 routeRules）
+    exclude: ['/appearance', '/holdings', '/holdings/**', '/watchlist', '/watchlist/**', '/profile', '/account', '/account/**', '/newsletter/**', '/calendar', '/auth/**', '/share/**', '/industries/sensitivity', '/industries', '/industries/overview', '/industries/**', '/industry/**'],
     sitemaps: {
       pages: {
         includeAppSources: true,
@@ -155,6 +156,11 @@ export default defineNuxtConfig({
     '/guru-indicators': { redirect: { to: '/learn', statusCode: 301 } },
     // 股票風險溢酬 2026-12-05 拿掉（使用者：「macro/equity-risk-premium 請移除」）：轉到總經特區首頁
     '/macro/equity-risk-premium': { redirect: { to: '/macro', statusCode: 301 } },
+    // 產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」）：/industries 底下的分析頁與 /industry/{類股} 的類股頁先轉到首頁，302 因為之後要打開；
+    // 程式碼都留著。入口（頁首、網站導覽、首頁便當格、錯誤頁、個股麵包屑的類股那一層、/stock 的舊轉址）各自註解掉，恢復時拿掉這三行、打開那些註解
+    '/industries': { redirect: { to: '/', statusCode: 302 } },
+    '/industries/**': { redirect: { to: '/', statusCode: 302 } },
+    '/industry/**': { redirect: { to: '/', statusCode: 302 } },
     // public/images 原本沒有 Cache-Control（2026-10-16 PSI：首頁主圖 95 KB、logo 7 KB 每次造訪都重新驗證或重新下載；/_nuxt 有一年
     // immutable）。檔名沒有雜湊，所以不用 immutable：換了圖最多一天就換新
     '/images/**': { headers: { 'cache-control': 'public, max-age=86400, stale-while-revalidate=604800' } },

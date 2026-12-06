@@ -6,6 +6,8 @@
 // with a quote. Run with `node scripts/check-click-depth.mjs` against `pnpm run dev`
 // (CLICK_DEPTH_URL to override). Only hub/listing pages are expanded（stock pages are leaves）so
 // the walk stays at a few hundred requests.
+// 產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」）：個股頁經 /industries → 類股頁的這條路斷了，這支會 FAIL，
+// 到產業索引恢復或另外補一條爬得到個股頁的路為止（sitemap.xml 照樣列著每個個股頁）
 const baseUrl = process.env.CLICK_DEPTH_URL ?? 'http://localhost:3000'
 const MAX_DEPTH = 3
 const STOCK_PAGE = /^\/stock\/\d{4}$/

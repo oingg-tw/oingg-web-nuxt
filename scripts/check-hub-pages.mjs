@@ -43,8 +43,9 @@ const ROUTES = [
   // 頁尾沒列入的類股，連到各類股的殖利率頁（check-click-depth）
   { path: '/', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0 },
   // 2026-10-21 起類股首頁是指標速覽（圖卡＋其他類股），個股連結與公司表在 /companies 與 /dividend 兩面
-  { path: '/industry/24-semiconductor', stockLinksMin: 0, industryLinksMin: 30, tablesMin: 0 },
-  { path: '/industry/24-semiconductor/companies', stockLinksMin: 100, industryLinksMin: 0, tablesMin: 1 },
+  // 產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」），轉到首頁：類股與產業分析頁先不驗，恢復時打開下面幾列
+  // { path: '/industry/24-semiconductor', stockLinksMin: 0, industryLinksMin: 30, tablesMin: 0 },
+  // { path: '/industry/24-semiconductor/companies', stockLinksMin: 100, industryLinksMin: 0, tablesMin: 1 },
   // /industry/13-electronics-legacy was listed here as the thin-sector case（noindex, ≥5 stock
   // links）until 2026-09-22, when it became a real 404. Not a regression: twse-ts found its
   // company_profile held both listed（source='COMPANY_PROFILE'）and unlisted-public
@@ -68,13 +69,13 @@ const ROUTES = [
   // 選股策略（2026-11-26）：條件說明頁收進這一頁。方案 D（同日）沒有表：條件寫在名稱底下一行，出處點名稱展開
   { path: '/screener/strategies', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, disclaimer: true, noStockLinks: true },
   // 產業索引 2026-11-09 先隱藏（使用者：「把產業殖利率當作產業索引預設畫面，URL不變化」）：/industries 畫的是殖利率分析，要求同下一列
-  { path: '/industries', canonicalPath: '/industries/dividend', stockLinksMin: 0, industryLinksMin: 30, tablesMin: 0, noDescriptionWindow: true, noBreadcrumb: true },
+  // { path: '/industries', canonicalPath: '/industries/dividend', stockLinksMin: 0, industryLinksMin: 30, tablesMin: 0, noDescriptionWindow: true, noBreadcrumb: true },
   // 殖利率分析（2026-10-01 從 /industries 拆出來）。跟它的兄弟頁同樣沒有麵包屑，tablesMin 0
   // 也是刻意的：它的工作是那張圖，逐類股的數字原本在 /industries，硬塞一張重複的表只是為了過檢查。
-  { path: '/industries/dividend', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, noDescriptionWindow: true, noBreadcrumb: true },
-  { path: '/industries/growth', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, noDescriptionWindow: true, noBreadcrumb: true },
+  // { path: '/industries/dividend', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, noDescriptionWindow: true, noBreadcrumb: true },
+  // { path: '/industries/growth', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0, noDescriptionWindow: true, noBreadcrumb: true },
   // 營收與景氣（2026-10-10；10-24 從「景氣敏感度」改名）：圖後有一張依類股代號排的表，每列連到類股頁
-  { path: '/industries/cycle', stockLinksMin: 0, industryLinksMin: 30, tablesMin: 1, noDescriptionWindow: true, noBreadcrumb: true },
+  // { path: '/industries/cycle', stockLinksMin: 0, industryLinksMin: 30, tablesMin: 1, noDescriptionWindow: true, noBreadcrumb: true },
   // 景氣敏感度（2026-10-24，股價對景氣同時指標的斜率）：圖後一張依名次排的表，每列連到類股頁。2026-11-04 先隱藏（導到 /industries/cycle），
   // 恢復時打開這一行
   // { path: '/industries/sensitivity', stockLinksMin: 0, industryLinksMin: 30, tablesMin: 1, noDescriptionWindow: true, noBreadcrumb: true },
@@ -101,16 +102,20 @@ const ROUTES = [
 ]
 
 const STATUS_CASES = [
-  { path: '/industry/24-wrong', status: 301, location: '/industry/24-semiconductor' },
-  { path: '/industry/99-x', status: 404 },
+  // 產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」）：產業分析頁與類股頁都 302 到首頁，類股網址自己的 301、404 先不驗；
+  // 恢復時拿掉這兩列、打開下面註解掉的類股網址
+  { path: '/industries', status: 302, location: '/' },
+  { path: '/industry/24-semiconductor', status: 302, location: '/' },
+  // { path: '/industry/24-wrong', status: 301, location: '/industry/24-semiconductor' },
+  // { path: '/industry/99-x', status: 404 },
   // 不在總經註冊表裡的網址 404（2026-10-11 刪掉的頁 2026-11-24 加回來，用原本的網址）
   { path: '/macro/nope', status: 404 },
   // 股票風險溢酬 2026-12-05 拿掉，舊網址 301 到總經特區首頁
   { path: '/macro/equity-risk-premium', status: 301, location: '/macro' },
   // A registered sector code with zero LISTED members — see the ROUTES comment above.
-  { path: '/industry/13-electronics-legacy', status: 404 },
-  { path: '/industry/19-conglomerate', status: 404 },
-  { path: '/industry/abc', status: 404 },
+  // { path: '/industry/13-electronics-legacy', status: 404 },
+  // { path: '/industry/19-conglomerate', status: 404 },
+  // { path: '/industry/abc', status: 404 },
   { path: '/rank/nope', status: 404 },
   { path: '/screener/common/nope', status: 404 },
   // 條件說明頁 2026-11-26 收進選股策略頁：舊網址 301 到那一組的段落

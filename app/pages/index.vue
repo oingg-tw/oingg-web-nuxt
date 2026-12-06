@@ -6,11 +6,11 @@
 //   接下來的除權息與發放（LandingUpcomingDividends）：伺服器輸出的真資料，每天不一樣
 //   你想做什麼？：大小不一的便當盒格，每格放真資料（今年每月除權息、篩選範本的符合檔數、排行數、類股數），連結取自 SITE_MAP
 //   常見問題（FAQPage 結構化資料）。原本排在它前面的「依類股瀏覽上市櫃公司」2026-11-17 拿掉（使用者：「已經包含在GRID風格中的元素了」，
-//   便當格的類股那一格）；爬蟲從首頁經 /industries 每一列的連結到得了每個類股
+//   便當格的類股那一格）；爬蟲從首頁經 /industries 每一列的連結到得了每個類股。產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」）：類股那一格與它的類股數先註解掉，排行那一格兩欄寬
 // 刻意沒有的：精選股與排行清單（跟本站不給精選的規則衝突）、定價、AggregateRating、編出來的數字（YMYL 誤導）。原本的樹插圖
 // （public/images/landing-hero-tree.*，使用者提供）這版不用了，檔案留著
-import { Calendar, Filter, OfficeBuilding, Reading, Star } from '@element-plus/icons-vue'
-import type { HomePageData, HubSector } from '#shared/types/hub'
+import { Calendar, Filter, /* OfficeBuilding（產業索引先隱藏）, */ Reading, Star } from '@element-plus/icons-vue'
+import type { HomePageData /* , HubSector（產業索引先隱藏） */ } from '#shared/types/hub'
 import { Podium, type SiteMapGroup } from '~/utils/app-features'
 
 // Own standalone layout (see layouts/landing.vue and app.vue) instead of the app-shell
@@ -27,11 +27,13 @@ useSeoMeta({
 
 // The exchange sectors give the grid's 類股 tile its counts (sectors and companies). Cached 24h on
 // the server (/api/hub/sectors); an empty list drops those two numbers.
-const [{ data: sectors }, { data: home }] = await Promise.all([
-  useFetch<HubSector[]>('/api/hub/sectors', { key: 'hub-sectors', default: () => [] }),
-  // 每一塊讀不到就是 null，那一塊不畫（server/api/hub/home.get.ts）
-  useFetch<HomePageData>('/api/hub/home', { key: 'hub-home' })
-])
+// 產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」）：類股那一格不畫，類股不用抓；恢復時換回這一段
+// const [{ data: sectors }, { data: home }] = await Promise.all([
+//   useFetch<HubSector[]>('/api/hub/sectors', { key: 'hub-sectors', default: () => [] }),
+//   useFetch<HomePageData>('/api/hub/home', { key: 'hub-home' })
+// ])
+// 每一塊讀不到就是 null，那一塊不畫（server/api/hub/home.get.ts）
+const { data: home } = await useFetch<HomePageData>('/api/hub/home', { key: 'hub-home' })
 
 const coverageItems = computed(() => {
   const coverage = home.value?.coverage
@@ -51,8 +53,8 @@ const findLinks = linksOf('find')
 // 選股策略不放首頁（入口只有網站導覽與「新增篩選」，2026-11-26）
 const screenerLinks = findLinks.filter(link => link.to.startsWith('/screener') && link.to !== STRATEGIES_PATH)
 const rankLink = findLinks.find(link => link.to === '/rank')!
-const industriesLink = findLinks.find(link => link.to === '/industries')!
-const companyCount = computed(() => sectors.value.reduce((sum, sector) => sum + sector.companyCount, 0))
+// const industriesLink = findLinks.find(link => link.to === '/industries')!
+// const companyCount = computed(() => sectors.value.reduce((sum, sector) => sum + sector.companyCount, 0))
 
 // 今年每個月的除權息：長條的長度＝那個月的檔數 ÷ 最多的那個月。還沒到的月份是去年同月試算（跟除權息月覽同一份）
 const yearBars = computed(() => {
@@ -225,18 +227,19 @@ useHead({
           </p>
         </div>
 
-        <NuxtLink :to="rankLink.to" class="app-card landing-bento__tile landing-bento__stat">
+        <!-- 產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」）：旁邊的類股那一格註解掉，排行這一格改成兩欄寬（恢復時拿掉 landing-bento__tile--wide） -->
+        <NuxtLink :to="rankLink.to" class="app-card landing-bento__tile landing-bento__tile--wide landing-bento__stat">
           <el-icon class="landing-bento__icon" aria-hidden="true"><Podium /></el-icon>
           <span class="landing-bento__stat-title">{{ rankLink.label }}</span>
           <span class="landing-bento__stat-value">{{ RANK_PAGES.length }}<span> 種</span></span>
           <span class="landing-bento__text">{{ rankLink.description }}</span>
         </NuxtLink>
-        <NuxtLink :to="industriesLink.to" class="app-card landing-bento__tile landing-bento__stat">
+        <!-- <NuxtLink :to="industriesLink.to" class="app-card landing-bento__tile landing-bento__stat">
           <el-icon class="landing-bento__icon" aria-hidden="true"><OfficeBuilding /></el-icon>
           <span class="landing-bento__stat-title">{{ industriesLink.label }}</span>
           <span v-if="sectors.length" class="landing-bento__stat-value">{{ sectors.length }}<span> 個類股</span></span>
           <span class="landing-bento__text"><template v-if="companyCount">{{ groupThousands(companyCount) }} 家公司。</template>{{ industriesLink.description }}</span>
-        </NuxtLink>
+        </NuxtLink> -->
 
         <div class="app-card landing-bento__tile landing-bento__tile--wide">
           <h3 class="landing-bento__title"><el-icon aria-hidden="true"><Star /></el-icon>我想記下自己的股票<span class="landing-bento__note">需登入</span></h3>

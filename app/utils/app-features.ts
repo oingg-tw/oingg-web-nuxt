@@ -1,4 +1,4 @@
-import { Calendar, Compass, Filter, Memo, OfficeBuilding, PieChart, Reading, Star } from '@element-plus/icons-vue'
+import { Calendar, Compass, Filter, Memo, /* OfficeBuilding（產業索引先隱藏）, */ PieChart, Reading, Star } from '@element-plus/icons-vue'
 import { defineComponent, h, type Component } from 'vue'
 
 // 圖示（2026-11-09，使用者從 https://claude.ai/artifact/2o2bYgjRtHUbEsVmatFztG 選的）：導覽、篩選、觀察清單、外觀設定、產業索引不變；
@@ -49,7 +49,8 @@ const SITEMAP: AppFeature = { key: 'sitemap', label: '網站導覽', icon: Compa
 const SCREENER: AppFeature = { key: 'screener', label: '股票篩選', icon: Filter, to: '/screener/common', match: '/screener' }
 const RANK: AppFeature = { key: 'rank', label: '排行', icon: Podium, to: '/rank' }
 // 產業索引（2026-10-21 由產業追蹤改名：「追蹤」像是能關注某個產業，點進去其實是 34 個類股的索引頁）；/industry/{類股} 也算它底下
-const INDUSTRIES: AppFeature = { key: 'industries', label: '產業索引', icon: OfficeBuilding, to: '/industries', match: '/industr' }
+// 產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」）：頁首、手機圖示格與網站導覽的這一格先註解掉，恢復時打開
+// const INDUSTRIES: AppFeature = { key: 'industries', label: '產業索引', icon: OfficeBuilding, to: '/industries', match: '/industr' }
 // 觀察清單與持股管理相鄰：使用者明確指示這是兩個功能（追蹤 vs 真的持有、有股數與成本），擺在一起讓這個區分一眼看得出來
 // 今日摘要（2026-11-30，使用者：「今日摘要放到我的股票底下放在第一個 也就是從 持股管理抓出來 畢竟它包含了持股與watchlist的資訊」）
 // 新手專區（2026-12-05，使用者照新手的眼光走過一遍之後定的：原本只有首頁往下 4 個畫面的那個連結，頁首與手機選單都沒有；
@@ -68,7 +69,7 @@ const MACRO: AppFeature = { key: 'macro', label: '總經特區', icon: Thermomet
 export const APP_NAV: (AppFeature | AppNavGroup)[] = [
   SITEMAP,
   LEARN,
-  { key: 'find', label: '找股票', items: [SCREENER, RANK, INDUSTRIES, CALENDAR] },
+  { key: 'find', label: '找股票', items: [SCREENER, RANK, /* INDUSTRIES, */ CALENDAR] },
   { key: 'mine', label: '我的股票', items: [TODAY, WATCHLIST, HOLDINGS] }
 ]
 
@@ -129,7 +130,7 @@ export const SITE_MAP: SiteMapGroup[] = [
       { label: 'ETF 篩選', to: SCREENER_PATHS.etf, description: '依規模、費用率、配息頻率比較 ETF' },
       { label: 'REITs 總覽', to: SCREENER_PATHS.reits, description: '比較 REITs 的淨值折溢價與近 12 個月分配率' },
       { ...RANK, description: '單一指標由高到低的全市場排行' },
-      { ...INDUSTRIES, description: '證交所各類股的殖利率與股利成長' }
+      // { ...INDUSTRIES, description: '證交所各類股的殖利率與股利成長' }
     ]
   },
   // 市場上發生什麼（2026-11-24，使用者選「做一頁」的兩頁）：全市場一覽，個股自己的在各股的頁面

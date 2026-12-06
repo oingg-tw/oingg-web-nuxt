@@ -1,6 +1,6 @@
 // 全站每一種頁面模板的代表網址（2026-10-18 從 check-layout-shift.mjs 抽出，lighthouse-check.mjs 的「全站」組也用這一份）。
 // 動態頁各挑一個有資料的代號；個股頁的固定子頁全列、ETF、特別股與類股的每個面向全列。新增頁面模板時加在這裡，兩支檢查一起涵蓋。
-import { INDUSTRY_FACETS } from '../shared/utils/hub-slugs.ts'
+// import { INDUSTRY_FACETS } from '../shared/utils/hub-slugs.ts'
 import { LEARN_LESSONS, learnLessonPath, learnLessonPaths, learnRealPath } from '../shared/utils/learn-lessons.ts'
 
 const STOCK_FIXED = ['/profile', '/six-dimensions', '/cyclicality', '/ulcer-index', '/holders', '/insider-transfers', '/investments', '/guarantees', '/news', '/announcements', '/margin-trading', '/institutional-trades', '/dividend', '/dividend-fill', '/margins', '/solvency', '/dupont', '/cash-cycle', '/receivables-aging', '/non-operating-composition', '/equity-source', '/equity-composition',
@@ -18,7 +18,8 @@ export const ALL_ROUTES = [
   '/reit/01001t', '/reit/01001t/nav', '/reit/01001t/liquidity', '/reit/01001t/holders', '/reit/01001t/distributions', '/reit/01001t/properties', '/reit/01001t/profile',
   '/screener/common', '/screener/common?template=low-pb-financial-strength', '/screener/etf', '/screener/preferred', '/screener/reits',
   '/macro', '/macro?cycle=15', '/macro/market-events', '/macro/bond-yield', '/macro/policy-rate', '/macro/money-supply', '/macro/exchange-rate', '/macro/inflation', '/macro/gdp-growth', '/macro/unemployment', '/market/alerts', '/market/announcements', '/market/block-trades',
-  '/industries', '/industries/cycle', '/industries/dividend', '/industries/growth', ...INDUSTRY_FACETS.map(facet => `/industry/24-semiconductor${facet.suffix}`),
+  // 產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」），轉到首頁：類股與產業分析頁先不量，恢復時打開這一行與上面的 import
+  // '/industries', '/industries/cycle', '/industries/dividend', '/industries/growth', ...INDUSTRY_FACETS.map(facet => `/industry/24-semiconductor${facet.suffix}`),
   '/rank', '/rank/dividend-yield', '/learn', learnRealPath('earnings'),
   // 新手專區的課（2026-12-04）：第 1 堂的每一個畫面；第 2 堂起是同一個模板，只挑第 5 堂的幾種變化：沒有路線圖的開場、沒有數字的名詞、用點串起的小結，以及小結之後「換成真的公司」那一頁
   ...learnLessonPaths(LEARN_LESSONS[0]), learnLessonPath('cash'), learnLessonPath('cash', 2), learnLessonPath('cash', 'recap'), learnRealPath('cash'), '/blog', '/blog/low-pe-ratio-trap-cyclical-stocks',

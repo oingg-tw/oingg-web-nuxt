@@ -13,7 +13,7 @@ const REDIRECTS: [RegExp, (match: RegExpExecArray) => string][] = [
   [/^\/screener\/preferred\/(\d{4}[a-z][a-z0-9]?)\/?$/i, match => `/preferred/${match[1]!.toLowerCase()}`],
   [/^\/stock\/([^/]+)\/quick-view\/?$/, match => `/stock/${match[1]}`],
   [/^\/screener\/etf\/(\d{4,6}[a-z]?)\/?$/i, match => `/etf/${match[1]!.toLowerCase()}`],
-  [/^\/stock\/?$/, () => '/industries'],
+  [/^\/stock\/?$/, () => '/'], // 產業索引 2026-12-06 先隱藏（/industries 轉到首頁），先直接轉首頁、不轉兩次；恢復時改回 '/industries'
   [/^\/stock\/(00[^/]+|[^/]*[a-z][^/]*)(?:\/.*)?$/i, match => securityPath(match[1]!.toUpperCase())],
   [/^\/preferred(\/(yields|call-schedule|dividends|liquidity|terms))?\/?$/, () => '/screener/preferred']
 ]

@@ -104,10 +104,11 @@ export function useStockPageSeo(options: StockPageSeoOptions) {
 
   const breadcrumbs = computed<StockBreadcrumbItem[]>(() => {
     const items: StockBreadcrumbItem[] = [{ label: '首頁', to: '/' }]
-    const sectorCode = options.sectorCode?.value
-    const sector = sectorCode ? SECTORS[sectorCode] : undefined
-    const sectorTo = sectorCode ? sectorPath(sectorCode) : null
-    if (sector && sectorTo) items.push({ label: sector.name, to: sectorTo })
+    // 產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」）：類股頁轉到首頁，麵包屑的類股那一層先拿掉；恢復時打開這四行
+    // const sectorCode = options.sectorCode?.value
+    // const sector = sectorCode ? SECTORS[sectorCode] : undefined
+    // const sectorTo = sectorCode ? sectorPath(sectorCode) : null
+    // if (sector && sectorTo) items.push({ label: sector.name, to: sectorTo })
     items.push({ label: `${options.shortName.value} ${options.code.value}`, to: `/stock/${options.code.value}` })
     if (options.pathSuffix) items.push({ label: options.topic, to: pagePath.value })
     return items

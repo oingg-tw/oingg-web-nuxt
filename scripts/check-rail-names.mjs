@@ -12,7 +12,7 @@ const check = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${lab
 
 const browser = await chromium.launch()
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage()
-for (const path of ['/rank/roe', '/holdings', '/macro/gdp-growth', '/stock/2330', '/etf/0050', '/industry/24-semiconductor', '/learn/lessons/earnings/2']) {
+for (const path of ['/rank/roe', '/holdings', '/macro/gdp-growth', '/stock/2330', '/etf/0050', '/learn/lessons/earnings/2']) {
   await page.goto(`${base}${path}`, { waitUntil: 'networkidle', timeout: 180000 })
   await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 60000 }); await page.waitForTimeout(500)
   const boxes = await page.evaluate(() => [...document.querySelectorAll('.app-nav-rail, .app-bottom-nav')].map((box) => {

@@ -35,7 +35,7 @@ check((await gaCookies()).length === 0, `拒絕之後 _ga cookie 清掉了（剩
 check(await page.evaluate(() => Object.keys(window).some(key => key.startsWith('ga-disable-') && window[key] === true)), '拒絕之後 GA 停了（ga-disable-<ID> 是 true）')
 
 const sent = hits.length
-for (const path of ['/rank', '/industries', '/calendar/months']) {
+for (const path of ['/rank', '/macro', '/calendar/months']) {
   await page.evaluate(to => window.useNuxtApp().$router.push(to), path)
   await page.waitForTimeout(2000)
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))

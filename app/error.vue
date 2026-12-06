@@ -17,7 +17,8 @@ useSeoMeta({ title, robots: 'noindex, nofollow' })
 
 const LINKS = [
   { label: '首頁', to: '/' },
-  { label: '產業索引', to: '/industries' },
+  // 產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」）
+  // { label: '產業索引', to: '/industries' },
   { label: '股票篩選', to: '/screener/common' },
   { label: '排行', to: '/rank' }
 ]
