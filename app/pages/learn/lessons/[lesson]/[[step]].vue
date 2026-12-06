@@ -4,7 +4,7 @@
 // 每一步教的名詞（營收、毛利率…）也各是一頁。畫面與文字都在 shared/utils/learn-lessons.ts，這一頁只排版。
 // 手機一步一個畫面、不捲動（畫布的規則）：標題、圖、一句說明、點開才出現的問題、名詞卡，按鈕貼在畫面底部；電腦版標題橫跨上方，
 // 下面圖在左、字在右（2026-12-05 起標題在圖的上面，見 .learn-screen__head）。
-definePageMeta({ layout: 'bare', key: route => route.fullPath })
+definePageMeta({ key: route => route.fullPath })
 
 const route = useRoute()
 const found = findLearnLesson(String(route.params.lesson))
@@ -84,6 +84,7 @@ useHubPageSeo({
   <LearnLessonShell :lesson="lesson" :number="number" :current="current">
     <div v-if="current === 'intro'" class="learn-screen learn-screen--intro">
       <div class="learn-screen__head">
+        <p class="learn-screen__count">{{ lessonLabel }}</p>
         <h1 class="learn-screen__title">{{ keep(intro.title) }}</h1>
       </div>
       <div class="learn-plate">
@@ -143,7 +144,10 @@ useHubPageSeo({
     </div>
 
     <div v-else class="learn-screen learn-screen--recap">
-      <h1 class="learn-screen__title">{{ keep(recap.title) }}</h1>
+      <div class="learn-screen__head">
+        <p class="learn-screen__count">{{ lessonLabel }}・小結</p>
+        <h1 class="learn-screen__title">{{ keep(recap.title) }}</h1>
+      </div>
       <section class="app-card learn-card learn-recap__path" aria-labelledby="learn-path-heading">
         <h2 id="learn-path-heading" class="learn-card__title">這堂課走過的路</h2>
         <ol class="learn-path" :class="{ 'learn-path--tiles': stops }">
@@ -183,11 +187,12 @@ useHubPageSeo({
 </template>
 
 <style scoped>
+/* 手機 12px：加了網站頁首與底部列（2026-12-06），最長的幾步靠這幾個 px 才是一個畫面 */
 .learn-screen {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .learn-screen__text {
@@ -201,12 +206,6 @@ useHubPageSeo({
    標題貼著圖。同一堂每一步的圖要停在同一個位置（杯子一層層倒掉的連續感）：這一堂其他步驟的標題疊在同一格、看不見，
    那一格就有最高的那個標題那麼高。手機 390 寬每個標題都是一行，就只佔一行；更窄的手機有標題折成兩行，才佔兩行。
    佔位的字寫在 data-title、用 ::before 畫：不是頁面的文字，搜尋引擎與螢幕閱讀器都不會讀到 */
-.learn-screen__head {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
 .learn-screen__titles {
   display: grid;
   align-items: end;
@@ -232,7 +231,7 @@ useHubPageSeo({
   align-items: center;
   gap: 4px;
   margin: 0;
-  padding: 16px 16px 12px;
+  padding: 12px 16px 10px;
   border-radius: 16px;
   background: #efe8da;
   color-scheme: light;
@@ -243,22 +242,16 @@ useHubPageSeo({
   font-size: 0.8125rem;
 }
 
+/* 手機最寬 300px（2026-12-06 回到網站的版面：加了頁首與底部列，第 1 堂第 6 步點開問題要省回這 20px 才是一個畫面；原本 326px） */
 .learn-plate__picture {
   width: 100%;
-  max-width: 326px;
+  max-width: 300px;
 }
 
 .learn-plate__picture :deep(svg) {
   display: block;
   width: 100%;
   height: auto;
-}
-
-.learn-screen__count {
-  display: none;
-  margin: 0;
-  color: var(--el-text-color-secondary);
-  font-size: 0.875rem;
 }
 
 /* 路線（第 1 堂開場的「這堂課怎麼算」，2026-12-05 重畫；使用者：「圖例說明有點醜」）：原本是一張 SVG，四個圖示大小、粗細、高低都不一樣，
@@ -348,7 +341,7 @@ useHubPageSeo({
   flex-wrap: wrap;
   align-items: baseline;
   column-gap: 12px;
-  padding: 12px 0;
+  padding: 10px 0;
 }
 
 .learn-term + .learn-term {
@@ -584,10 +577,6 @@ useHubPageSeo({
     row-gap: 20px;
   }
 
-  .learn-screen--recap > .learn-screen__title {
-    grid-area: head;
-  }
-
   .learn-recap__path {
     grid-area: path;
   }
@@ -607,10 +596,6 @@ useHubPageSeo({
 
   .learn-plate__picture {
     max-width: 440px;
-  }
-
-  .learn-screen__count {
-    display: block;
   }
 
 }

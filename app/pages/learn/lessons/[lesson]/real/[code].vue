@@ -4,7 +4,7 @@
 // 原本小結直接連到那家公司某一個指標的頁面：那一頁第一句是「單季…、近四季…」，課程沒教過；一堂教三、四個名詞，也只連到一個。
 // 這一頁把這堂課的名詞跟巷口咖啡並排，一句話講清楚數字底下寫的期間，每一列再連到那個數字的歷年頁面。
 // 數字跟個股頁同一個來源（/api/learn/real，伺服器一次讀好），這一頁只排版。不給搜尋引擎收錄：內容很薄，每家公司一頁
-definePageMeta({ layout: 'bare', key: route => route.fullPath })
+definePageMeta({ key: route => route.fullPath })
 
 const route = useRoute()
 const code = computed(() => String(route.params.code))
@@ -53,7 +53,10 @@ useHubPageSeo({
 <template>
   <LearnLessonShell :lesson="lesson" :number="number" current="real">
     <div class="learn-real">
-      <h1 class="learn-screen__title">把巷口咖啡換成{{ name }}</h1>
+      <div class="learn-screen__head">
+        <p class="learn-screen__count">{{ lessonLabel }}・真的公司</p>
+        <h1 class="learn-screen__title">把巷口咖啡換成{{ name }}</h1>
+      </div>
       <p class="learn-screen__sentence">
         真的公司每三個月公布一次財報，數字底下寫的是它算到哪一段時間。<template v-if="hasTrailing">「近四季」就是最近一年，跟課裡的「一年」同一個意思。</template>
       </p>
@@ -141,7 +144,7 @@ useHubPageSeo({
     row-gap: 16px;
   }
 
-  .learn-real > .learn-screen__title {
+  .learn-real > .learn-screen__head {
     grid-area: head;
   }
 
