@@ -21,7 +21,7 @@ const current: number | 'intro' | 'recap' = at
 const number = LEARN_LESSONS.indexOf(lesson) + 1
 const step = typeof current === 'number' ? steps[current - 1]! : null
 // 同一堂其他步驟的標題：疊在這一步標題的同一格、看不見，那一格就有這堂最高的標題那麼高（見 .learn-screen__sizer）
-const otherTitles = step ? steps.filter(item => item !== step).map(item => item.title) : []
+const otherTitles = step ? steps.filter(item => item !== step).map(learnStepTitle) : []
 const prevPath = typeof current === 'number' ? (current === 1 ? learnLessonPath(lesson.slug) : learnLessonPath(lesson.slug, current - 1)) : null
 const nextPath = typeof current === 'number' ? learnLessonPath(lesson.slug, current === steps.length ? 'recap' : current + 1) : null
 // 小結之後：有下一堂就去下一堂，最後一堂回新手專區（七堂讀完的收尾在那裡）。另一個連結是換成真的公司看：第 1 堂是配息從哪來，
@@ -45,27 +45,18 @@ const quiz = recap.quiz
 const feedback = computed(() => (picked.value === null ? '' : quiz.options[picked.value]!.feedback))
 
 const lessonLabel = `第 ${number} 堂`
-// 「毛利率、營業利益率與稅後淨利率」
-const termNames = (terms: LearnTerm[]) => {
-  const names = terms.map(term => term.name)
-  return names.length > 2 ? `${names.slice(0, -1).join('、')}與${names.at(-1)}` : names.join('與')
-}
-// 標題連品牌（｜安盈選股，5 字）最多 32 字（check-hub-pages）：名詞長的那幾步放不下這一步的標題，改寫第幾堂。這一步的標題本身就是
-// 這個問句（第 1 堂第 1 步「營收是什麼？」）時也寫第幾堂，不重複兩次
+// 標題連品牌（｜安盈選股，5 字）最多 32 字（check-hub-pages）：大標題就是這個問句，後面接第幾堂；名詞長到放不下就只寫問句
 const stepSeoTitle = (item: LearnStep) => {
-  const question = `${termNames(item.terms)}是什麼？`
-  const full = item.title === question ? '' : `${question}${item.title}`
-  return full && cjkWidth(full) <= 27 ? full : `${question}新手專區${lessonLabel}`
+  const full = `${learnStepTitle(item)}新手專區${lessonLabel}`
+  return cjkWidth(full) <= 27 ? full : learnStepTitle(item)
 }
-// 標題本身是問句時不再接「。」
-const sentenceOf = (text: string) => (/[？。！]$/.test(text) ? text : `${text}。`)
 const seo = current === 'intro'
   ? { title: `新手專區${lessonLabel}：${intro.title}`, description: `${intro.sentence}這堂課 ${steps.length} 步、約 ${intro.minutes} 分鐘，看${steps.map(item => item.label).join('、')}，每一步一張圖。`, crumb: null }
   : current === 'recap'
     ? { title: `${lessonLabel}小結：${recap.title}`, description: `${recap.title}。這堂課走過的路：${recap.path.map(item => `${item.label} ${item.value}（${item.term}）`).join('、')}，最後用一題考考你。`, crumb: '小結' }
     : {
         title: stepSeoTitle(step!),
-        description: `${sentenceOf(step!.title)}${step!.sentence}${step!.terms.map(term => `${term.lead}${term.name}${term.value ? `：${term.value}` : ''}`).join('；')}。新手專區${lessonLabel}，用一家假設的咖啡廳看懂財報。`,
+        description: `${learnStepTitle(step!)}${step!.sentence}${step!.terms.map(term => `${term.lead}${term.name}${term.value ? `：${term.value}` : ''}`).join('；')}。新手專區${lessonLabel}，用一家假設的咖啡廳看懂財報。`,
         crumb: `第 ${current} 步`
       }
 // 描述 60～90 字（check-hub-pages）：兩個名詞的那一步會超過，從句子的邊界截
@@ -118,7 +109,7 @@ const { breadcrumbs } = useHubPageSeo({
     <div v-else-if="step" class="learn-screen">
       <div class="learn-screen__head">
         <div class="learn-screen__titles">
-          <h1 class="learn-screen__title">{{ keep(step.title) }}</h1>
+          <h1 class="learn-screen__title">{{ keep(learnStepTitle(step)) }}</h1>
           <span v-for="other in otherTitles" :key="other" class="learn-screen__title learn-screen__sizer" aria-hidden="true" :data-title="keep(other)" />
         </div>
         <StockBreadcrumb class="app-wide-only" :items="breadcrumbs" />

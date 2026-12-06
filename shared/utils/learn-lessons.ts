@@ -21,10 +21,23 @@ export interface LearnStep {
   caption: string
   // learnPicture 的鍵（app/utils/learn-pictures.ts）
   picture: string
-  title: string
+  // 大標題不另外存：照名詞卡組成「（名詞）是什麼？」（learnStepTitle）。原本的數字結論寫在 sentence 開頭
   sentence: string
   more?: { question: string, answer: string }
   terms: LearnTerm[]
+}
+
+// 每一步的大標題是讀者會搜的那一句（2026-12-06 第 1 堂第 1 步「營收是什麼？」，使用者：「某種程度上就是不放過任何一個SEO的機會」；
+// 2026-12-07 其他步驟也改，使用者選「全部改」，推翻 12-05「標題就是這一步的結論」）。從名詞卡組出來，名詞跟標題不會對不上
+// 「毛利率、營業利益率與稅後淨利率」
+export const learnTermNames = (terms: LearnTerm[]) => {
+  const names = terms.map(term => term.name)
+  return names.length > 2 ? `${names.slice(0, -1).join('、')}與${names.at(-1)}` : names.join('與')
+}
+// 英文名詞後面空一格（「ROE 是什麼？」，全站中英文之間的空格）
+export const learnStepTitle = (step: LearnStep) => {
+  const names = learnTermNames(step.terms)
+  return `${names}${/[A-Za-z0-9]$/.test(names) ? ' ' : ''}是什麼？`
 }
 
 export interface LearnQuizOption {
@@ -93,7 +106,6 @@ export const LEARN_LESSONS: LearnLesson[] = [
         picture: 'step1',
         // 標題是讀者會搜的那一句（2026-12-06，使用者：「lessons/earnings/1 我認為頁面標題應該是"營收是什麼？"，一杯咖啡賣 100 元 這個說明另外放」
         //「某種程度上就是不放過任何一個SEO的機會」）：原本標題是一杯的價錢，名詞卡卻是一年的 500 萬元，對不上。價錢移到說明句開頭
-        title: '營收是什麼？',
         sentence: '一杯咖啡賣 100 元，但這 100 元不是全部賺到，還要付好幾筆錢。',
         terms: [{ lead: '一年賣出的金額，叫做', name: '營收', value: '500 萬元' }]
       },
@@ -101,8 +113,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '毛利率',
         caption: PER_CUP,
         picture: 'step2',
-        title: '100 元先付材料，還剩 70 元',
-        sentence: '做一杯咖啡，材料就要 30 元。',
+        sentence: '做一杯咖啡，材料就要 30 元：100 元先付材料，還剩 70 元。',
         more: { question: '還有哪些算在這裡？', answer: '巷口咖啡算在這裡的是咖啡豆、牛奶和杯子這些材料。工廠的話，做產品的工人薪水、機器的折舊也算在這裡。' },
         terms: [{ lead: '剩下的比例，叫做', name: '毛利率', value: '70%' }]
       },
@@ -110,8 +121,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '營業利益率',
         caption: PER_CUP,
         picture: 'step3',
-        title: '70 元支付費用，還剩 20 元',
-        sentence: '這些費用，平均到每一杯是 50 元。',
+        sentence: '70 元再付這些費用，平均到每一杯是 50 元，還剩 20 元。',
         more: { question: '為什麼叫「營業」利益？', answer: '賣咖啡是這家店的本行，也叫本業或營業。材料和費用都是為了賣咖啡花的，扣完剩下的，就是本業賺的錢。' },
         terms: [{ lead: '這時剩下的比例，叫做', name: '營業利益率', value: '20%' }]
       },
@@ -119,8 +129,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '稅後淨利率',
         caption: PER_CUP,
         picture: 'step4',
-        title: '20 元再繳稅，最後留下 16 元',
-        sentence: '每杯繳稅 4 元。這 16 元才是店真正賺到的。',
+        sentence: '20 元再繳稅，每杯 4 元，最後留下 16 元。這 16 元才是店真正賺到的。',
         // 第 6 堂有一年 4 萬元的銀行利息，所以這裡不能說「沒有」
         more: { question: '除了賣咖啡，還有別的收入嗎？', answer: '可能有，例如存款利息、把多的空間租給別人。這些不是本行的收支，跟借錢的利息一樣算在繳稅之前；巷口咖啡的都很少，這裡先省略。' },
         terms: [{ lead: '最後留下的比例，叫做', name: '稅後淨利率', value: '16%' }]
@@ -129,8 +138,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '稅後淨利',
         caption: '巷口咖啡・一整年',
         picture: 'step5',
-        title: '一杯留下 16 元，一年 80 萬元',
-        sentence: '因為一年賣 5 萬杯。',
+        sentence: '一杯留下 16 元，一年賣 5 萬杯，一年就是 80 萬元。',
         more: { question: '稅後淨利跟稅後淨利率，差在哪？', answer: '稅後淨利是金額：一年留下 80 萬元。稅後淨利率是比例：每賣 100 元留下 16 元，也就是 16%。' },
         terms: [{ lead: '一年留下的錢，叫做', name: '稅後淨利', value: '80 萬元', note: '常簡稱淨利' }]
       },
@@ -138,7 +146,6 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '每股盈餘',
         caption: '巷口咖啡・每一股賺多少',
         picture: 'step6',
-        title: '淨利 80 萬元，每一股賺多少？',
         sentence: '① 假設股東拿出 200 萬元，每 10 元一股，共 20 萬股。② 淨利 80 萬元攤下去，每股 4 元。',
         more: { question: '10 元，就是股票的價錢嗎？', answer: '不是。這 10 元叫面額，只用來算股數；股票在市場上買賣的價錢叫股價，跟面額無關。' },
         terms: [
@@ -150,8 +157,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '現金股利',
         caption: '巷口咖啡・發給股東',
         picture: 'step7',
-        title: '每股賺 4 元，發 2.4 元給你',
-        sentence: '發多少是店決定的；另外 1.6 元留在店裡。',
+        sentence: '每股賺 4 元，發 2.4 元給你。發多少是店決定的；另外 1.6 元留在店裡。',
         more: { question: '我有 1 張股票，領多少？', answer: '1 張是 1,000 股：2.4 元 × 1,000＝2,400 元。' },
         terms: [{ lead: '每一股發的現金，叫做', name: '現金股利', value: '2.4 元', note: '也常說配息' }]
       }
@@ -192,8 +198,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '盈餘發放率',
         caption: '巷口咖啡・賺的錢怎麼分',
         picture: 'dividends-1',
-        title: '每賺 100 元，發給股東 60 元',
-        sentence: '分法跟第 1 堂一樣，只是換成每 100 元來說。',
+        sentence: '每賺 100 元，發給股東 60 元。分法跟第 1 堂一樣，只是換成每 100 元來說。',
         more: { question: '發放率會超過 100% 嗎？', answer: '會。發的錢比那一年賺的還多，就超過 100%，多發的部分是以前留下的錢。' },
         terms: [{ lead: '發出去的比例，叫做', name: '盈餘發放率', value: '60%' }]
       },
@@ -201,8 +206,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '保留盈餘',
         caption: '巷口咖啡・留在店裡的錢',
         picture: 'dividends-2',
-        title: '留下的錢，讓店繼續變好',
-        sentence: '每股留下的 1.6 元，店裡拿去換新咖啡機，或存起來開分店。',
+        sentence: '沒發的錢留在店裡，讓店繼續變好：每股留下的 1.6 元，拿去換新咖啡機，或存起來開分店。',
         more: { question: '留下的錢，還是股東的嗎？', answer: '是。錢留在店裡，一樣算股東的，第 3 堂會把它加進股東的錢裡。' },
         terms: [{ lead: '留在店裡的錢，叫做', name: '保留盈餘', value: '每股 1.6 元', note: '這是今年的，每年留下的會累積起來' }]
       },
@@ -210,8 +214,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '連續配息年數',
         caption: '巷口咖啡・開店以來',
         picture: 'dividends-3',
-        title: '有沒有年年發？',
-        sentence: '巷口咖啡開店 5 年，每一年都有發錢給股東。',
+        sentence: '看的是有沒有年年發：巷口咖啡開店 5 年，每一年都有發錢給股東。',
         more: { question: '發得少也算嗎？', answer: '算。只看那一年有沒有發，不看發多少。' },
         terms: [{ lead: '連續有發的年數，叫做', name: '連續配息年數', value: '5 年' }]
       }
@@ -249,8 +252,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '股東權益',
         caption: '巷口咖啡・開店到現在',
         picture: 'equity-1',
-        title: '股東的錢，一共 320 萬元',
-        sentence: '開店拿出的股本 200 萬元，加上這些年留在店裡的保留盈餘，假設累積到 120 萬元。',
+        sentence: '股東的錢一共 320 萬元：開店拿出的股本 200 萬元，加上這些年留在店裡的保留盈餘，假設累積到 120 萬元。',
         more: { question: '店裡的錢，都是股東的嗎？', answer: '不一定。跟銀行借的錢也在店裡，但那要還，不算股東的錢；第 6 堂會看到。' },
         terms: [{ lead: '這些都算股東的錢，叫做', name: '股東權益', value: '320 萬元', note: '也叫淨值' }]
       },
@@ -258,8 +260,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: 'ROE',
         caption: '巷口咖啡・一整年',
         picture: 'equity-2',
-        title: '股東的錢，一年賺回多少？',
-        sentence: '320 萬元一年賺回 80 萬元：每放 100 元，賺回 25 元。',
+        sentence: '股東的錢一年賺回多少：320 萬元一年賺回 80 萬元，每放 100 元，賺回 25 元。',
         more: { question: 'ROE 跟第 1 堂的稅後淨利率，差在哪？', answer: '比的對象不同。稅後淨利率拿淨利跟營收比；ROE 拿淨利跟股東的錢比。' },
         terms: [{ lead: '這個比例，叫做', name: 'ROE', value: '25%', note: '中文是股東權益報酬率' }]
       },
@@ -267,8 +268,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '每股淨值',
         caption: '巷口咖啡・每一股',
         picture: 'equity-3',
-        title: '股東的錢，攤到每一股',
-        sentence: '320 萬元攤給 20 萬股，每一股 16 元。第 4 堂會拿它跟股價比。',
+        sentence: '股東的錢攤到每一股：320 萬元攤給 20 萬股，每一股 16 元。第 4 堂會拿它跟股價比。',
         more: { question: '每股淨值會變嗎？', answer: '會。店每年留下的錢會加進來；虧錢的話，就會變少。' },
         terms: [{ lead: '每股攤到的股東的錢，叫做', name: '每股淨值', value: '16 元' }]
       }
@@ -304,8 +304,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '本益比',
         caption: '巷口咖啡・一股 40 元',
         picture: 'valuation-1',
-        title: '股價是一年賺的錢的幾倍？',
-        sentence: '一股 40 元，每股盈餘 4 元（第 1 堂算過），股價是它的 10 倍。',
+        sentence: '股價是一年賺的錢的幾倍：一股 40 元，每股盈餘 4 元（第 1 堂算過），股價是它的 10 倍。',
         more: { question: '本益比 10 倍，代表什麼？', answer: '如果每年都賺一樣多，要 10 年才賺回一股的價錢。' },
         terms: [{ lead: '這個倍數，叫做', name: '本益比', value: '10 倍', note: '英文縮寫 PER' }]
       },
@@ -313,8 +312,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '本益比河流圖',
         caption: '巷口咖啡・過去幾年',
         picture: 'valuation-2',
-        title: '倍數高不高，跟過去和同業比',
-        sentence: '把過去幾年的本益比畫成一條河，看現在落在上面還是下面；也可以跟別家咖啡廳比。',
+        sentence: '倍數高不高，要跟過去和同業比：把過去幾年的本益比畫成一條河，看現在落在上面還是下面；也可以跟別家咖啡廳比。',
         more: { question: '落在河的下面，代表什麼？', answer: '代表現在的倍數，比過去多數時候低。倍數低的原因很多，要搭配賺的錢怎麼變一起看。' },
         terms: [{ lead: '這張圖，叫做', name: '本益比河流圖' }]
       },
@@ -322,8 +320,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '股價淨值比',
         caption: '巷口咖啡・一股 40 元',
         picture: 'valuation-3',
-        title: '股價是每股淨值的幾倍？',
-        sentence: '第 3 堂算過，每一股攤到的股東的錢是 16 元；股價 40 元是它的 2.5 倍。',
+        sentence: '股價是每股淨值的幾倍：第 3 堂算過，每一股攤到的股東的錢是 16 元；股價 40 元是它的 2.5 倍。',
         more: { question: '股價淨值比小於 1，是什麼意思？', answer: '股價比每一股攤到的股東的錢還少。' },
         terms: [{ lead: '這個倍數，叫做', name: '股價淨值比', value: '2.5 倍', note: '英文縮寫 PBR' }]
       },
@@ -331,8 +328,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '現金殖利率',
         caption: '巷口咖啡・一股 40 元',
         picture: 'valuation-4',
-        title: '花 100 元買股票，一年配多少？',
-        sentence: '一股 40 元，一年配 2.4 元：花 100 元買，一年配到 6 元。',
+        sentence: '花 100 元買股票，一年配多少：一股 40 元，一年配 2.4 元，花 100 元買，一年配到 6 元。',
         more: { question: '殖利率會變嗎？', answer: '會。股價每天在變，配的錢每年也可能不同，殖利率就跟著變。' },
         terms: [{ lead: '這個比例，叫做', name: '現金殖利率', value: '6%' }]
       },
@@ -342,8 +338,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '除息與填息',
         caption: '巷口咖啡・一股 40 元',
         picture: 'valuation-5',
-        title: '配 2.4 元之前，股價先扣掉 2.4 元',
-        sentence: '從某一天起才買的人領不到這次的錢，所以那天的股價從 40 元變成 37.6 元。',
+        sentence: '配 2.4 元之前，股價先扣掉 2.4 元：從某一天起才買的人領不到這次的錢，所以那天的股價從 40 元變成 37.6 元。',
         more: { question: '股價一定會漲回去嗎？', answer: '不一定。可能幾天就漲回 40 元，也可能好幾年都沒有；漲回原來的股價，才叫填息。' },
         terms: [
           { lead: '股價扣掉要配的錢，叫做', name: '除息' },
@@ -383,8 +378,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '營業現金流對淨利比',
         caption: '巷口咖啡・一整年',
         picture: 'cash-1',
-        title: '帳上每賺 100 元，收進多少現金？',
-        sentence: '帳上賺 80 萬元，收進的現金有 96 萬元：每賺 100 元，收進 120 元。',
+        sentence: '帳上每賺 100 元，收進多少現金：帳上賺 80 萬元，收進的現金有 96 萬元，每賺 100 元收進 120 元。',
         more: { question: '營業現金流是什麼？', answer: '做生意收進來的現金，扣掉付出去的。借錢、買設備的錢不算在這裡。' },
         terms: [{ lead: '這個倍數，叫做', name: '營業現金流對淨利比', value: '1.2 倍' }]
       },
@@ -392,8 +386,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '折舊與應收帳款',
         caption: '巷口咖啡・帳本和收銀機',
         picture: 'cash-2',
-        title: '為什麼現金比帳上多？',
-        sentence: '咖啡機早就付清了，帳上每年還在扣一筆成本，現金比帳上多；公司訂的咖啡月結，錢晚點才到，現金又少一點。',
+        sentence: '為什麼現金比帳上多：咖啡機早就付清了，帳上每年還在扣一筆成本，現金比帳上多；公司訂的咖啡月結，錢晚點才到，現金又少一點。',
         more: { question: '一多一少，最後呢？', answer: '咖啡機那一筆比較大，加起來現金還是比帳上多 16 萬元。' },
         terms: [
           { lead: '設備的錢分年算成本，叫做', name: '折舊' },
@@ -404,8 +397,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '自由現金流轉換率',
         caption: '巷口咖啡・一整年',
         picture: 'cash-3',
-        title: '扣掉買新咖啡機的錢，還剩多少？',
-        sentence: '帳上每賺 100 元：收進 120 元，花 50 元買新咖啡機，剩 70 元可以自由運用。',
+        sentence: '扣掉買新咖啡機的錢，還剩多少：帳上每賺 100 元，收進 120 元，花 50 元買新咖啡機，剩 70 元可以自由運用。',
         more: { question: '剩下的錢可以做什麼？', answer: '發給股東、還錢，或存起來。第 2 堂發的股利，也是從這裡出。' },
         terms: [{ lead: '每賺 100 元剩下的，叫做', name: '自由現金流轉換率', value: '70%' }]
       },
@@ -413,8 +405,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '存貨與收現天數',
         caption: '巷口咖啡・一整年',
         picture: 'cash-4',
-        title: '錢卡在豆子和帳款裡多久？',
-        sentence: '咖啡豆平均放 20 天用完。大部分客人當場付錢，算上月結的公司訂單，平均 6 天收到錢。',
+        sentence: '錢卡在豆子和帳款裡多久：咖啡豆平均放 20 天用完；大部分客人當場付錢，算上月結的公司訂單，平均 6 天收到錢。',
         more: { question: '天數長短，差在哪？', answer: '天數越長，錢卡在豆子和帳款裡越久，手上能用的現金就越少。' },
         terms: [
           { lead: '豆子放幾天，叫做', name: '存貨週轉天數', value: '20 天' },
@@ -456,8 +447,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '負債比率',
         caption: '巷口咖啡・全部的家當',
         picture: 'safety-1',
-        title: '每 100 元的家當，有多少是欠的？',
-        sentence: '家當一共 400 萬元，其中 80 萬元是欠的：銀行貸款，加上還沒付的咖啡豆錢。',
+        sentence: '每 100 元的家當，有多少是欠的：家當一共 400 萬元，其中 80 萬元是欠的，就是銀行貸款加上還沒付的咖啡豆錢。',
         more: { question: '家當 400 萬元，其他是誰的？', answer: '是股東的：第 3 堂算過股東的錢 320 萬元，加上欠的 80 萬元，就是 400 萬元。財報上，家當叫資產。' },
         terms: [{ lead: '欠別人的比例，叫做', name: '負債比率', value: '20%' }]
       },
@@ -465,8 +455,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '流動比率',
         caption: '巷口咖啡・一年內',
         picture: 'safety-2',
-        title: '一年內要付的錢，手上夠嗎？',
-        sentence: '一年內要付 60 萬元；手上的現金、咖啡豆，加上快收到的帳款，有 120 萬元，是要付的 2 倍。',
+        sentence: '一年內要付的錢，手上夠不夠：一年內要付 60 萬元；手上的現金、咖啡豆，加上快收到的帳款，有 120 萬元，是要付的 2 倍。',
         more: { question: '為什麼咖啡豆也算？', answer: '豆子一年內會做成咖啡賣掉、變成現金，所以算在手上能用的錢裡。' },
         terms: [{ lead: '這個比例，叫做', name: '流動比率', value: '200%', note: '2 倍寫成 200%' }]
       },
@@ -474,8 +463,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '利息保障倍數',
         caption: '巷口咖啡・一整年',
         picture: 'safety-3',
-        title: '賺的錢夠付利息嗎？',
-        sentence: '一年的銀行利息是 4 萬元；本業一年賺的錢，夠付 25 次。',
+        sentence: '賺的錢夠不夠付利息：一年的銀行利息是 4 萬元；本業一年賺的錢，夠付 25 次。',
         more: { question: '倍數小於 1，代表什麼？', answer: '本業賺的錢不夠付利息，要拿存款或再借錢來付。' },
         terms: [{ lead: '這個倍數，叫做', name: '利息保障倍數', value: '25 倍' }]
       }
@@ -512,8 +500,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '營收成長年增率',
         caption: '巷口咖啡・今年和去年',
         picture: 'growth-1',
-        title: '跟去年比，賣得更多嗎？',
-        sentence: '去年賣 400 萬元，今年賣 500 萬元：去年賣 100 元的話，今年賣 125 元。',
+        sentence: '跟去年比賣得多不多：去年賣 400 萬元，今年賣 500 萬元；去年賣 100 元的話，今年賣 125 元。',
         more: { question: '年增率會是負的嗎？', answer: '會。今年賣得比去年少，年增率就是負的，也常說年減。' },
         terms: [{ lead: '多出來的比例，叫做', name: '營收成長年增率', value: '25%' }]
       },
@@ -521,8 +508,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '月營收年增率',
         caption: '巷口咖啡・每個月',
         picture: 'growth-2',
-        title: '12 月要跟去年 12 月比',
-        sentence: '12 月有聖誕節，本來就賣得多。跟去年 12 月比，才知道是不是真的變多：多了 30%。',
+        sentence: '12 月要跟去年 12 月比：12 月有聖誕節，本來就賣得多，跟去年 12 月比才知道是不是真的變多，多了 30%。',
         more: { question: '月營收什麼時候看得到？', answer: '上市櫃公司每個月 10 日前，會公布上個月的營收。' },
         terms: [{ lead: '跟去年同一個月比，叫做', name: '月營收年增率', value: '30%' }]
       },
@@ -530,8 +516,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '淨利成長年增率',
         caption: '巷口咖啡・今年和去年',
         picture: 'growth-3',
-        title: '賺的錢有沒有一起變多？',
-        sentence: '去年賺 60 萬元，今年賺 80 萬元，多了三分之一。',
+        sentence: '賺的錢有沒有一起變多：去年賺 60 萬元，今年賺 80 萬元，多了三分之一。',
         more: { question: '多賣 25%，為什麼多賺三分之一？', answer: '因為每一杯留下的錢也變多了，下一步會看到。' },
         terms: [{ lead: '多出來的比例，叫做', name: '淨利成長年增率', value: '33.33%' }]
       },
@@ -540,8 +525,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '三種比例',
         caption: PER_CUP,
         picture: 'growth-4',
-        title: '每一杯留下的，也變多了嗎？',
-        sentence: '第 1 堂的三種比例，今年都比去年高一點：每杯最後留下 16 元，去年是 15 元。',
+        sentence: '每一杯留下的也變多了：第 1 堂的三種比例，今年都比去年高一點，每杯最後留下 16 元，去年是 15 元。',
         terms: [
           { lead: '去年 68%，今年的', name: '毛利率', value: '70%' },
           { lead: '去年 18%，今年的', name: '營業利益率', value: '20%' },
