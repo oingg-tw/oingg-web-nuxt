@@ -97,6 +97,24 @@ const watchQuiet = computed(() => {
   return `觀察清單${moved ? '另外' : ''} ${count} 檔今天${todaySections.value.length ? '' : '也'}都沒事。`
 })
 
+// 電腦版的側欄（2026-12-07，使用者選「本頁目錄加資料時間」）：四塊各幾件，點了跳過去；下面是資料到哪一刻、下一個交易日。還在讀時不寫件數
+const countOf = (sections: EventSection[]) => sections.reduce((sum, section) => sum + section.items.length, 0)
+const navItems = computed(() => {
+  const ready = !!digest.value && namesReady.value
+  const events = (n: number) => (ready ? (n ? `${n} 件` : '沒事') : null)
+  return [
+    { id: 'holdings-today-held', label: '持股今天', count: events(countOf(todaySections.value)) },
+    { id: 'holdings-today-next', label: next.value.lead === '明天' ? '明天' : '下一個交易日', count: events(countOf(nextSections.value)) },
+    { id: 'holdings-today-month', label: '這個月股利', count: ready ? (month.value.rows.length ? `${month.value.rows.length} 筆` : '沒有') : null },
+    { id: 'holdings-today-watch', label: '觀察清單', count: events(countOf(watchSections.value)) }
+  ]
+})
+const navNotes = computed(() => {
+  if (!digest.value) return []
+  const note = eventsNote(held.value?.recentEvents ?? digest.value.watchlist.recentEvents, riverEntries.value.map(entry => entry.knowledgeDate)).text
+  return [...(note ? note.split('・') : []), nextTradeDayLine(digest.value.nextTradeDate ?? null)].filter((line): line is string => !!line)
+})
+
 // 公司名稱晚於摘要到：名稱到了才畫清單與表格，代號換成名稱時不會折行把列撐高（同持股總覽、已實現損益）
 const namesReady = useCompanyNamesReady()
 
@@ -170,6 +188,7 @@ watch([digest, namesReady], async ([value, ready]) => {
     </template>
 
     <template v-else>
+      <TodayNav :items="navItems" :notes="navNotes" />
       <div ref="root" class="holdings-today">
         <div class="holdings-today__grid">
           <section class="holdings-today__section holdings-today__section--held" aria-labelledby="holdings-today-held" :aria-busy="loading || !namesReady">
@@ -331,6 +350,8 @@ watch([digest, namesReady], async ([value, ready]) => {
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.4;
+  /* 側欄點過來：讓開頂部的頁首與橫幅 */
+  scroll-margin-top: calc(var(--app-header-height) + var(--app-banner-height, 0px) + 16px);
 }
 
 /* 沒事的區塊也是一張卡片，句子是全站的空狀態（2026-12-03，使用者：「當該區段沒有資料的時候，是不是仍把"沒有要注意的"之類的說明放進卡片中，

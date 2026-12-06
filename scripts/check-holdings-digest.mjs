@@ -156,3 +156,11 @@ assert.deepEqual(eventsNote(undefined, ['2026-11-27']), { text: '收盤資料 11
 assert.deepEqual(eventsNote(undefined), { text: null, credit: null })
 
 console.log('PASS: holdings digest text')
+
+// 側欄的資料時間（2026-12-07）：下一個交易日寫日期與星期；沒有就不寫
+{
+  const { nextTradeDayLine } = await import('../app/utils/holdings-digest.ts')
+  assert.equal(nextTradeDayLine('2026-12-14'), '下一個交易日 12/14 週一')
+  assert.equal(nextTradeDayLine(null), null)
+  assert.equal(nextDayWords('2026-12-11', '2026-12-14').title, '下一個交易日（12/14 週一）有什麼？')
+}

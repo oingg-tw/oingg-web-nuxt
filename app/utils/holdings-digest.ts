@@ -232,11 +232,18 @@ export function monthRows(dividends: DigestDividend[], today: string) {
 }
 
 // 「明天」是業務中台照開休市日算的下一個交易日；不是日曆上的明天（週五、連假前）就寫出是哪一天
+// 今日摘要側欄的資料時間（2026-12-07）：下一個交易日是哪天，不管是不是日曆上的明天都寫出日期
+export function nextTradeDayLine(next: string | null): string | null {
+  return next ? `下一個交易日 ${monthDay(next)} 週${weekdayOf(next)}` : null
+}
+
+const weekdayOf = (day: string) => '日一二三四五六'[new Date(`${day}T00:00:00Z`).getUTCDay()]
+
 export function nextDayWords(today: string, next: string | null): { title: string; lead: string } {
   if (!next) return { title: '下一個交易日有什麼？', lead: '下一個交易日' }
   const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
   if (next === tomorrow) return { title: `明天（${monthDay(next)}）有什麼？`, lead: '明天' }
-  return { title: `下一個交易日（${monthDay(next)} 週${'日一二三四五六'[new Date(`${next}T00:00:00Z`).getUTCDay()]}）有什麼？`, lead: `${monthDay(next)}` }
+  return { title: `下一個交易日（${monthDay(next)} 週${weekdayOf(next)}）有什麼？`, lead: `${monthDay(next)}` }
 }
 
 // 河道位置是哪一天的收盤：列出來的幾檔裡最新的那一天
