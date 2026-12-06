@@ -2,8 +2,8 @@
 //   - 標題列有「損益／指標」切換與分享；選了哪一個記在 cookie，重新整理還是那一個
 //   - 損益：一張持股表、全部類別一起；寬螢幕名稱下面一行是代號與類別（00878・ETF），「明細」是無框文字鈕；市值下面是股數
 //     （2026-11-14「合併成兩行的格子」），損益與報酬率各一欄（2026-11-19）、報酬率下面是今日漲跌（2026-11-26）；這個檢視不問指標（不呼叫 /etf-screener）
-//   - 損益與指標同一條斷點（使用者：「「損益」和「指標」我認為可以用同樣斷點」）：持股明細這一塊 720 起兩個都是表格、719 兩個都是卡片；
-//     720 的損益表也放得下、不左右捲
+//   - 損益與指標同一條斷點（使用者：「「損益」和「指標」我認為可以用同樣斷點」）：持股明細這一塊 722 起兩個都是表格、721 兩個都是卡片（表格本身在卡片框線裡滿 720，2026-12-06）；
+//     722 的損益表也放得下、不左右捲
 //   - 切換損益／指標時順序沿用（2026-11-19，使用者：「切換膠囊的時候 在上面的還是要在上面 不然對不到位置」）：指標每一段照損益的先後，
 //     回到損益照指標由上到下，排序選單寫「沿用指標的順序」
 //   - 指標：每一類一段，表格同觀察清單（代號、名稱、那一類的欄位組合）；選單換組合＝那一類的預設；欄位設定有組合就改那一組，基本欄位就新增
@@ -270,9 +270,9 @@ console.log('損益（1440，預設）')
   await darkContext.close()
 }
 
-console.log('損益與指標同一條斷點（持股明細這一塊 720）')
+console.log('損益與指標同一條斷點（持股明細這一塊 722）')
 {
-  // 直放沒有側欄：視窗寬跟這一塊一比一，調到剛好 720／719
+  // 直放沒有側欄：視窗寬跟這一塊一比一，調到剛好 722／721
   const listWidth = page => page.evaluate(() => Math.round(document.querySelector('.holdings-page__list-head').getBoundingClientRect().width))
   const fitTo = async (page, width) => {
     for (let i = 0; i < 3 && await listWidth(page) !== width; i++) {
@@ -287,14 +287,14 @@ console.log('損益與指標同一條斷點（持股明細這一塊 720）')
     const ctx = await newContext(800, newState(MIXED), { view })
     const page = await open(ctx)
     const table = view === 'pnl' ? '.view-table' : '.smt-table-view'
-    const wide = await fitTo(page, 720)
-    check(wide === 720 && await visible(page, table), `${view}：720 是表格（${wide}）`)
+    const wide = await fitTo(page, 722)
+    check(wide === 722 && await visible(page, table), `${view}：722 是表格（${wide}）`)
     if (view === 'pnl') {
       const overflow = await page.evaluate(() => { const wrap = document.querySelector('.view-table .el-scrollbar__wrap'); return wrap.scrollWidth - wrap.clientWidth })
-      check(overflow <= 0, `pnl：720 放得下、不左右捲（${overflow}）`)
+      check(overflow <= 0, `pnl：722 放得下、不左右捲（${overflow}）`)
     }
-    const narrow = await fitTo(page, 719)
-    check(narrow === 719 && !await visible(page, table), `${view}：719 是卡片（${narrow}）`)
+    const narrow = await fitTo(page, 721)
+    check(narrow === 721 && !await visible(page, table), `${view}：721 是卡片（${narrow}）`)
     await ctx.close()
   }
 }

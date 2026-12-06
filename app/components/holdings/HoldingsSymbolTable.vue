@@ -306,7 +306,9 @@ function toggle(symbol: string, event?: MouseEvent) {
 </template>
 
 <style scoped>
-/* 表格或卡片看這一塊自己的寬度（見檔尾） */
+/* 表格或卡片看這一塊自己的寬度（見檔尾）：722 起是表格，也就是表格本身（卡片左右框線各 1px 裡面）滿 720，同指標檢視與篩選結果
+   （WatchlistTable、ScreenerPageShell 的 722）。2026-12-06 從 720 改：11-30 那兩個為了不出現沒框的表格改成 722，這裡沒跟著改，
+   持股明細 720～721 寬時損益是表格、指標是卡片，違反使用者的「「損益」和「指標」我認為可以用同樣斷點」 */
 .symbol-table {
   container-type: inline-size;
 }
@@ -519,7 +521,7 @@ function toggle(symbol: string, event?: MouseEvent) {
   display: flex;
 }
 
-@container (min-width: 720px) {
+@container (min-width: 722px) {
   .view-table {
     display: block;
   }
