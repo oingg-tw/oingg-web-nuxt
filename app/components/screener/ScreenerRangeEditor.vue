@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleClose } from '@element-plus/icons-vue'
+import { CircleClose, Search } from '@element-plus/icons-vue'
 import type { Component } from 'vue'
 import type { PeriodOption, RangePreset } from '~/composables/screener/useFilterSchema'
 
@@ -48,6 +48,26 @@ const categoricalMode = computed<string>({
   set: next => { exclude.value = next === 'exclude' }
 })
 
+// 選項很多的（所屬集團 200 群，2026-12-07）勾選清單上面加搜尋框：全站同一個比對器，比名稱與代號（集團的代號是集團頭）。只列搜到的，
+// 沒列出來的勾選照樣留著；Enter 勾第一個（全站搜尋框的規則），不送出表單。底下一行一直在（共幾個、找到幾個、已勾幾個），清單不會跳
+const SEARCH_OPTION_THRESHOLD = 20
+const searchable = computed(() => (props.options?.length ?? 0) > SEARCH_OPTION_THRESHOLD)
+const optionQuery = ref('')
+const matchedOptions = computed(() => searchStocks((props.options ?? []).map(option => ({ code: String(option.value), name: option.label, option })), optionQuery.value).map(entry => entry.option))
+const shownOptions = computed(() => (searchable.value && optionQuery.value.trim() ? matchedOptions.value : props.options ?? []))
+const optionStatus = computed(() => {
+  const query = optionQuery.value.trim()
+  const found = !query ? `共 ${props.options?.length ?? 0} 個` : matchedOptions.value.length ? `找到 ${matchedOptions.value.length} 個` : `找不到「${query}」`
+  return checkedValues.value.length ? `${found}・已勾 ${checkedValues.value.length} 個` : found
+})
+function onOptionSearchEnter(event: Event | KeyboardEvent) {
+  // 注音、倉頡選字的 Enter 不算（el-input 的 keydown 型別是 Event | KeyboardEvent）
+  if (event instanceof KeyboardEvent && event.isComposing) return
+  event.preventDefault()
+  const first = matchedOptions.value[0]
+  if (first && !checkedValues.value.includes(first.value)) checkedValues.value = [...checkedValues.value, first.value]
+}
+
 // 最新財報季別的最新一季跟著日曆換，不等公司公布（數據中台 reported_quarter_options）：剛換季時只勾它只剩幾家
 //（2026-11-04，使用者：「前一天還可以拉到好幾筆，該季第一筆財報出來以後，就只抓出一筆」）。規則不動，寫在勾選項底下
 const LATEST_QUARTER_FIELD = 'latestReportedQuarter.EOD'
@@ -93,7 +113,9 @@ const mode = ref<RangeMode>(deriveMode())
 watch(
   () => props.visible,
   isVisible => {
-    if (isVisible) mode.value = deriveMode()
+    if (!isVisible) return
+    mode.value = deriveMode()
+    optionQuery.value = ''
   }
 )
 
@@ -201,8 +223,12 @@ defineExpose({ reset })
       <fieldset class="range-editor__options">
         <legend class="visually-hidden">{{ exclude ? '排除這些項目' : '只要這些項目' }}</legend>
         <!-- aria-label 要自己給：Element Plus 預設念「checkbox-group」 -->
+        <template v-if="searchable">
+          <el-input v-model="optionQuery" :prefix-icon="Search" clearable placeholder="輸入名稱或代號" aria-label="找項目，輸入名稱或代號" class="range-editor__search" @keydown.enter="onOptionSearchEnter" />
+          <p role="status" class="range-editor__hint range-editor__search-status">{{ optionStatus }}</p>
+        </template>
         <el-checkbox-group v-model="checkedValues" class="range-editor__option-list" :aria-label="exclude ? '排除這些項目' : '只要這些項目'">
-          <el-checkbox v-for="option in options ?? []" :key="option.value" :value="option.value" class="range-editor__option">{{ option.label }}<template v-if="option.count != null">（{{ option.count }}）</template></el-checkbox>
+          <el-checkbox v-for="option in shownOptions" :key="option.value" :value="option.value" class="range-editor__option">{{ option.label }}<template v-if="option.count != null">（{{ option.count }}）</template></el-checkbox>
         </el-checkbox-group>
         <p v-if="currentFieldId === LATEST_QUARTER_FIELD" class="range-editor__hint">最新一季在季度結束時就換新，這時多數公司還沒公布財報，只勾這一季家數會很少。要看多數公司，請連前一季一起勾。</p>
       </fieldset>
@@ -403,6 +429,10 @@ defineExpose({ reset })
   padding: 0;
   border: 0;
   min-width: 0;
+}
+
+.range-editor__search-status {
+  margin: 4px 0 4px;
 }
 
 /* 對齊的欄（2026-10-23，使用者先要 flex 自然換行，看過兩版對照後選 grid）：手機兩欄、內容區夠寬自動三欄以上，長名稱在自己的格子裡

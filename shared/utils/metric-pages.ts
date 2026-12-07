@@ -393,7 +393,9 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   // 潰瘍指數與潰瘍表現指數（2026-12-05）：潰瘍指數頁畫的就是它們，連過去帶著期別（stockMetricPath 的 ?years=）
   ulcerIndex: 'ulcer-index', ulcerPerformanceIndex: 'ulcer-index',
   // 個股輪廓總分（2026-12-01 使用者要它進篩選；12-05 拿掉又放回）：個股輪廓頁的答句與表格最後一列寫的就是它
-  profileTotalPercentile: 'six-dimensions'
+  profileTotalPercentile: 'six-dimensions',
+  // 政府機構持股比例（2026-12-07，數據中台 b0ed4caa）：股東結構頁「哪一類股東持有X最多？」的表格列著政府機構那一類，就是這個比例
+  governmentHoldingRatio: 'holders'
 }
 
 export function metricPageSlug(metricCode: string): string | null {
@@ -402,6 +404,8 @@ export function metricPageSlug(metricCode: string): string | null {
 
 // 普通股結果表的一格連到那家公司這支指標的頁（篩選與觀察清單共用）；這支指標沒有頁回 null，點了是整列
 export function stockMetricPath(symbol: string, field: string): string | null {
+  // 所屬集團（2026-12-07）：連到集團股那一頁，打開這一家所在的那一群、捲到它（格子的值是集團頭代號，連的是這一列的公司）
+  if (field.startsWith('businessGroup.')) return `/business-groups#c-${symbol}`
   const slug = metricPageSlug(field.split('.')[0] ?? '')
   if (!slug) return null
   // 潰瘍指數頁的計算期間是網址的 ?years=（1／3／5／10，同欄位的 1Y／3Y／5Y／10Y_1D）：篩選結果的「潰瘍指數 3 年」點過去就是近 3 年；近 1 年是預設，不帶

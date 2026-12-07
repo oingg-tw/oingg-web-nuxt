@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import { businessGroupAnswer, businessGroupPreview, businessGroupSize, businessGroupTree, businessGroupsAnswer, largestBusinessGroup } from '../app/utils/business-group.ts'
 import { formatMoney } from '../shared/utils/number-format.ts'
+import { stockMetricPath } from '../shared/utils/metric-pages.ts'
 
 // Nuxt 自動匯入的，node 直接跑要自己掛
 globalThis.formatMoney = formatMoney
@@ -72,5 +73,10 @@ assert.equal(businessGroupPreview(eva.group, 9), '集團頭 長榮 2603・長榮
 
 // 全市場那一頁：搜到的幾家都標出來
 assert.deepEqual(businessGroupTree(foxconn.group, new Set(['3481', '6861'])).flatMap(function walk(node) { return [node.current ? node.name : null, ...node.children.flatMap(walk)] }).filter(Boolean), ['群創', '睿生光電'])
+
+// 篩選結果「所屬集團」的格子：連到集團股那一頁的這一家（不是集團頭）
+assert.equal(stockMetricPath('5347', 'businessGroup.EOD'), '/business-groups#c-5347')
+// 同一天的政府機構持股比例：股東結構頁的表格有政府機構那一類
+assert.equal(stockMetricPath('2412', 'governmentHoldingRatio.EOD'), '/stock/2412/holders')
 
 console.log('PASS: business group')
