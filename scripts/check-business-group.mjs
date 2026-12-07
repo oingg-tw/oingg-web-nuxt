@@ -2,7 +2,7 @@
 // 2330（自動分群、三層）、1303（台塑集團，家族合併）、2618（長榮集團，人工對照）、2317（鴻海集團，人工對照加三層）、3008（不屬於集團）
 // Run: node scripts/check-business-group.mjs
 import assert from 'node:assert/strict'
-import { businessGroupAnswer, businessGroupPreview, businessGroupSize, businessGroupTree, businessGroupsAnswer, largestBusinessGroup } from '../app/utils/business-group.ts'
+import { businessGroupAnswer, businessGroupGovernmentNote, businessGroupPreview, businessGroupSize, businessGroupTree, businessGroupsAnswer, largestBusinessGroup } from '../app/utils/business-group.ts'
 import { formatMoney } from '../shared/utils/number-format.ts'
 import { stockMetricPath } from '../shared/utils/metric-pages.ts'
 
@@ -73,6 +73,24 @@ assert.equal(businessGroupPreview(eva.group, 9), '集團頭 長榮 2603・長榮
 
 // 全市場那一頁：搜到的幾家都標出來
 assert.deepEqual(businessGroupTree(foxconn.group, new Set(['3481', '6861'])).flatMap(function walk(node) { return [node.current ? node.name : null, ...node.children.flatMap(walk)] }).filter(Boolean), ['群創', '睿生光電'])
+
+// 公股事業（數據中台 f4043963）：2002 是業務中台 DEV 的真回應（12-07）加上它說的兩個鍵與它給的依據原文，2880 不屬於任何集團
+const steel = {"symbol":"2002","asOf":"2026-09-30","group":{"key":"auto-2002","name":"中鋼集團","head":{"symbol":"2002","name":"中鋼"},"source":"auto","members":[{"symbol":"2002","name":"中鋼","relation":"head","parent":null,"evidence":[],"isGovernmentControlled":true},{"symbol":"1535","name":"中宇","relation":"controlled","parent":"2002","evidence":["中宇的財報把中鋼列為母公司"],"isGovernmentControlled":false},{"symbol":"1723","name":"中碳","relation":"controlled","parent":"2002","evidence":["中碳的財報把中鋼列為母公司"],"isGovernmentControlled":false},{"symbol":"2013","name":"中鋼構","relation":"controlled","parent":"2002","evidence":["中鋼構的財報把中鋼列為母公司"],"isGovernmentControlled":false},{"symbol":"2014","name":"中鴻","relation":"controlled","parent":"2002","evidence":["中鴻的財報把中鋼列為母公司"],"isGovernmentControlled":false},{"symbol":"3663","name":"鑫科","relation":"controlled","parent":"2002","evidence":["鑫科的財報把中鋼列為最終母公司"],"isGovernmentControlled":false},{"symbol":"4590","name":"富田-創","relation":"controlled","parent":"2002","evidence":["富田-創的財報把中鋼列為具重大影響的投資者"],"isGovernmentControlled":false},{"symbol":"9930","name":"中聯資源","relation":"controlled","parent":"2002","evidence":["中聯資源的財報把中鋼列為母公司"],"isGovernmentControlled":false}],"marketCap":307619440000,"marketCapDate":"2026-12-04"},"governmentControl":{"evidence":"經濟部是中鋼的董事（中鋼財報），政府機構持股 20.1%（2026 年 3 月股權分散表）"}}
+const huanan = {"symbol":"2880","asOf":null,"group":null,"governmentControl":{"evidence":"財政部主管的公股金控；公股行庫在股權分散表算金融機構（28.12%），政府機構只有 2.94%（2026 年 4 月）"}}
+assert.equal(businessGroupAnswer(steel, '中鋼'), '中鋼是公股事業，也是中鋼集團的集團頭，集團裡有 8 家上市櫃公司。')
+assert.equal(businessGroupAnswer({ ...steel, symbol: '2013' , governmentControl: null }, '中鋼構'), '中鋼構屬於中鋼集團（集團頭：中鋼），集團裡有 8 家上市櫃公司。')
+assert.equal(businessGroupAnswer(huanan, '華南金'), '華南金是公股事業；財報附註裡找不到跟它同集團的上市櫃公司。')
+assert.equal(businessGroupAnswer({ ...nanya, governmentControl: { evidence: '（假設）' } }, '南亞'), '南亞是公股事業，屬於台塑集團（集團頭：台塑），集團裡有 10 家上市櫃公司；南亞持有其中的南亞科、南電。')
+for (const [response, name] of [[steel, '中鋼'], [huanan, '華南金'], [{ ...foxconn, symbol: '6414', governmentControl: { evidence: '' } }, '樺漢']]) assert.ok(businessGroupAnswer(response, name).length <= 80)
+// 依據掛在樹上這一家底下、標「公股」；同集團其他家只有標籤（依據端點只給被問的那一家）
+const steelTree = businessGroupTree(steel.group, '2002', businessGroupGovernmentNote(steel))
+assert.deepEqual(steelTree[0].tags, ['集團頭', '公股'])
+assert.equal(steelTree[0].note, '公股：經濟部是中鋼的董事（中鋼財報），政府機構持股 20.1%（2026 年 3 月股權分散表）')
+assert.ok(steelTree[0].children.every(node => !node.tags.includes('公股') && !node.note))
+assert.equal(businessGroupGovernmentNote(huanan), '公股：財政部主管的公股金控；公股行庫在股權分散表算金融機構（28.12%），政府機構只有 2.94%（2026 年 4 月）')
+assert.equal(businessGroupGovernmentNote(tsmc), '')
+// 全市場那一頁的樹：有標籤、沒有依據
+assert.deepEqual(businessGroupTree(steel.group, new Set(['2002']))[0].note, '')
 
 // 篩選結果「所屬集團」的格子：連到集團股那一頁的這一家（不是集團頭）
 assert.equal(stockMetricPath('5347', 'businessGroup.EOD'), '/business-groups#c-5347')

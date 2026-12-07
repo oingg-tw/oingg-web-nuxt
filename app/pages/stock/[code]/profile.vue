@@ -86,7 +86,9 @@ const auditWarnings = computed(() => (audit.value?.entries ?? []).filter(isAudit
 // 基本資料讀不到的公司整頁只有一句「目前沒有…」（下面的 v-if="facts"）：這一段不畫，頁尾的出處也跟著不列
 // 集團股（2026-12-07，使用者選「兩塊都做」）：公司那一段之後。不屬於集團只寫一句（附註看不到就說找不到），沒有卡片
 const groupAnswer = computed(() => (facts.value ? businessGroupAnswer(businessGroup.value, stockShortName.value) : null))
-const groupTree = computed(() => (businessGroup.value?.group ? businessGroupTree(businessGroup.value.group, code.value) : []))
+// 公股依據（使用者選「頁面也標」，2026-12-07）：在集團裡掛在樹上這一家底下，不在集團裡就自己一張卡片
+const governmentNote = computed(() => businessGroupGovernmentNote(businessGroup.value))
+const groupTree = computed(() => (businessGroup.value?.group ? businessGroupTree(businessGroup.value.group, code.value, governmentNote.value) : []))
 const regulatoryText = computed(() => (facts.value ? regulatoryAnswer(regulatory.value, stockShortName.value) : null))
 const regulatoryList = computed(() => (hasRegulatoryCoverage(regulatory.value) ? regulatoryRows(regulatory.value) : []))
 const regulatoryLinks = computed(() => (hasRegulatoryCoverage(regulatory.value) ? regulatorySources(regulatory.value) : []))
@@ -140,6 +142,7 @@ const footer = computed(() => ({
     '公開資訊觀測站、櫃買中心：公司基本資料',
     ...(keyManagementText.value ? ['公開資訊觀測站：財務報告附註（主要管理階層薪酬）'] : []),
     ...(businessGroup.value?.group ? ['公開資訊觀測站：財務報告附註（子公司、被投資公司與關係人；集團由本站串接）'] : []),
+    ...(governmentNote.value ? ['公開資訊觀測站：股權分散表、財務報告附註（公股事業由本站逐家判斷）'] : []),
     ...(regulatoryText.value ? [`臺灣證券交易所（2026）${regulatoryDatasets('上市')}`, `證券櫃檯買賣中心（2026）${regulatoryDatasets('上櫃')}`] : [])
   ],
   freshness: detail.value?.generatedDate ? `出表日 ${detail.value.generatedDate}` : null,
@@ -167,6 +170,7 @@ const footer = computed(() => ({
           <p class="stock-profile-page__group-title"><strong>{{ businessGroup.group.name }}</strong><span>{{ businessGroup.group.members.length }} 家上市櫃公司</span></p>
           <BusinessGroupTree :nodes="groupTree" />
         </div>
+        <p v-else-if="governmentNote" class="app-card stock-profile-page__group stock-profile-page__government">{{ governmentNote }}</p>
         <NuxtLink :to="businessGroup?.group ? `/business-groups#c-${code}` : '/business-groups'" class="hub-inline-link stock-profile-page__group-more">看其他集團 ›</NuxtLink>
       </StockQuestionSection>
       <StockQuestionSection id="stock-profile-officers" :question="`誰在經營${stockShortName}？`" :answer="officersAnswer">
@@ -280,6 +284,11 @@ const footer = computed(() => ({
 .stock-profile-page__group-title span {
   font-size: 0.875rem;
   color: var(--el-text-color-secondary);
+}
+
+.stock-profile-page__government {
+  margin: 0;
+  padding-bottom: 14px;
 }
 
 .stock-profile-page__group-more {

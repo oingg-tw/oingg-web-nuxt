@@ -10,6 +10,9 @@ export interface BusinessGroupMember {
   relation: string
   parent: string | null
   evidence: string[]
+  // 公股事業（2026-12-07，數據中台 f4043963；使用者選「標公股、不併集團」，再選「頁面也標」）：跟篩選欄位 isGovernmentControlled.EOD 同一份名單。
+  // 業務中台照轉之前沒有這個鍵，當成不是
+  isGovernmentControlled?: boolean
 }
 
 export interface BusinessGroup {
@@ -28,6 +31,8 @@ export interface BusinessGroupOfStock {
   symbol: string
   asOf: string | null
   group: BusinessGroup | null
+  // 被問的這一家是公股事業時的依據（不屬於任何集團也有，例如兆豐金）；不是公股事業是 null
+  governmentControl?: { evidence: string } | null
 }
 
 export interface BusinessGroups {
@@ -39,10 +44,12 @@ export interface BusinessGroupNode {
   key: string
   symbol: string
   name: string
-  // 灰框的標籤（集團頭、人工對照）；這一家另外標，是實心的
+  // 灰框的標籤（集團頭、人工對照、公股）；這一家另外標，是實心的
   tags: string[]
   current: boolean
   evidence: string
+  // 這一家的另一行灰字：基本資料頁的公股依據（只有被問的那一家有，端點只給它的）
+  note: string
   children: BusinessGroupNode[]
 }
 
@@ -53,7 +60,7 @@ const nameOf = (member: { symbol: string; name: string | null }) => member.name 
 // 成員照 parent 組成樹：上層也在集團裡的掛在它底下；其餘（集團頭、家族合併、人工對照進來的，或上層不在名單裡的）是第一層，
 // 集團頭排最前，其餘照上游的順序（代號）。上游保證沒有環，保險起見走過的不再走
 // current：這一頁講的那一家（基本資料頁），或全市場那一頁連過來、搜到的那幾家
-export function businessGroupTree(group: BusinessGroup, current: string | ReadonlySet<string> | null = null): BusinessGroupNode[] {
+export function businessGroupTree(group: BusinessGroup, current: string | ReadonlySet<string> | null = null, currentNote = ''): BusinessGroupNode[] {
   const isCurrent = (symbol: string) => (typeof current === 'string' ? symbol === current : !!current?.has(symbol))
   const inGroup = new Set(group.members.map(member => member.symbol))
   const childrenOf = new Map<string | null, BusinessGroupMember[]>()
@@ -73,25 +80,32 @@ export function businessGroupTree(group: BusinessGroup, current: string | Readon
       key: member.symbol,
       symbol: member.symbol,
       name: nameOf(member),
-      tags: RELATION_TAGS[member.relation] ? [RELATION_TAGS[member.relation]!] : [],
+      tags: [...(RELATION_TAGS[member.relation] ? [RELATION_TAGS[member.relation]!] : []), ...(member.isGovernmentControlled ? ['公股'] : [])],
       current: isCurrent(member.symbol),
       evidence: member.evidence.join('；'),
+      note: isCurrent(member.symbol) ? currentNote : '',
       children: build(member.symbol)
     }))
   return build(null)
 }
 
-// 答句（卡片前的一句，80 字內）：屬於哪個集團、集團頭、幾家；這一家底下還有誰。找不到就說找不到，不說「不屬於」（附註只看得到持股 20% 以上）
+// 答句（卡片前的一句，80 字內）：屬於哪個集團、集團頭、幾家；這一家底下還有誰。找不到就說找不到，不說「不屬於」（附註只看得到持股 20% 以上）。
+// 公股事業先說（政府不當集團頭，答「屬於哪個集團」時它是最要緊的一件），依據在卡片裡
 export function businessGroupAnswer(response: BusinessGroupOfStock | null | undefined, shortName: string): string | null {
   if (!response) return null
   const group = response.group
-  if (!group) return `財報附註裡找不到跟${shortName}同集團的上市櫃公司。`
+  const government = !!response.governmentControl
+  if (!group) return government ? `${shortName}是公股事業；財報附註裡找不到跟它同集團的上市櫃公司。` : `財報附註裡找不到跟${shortName}同集團的上市櫃公司。`
   const count = `集團裡有 ${group.members.length} 家上市櫃公司`
-  if (group.head.symbol === response.symbol) return `${shortName}是${group.name}的集團頭，${count}。`
+  const lead = government ? `${shortName}是公股事業，` : shortName
+  if (group.head.symbol === response.symbol) return `${lead}${government ? '也' : ''}是${group.name}的集團頭，${count}。`
   const children = group.members.filter(member => member.parent === response.symbol).map(nameOf)
   const held = children.length > 3 ? `${children.slice(0, 3).join('、')}等 ${children.length} 家` : children.join('、')
-  return `${shortName}屬於${group.name}（集團頭：${nameOf(group.head)}），${count}${held ? `；${shortName}持有其中的${held}` : ''}。`
+  return `${lead}屬於${group.name}（集團頭：${nameOf(group.head)}），${count}${held ? `；${shortName}持有其中的${held}` : ''}。`
 }
+
+// 公股依據那一行（基本資料頁）：在集團裡就掛在樹上這一家底下，不在集團裡就自己一張卡片
+export const businessGroupGovernmentNote = (response: BusinessGroupOfStock | null | undefined): string => (response?.governmentControl ? `公股：${response.governmentControl.evidence}` : '')
 
 // 合計市值最大的那一群（上游已照合計市值排，這裡不靠順序）；都沒有合計市值時 null
 export function largestBusinessGroup(groups: BusinessGroup[]): (BusinessGroup & { marketCap: number }) | null {
@@ -130,7 +144,8 @@ export const BUSINESS_GROUP_GUIDE: string[] = [
   '這裡的集團是本站從公開資訊觀測站的財報附註串起來的，不是官方名單。',
   '每家公司只認一個上層：財報寫的母公司或最終控制者、合併它的公司、持股 20% 以上最多的那家，或財報寫的具重大影響的投資者；一路往上追到最上層，那家就是集團頭。',
   '兩群公司一起投資 2 家以上關聯企業，而且至少一方把對方列為關係人，就併成同一個集團。自動規則分開、但財報看得到關聯的，本站用人工對照表補上，標「人工對照」：集團合計持股 10% 以上、而且一方的財報把對方列為關聯企業或具重大影響的，或公認同一家族、雙方財報互列為關係人的。歸屬有爭議的，參考新聞報導等外界的分法。',
-  '附註只列持股 20% 以上的子公司與關聯企業，小額交叉持股看不到；沒有用共同董事判斷；只列上市櫃公司，興櫃與未上市的子公司不列。'
+  '附註只列持股 20% 以上的子公司與關聯企業，小額交叉持股看不到；沒有用共同董事判斷；只列上市櫃公司，興櫃與未上市的子公司不列。',
+  '標「公股」的是政府實際控制的公司：政府機關、國營事業、公股行庫合計是最大股東，股權分散表或財報看得到，本站一家一家判斷、附上依據。政府不當集團頭，公股事業的子公司照上面的規則歸到它的集團。'
 ]
 
 // 全市場那一頁另加的一段（數據中台 12-07 給的算法；例子用假設的公司，真的持股比例會變）

@@ -17,6 +17,7 @@ defineProps<{ nodes: BusinessGroupNode[] }>()
         <span v-if="node.current" class="business-tree__tag business-tree__tag--current">這一家</span>
       </div>
       <p v-if="node.evidence" class="business-tree__evidence">{{ node.evidence }}</p>
+      <p v-if="node.note" class="business-tree__evidence">{{ node.note }}</p>
     </template>
   </SharedTree>
 </template>
