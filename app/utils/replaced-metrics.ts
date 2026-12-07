@@ -53,7 +53,9 @@ export const SCORE_METRICS = ['threeMarginsRising', 'piotroskiFScore', 'altmanZS
 export const SIX_DIMENSION_METRICS = ['growthMomentumPercentile', 'priceTrendPercentile', 'fundamentalImprovementPercentile', 'financialSafetyPercentile', 'shareholderReturnPercentile']
 // 外資持股三個月變化（2026-11-27 跟著徽章進型錄）：只有上櫃公司有值（證交所的匯出資料沒有外資持股比率），當條件會把上市整批篩掉、
 // 畫面上看不出來——同 11-24 數據中台先不放外資／投信四個篩選欄位的理由。/learn 照舊看得到。使用者 2026-11-27 確認先不列（「其他比照建議」）；上市有資料時拿掉這一項
-export const PICKER_UNLISTED_METRICS = ['yieldOnCost1y', 'yieldOnCost3y', 'yieldOnCost5y', 'yieldOnCost10y', ...SCORE_METRICS, ...SIX_DIMENSION_METRICS, 'foreignHoldingChange3m']
+// 所屬集團（2026-12-07，數據中台 businessGroup.EOD 已上 DEV、PRD）：使用者要「篩選要可以選擇用集團選股」，抽查漏掉熟知的成員後選「修漏網＋大集團人工核對
+//（建議）」：數據中台修名稱比對與金控、前 30 大集團逐一人工核對，兩件做完才開放。核完拿掉這一項，同時在選擇項目加搜尋框（197 個選項）、結果欄連到 /business-groups#c-代號
+export const PICKER_UNLISTED_METRICS = ['yieldOnCost1y', 'yieldOnCost3y', 'yieldOnCost5y', 'yieldOnCost10y', ...SCORE_METRICS, ...SIX_DIMENSION_METRICS, 'foreignHoldingChange3m', 'businessGroup']
 
 // 改名的欄位 id，整個 id 對（上面那張表是用指標對）：類股欄位 2026-11-16 從 sector.code 改叫 sector.name（詞彙檢核 X17 第 1 步，業務中台兩個都收，
 // 之後才用 migration 改寫存檔、再把 sector.code 改成真的代碼）。不放進上面那張表：它對的是型錄裡的指標，類股是網站自己加的。
