@@ -127,7 +127,7 @@ export function profileTotal(breakdown: Pick<RadarBreakdown, 'total'> | null | u
   return typeof value === 'number' && Number.isFinite(value) ? { value, nullReason: null } : { value: null, nullReason: breakdown?.total?.nullReason ?? null }
 }
 // 指標速覽卡片標題後面那一格（別的卡片放最新數值的地方）；沒有就空著，同景氣循環度。寫「百分位 N」不寫「總分 N」（2026-12-08，
-// 使用者：「個股輪廓 總分 100 改為 百分位 100，避免直接對個股評分下判斷」）；頁面上叫它「整體」
+// 使用者：「個股輪廓 總分 100 改為 百分位 100，避免直接對個股評分下判斷」）；詞彙表叫「整體百分位」，表格那一列叫「整體」
 export const profileTotalText = (breakdown: Pick<RadarBreakdown, 'total'> | null | undefined): string => {
   const { value } = profileTotal(breakdown)
   return value === null ? '' : `百分位 ${percentileLabel(value)}`
@@ -192,8 +192,8 @@ export function radarGeometry(values: (number | null)[], radius: number): RadarG
 export function sixDimensionsAnswer(axes: (Pick<SixDimensionAxis, 'label' | 'value'> & { nullReason?: string | null })[], asOf: string | null | undefined, total: number | null = null): string | null {
   const known = axes.filter((axis): axis is { label: string; value: number } => axis.value !== null)
   if (!known.length) return null
-  // 有整體的百分位就先寫它（五個面向都有值才有，所以後面不會接「不適用／算不出來」）；不叫總分，理由在 profileTotalText
-  if (total !== null) return `整體的百分位 ${percentileLabel(total)}。${sixDimensionsAnswer(axes, asOf)}`
+  // 有整體百分位就先寫它（五個面向都有值才有，所以後面不會接「不適用／算不出來」）；不叫總分，理由在 profileTotalText
+  if (total !== null) return `整體百分位 ${percentileLabel(total)}。${sixDimensionsAnswer(axes, asOf)}`
   const labelsOf = (notApplicable: boolean) => axes.filter(axis => axis.value === null && (axis.nullReason === NOT_APPLICABLE) === notApplicable).map(axis => axis.label)
   const [notApplicable, missing] = [labelsOf(true), labelsOf(false)]
   const missingText = `${notApplicable.length ? `${notApplicable.join('、')}不適用。` : ''}${missing.length ? `${missing.join('、')}算不出來。` : ''}`

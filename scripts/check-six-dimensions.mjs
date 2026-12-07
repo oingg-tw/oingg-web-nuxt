@@ -144,7 +144,7 @@ assert.equal(profileTotalText(total(null, 'missing_input')), '')
 assert.equal(profileTotalText({}), '')
 assert.equal(profileTotalNullText('not_applicable_industry'), '依產業或財報格式')
 assert.equal(profileTotalNullText('insufficient_history'), '有面向算不出來')
-assert.equal(sixDimensionsAnswer(sample, '2026-11-26', 72.35), '整體的百分位 72。五個面向裡，價格趨勢的百分位 91，最高；財務安全的百分位 23，最低。資料日期 2026-11-26。')
+assert.equal(sixDimensionsAnswer(sample, '2026-11-26', 72.35), '整體百分位 72。五個面向裡，價格趨勢的百分位 91，最高；財務安全的百分位 23，最低。資料日期 2026-11-26。')
 assert.ok(sixDimensionsAnswer(sample.map(item => ({ ...item, value: item.label === '價格趨勢' ? 100 : item.value })), '2026-11-26', 100).length <= 80)
 
 assert.equal(sixDimensionsAriaLabel('範例', financial), '範例個股輪廓雷達圖：成長動能 82、價格趨勢 91、體質改善 不適用、財務安全 不適用、股東回饋 38')
