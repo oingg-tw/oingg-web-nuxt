@@ -34,6 +34,10 @@ const fit = page => page.evaluate(() => {
 const fits = m => Math.max(m.bottom, m.navBottom) <= m.limit && (!m.sticky || m.bottom <= m.navTop + 1) && m.sw <= m.iw
 const fitText = m => `內容到 ${m.bottom}${m.navTop === null ? '' : `、按鈕 ${m.navTop}～${m.navBottom}`}，畫面到 ${m.limit}，寬 ${m.sw}／${m.iw}`
 
+// 正解不要都排第一個（2026-12-08）：選項標了 A、B，七題都是 A 等於告訴讀者答案
+const answerSlots = LEARN_LESSONS.filter(lesson => lesson.recap).map(lesson => lesson.recap.quiz.options.findIndex(option => option.correct))
+check(new Set(answerSlots).size > 1, `小測驗的正解不全在同一個位置（${answerSlots.map(index => String.fromCharCode(65 + index)).join('')}）`)
+
 for (const path of ['/learn/lessons/earnings/0', '/learn/lessons/earnings/01', '/learn/lessons/earnings/8', '/learn/lessons/dividends/5', '/learn/lessons/nope']) {
   check((await fetch(base + path)).status === 404, `${path} 是 404`)
 }
@@ -151,6 +155,9 @@ for (const lesson of LEARN_LESSONS.filter(item => item.steps)) {
   await page.goto(`${base}/learn`, { waitUntil: 'networkidle' })
   check(await page.getByText(`${label}・${status}`).isVisible(), `首頁一開始寫「${label}・${status}」`)
   await page.goto(base + learnLessonPath(lesson.slug, 'recap'), { waitUntil: 'networkidle' })
+  // 選項的字母方塊照順序標 A、B（2026-12-08，使用者選了辛）
+  const marks = await page.locator('.learn-quiz__mark').allTextContents()
+  check(marks.join('') === lesson.recap.quiz.options.map((_, index) => String.fromCharCode(65 + index)).join(''), `${lesson.slug} 小測驗的選項標 ${marks.join('、')}`)
   for (const option of lesson.recap.quiz.options) {
     await page.getByRole('button', { name: option.text }).click()
     check(await page.locator('.learn-quiz__feedback').textContent() === option.feedback, `小測驗選「${option.text}」說「${option.feedback}」`)

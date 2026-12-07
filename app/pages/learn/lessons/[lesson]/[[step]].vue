@@ -164,7 +164,8 @@ useHubPageSeo({
             :aria-pressed="picked === index"
             @click="picked = index"
           >
-            {{ option.text }}
+            <span class="learn-tile learn-quiz__mark" aria-hidden="true">{{ String.fromCharCode(65 + index) }}</span>
+            <span>{{ option.text }}</span>
           </button>
         </div>
         <p class="learn-quiz__feedback" aria-live="polite">{{ feedback }}</p>
@@ -491,20 +492,36 @@ useHubPageSeo({
   gap: 8px;
 }
 
+/* 選項是一列：A、B 放在小方塊裡，沒有外框（2026-12-08，使用者看了九種選了辛：原本是白底細框的長方形，電腦版兩欄拉得很寬，
+   「沒有標選項號碼的狀況下，電腦版看起來哪裡怪怪的，很不像選項」）。方塊沿用「走過的路」的 .learn-tile，同一頁同一種方塊、同一個底色 */
 .learn-quiz__option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--el-border-color);
+  padding: 2px 0;
+  border: 0;
   border-radius: var(--el-border-radius-base);
-  background: var(--el-fill-color-blank);
+  background: none;
   color: var(--el-text-color-primary);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.learn-quiz__option:hover {
-  border-color: var(--el-color-primary);
+/* .learn-tile 的底色淺色、深色主題都一樣淺，字跟插圖的線同一個深色 */
+.learn-quiz__mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: #4d3b26;
+  font-weight: 700;
+}
+
+@media (hover: hover) {
+  .learn-quiz__option:hover .learn-quiz__mark {
+    box-shadow: inset 0 0 0 2px var(--el-color-primary);
+  }
 }
 
 .learn-quiz__option:focus-visible {
@@ -512,14 +529,15 @@ useHubPageSeo({
   outline-offset: 2px;
 }
 
-.learn-quiz__option.is-correct {
-  border-color: var(--el-color-success);
-  border-width: 2px;
+/* 選了方塊填滿，選對綠、選錯紅；字用卡片的底色，淺色主題是白字、深色主題是深字，兩邊的對比都夠 */
+.learn-quiz__option.is-correct .learn-quiz__mark {
+  background: var(--el-color-success);
+  color: var(--el-fill-color-blank);
 }
 
-.learn-quiz__option.is-wrong {
-  border-color: var(--el-color-danger);
-  border-width: 2px;
+.learn-quiz__option.is-wrong .learn-quiz__mark {
+  background: var(--el-color-danger);
+  color: var(--el-fill-color-blank);
 }
 
 /* 留一行的高度：選了才出現的那一句不推動下面的按鈕 */

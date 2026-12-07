@@ -82,6 +82,7 @@ export interface LearnLesson {
     title: string
     // icon：learnPathIcon 的鍵，沒有就畫一個點
     path: { icon?: 'cup' | 'coins' | 'share' | 'wallet', label: string, value: string, term: string }[]
+    // 正解不要都排第一個（2026-12-08）：選項標了 A、B 之後，七題都是 A 等於告訴讀者答案
     quiz: { question: string, options: LearnQuizOption[] }
     // 小結「用一家真的公司看這些數字」連去的對照頁（realRows：這堂的名詞，巷口咖啡與那家公司並排）。第 1 堂原本連配息從哪來
     //（/learn/dividend-source，整條損益表鏈），2026-12-06 淘汰後跟其他堂一樣是對照頁
@@ -230,8 +231,8 @@ export const LEARN_LESSONS: LearnLesson[] = [
       quiz: {
         question: '發放率 60% 是什麼意思？',
         options: [
-          { text: '每賺 100 元，發 60 元給股東', correct: true, feedback: '答對了。拿發的錢跟賺的錢比，就是盈餘發放率。' },
-          { text: '股價的 60%', correct: false, feedback: '發放率跟股價無關，是拿發的錢跟賺的錢比：每股賺 4 元，發 2.4 元。' }
+          { text: '股價的 60%', correct: false, feedback: '發放率跟股價無關，是拿發的錢跟賺的錢比：每股賺 4 元，發 2.4 元。' },
+          { text: '每賺 100 元，發 60 元給股東', correct: true, feedback: '答對了。拿發的錢跟賺的錢比，就是盈餘發放率。' }
         ]
       },
       realRows: [
@@ -425,8 +426,8 @@ export const LEARN_LESSONS: LearnLesson[] = [
       quiz: {
         question: '營業現金流對淨利比大於 1，代表什麼？',
         options: [
-          { text: '收到的現金比帳上賺的多', correct: true, feedback: '答對了。巷口咖啡帳上賺 80 萬元，收進 96 萬元，是 1.2 倍。' },
-          { text: '店向銀行借了錢', correct: false, feedback: '借來的錢不算在營業現金流裡，這裡只算做生意收進來的現金。' }
+          { text: '店向銀行借了錢', correct: false, feedback: '借來的錢不算在營業現金流裡，這裡只算做生意收進來的現金。' },
+          { text: '收到的現金比帳上賺的多', correct: true, feedback: '答對了。巷口咖啡帳上賺 80 萬元，收進 96 萬元，是 1.2 倍。' }
         ]
       },
       realRows: [
@@ -479,8 +480,8 @@ export const LEARN_LESSONS: LearnLesson[] = [
       quiz: {
         question: '負債比率 20% 是什麼意思？',
         options: [
-          { text: '每 100 元家當，20 元是欠的', correct: true, feedback: '答對了。欠的 80 萬元 ÷ 家當 400 萬元＝20%。' },
-          { text: '今年要還 20 元', correct: false, feedback: '負債比率是欠的錢占全部家當的比例；一年內要付多少，是流動比率看的。' }
+          { text: '今年要還 20 元', correct: false, feedback: '負債比率是欠的錢占全部家當的比例；一年內要付多少，是流動比率看的。' },
+          { text: '每 100 元家當，20 元是欠的', correct: true, feedback: '答對了。欠的 80 萬元 ÷ 家當 400 萬元＝20%。' }
         ]
       },
       realRows: [
