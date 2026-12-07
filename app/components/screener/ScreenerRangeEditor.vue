@@ -243,7 +243,7 @@ defineExpose({ reset })
           <div class="range-editor__preset-list">
             <button v-for="preset in presets" :key="preset.label" type="button" class="hub-chip" :aria-pressed="activePreset === preset" @click="applyPreset(preset)">{{ preset.label }}</button>
           </div>
-          <p class="range-editor__hint">{{ activePreset ? `出處：${activePreset.source}` : '按下就填進下面的條件' }}</p>
+          <p class="range-editor__hint">{{ activePreset?.source ? `出處：${activePreset.source}` : '按下就填進下面的條件' }}</p>
         </div>
       </template>
 

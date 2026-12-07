@@ -633,6 +633,10 @@ type LooseRecord = Record<string, unknown>
 const pickKeys = (source: LooseRecord, keys: readonly string[]) =>
   Object.fromEntries(keys.filter(key => source[key] != null).map(key => [key, source[key]]))
 
+// shortcut: 數據中台的常用範圍有一組出處寫「雷浩斯（Smart 自學網的整理）」（五年加權平均 ROE 的 15% 以上，那支指標的預設），
+// 使用者 2026-12-07：「能拿掉嗎？這顯得很不專業欸」。先在這裡拿掉那一行出處、範圍照留；數據中台把出處換掉以後刪掉這段
+const withoutBloggerSource = (preset: LooseRecord) => (/雷浩斯/.test(String(preset.source ?? '')) ? { ...preset, source: null } : preset)
+
 export const getFilterSchemaCatalog = defineCachedFunction(
   async () => {
     const catalog = await getMetricsCatalog()
@@ -647,7 +651,7 @@ export const getFilterSchemaCatalog = defineCachedFunction(
             // payload 都有，卻只有挑指標的面板（打開時）和幾頁的定義段在讀——它們改讀 getMetricTexts（/api/hub/metric-texts）
             // rangePresets：設定範圍的常用範圍（2026-11-24，數據中台 7f8792e），每支幾個、字很短。空陣列不帶（ScreenerConditionPanel 當沒有）
             ...pickKeys(metric, ['key', 'name', 'nameSuffix', 'unit', 'sort', 'sources', 'kind', 'options', 'conditionOnly', 'hasProvenance']),
-            ...((metric.rangePresets as unknown[] | undefined)?.length ? { rangePresets: metric.rangePresets } : {}),
+            ...((metric.rangePresets as LooseRecord[] | undefined)?.length ? { rangePresets: (metric.rangePresets as LooseRecord[]).map(withoutBloggerSource) } : {}),
             fields: (metric.fields as LooseRecord[]).map(field => pickKeys(field, ['key', 'name', 'period', 'unit', 'sort'])),
             ...(badge
               ? {
@@ -669,7 +673,7 @@ export const getFilterSchemaCatalog = defineCachedFunction(
   // -v2：同上（沒有單位改成 null，精簡版不帶這個鍵）；-v3：最新財報季別的選項多了 fiscalYear／fiscalQuarter（2026-11-04），舊快取沒有；
   // -v4：同日跟著 hub-metrics-catalog-v3 換（v3 是從還沒有是／否欄位的目錄建的）；-v5：2026-11-13 長文字移到 getMetricTexts；
   // -v6：2026-11-27 徽章門檻多帶 warning.description
-  { name: 'hub-filter-schema-v6', ...swrCache(TTL_CATALOG, TTL_STATIC) }
+  { name: 'hub-filter-schema-v7', ...swrCache(TTL_CATALOG, TTL_STATIC) }
 )
 
 // 精簡目錄拿掉的長文字，以指標代號為鍵（2026-11-13，/api/hub/metric-texts）：挑指標的面板在頁面閒下來時抓整份（搜尋英文名、別名，
