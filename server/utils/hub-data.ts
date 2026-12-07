@@ -622,8 +622,8 @@ export const getMetricsCatalog = defineCachedFunction(
   async () => metricsCatalogFromBusiness(await businessFetch<{ categories: unknown[] }>('/metrics')),
   // -v2：2026-11-03 沒有單位改成 null，舊鍵裡還是「無單位」；-v3：2026-11-04 型錄多了四個是／否欄位（交易方法、注意股票、處置狀態、
   // 停止買賣狀態），舊鍵停在同步之前，網站讀得到的要等兩層快取各過一輪；-v4：2026-12-07 常用範圍換出處（五年加權 ROE 不再寫雷浩斯）、
-  // F 分數多兩個選項（數據中台 f1137b55）
-  { name: 'hub-metrics-catalog-v4', ...swrCache(TTL_CATALOG, TTL_STATIC) }
+  // F 分數多兩個選項（數據中台 f1137b55）；-v5：12-08 常用範圍的出處不寫本站回測（數據中台 1f213caf）
+  { name: 'hub-metrics-catalog-v5', ...swrCache(TTL_CATALOG, TTL_STATIC) }
 )
 
 // useFilterSchema 讀的精簡目錄（2026-10-16，/api/hub/filter-schema）。整份目錄序列化進頁面 payload 有 271 KB（個股頁 payload 的 92%），
@@ -635,12 +635,6 @@ const pickKeys = (source: LooseRecord, keys: readonly string[]) =>
   Object.fromEntries(keys.filter(key => source[key] != null).map(key => [key, source[key]]))
 
 
-// shortcut: 數據中台的常用範圍有 27 組出處寫本站的回測（「本站回測第二十二輪的分組（最低 1/5）」等），使用者 2026-12-07：「這個用戶不需要知道。
-// 也請中台不要放自己的回測當作出處」。先在這裡拿掉寫回測的那一段（「；」分開的外部文獻、定義留著），整個都是回測的就不寫出處；數據中台改掉以後刪掉這段
-const withoutOwnBacktest = (preset: LooseRecord) => {
-  const parts = String(preset.source ?? '').split('；').filter(part => part && !part.includes('本站回測'))
-  return { ...preset, source: parts.length ? parts.join('；') : null }
-}
 
 export const getFilterSchemaCatalog = defineCachedFunction(
   async () => {
@@ -656,7 +650,7 @@ export const getFilterSchemaCatalog = defineCachedFunction(
             // payload 都有，卻只有挑指標的面板（打開時）和幾頁的定義段在讀——它們改讀 getMetricTexts（/api/hub/metric-texts）
             // rangePresets：設定範圍的常用範圍（2026-11-24，數據中台 7f8792e），每支幾個、字很短。空陣列不帶（ScreenerConditionPanel 當沒有）
             ...pickKeys(metric, ['key', 'name', 'nameSuffix', 'unit', 'sort', 'sources', 'kind', 'options', 'conditionOnly', 'hasProvenance']),
-            ...((metric.rangePresets as LooseRecord[] | undefined)?.length ? { rangePresets: (metric.rangePresets as LooseRecord[]).map(withoutOwnBacktest) } : {}),
+            ...((metric.rangePresets as unknown[] | undefined)?.length ? { rangePresets: metric.rangePresets } : {}),
             fields: (metric.fields as LooseRecord[]).map(field => pickKeys(field, ['key', 'name', 'period', 'unit', 'sort'])),
             ...(badge
               ? {
@@ -678,8 +672,8 @@ export const getFilterSchemaCatalog = defineCachedFunction(
   // -v2：同上（沒有單位改成 null，精簡版不帶這個鍵）；-v3：最新財報季別的選項多了 fiscalYear／fiscalQuarter（2026-11-04），舊快取沒有；
   // -v4：同日跟著 hub-metrics-catalog-v3 換（v3 是從還沒有是／否欄位的目錄建的）；-v5：2026-11-13 長文字移到 getMetricTexts；
   // -v6：2026-11-27 徽章門檻多帶 warning.description；-v8：2026-12-07 跟著 hub-metrics-catalog-v4 換（常用範圍的新出處與 F 分數的選項）；
-  // -v9：同日常用範圍的出處拿掉本站回測（withoutOwnBacktest）
-  { name: 'hub-filter-schema-v9', ...swrCache(TTL_CATALOG, TTL_STATIC) }
+  // -v9：同日常用範圍的出處拿掉本站回測（網站暫時處理）；-v10：12-08 數據中台改好上游（1f213caf），暫時處理刪掉，跟著 hub-metrics-catalog-v5 換
+  { name: 'hub-filter-schema-v10', ...swrCache(TTL_CATALOG, TTL_STATIC) }
 )
 
 // 精簡目錄拿掉的長文字，以指標代號為鍵（2026-11-13，/api/hub/metric-texts）：挑指標的面板在頁面閒下來時抓整份（搜尋英文名、別名，

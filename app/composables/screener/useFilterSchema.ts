@@ -34,8 +34,7 @@ export interface RangePreset {
   min: number | null
   max: number | null
   timeframes: string[]
-  // null：出處只有本站的回測，網站不寫（server/utils/hub-data.ts 的 withoutOwnBacktest），設定範圍改寫「按下就填進下面的條件」
-  source: string | null
+  source: string
   note: string | null
   // 預設值（2026-11-25，使用者要的三種選法之一）：同一支指標、同一個期別最多一個 true，新增條件時先按下它（ScreenerRangeEditor）。舊型錄沒有這個鍵
   isDefault?: boolean
