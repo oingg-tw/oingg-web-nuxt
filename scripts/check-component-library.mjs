@@ -20,7 +20,8 @@ const CONTROLS = {
 }
 
 // 頁面外殼：讀 --el-bg-color 的只有這幾個
-const SHELL = new Set(['.app-header-menu', '.mobile-header', '.app-nav-rail', '.slide-layer', 'kbd'])
+// 新手專區課程列（2026-12-07）：課程自己一層，沒有網站頁首，那一列就是它的頁首
+const SHELL = new Set(['.app-header-menu', '.mobile-header', '.app-nav-rail', '.slide-layer', '.learn-lesson__bar', 'kbd'])
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {

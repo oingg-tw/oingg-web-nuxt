@@ -4,7 +4,7 @@
 // 每一步教的名詞（營收、毛利率…）也各是一頁。畫面與文字都在 shared/utils/learn-lessons.ts，這一頁只排版。
 // 手機一步一個畫面、不捲動（畫布的規則）：標題、圖、一句說明、點開才出現的問題、名詞卡，按鈕貼在畫面底部；電腦版標題橫跨上方，
 // 下面圖在左、字在右（2026-12-05 起標題在圖的上面，見 .learn-screen__head）。
-definePageMeta({ key: route => route.fullPath })
+definePageMeta({ layout: 'bare', key: route => route.fullPath })
 
 const route = useRoute()
 const found = findLearnLesson(String(route.params.lesson))
@@ -60,9 +60,8 @@ const seo = current === 'intro'
         crumb: `第 ${current} 步`
       }
 // 描述 60～90 字（check-hub-pages）：兩個名詞的那一步會超過，從句子的邊界截
-// 麵包屑（2026-12-06，使用者：「電腦版的麵包屑元件呢」）：電腦在標題下面，同新手專區其他頁；手機不放，一步一個畫面放不下那一行，
-// 在哪裡看底部列的「目前：毛利率・2/7」
-const { breadcrumbs } = useHubPageSeo({
+// 麵包屑只給搜尋引擎（結構化資料）：2026-12-07 回到課程自己的圖層，畫面上不放（12-06 用網站版面時電腦在標題下面有一行），在哪一步看課程列
+useHubPageSeo({
   title: seo.title,
   description: clampDescription(seo.description),
   path: route.path,
@@ -80,7 +79,6 @@ const { breadcrumbs } = useHubPageSeo({
     <div v-if="current === 'intro'" class="learn-screen learn-screen--intro">
       <div class="learn-screen__head">
         <h1 class="learn-screen__title">{{ keep(intro.title) }}</h1>
-        <StockBreadcrumb class="app-wide-only" :items="breadcrumbs" />
       </div>
       <div class="learn-plate">
         <div class="learn-plate__picture" v-html="learnPicture(intro.picture)" />
@@ -112,7 +110,6 @@ const { breadcrumbs } = useHubPageSeo({
           <h1 class="learn-screen__title">{{ keep(learnStepTitle(step)) }}</h1>
           <span v-for="other in otherTitles" :key="other" class="learn-screen__title learn-screen__sizer" aria-hidden="true" :data-title="keep(other)" />
         </div>
-        <StockBreadcrumb class="app-wide-only" :items="breadcrumbs" />
       </div>
       <figure class="learn-plate">
         <figcaption class="learn-plate__caption">{{ step.caption }}</figcaption>
@@ -141,7 +138,6 @@ const { breadcrumbs } = useHubPageSeo({
     <div v-else class="learn-screen learn-screen--recap">
       <div class="learn-screen__head">
         <h1 class="learn-screen__title">{{ keep(recap.title) }}</h1>
-        <StockBreadcrumb class="app-wide-only" :items="breadcrumbs" />
       </div>
       <section class="app-card learn-card learn-recap__path" aria-labelledby="learn-path-heading">
         <h2 id="learn-path-heading" class="learn-card__title">這堂課走過的路</h2>
@@ -182,7 +178,7 @@ const { breadcrumbs } = useHubPageSeo({
 </template>
 
 <style scoped>
-/* 手機 12px：加了網站頁首與底部列（2026-12-06），最長的幾步靠這幾個 px 才是一個畫面 */
+/* 手機 12px：2026-12-06 用網站版面時（加了頁首與底部列）為了一個畫面省下來的，回到圖層後照留 */
 .learn-screen {
   display: flex;
   flex: 1;
@@ -237,7 +233,7 @@ const { breadcrumbs } = useHubPageSeo({
   font-size: 0.8125rem;
 }
 
-/* 手機最寬 300px（2026-12-06 回到網站的版面：加了頁首與底部列，第 1 堂第 6 步點開問題要省回這 20px 才是一個畫面；原本 326px） */
+/* 手機最寬 300px（2026-12-06 用網站版面時，第 1 堂第 6 步點開問題要省回這 20px 才是一個畫面；原本 326px。回到圖層後照留） */
 .learn-plate__picture {
   width: 100%;
   max-width: 300px;
@@ -589,8 +585,9 @@ const { breadcrumbs } = useHubPageSeo({
     padding: 28px 24px 24px;
   }
 
+  /* 480px（2026-12-07 方案 C）：網站頁首與麵包屑拿掉以後高度夠，1280×720 一步也放得下（原本 440px） */
   .learn-plate__picture {
-    max-width: 440px;
+    max-width: 480px;
   }
 
 }

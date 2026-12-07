@@ -4,7 +4,7 @@
 // 原本小結直接連到那家公司某一個指標的頁面：那一頁第一句是「單季…、近四季…」，課程沒教過；一堂教三、四個名詞，也只連到一個。
 // 這一頁把這堂課的名詞跟巷口咖啡並排，一句話講清楚數字底下寫的期間，每一列再連到那個數字的歷年頁面。
 // 數字跟個股頁同一個來源（/api/learn/real，伺服器一次讀好），這一頁只排版。不給搜尋引擎收錄：內容很薄，每家公司一頁
-definePageMeta({ key: route => route.fullPath })
+definePageMeta({ layout: 'bare', key: route => route.fullPath })
 
 const route = useRoute()
 const code = computed(() => String(route.params.code))
@@ -36,7 +36,8 @@ const cells = computed(() => rows.map((row, index) => {
 const hasTrailing = rows.some(row => 'metric' in row.source && row.source.timeframe === 'TTM')
 
 const lessonLabel = `第 ${number} 堂`
-const { breadcrumbs } = useHubPageSeo({
+// 麵包屑只給搜尋引擎（2026-12-07 回到課程自己的圖層，畫面上不放）
+useHubPageSeo({
   title: computed(() => `${lessonLabel}換成${name.value}：${rows[0]!.term}等 ${rows.length} 個數字`),
   description: computed(() => `新手專區${lessonLabel}「${lesson.title}」教的${rows.map(row => row.term).join('、')}，巷口咖啡的數字和${name.value}（${code.value}）的並排。`),
   path: route.path,
@@ -55,7 +56,6 @@ const { breadcrumbs } = useHubPageSeo({
     <div class="learn-real">
       <div class="learn-screen__head">
         <h1 class="learn-screen__title">把巷口咖啡換成{{ name }}</h1>
-        <StockBreadcrumb class="app-wide-only" :items="breadcrumbs" />
       </div>
       <p class="learn-screen__sentence">
         真的公司每三個月公布一次財報，數字底下寫的是它算到哪一段時間。<template v-if="hasTrailing">「近四季」就是最近一年，跟課裡的「一年」同一個意思。</template>
@@ -93,7 +93,7 @@ const { breadcrumbs } = useHubPageSeo({
 </template>
 
 <style scoped>
-/* 手機 12px：第 1 堂的對照頁有五列（2026-12-06 起，原本連配息從哪來），加上網站頁首與底部列要省這幾 px 才是一個畫面 */
+/* 手機 12px：第 1 堂的對照頁有五列（2026-12-06 起，原本連配息從哪來），當時加上網站頁首與底部列要省這幾 px 才是一個畫面 */
 .learn-real {
   display: flex;
   flex: 1;

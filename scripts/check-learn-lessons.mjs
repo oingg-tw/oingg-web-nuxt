@@ -3,9 +3,9 @@
 // 還沒畫好的課是 404。一步一個畫面量的是選過 Cookie 之後的樣子；Cookie 說明還在的時候（正式建置對沒選過的訪客才有）它佔掉畫面底部，
 // 驗的是上一步／下一步停在它上面、沒被蓋住。小結之後「換成真的公司」那一頁（2026-12-05）也是一個畫面：列數跟課程登記的一樣、讀得到
 // 那家公司的數字（要連得到業務中台）、連得到下一堂與小結；小結連得到它。標題、描述長度、標題層級與 axe 在 check-hub-pages（HUB_PAGES_ONLY=/learn）。
-// 2026-12-06 起課程用網站的版面（使用者：「新手專區 回到網站的版面」）：「一個畫面」量的是課程本身（網站的頁尾接在後面），手機到底部列上緣、
-// 內容在上一步／下一步上面結束，電腦到視窗底；側欄列這一堂的每一個畫面、標出目前那一個，手機的底部列寫「目前：毛利率・2/7」。
-// 側欄跟排行的同一套（2026-12-06）：七堂各一列按鈕，只有這一堂展開，按了收起來（這一堂標成目前位置）、再按展開；真的公司不在側欄。
+// 2026-12-07 起課程是自己的一層（使用者看過設計選方案 C：「按照建議改動」；12-06～07 用過網站的版面）：沒有網站的頁首、側欄、底部列與頁尾，
+// 一個畫面量到視窗底，電腦另外量 1280×720（使用者給的電腦版設計指南：筆電實際看得到 720～864px）；課程列的 ✕ 在右上、回新手專區，
+// 回去時新手專區不先畫在網站外框之外；每一步一段、是連到那一步的連結，目前那一步標出來；電腦上課程列與內容是同一個置中的容器。
 // Run: 本機 dev（:3000）開著，node scripts/check-learn-lessons.mjs（LEARN_URL= 換伺服器）
 import { chromium } from 'playwright'
 import { LEARN_LESSONS, learnLessonPath, learnLessonPaths, learnRealPath } from '../shared/utils/learn-lessons.ts'
@@ -41,7 +41,7 @@ for (const path of ['/learn/lessons/earnings/0', '/learn/lessons/earnings/01', '
 const browser = await chromium.launch()
 for (const lesson of LEARN_LESSONS.filter(item => item.steps)) {
   const paths = learnLessonPaths(lesson)
-  for (const [tag, options] of [['手機', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['電腦', { viewport: { width: 1440, height: 900 } }]]) {
+  for (const [tag, options] of [['手機', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['電腦', { viewport: { width: 1440, height: 900 } }], ['筆電', { viewport: { width: 1280, height: 720 } }]]) {
     const context = await browser.newContext(options)
     // 選過 Cookie 的樣子（沒選過的那一種在下面另外驗）
     await context.addCookies([{ name: 'analytics-consent', value: 'denied', url: base }])
@@ -150,49 +150,68 @@ for (const lesson of LEARN_LESSONS.filter(item => item.steps)) {
   check(await page.getByText(`${label}・讀完了`).isVisible(), `走到小結之後，首頁寫「${label}・讀完了」`)
   await context.close()
 }
-// 網站的版面（2026-12-06）：電腦的側欄列新手專區與這一堂的每一個畫面，目前那一個標起來（取代原本的進度條與 ✕）；
-// 手機的底部列寫「目前：<這一步>・第幾步／共幾步」（手機的內容區沒有「第 2 步，共 7 步」那一行）
+// 課程自己的一層（2026-12-07）：沒有網站的頁首、側欄與底部列；每一步一段、連到那一步，目前那一步標 aria-current="step"，按了換到那一步；
+// 電腦上課程列與內容同一個置中的容器：左右留白一樣、課名與標題左緣對齊
 {
   const lesson = LEARN_LESSONS.find(item => item.steps)
   const paths = learnLessonPaths(lesson)
-  const desk = await browser.newPage({ viewport: { width: 1440, height: 900 } })
-  await desk.goto(base + paths[2], { waitUntil: 'networkidle' })
-  const rail = await desk.evaluate(() => ({
-    header: !!document.querySelector('header'),
-    links: [...document.querySelectorAll('.app-nav-rail a')].map(a => a.getAttribute('href')),
-    current: [...document.querySelectorAll('.app-nav-rail a[aria-current="page"]')].map(a => a.getAttribute('href'))
-  }))
-  check(rail.header && ['/learn', ...paths].every(path => rail.links.includes(path)), `電腦 ${lesson.slug} 有網站頁首，側欄列新手專區與這一堂的 ${paths.length} 個畫面`)
-  check(rail.current.length === 1 && rail.current[0] === paths[2], `電腦 側欄標出目前那一步（${rail.current.join('、')}）`)
-  // 跟排行側欄同一套（2026-12-06，使用者：「新手專區sidebar item 打開以後 無法收合回去呢」）：七堂各一列按鈕，只有這一堂展開；
-  // 按一下收起來，這一堂標成目前位置，再按一下展開。真的公司不在側欄（同一天，使用者：「真的公司從新手專區的sidebar移除」）
-  const toggles = desk.locator('.app-nav-rail .rail-toggle')
-  const expanded = await toggles.evaluateAll(list => list.map(button => button.getAttribute('aria-expanded')))
-  check(expanded.length === 7 && expanded[0] === 'true' && expanded.filter(value => value === 'true').length === 1, `電腦 側欄七堂各一列，只有這一堂展開（${expanded.join('、')}）`)
-  const mine = toggles.first()
-  const list = desk.locator(`#${await mine.getAttribute('aria-controls')}`)
-  await mine.click()
-  const closed = { expanded: await mine.getAttribute('aria-expanded'), current: await mine.getAttribute('aria-current'), shown: await list.isVisible() }
-  await mine.click()
-  const reopened = await list.isVisible()
-  check(closed.expanded === 'false' && closed.current === 'true' && !closed.shown && reopened, `電腦 按這一堂收起來、標成目前位置，再按一下展開（${JSON.stringify(closed)}，再展開 ${reopened}）`)
-  check(!rail.links.some(href => href.includes('/real/')), '電腦 側欄沒有真的公司')
-  await desk.goto(base + learnRealPath(lesson.slug), { waitUntil: 'networkidle' })
-  const realMark = await desk.evaluate(() => ({
-    lesson: document.querySelector('.app-nav-rail .rail-toggle[aria-current="true"]')?.textContent.trim(),
-    pages: document.querySelectorAll('.app-nav-rail a[aria-current="page"]').length
-  }))
-  check(realMark.lesson === lesson.title && realMark.pages === 0, `電腦 真的公司那一頁，側欄標出這一堂（${realMark.lesson}，另外標了 ${realMark.pages} 列）`)
-  await desk.close()
-  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
-  await phone.goto(base + paths[2], { waitUntil: 'networkidle' })
-  const bar = (await phone.locator('.app-bottom-nav__current').textContent())?.trim()
-  const want = `目前：${lesson.steps[1].label}・2/${lesson.steps.length}`
-  check(bar === want, `手機 底部列寫「${want}」（${bar}）`)
-  await phone.goto(base + paths[0], { waitUntil: 'networkidle' })
-  const introBar = (await phone.locator('.app-bottom-nav__current').textContent())?.trim()
-  check(introBar === '目前：開場・第 1 堂', `手機 開場的底部列寫「目前：開場・第 1 堂」（${introBar}）`)
-  await phone.close()
+  for (const [tag, options] of [['電腦', { viewport: { width: 1920, height: 1080 } }], ['手機', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]]) {
+    const page = await browser.newPage(options)
+    await page.goto(base + paths[2], { waitUntil: 'networkidle' })
+    const m = await page.evaluate(() => {
+      const main = document.querySelector('.learn-lesson__main').getBoundingClientRect()
+      // 跟課程那一層比：網站給捲軸留的 15px（scrollbar-gutter）不算畫面，網站頁首也停在它前面
+      const layer = document.querySelector('.learn-lesson').getBoundingClientRect()
+      const name = document.querySelector('.learn-lesson__name').getBoundingClientRect()
+      const title = document.querySelector('h1').getBoundingClientRect()
+      return {
+        site: [...document.querySelectorAll('.app-header-menu, .mobile-header, .app-nav-rail, .app-bottom-nav')].length,
+        steps: [...document.querySelectorAll('.learn-lesson__steps a')].map(a => a.getAttribute('href')),
+        current: [...document.querySelectorAll('.learn-lesson__steps a[aria-current="step"]')].map(a => a.getAttribute('href')),
+        gaps: [Math.round(main.left - layer.left), Math.round(layer.right - main.right)],
+        nameLeft: name.width ? Math.round(name.left) : null,
+        titleLeft: Math.round(title.left)
+      }
+    })
+    check(m.site === 0, `${tag} 課程沒有網站的頁首、側欄與底部列`)
+    check(m.steps.join() === paths.slice(1, -1).join() && m.current.length === 1 && m.current[0] === paths[2], `${tag} 課程列每一步一段、連到那一步，標出目前那一步（${m.current.join('、')}）`)
+    if (tag === '電腦') {
+      check(Math.abs(m.gaps[0] - m.gaps[1]) <= 1, `電腦 1920 寬內容置中（左 ${m.gaps[0]}、右 ${m.gaps[1]}）`)
+      check(m.nameLeft !== null && Math.abs(m.nameLeft - m.titleLeft) <= 1, `電腦 課名與標題左緣對齊（${m.nameLeft}、${m.titleLeft}）`)
+    }
+    await page.locator(`.learn-lesson__steps a[href="${paths[4]}"]`).click()
+    await page.waitForURL(`**${paths[4]}`)
+    check(true, `${tag} 按課程列的第 4 段換到第 4 步`)
+    await page.close()
+  }
+}
+// ✕ 回新手專區（2026-12-06，使用者：「電腦版 learn/lessons/earnings 點下左上關閉時 會跳動 而且為什麼關閉在左上？」）：✕ 在右上
+//（使用者 2026-09-23 的規則「左上用上一頁，右上才用關閉」）；換頁時課程頁留到新手專區連同網站外框準備好才換，中間沒有一格
+// 新手專區的標題畫在外框之外（app.vue 的 <NuxtLayout> 帶了 name、或課程頁用 layout: false，標題會先出現在 0,0）
+for (const [tag, options] of [['手機', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['電腦', { viewport: { width: 1440, height: 900 } }]]) {
+  const context = await browser.newContext(options)
+  await context.addCookies([{ name: 'analytics-consent', value: 'denied', url: base }])
+  await context.addInitScript(() => {
+    window.__learnFrames = []
+    const tick = () => {
+      const h1 = [...document.querySelectorAll('h1')].find(h => h.getBoundingClientRect().height > 0)
+      if (location.pathname === '/learn' && h1) window.__learnFrames.push(Math.round(h1.getBoundingClientRect().top))
+      if (window.__learnFrames.length < 600) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  const page = await context.newPage()
+  await page.goto(base + learnLessonPath(LEARN_LESSONS[0].slug), { waitUntil: 'networkidle' })
+  const close = page.locator('a[aria-label="回新手專區"]')
+  const box = await close.boundingBox()
+  check(box && box.x > page.viewportSize().width / 2, `${tag} 課程的 ✕ 在右上（x ${Math.round(box?.x ?? -1)}）`)
+  await close.click()
+  // 網址先換、頁面後畫：等新手專區的標題出來再多收幾格（只等網址就讀，一格都還沒畫）
+  await page.getByRole('heading', { level: 1, name: '新手專區' }).waitFor()
+  await page.waitForTimeout(300)
+  const frames = await page.evaluate(() => window.__learnFrames)
+  check(frames.length > 0 && Math.min(...frames) >= 40, `${tag} 按 ✕ 回新手專區，標題沒有先畫在網站外框之外（最上 ${Math.min(...frames)}px）`)
+  await context.close()
 }
 await browser.close()
 
