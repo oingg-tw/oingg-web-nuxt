@@ -3,7 +3,7 @@ import { Close } from '@element-plus/icons-vue'
 
 // 指標速覽每張圖的標題列：名稱連到那一頁、後面接最新數值（2026-10-07「速覽 卡片 左上角的 後面 請放上數值」），右上角一顆 X 從
 // 自選指標刪除（2026-10-23，使用者：「個股瀏覽的 shared-chart-card 右上角做一個 X 按下可以刪掉卡片與指標」）——跟下面表格的「刪除」
-// 是同一件事，呼叫端接 removeRow（10 秒內可復原）。這一行原本在每一種圖的 #header 各寫一次，收成元件 X 才不會漏掉哪一種
+// 是同一件事，呼叫端接 removeRow（立刻拿掉、不跳提示）。這一行原本在每一種圖的 #header 各寫一次，收成元件 X 才不會漏掉哪一種
 defineProps<{ to: string; label: string; value: string }>()
 const emit = defineEmits<{ remove: [] }>()
 </script>

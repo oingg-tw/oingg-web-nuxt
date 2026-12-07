@@ -275,25 +275,19 @@ onBeforeUnmount(() => {
 })
 
 // 上移／下移在表格最後一欄（2026-10-07「把上移／下移做進速覽 表格中」）。按鈕不是拖曳：拖曳要另補
-// 一套鍵盤操作（WCAG 2.5.7）。移動後焦點跟著那一列；移到頭／尾時那一顆會 disabled，改落到另一顆。
-const orderAnnouncement = ref('')
+// 一套鍵盤操作（WCAG 2.5.7）。移動後焦點跟著那一列；移到頭／尾時那一顆會 disabled，改落到另一顆。移動與刪除都念給報讀器聽（頁尾看不見的那一行）
+const announcement = ref('')
 
-// 刪除（2026-10-07「也要加上刪除喔」）：立刻拿掉，10 秒內可復原（undoToast，持股頁／觀察清單同一套）。
-// 復原放回原位；那 10 秒裡清單若又被動過，插回同一個索引、已經在清單裡就不重複加。
+// 刪除（2026-10-07「也要加上刪除喔」）：立刻拿掉，不跳提示（2026-12-07，使用者：「是刪除速覽卡片會出現的」「不再顯示提示。因為手機版會影響正常使用」，
+// 原本是 10 秒的復原提示，在手機上蓋住畫面）。刪錯了從「加入指標」再釘回來
 function removeRow(slug: string, label: string) {
-  const position = pinnedSlugs.value.indexOf(slug)
   toggle(slug)
-  undoToast(`已從自選指標刪除 ${label}`, () => {
-    if (pinnedSlugs.value.includes(slug)) return
-    const next = [...pinnedSlugs.value]
-    next.splice(Math.min(position, next.length), 0, slug)
-    pinnedSlugs.value = next
-  }, () => {})
+  announcement.value = `已從自選指標刪除 ${label}`
 }
 async function moveRow(slug: string, offset: -1 | 1, label: string) {
   move(slug, offset)
   const position = rows.value.findIndex(row => row.slug === slug)
-  orderAnnouncement.value = `${label} 移到第 ${position + 1} 個`
+  announcement.value = `${label} 移到第 ${position + 1} 個`
   await nextTick()
   const atEdge = offset < 0 ? position === 0 : position === rows.value.length - 1
   document.getElementById(`quick-view-${atEdge ? (offset < 0 ? 'down' : 'up') : (offset < 0 ? 'up' : 'down')}-${slug}`)?.focus()
@@ -718,7 +712,7 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
       <p v-else class="stock-quick-view-page__empty">
         還沒有釘選任何指標。到<NuxtLink :to="`/stock/${code}/metrics`">指標總覽</NuxtLink>把想常看的釘到側邊欄。
       </p>
-      <p class="visually-hidden" aria-live="polite">{{ orderAnnouncement }}</p>
+      <p class="visually-hidden" aria-live="polite">{{ announcement }}</p>
     </StockQuestionSection>
   </StockPageShell>
 </template>
