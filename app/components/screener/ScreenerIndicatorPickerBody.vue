@@ -229,25 +229,8 @@ function fieldMatchesQuery(metricKey: string, metricName: string, field: MetricF
   return searchKey(label).includes(query) || includesIgnoringSeparators(label, query) || (fieldTextOf(metricKey, field)?.aliases?.some(alias => searchKey(alias).includes(query) || includesIgnoringSeparators(alias, query)) ?? false)
 }
 
-// Whether a metric (中分類) counts as matching the current search — its own name, or any
-// field underneath it, so a metric like "杜邦分析" whose own fields (ROE/淨利率/週轉率...)
-// don't individually contain the query still surfaces when the query matches the metric's
-// name itself.
-function metricMatchesQuery(metric: Metric, query: string): boolean {
-  // nameEn 也要比對（2026-09-26）：analysis-ts 同日把 67 支指標的英文縮寫放進這個欄位，起因就是
-  // 使用者問「metrics 的 ROIC 不見了？」——他要的是搜得到，而畫面上顯示的是「投入資本報酬率」。
-  //
-  // 只加在比對裡、不動顯示：中文名稱仍是主標題。拿縮寫當顯示名稱的話，中文讀者會看不懂那是什麼指標。
-  //
-  // 89 支沒有縮寫（值是 null，鍵一定存在），所以這不能當成唯一的搜尋鍵——只比對 nameEn 會讓 57% 的
-  // 指標搜不到。維持「中文名稱 或 縮寫 或 底下任一欄位」三者取聯集。
-  // metricDisplayName 而不是 metric.name（2026-09-28）：畫面上的標題是「交易所 本益比」，但比對只看
-  // `name`，所以搜「交易所」「即時」一筆都搜不到——使用者搜的是他看得到的字。六組同名指標（本益比、
-  // 股價淨值比、市值、葛拉漢倍數、本益成長比、盈餘收益率）全都只靠後綴分辨。
-  return metricNameMatches(metric, query) || metric.fields.some(field => fieldMatchesQuery(metric.key, metricDisplayName(metric), field, query))
-}
-
-// 指標本身的名稱：畫面上的中文、英文名、上游的搜尋別名（searchAliases：縮寫、其他英文寫法、俗稱，2026-10-22）、代碼，以及母指標的
+// 指標本身的名稱（nameEn 2026-09-26 起也比對：使用者問「metrics 的 ROIC 不見了？」，畫面上寫的是「投入資本報酬率」；只加在比對裡，
+// 中文名稱仍是標題。比對 metricDisplayName 而不是 name，2026-09-28：同名的幾組只靠「交易所」「即時」分辨，使用者搜的是看得到的字）：畫面上的中文、英文名、上游的搜尋別名（searchAliases：縮寫、其他英文寫法、俗稱，2026-10-22）、代碼，以及母指標的
 // 這些（2026-10-21，使用者：「新增欄位彈窗 希望用英文也可以搜尋 比如用PBR 可以撈出 淨值比 河道 位置」）。衍生指標的代碼是母指標的
 // 代碼加後綴（pbRatio → pbRatioRiverBand、psr → psrRiverBand、eps → epsGrowthRate），從型錄找母指標。
 // 代碼只比對整個相同，不比對片段——operatingIncomePerShare 裡面也有 per
@@ -283,14 +266,15 @@ function nameEnMatches(nameEn: string, query: string): boolean {
   return wordsOf(nameEn).some(word => (isAcronym(word) || (!acronymOnly.value && !NAME_EN_FUNCTION_WORDS.has(word.toLowerCase()))) && word.toLowerCase().startsWith(query))
 }
 
-// Metrics (中分類), flattened across every category — mirrors how the field list below
-// already flattens while searching, so a match under a category other than whichever one
-// happens to be active still surfaces instead of being silently hidden.
-// sortedCategories (not the raw props.categories) so a cross-category flatten still comes
-// out category-then-metric ordered, each level via bySort — same reasoning as
-// displayedIndicators below, which had the same gap.
+// 搜尋時只有一個結果清單（2026-12-07，使用者：「中分類只對應一個小分類，在手機版使用就顯得無意義，只是增加用戶使用難度」）：
+// 原本分類、指標、小分類三個清單都在，挑條件時每一支指標只有一列（期別到設定範圍才選），所以指標清單跟結果清單一模一樣；
+// 挑欄位時 298 支有 207 支只有一個期別，也是重複。現在搜尋時藏起分類與指標，結果一列一個可以直接點的項目（挑條件是指標名稱，
+// 挑欄位是「名稱（期別）」），手機上那一個清單跟原本分類＋指標兩個一樣高，一開始打字面板不會跳
+const searching = computed(() => !!searchKey(searchQuery.value))
+
+// Metrics flattened across every category for the search results, category-then-metric ordered (each level via bySort).
 // 名稱跟查詢字一樣的排第一、名稱含查詢字的其次，只靠別名或英文名對到的最後（2026-10-22）：別名是子字串比對，搜「負債比率」也會找到
-// 別名有「流動負債比率」的流動負債占總資產比，它的分類順序在前、原本排第一。sort 是穩定的，同一層照分類順序。中欄與右欄都用這個順序
+// 別名有「流動負債比率」的流動負債占總資產比，它的分類順序在前、原本排第一。sort 是穩定的，同一層照分類順序
 const searchOrderedMetrics = computed<Metric[]>(() => {
   const query = searchKey(searchQuery.value)
   const tier = (metric: Metric) => {
@@ -300,11 +284,6 @@ const searchOrderedMetrics = computed<Metric[]>(() => {
   return sortedCategories.value.flatMap(category => bySort(category.metrics)).sort((a, b) => tier(a) - tier(b))
 })
 
-const displayedMetrics = computed<Metric[]>(() => {
-  const query = searchKey(searchQuery.value)
-  if (!query) return activeMetrics.value
-  return searchOrderedMetrics.value.filter(metric => metricMatchesQuery(metric, query))
-})
 
 const displayedIndicators = computed<IndicatorEntry[]>(() => {
   const query = searchKey(searchQuery.value)
@@ -326,14 +305,9 @@ const displayedIndicators = computed<IndicatorEntry[]>(() => {
   return activeMetric.value ? browseFieldsOf(activeMetric.value) : []
 })
 
-// The fields column's own scroll area only earns its place when there's actually more than
-// one row to choose between — a metric with exactly one field has nothing left to
-// disambiguate once you've picked the metric itself (selectMetric below already auto-fills
-// that single field on click), so leaving the column visible just to show one lonely row
-// read as dead space. Scoped to browse mode only (no active search query) — a search result
-// list of exactly one match is a real, meaningful result to show, not the same "nothing to
-// pick" case as an unsearched metric that only ever had one field.
-const showItemsColumn = computed(() => !!searchQuery.value.trim() || displayedIndicators.value.length > 1)
+// The fields column only earns its place when there's more than one row to choose between — a metric with exactly one field
+// is picked by clicking the metric itself (selectMetric below). While searching it is the results list, even with one match.
+const showItemsColumn = computed(() => searching.value || displayedIndicators.value.length > 1)
 
 // Categories don't carry their own icon from the API — this maps the real /filters
 // category keys to one, matched by key first (covers every category the live backend
@@ -410,20 +384,13 @@ function hasSubItems(metric: Metric): boolean {
   return browseFieldsOf(metric).length > 1
 }
 
+// 分類與指標兩個清單只在沒有搜尋時出現，點的一定是目前這個分類底下的指標
 function selectCategory(key: string) {
   activeCategoryKey.value = key
-  searchQuery.value = ''
 }
 
 function selectMetric(key: string) {
-  // Search results now flatten metrics across every category (see displayedMetrics above),
-  // so the metric just clicked may not belong to whichever category happens to still be
-  // active — reposition to its real owning category too, or activeMetric below would look
-  // it up under the wrong one and come back empty.
-  const owningCategory = sortedCategories.value.find(category => category.metrics.some(metric => metric.key === key))
-  if (owningCategory) activeCategoryKey.value = owningCategory.key
   activeMetricKey.value = key
-  searchQuery.value = ''
   revealActive()
 
   // Skip the extra click into the field column when there's only one row it could ever show
@@ -432,7 +399,7 @@ function selectMetric(key: string) {
   // respects hidePeriod's own collapsing: one row here can mean either a metric with
   // genuinely one field, or one with several period variants of the same name collapsed into
   // one row in condition-picking mode).
-  const metric = owningCategory?.metrics.find(item => item.key === key)
+  const metric = activeMetrics.value.find(item => item.key === key)
   if (!metric) return
   const entries = browseFieldsOf(metric)
   if (entries.length === 1) selectIndicator(entries[0]!)
@@ -460,7 +427,7 @@ function selectIndicator(entry: IndicatorEntry) {
     <!-- 三層的每一列都是 role="button"＋tabindex＋Enter／Space（2026-10-06）：原本是只有 click 的 div，
          鍵盤使用者選不到任何指標。觀察清單的「新增欄位」共用這個挑選器時發現的，篩選器同時修好。 -->
     <div class="indicator-dialog__body">
-      <div class="indicator-dialog__categories">
+      <div v-show="!searching" class="indicator-dialog__categories">
         <div
           v-for="category in sortedCategories"
           :key="category.key"
@@ -478,9 +445,9 @@ function selectIndicator(entry: IndicatorEntry) {
         </div>
       </div>
 
-      <div class="indicator-dialog__metrics" :class="{ 'indicator-dialog__metrics--expanded': !showItemsColumn }">
+      <div v-show="!searching" class="indicator-dialog__metrics" :class="{ 'indicator-dialog__metrics--expanded': !showItemsColumn }">
         <div
-          v-for="metric in displayedMetrics"
+          v-for="metric in activeMetrics"
           :key="metric.key"
           class="indicator-dialog__metric"
           :class="{ 'is-active': !searchQuery && activeMetricKey === metric.key }"
@@ -502,7 +469,7 @@ function selectIndicator(entry: IndicatorEntry) {
         </div>
       </div>
 
-      <div v-if="showItemsColumn" class="indicator-dialog__items">
+      <div v-if="showItemsColumn" class="indicator-dialog__items" :class="{ 'indicator-dialog__items--results': searching }">
         <div
           v-for="entry in displayedIndicators"
           :key="entry.fieldId"
@@ -714,6 +681,11 @@ function selectIndicator(entry: IndicatorEntry) {
   .indicator-dialog__items {
     flex: none;
     width: 100%;
+  }
+
+  /* 搜尋結果是唯一的清單：跟原本分類＋指標兩個清單（加中間的間距）一樣高，打字時面板不跳 */
+  .indicator-dialog__items--results {
+    height: calc(var(--indicator-row-height) * var(--indicator-rows) * 2 + 8px);
   }
 }
 </style>

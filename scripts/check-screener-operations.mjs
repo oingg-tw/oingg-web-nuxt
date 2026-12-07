@@ -262,7 +262,7 @@ for (const [label, group, addName] of [['我的篩選', savedGroup, '新增篩�
     // 不是「五年加權平均 ROE」
     await page.locator('.condition-panel .indicator-dialog__search input').fill('股東權益報酬率')
     await page.waitForTimeout(600)
-    await page.locator('.indicator-dialog__metric').filter({ has: page.locator('.indicator-dialog__metric-label', { hasText: /^(ROE|股東權益報酬率)$/ }) }).first().click()
+    await page.locator('.indicator-dialog__item').filter({ has: page.locator('.indicator-dialog__item-label', { hasText: /^(ROE|股東權益報酬率)$/ }) }).first().click()
     const editor = await waitFor(page.locator('.condition-panel .range-editor'), 15000)
     // 期別是分段切換（2026-11-29 設定範圍方案 A；之前是 .hub-chip 晶片）
     const periods = page.locator('.condition-panel .range-editor__periods .el-radio-button')
@@ -303,9 +303,12 @@ for (const [label, group, addName] of [['我的篩選', savedGroup, '新增篩�
     const found = async (query) => {
       await search.fill(query)
       await page.waitForTimeout(500)
-      return (await page.locator('.condition-panel .indicator-dialog__metric').allTextContents()).map(text => text.trim())
+      return (await page.locator('.condition-panel .indicator-dialog__item').allTextContents()).map(text => text.trim())
     }
     const pbr = await found('PBR')
+    // 搜尋時只有一個結果清單（2026-12-07，使用者：「中分類只對應一個小分類，在手機版使用就顯得無意義」）：分類與指標兩個清單藏起來，結果不重複
+    const lists = await page.evaluate(() => ['category', 'metric', 'item'].map(kind => [...document.querySelectorAll(`.condition-panel .indicator-dialog__${kind}`)].filter(el => el.getClientRects().length).length))
+    expect('搜尋', '搜尋時只剩結果清單、一支一列', lists[0] === 0 && lists[1] === 0 && lists[2] === pbr.length && new Set(pbr).size === pbr.length, `分類 ${lists[0]}、指標 ${lists[1]}、結果 ${lists[2]} 列`)
     expect('英文搜尋', 'PBR 找得到淨值比河流圖', pbr.includes('淨值比河流圖') && pbr.some(name => name.endsWith('股價淨值比')), pbr.join('、'))
     // 英文名 2026-10-22 補齊後，Non-Performing Loan Ratio、Personnel Expense per Share 也是 per 開頭：查詢是縮寫的開頭就只比對縮寫
     const per = await found('per')
@@ -331,7 +334,7 @@ for (const [label, group, addName] of [['我的篩選', savedGroup, '新增篩�
   if (picker.ok) {
     await page.locator('.condition-panel .indicator-dialog__search input').fill('市場別')
     await page.waitForTimeout(600)
-    const metric = page.locator('.indicator-dialog__metric', { hasText: '市場別' }).first()
+    const metric = page.locator('.indicator-dialog__item', { hasText: '市場別' }).first()
     expect('市場別', '選擇篩選指標找得到市場別', await metric.count() === 1)
     if (await metric.count()) {
       await metric.click()
@@ -390,7 +393,8 @@ for (const [label, group, addName] of [['我的篩選', savedGroup, '新增篩�
   }
 
   // 後端排序。el-table 的 sort 事件到查詢回來之間有 debounce，所以等的是「列變了」而不是固定秒數。
-  const metricColumn = '本益比'
+  // 普通股的總覽 2026-11-26 起是交易所版的本益比（範本改用交易所版），欄名「交易所 本益比」
+  const metricColumn = '交易所 本益比'
   const metricIndex = await headerIndex(metricColumn)
   if (metricIndex >= 0) {
     const before = await rowsSignature(page)
@@ -573,7 +577,7 @@ for (const [label, group, addName] of [['我的篩選', savedGroup, '新增篩�
     const direction = m.locator('.sort-control__direction')
     expect('手機', '沒選排序時方向鍵停用', await direction.isDisabled())
     const requestsBefore = upstream.length
-    await m.getByRole('combobox', { name: '排序', exact: true }).selectOption({ label: '本益比' })
+    await m.getByRole('combobox', { name: '排序', exact: true }).selectOption({ label: '交易所 本益比' })
     await queryAnswered(requestsBefore)
     expect('手機', '排序選單選本益比會打後端', upstream.length > requestsBefore && upstream.at(-1) === 200, `多發了 ${upstream.length - requestsBefore} 次`)
     const directionText = await direction.textContent() ?? ''
@@ -632,6 +636,13 @@ for (const [label, group, addName] of [['我的篩選', savedGroup, '新增篩�
       await m.waitForTimeout(500)
       const box = await m.locator('.el-dialog.condition-panel:visible').boundingBox()
       expect('手機', '面板貼在畫面底部', box !== null && Math.abs(box.y + box.height - 800) <= 2, box ? `底 ${Math.round(box.y + box.height)}` : '找不到')
+      // 開始打字面板不跳：搜尋結果那一個清單跟原本分類＋指標兩個清單一樣高（2026-12-07）
+      await m.locator('.condition-panel .indicator-dialog__search input').fill('輪廓')
+      await m.waitForTimeout(500)
+      const typed = await m.locator('.el-dialog.condition-panel:visible').boundingBox()
+      expect('手機', '開始搜尋時面板高度不變', box !== null && typed !== null && Math.abs(typed.height - box.height) <= 1, box && typed ? `${Math.round(box.height)} → ${Math.round(typed.height)}` : '找不到')
+      await m.locator('.condition-panel .indicator-dialog__search input').fill('')
+      await m.waitForTimeout(300)
       await m.locator('.indicator-dialog__metric').first().click()
       const range = await waitFor(m.locator('.condition-panel .range-editor'), 10000)
       const labels = range.ok ? await m.locator('.condition-panel .range-editor__label').allTextContents() : []
@@ -679,7 +690,8 @@ for (const [label, group, addName] of [['我的篩選', savedGroup, '新增篩�
     await conditionsOpen.click()
     await waitFor(m.locator('.condition-panel .screener-filters'), 10000)
     await m.waitForTimeout(500)
-    await listPills.last().locator('.condition-pill__value').click()
+    // 範本 2026-11-29 起每組最後都是「市場別 包含 上市、上櫃」（業務中台 0039），勾選型、沒有數字可填：改最後一個有範圍的
+    await listPills.filter({ hasNotText: '包含' }).last().locator('.condition-pill__value').click()
     const draftInput = m.locator('.condition-panel input[role="spinbutton"]').first()
     await waitFor(draftInput, 10000)
     const upperOnly = await m.locator('.condition-panel .range-editor').evaluate(el => el.textContent.includes('上限') && !el.textContent.includes('下限'))
