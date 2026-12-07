@@ -147,7 +147,7 @@ useHubPageSeo({
             <span v-if="stops" class="learn-tile" v-html="learnPathIcon(item.icon!)" />
             <span v-else class="learn-path__dot" />
             <span class="learn-path__label">{{ item.label }}</span>
-            <span class="learn-path__value"><strong>{{ item.value }}</strong>{{ item.term }}</span>
+            <span class="learn-path__value"><span class="learn-path__term">{{ item.term }}</span><strong>{{ item.value }}</strong></span>
           </li>
         </ol>
       </section>
@@ -403,11 +403,13 @@ useHubPageSeo({
   list-style: none;
 }
 
-/* 每一列前面那一格：第 1 堂是圖示的小底板（40px，跟開場的路線同一組），第 2 堂起是一個點（32px） */
+/* 每一列前面那一格：第 1 堂是圖示的小底板（40px，跟開場的路線同一組），第 2 堂起是一個點（32px）。
+   一站一行（2026-12-08，使用者說小結「看起來就像歪掉，留白很莫名」，看過三案選甲）：圖示、名稱、右邊「名詞 數字」對在同一條線上，
+   跟每一步的名詞卡同一種讀法；原本名稱對在右邊兩行字的中間，數字靠左擠在一起。窄到放不下時數字折到名詞底下、靠右 */
 .learn-path__item {
   position: relative;
   display: grid;
-  grid-template-columns: var(--learn-path-mark, 32px) 5rem 1fr;
+  grid-template-columns: var(--learn-path-mark, 32px) auto 1fr;
   align-items: center;
   gap: 12px;
 }
@@ -464,9 +466,13 @@ useHubPageSeo({
 
 .learn-path__value {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  column-gap: 8px;
   color: var(--el-text-color-secondary);
   font-size: 0.8125rem;
+  text-align: right;
 }
 
 .learn-path__value strong {
@@ -557,30 +563,60 @@ useHubPageSeo({
     justify-content: center;
   }
 
-  /* 小結也排成每一步的樣子（2026-12-05，使用者：「learn 這邊的頁面 電腦上面看 仍是呈現手機版本」，原本是置中的一欄 560px）：
-     標題橫跨上方，左邊是這堂課走過的路（每一步放圖的位置），右邊是考考你和按鈕 */
-  /* 方案 A 同一條：兩欄一樣寬、靠上；左邊那張卡拉到跟右欄一樣高，按鈕對齊它的下緣 */
+  /* 小結在電腦上一欄、每一塊用滿寬度（2026-12-08 甲；原本兩欄，左邊那張卡被拉到跟右欄一樣高，四站縮在左上角，使用者：「留白很莫名」）。
+     別人的做法是同一排步驟窄的時候直排、寬的時候橫排（Material Design 的 stepper、Ant Design 的 Steps）：這堂課走過的路四站橫排，
+     跟開場「這堂課怎麼算」同一排；考考你兩個選項並排；按鈕在右下，換成真的公司那一行在左邊。1280×720 放得下 */
   .learn-screen--recap {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .learn-path {
+    flex-direction: row;
+    gap: 0;
+  }
+
+  .learn-path__item {
+    flex: 1 1 0;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    row-gap: 6px;
+    text-align: center;
+  }
+
+  .learn-path__value {
+    justify-content: center;
+  }
+
+  /* 串起每一站的線改成橫的：從這一格的中心畫到下一站的中心，被下一站的小底板或點蓋住 */
+  .learn-path__item:not(:last-child)::before {
+    top: calc(var(--learn-path-mark, 32px) / 2 - 1px);
+    bottom: auto;
+    left: 50%;
+    width: 100%;
+    height: 2px;
+  }
+
+  .learn-quiz__options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto auto auto;
-    grid-template-areas: 'head head' 'path quiz' 'path nav';
-    align-content: start;
-    column-gap: 48px;
-    row-gap: 20px;
-  }
-
-  .learn-recap__path {
-    grid-area: path;
-  }
-
-  .learn-recap__quiz {
-    grid-area: quiz;
   }
 
   .learn-recap__nav {
-    grid-area: nav;
-    align-self: end;
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .learn-recap__nav .learn-nav__link {
+    flex-basis: auto;
+    order: -1;
+    margin-right: auto;
+  }
+
+  .learn-recap__nav .learn-nav__next {
+    flex: 0 0 auto;
+    min-width: 18rem;
   }
 
   .learn-plate {

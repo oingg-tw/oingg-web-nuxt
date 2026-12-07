@@ -325,14 +325,21 @@ const STORY: Record<string, [string, () => string]> = {
     arrow('M104 74C116 64 126 56 140 50', [140, 50], -28) + arrow('M104 96C116 106 126 114 140 120', [140, 120], 28) +
     people(191, 52) + small(191, 70, '分給股東', { fill: C.value }) +
     ground(160, 222, 141.5) + shop(169, 92, 0.44, { sign: false, lw: 1.6 }) + small(191, 157, '留在店裡', { fill: C.value })],
-  'dividends-1': ['上面：你的一股 4 元分成 2.4 元與 1.6 元；下面：每賺 100 元分成 60 元與 40 元，圓圈大小跟上面一樣', () => {
-    const row = (y: number, left: string, pic: string, a: string, b: string) => left + pic + right(98, 118, y, { color: C.mute, width: 1.8, head: 5 }) +
-      coin(132, y, 8.2) + text(144, y + 4.5, a, { size: 12, weight: 700, fill: C.accent }) +
-      coin(194, y, 6.7, 'light') + text(205, y + 4.5, b, { size: 12, weight: 700, fill: C.value })
-    return row(38, small(10, 32, '你的一股', { anchor: 'start' }) + text(10, 50, '4 元', { size: 13, weight: 700, fill: C.value }), share(60, 23, 30, true) + coin(75, 38, 9.5), '2.4 元', '1.6 元') +
-      small(124, 81, '同樣的分法，換成每 100 元') +
-      row(114, small(10, 108, '每賺', { anchor: 'start' }) + text(10, 126, '100 元', { size: 13, weight: 700, fill: C.value }), coin(75, 114, 9.5), '60 元', '40 元') +
-      coin(60, 151, 4.6) + text(68, 155, '發給股東', { size: 11 }) + coin(140, 151, 4.6, 'light') + text(148, 155, '留在店裡', { size: 11 })
+  // 每賺 100 元＝一排 10 枚（一枚 10 元）：6 枚金色往下到股東、4 枚淡金往下到店，60% 數得出來（2026-12-08，使用者說原本的圖「邏輯不明確」，
+  // 看過三案選甲）。原本上下兩列：你的一股 4 元與每賺 100 元畫成一樣大的圓、換算要讀者自己做，分成兩份排成一串像接力，去向只靠圖例
+  'dividends-1': ['每賺 100 元畫成 10 枚圓圈：6 枚發給股東，是 60 元；4 枚留在店裡，是 40 元', () => {
+    const r = 8, pitch = 20, gap = 8, y = 58
+    const gx = [0, 1, 2, 3, 4, 5].map(i => 30 + i * pitch)
+    const lx = [0, 1, 2, 3].map(i => gx[5]! + pitch + gap + i * pitch)
+    const total = (x: number, yy: number, name: string, amount: string, amountFill: string = C.value, nameSize = 11, amountSize = 13) =>
+      el('text', { x, y: yy, 'text-anchor': 'middle' }, el('tspan', { 'font-size': nameSize, fill: C.label }, name) + el('tspan', { 'dx': 4, 'font-size': amountSize, 'font-weight': 700, fill: amountFill }, amount))
+    const brace = (x0: number, x1: number) => path(`M${x0} ${y + 12}V${y + 16}H${x1}V${y + 12}M${(x0 + x1) / 2} ${y + 16}V${y + 22}`, { 'stroke': C.mute, 'stroke-width': 1.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })
+    const gMid = (gx[0]! + gx[5]!) / 2, lMid = (lx[0]! + lx[3]!) / 2
+    return total(124, 32, '每賺', '100 元', C.value, 12, 14) +
+      gx.map(x => coin(x, y, r)).join('') + lx.map(x => coin(x, y, r, 'light')).join('') +
+      brace(gx[0]! - r, gx[5]! + r) + brace(lx[0]! - r, lx[3]! + r) +
+      people(gMid, 122) + shop(lMid - 17, 84, 0.34, { sign: false, lw: 1.6 }) +
+      total(gMid, 144, '發給股東', '60 元', C.accent) + total(lMid, 144, '留在店裡', '40 元')
   }],
   'dividends-2': ['留下的錢，拿去換新咖啡機、存起來開分店', () =>
     coin(112, 24, 9, 'light') + text(126, 28.5, '留下的錢', { size: 11 }) +
