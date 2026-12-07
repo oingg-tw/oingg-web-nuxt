@@ -10,6 +10,9 @@ watchLoadFailure('business-groups', () => error.value, refresh)
 
 const groups = computed(() => data.value?.groups ?? [])
 const answer = computed(() => businessGroupsAnswer(data.value) ?? '')
+// 合計市值（使用者選「合計市值」排集團，2026-12-07）：上游已照它排；收盤日寫在答句一次，跟它不同的那一群才在列上寫日期。業務中台還沒轉的時候，列上只寫家數、頁尾不講算法
+const largest = computed(() => largestBusinessGroup(groups.value))
+const guide = computed(() => (largest.value ? [...BUSINESS_GROUP_GUIDE, BUSINESS_GROUP_MARKET_CAP_NOTE] : BUSINESS_GROUP_GUIDE))
 
 const query = ref('')
 const searching = computed(() => !!query.value.trim())
@@ -85,7 +88,7 @@ useHubPageSeo({
         >
           <summary>
             <span class="business-groups-page__name">{{ group.name }}</span>
-            <span class="business-groups-page__count">{{ group.members.length }} 家</span>
+            <span class="business-groups-page__count">{{ businessGroupSize(group, largest?.marketCapDate ?? null) }}</span>
             <span class="business-groups-page__preview">{{ businessGroupPreview(group) }}</span>
           </summary>
           <BusinessGroupTree :nodes="businessGroupTree(group, marked)" class="business-groups-page__tree" />
@@ -94,7 +97,7 @@ useHubPageSeo({
       <p class="hub-answer hub-sources">資料來源：公開資訊觀測站財務報告附註（子公司、被投資公司與關係人），集團由本站串接。</p>
     </section>
 
-    <StockMetricGuide id-prefix="business-groups" topic="集團" definition-question="集團怎麼判斷的？" :definition="BUSINESS_GROUP_GUIDE" />
+    <StockMetricGuide id-prefix="business-groups" topic="集團" definition-question="集團怎麼判斷的？" :definition="guide" />
   </div>
 </template>
 
@@ -123,7 +126,9 @@ useHubPageSeo({
   padding-bottom: 12px;
 }
 
+/* 家數與合計市值一起折行，不拆開 */
 .business-groups-page__count {
+  white-space: nowrap;
   font-size: 0.875rem;
   font-weight: 400;
   color: var(--el-text-color-secondary);

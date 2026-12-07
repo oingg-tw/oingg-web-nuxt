@@ -18,6 +18,10 @@ export interface BusinessGroup {
   head: { symbol: string; name: string | null }
   source: string
   members: BusinessGroupMember[]
+  // 合計市值（元）與它的收盤日（2026-12-07，數據中台 715181d0／b2f48ee0，使用者選「合計市值」排集團）：同集團互相持有的部分只算一次，
+  // 成員都沒有市值時 null。業務中台照轉之前沒有這兩個鍵，畫成沒有
+  marketCap?: number | null
+  marketCapDate?: string | null
 }
 
 export interface BusinessGroupOfStock {
@@ -89,13 +93,29 @@ export function businessGroupAnswer(response: BusinessGroupOfStock | null | unde
   return `${shortName}屬於${group.name}（集團頭：${nameOf(group.head)}），${count}${held ? `；${shortName}持有其中的${held}` : ''}。`
 }
 
-// 全市場那一頁的答句
+// 合計市值最大的那一群（上游已照合計市值排，這裡不靠順序）；都沒有合計市值時 null
+export function largestBusinessGroup(groups: BusinessGroup[]): (BusinessGroup & { marketCap: number }) | null {
+  const withCap = groups.filter((group): group is BusinessGroup & { marketCap: number } => typeof group.marketCap === 'number')
+  return withCap.length ? withCap.reduce((best, group) => (group.marketCap > best.marketCap ? group : best)) : null
+}
+
+// 全市場那一頁的答句：照合計市值排，收盤日寫在這裡一次（每一列共用）。業務中台還沒轉合計市值時，講家數最多的那一群
 export function businessGroupsAnswer(response: BusinessGroups | null | undefined): string | null {
   const groups = response?.groups ?? []
   if (!groups.length) return null
   const companies = new Set(groups.flatMap(group => group.members.map(member => member.symbol))).size
+  const lead = `從財報附註串出 ${groups.length} 個集團、${companies} 家上市櫃公司`
+  const top = largestBusinessGroup(groups)
+  if (top) return `${lead}，照合計市值排，最大的是${top.name} ${formatMoney(top.marketCap)}${top.marketCapDate ? `（${top.marketCapDate} 收盤）` : ''}。`
   const largest = groups.reduce((best, group) => (group.members.length > best.members.length ? group : best))
-  return `從財報附註串出 ${groups.length} 個集團、${companies} 家上市櫃公司，最多的是${largest.name} ${largest.members.length} 家。`
+  return `${lead}，最多的是${largest.name} ${largest.members.length} 家。`
+}
+
+// 全市場那一頁每一群收起來時，名稱後面的灰字：幾家、合計市值。收盤日跟答句的不同才寫（全站「每列共用的日期寫一次」）
+export function businessGroupSize(group: BusinessGroup, sharedDate: string | null): string {
+  if (typeof group.marketCap !== 'number') return `${group.members.length} 家`
+  const date = group.marketCapDate && group.marketCapDate !== sharedDate ? `（${group.marketCapDate}）` : ''
+  return `${group.members.length} 家・合計市值 ${formatMoney(group.marketCap)}${date}`
 }
 
 // 全市場那一頁每一群收起來時的第二行：集團頭與前幾家成員（找得到熟悉的名字就知道是哪一群）
@@ -109,6 +129,9 @@ export function businessGroupPreview(group: BusinessGroup, shown = 5): string {
 export const BUSINESS_GROUP_GUIDE: string[] = [
   '這裡的集團是本站從公開資訊觀測站的財報附註串起來的，不是官方名單。',
   '每家公司只認一個上層：財報寫的母公司或最終控制者、合併它的公司、持股 20% 以上最多的那家，或財報寫的具重大影響的投資者；一路往上追到最上層，那家就是集團頭。',
-  '兩群公司一起投資 2 家以上關聯企業，而且至少一方把對方列為關係人，就併成同一個集團。自動規則分開、但財報看得到關聯的（例如長榮、鴻海），本站用人工對照表補上，標「人工對照」。',
+  '兩群公司一起投資 2 家以上關聯企業，而且至少一方把對方列為關係人，就併成同一個集團。自動規則分開、但財報看得到關聯的，本站用人工對照表補上，標「人工對照」：集團合計持股 10% 以上、而且一方的財報把對方列為關聯企業或具重大影響的，或公認同一家族、雙方財報互列為關係人的。歸屬有爭議的，參考新聞報導等外界的分法。',
   '附註只列持股 20% 以上的子公司與關聯企業，小額交叉持股看不到；沒有用共同董事判斷；只列上市櫃公司，興櫃與未上市的子公司不列。'
 ]
+
+// 全市場那一頁另加的一段（數據中台 12-07 給的算法；例子用假設的公司，真的持股比例會變）
+export const BUSINESS_GROUP_MARKET_CAP_NOTE = '合計市值：每家公司的收盤市值，只算沒被同集團其他公司持有的那一部分，再加總（例如甲公司持有乙公司 30%，乙只算 70%），母公司市值裡已經含的子公司不會算兩次。持股比例看財報附表（子公司與權益法投資）；停止買賣超過 14 天、剛掛牌還沒有市值的公司不計。'

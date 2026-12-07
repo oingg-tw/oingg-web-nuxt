@@ -2,7 +2,11 @@
 // 2330（自動分群、三層）、1303（台塑集團，家族合併）、2618（長榮集團，人工對照）、2317（鴻海集團，人工對照加三層）、3008（不屬於集團）
 // Run: node scripts/check-business-group.mjs
 import assert from 'node:assert/strict'
-import { businessGroupAnswer, businessGroupPreview, businessGroupTree, businessGroupsAnswer } from '../app/utils/business-group.ts'
+import { businessGroupAnswer, businessGroupPreview, businessGroupSize, businessGroupTree, businessGroupsAnswer, largestBusinessGroup } from '../app/utils/business-group.ts'
+import { formatMoney } from '../shared/utils/number-format.ts'
+
+// Nuxt 自動匯入的，node 直接跑要自己掛
+globalThis.formatMoney = formatMoney
 
 const [tsmc, nanya, eva, foxconn, largan] = [{"symbol":"2330","asOf":"2026-09-30","group":{"key":"auto-2330","name":"台積電集團","head":{"symbol":"2330","name":"台積電"},"source":"auto","members":[{"symbol":"2330","name":"台積電","relation":"head","parent":null,"evidence":[]},{"symbol":"3016","name":"嘉晶","relation":"controlled","parent":"3707","evidence":["嘉晶 的財報把 漢磊 列為母公司"]},{"symbol":"3374","name":"精材","relation":"controlled","parent":"2330","evidence":["精材 的財報把 台積電 列為具重大影響之投資者"]},{"symbol":"3443","name":"創意","relation":"controlled","parent":"2330","evidence":["創意 的財報把 台積電 列為對創意公司採用權益法之投資者"]},{"symbol":"3707","name":"漢磊","relation":"controlled","parent":"5347","evidence":["漢磊 的財報把 世界 列為對本集團具有重大影響力之個體"]},{"symbol":"5347","name":"世界","relation":"controlled","parent":"2330","evidence":["世界 的財報把 台積電 列為具重大影響之投資者（註）"]},{"symbol":"6789","name":"采鈺","relation":"controlled","parent":"2330","evidence":["台積電 的合併子公司，持股 67%"]}]}},{"symbol":"1303","asOf":"2026-09-30","group":{"key":"formosa-plastics","name":"台塑集團","head":{"symbol":"1301","name":"台塑"},"source":"curated","members":[{"symbol":"1301","name":"台塑","relation":"head","parent":null,"evidence":[]},{"symbol":"1303","name":"南亞","relation":"family","parent":null,"evidence":["台塑、南亞 一起投資 10 家關聯企業，南亞 把 台塑 列為其他關係人","南亞、台化 一起投資 9 家關聯企業，南亞 把 台化 列為其他關係人"]},{"symbol":"1326","name":"台化","relation":"family","parent":null,"evidence":["南亞、台化 一起投資 9 家關聯企業，南亞 把 台化 列為其他關係人"]},{"symbol":"1434","name":"福懋","relation":"controlled","parent":"1326","evidence":["福懋 的財報把 台化 列為最終母公司"]},{"symbol":"2408","name":"南亞科","relation":"controlled","parent":"1303","evidence":["南亞 集團持股 26.3%"]},{"symbol":"3532","name":"台勝科","relation":"controlled","parent":"1301","evidence":["台塑 集團持股 29.06%"]},{"symbol":"4438","name":"廣越","relation":"controlled","parent":"1434","evidence":["廣越 的財報把 福懋 列為具重大影響之投資者－本公司之法人董事"]},{"symbol":"6505","name":"台塑化","relation":"controlled","parent":"1301","evidence":["台塑 集團持股 28.56%"]},{"symbol":"8046","name":"南電","relation":"controlled","parent":"1303","evidence":["南亞 的合併子公司，持股 61.36%"]},{"symbol":"8131","name":"福懋科","relation":"controlled","parent":"2408","evidence":["南亞科 集團持股 32%"]}]}},{"symbol":"2618","asOf":"2026-09-30","group":{"key":"evergreen","name":"長榮集團","head":{"symbol":"2603","name":"長榮"},"source":"curated","members":[{"symbol":"2603","name":"長榮","relation":"head","parent":null,"evidence":[]},{"symbol":"2211","name":"長榮鋼","relation":"controlled","parent":"2603","evidence":["長榮鋼 的財報把 長榮 列為具重大影響之投資者"]},{"symbol":"2607","name":"榮運","relation":"controlled","parent":"2603","evidence":["長榮 集團持股 40.36%（經 長榮海運(股)公司）"]},{"symbol":"2618","name":"長榮航","relation":"curated","parent":null,"evidence":["人工對照表：長榮航把長榮列為其他關係人，長榮持股長榮航 7.43%；長榮鋼把長榮列為具重大影響之投資者，長榮持股 19%"]},{"symbol":"2645","name":"長榮航太","relation":"controlled","parent":"2618","evidence":["長榮航 的合併子公司，持股 55.05%"]}]}},{"symbol":"2317","asOf":"2026-09-30","group":{"key":"foxconn","name":"鴻海集團","head":{"symbol":"2317","name":"鴻海"},"source":"curated","members":[{"symbol":"2317","name":"鴻海","relation":"head","parent":null,"evidence":[]},{"symbol":"2258","name":"鴻華先進-創","relation":"controlled","parent":"2317","evidence":["鴻海 集團持股 45%（經 鴻海精密工業股份有限公司）"]},{"symbol":"2328","name":"廣宇","relation":"controlled","parent":"2317","evidence":["鴻海 集團持股 21%（經 鴻海精密工業股份有限公司）"]},{"symbol":"2354","name":"鴻準","relation":"curated","parent":null,"evidence":["人工對照表：群創把鴻海列為其他關係人；鴻海經子公司持有鴻準 10%～18%、京鼎 13%"]},{"symbol":"3413","name":"京鼎","relation":"curated","parent":null,"evidence":["人工對照表：群創把鴻海列為其他關係人；鴻海經子公司持有鴻準 10%～18%、京鼎 13%"]},{"symbol":"3481","name":"群創","relation":"curated","parent":null,"evidence":["人工對照表：群創把鴻海列為其他關係人；鴻海經子公司持有鴻準 10%～18%、京鼎 13%"]},{"symbol":"6196","name":"帆宣","relation":"controlled","parent":"6414","evidence":["帆宣 的財報把 樺漢 列為最終母公司"]},{"symbol":"6414","name":"樺漢","relation":"controlled","parent":"2317","evidence":["鴻海 集團持股 23%（經 鴻揚、鴻元、寶鑫及鴻棋公司）"]},{"symbol":"6416","name":"瑞祺電通","relation":"controlled","parent":"6414","evidence":["樺漢 的合併子公司，持股 32.5%"]},{"symbol":"6451","name":"訊芯-KY","relation":"controlled","parent":"2317","evidence":["訊芯-KY 的財報把 鴻海 列為最終控制者"]},{"symbol":"6861","name":"睿生光電","relation":"controlled","parent":"3481","evidence":["群創 的合併子公司，持股 49%"]}]}},{"symbol":"3008","asOf":null,"group":null}]
 
@@ -44,6 +48,24 @@ for (const [response, name] of [[nanya, '南亞'], [tsmc, '台積電'], [eva, '�
 // 全市場那一頁
 assert.equal(businessGroupsAnswer({ asOf: '2026-09-30', groups: [foxconn.group, nanya.group, eva.group] }), '從財報附註串出 3 個集團、26 家上市櫃公司，最多的是鴻海集團 11 家。')
 assert.equal(businessGroupsAnswer({ asOf: null, groups: [] }), null)
+
+// 合計市值（數據中台 715181d0，業務中台照轉之後才有；數字照數據中台 12-07 說的前幾名的大小）：答句講最大的那一群與收盤日，不靠上游的順序
+const capped = [
+  { ...nanya.group, marketCap: 4_195_400_000_000, marketCapDate: '2026-12-04' },
+  { ...foxconn.group, marketCap: 4_213_300_000_000, marketCapDate: '2026-12-04' },
+  { ...eva.group, marketCap: 1_234_560_000_000, marketCapDate: '2026-11-20' }
+]
+assert.equal(largestBusinessGroup(capped).name, '鴻海集團')
+assert.equal(businessGroupsAnswer({ asOf: '2026-09-30', groups: capped }), '從財報附註串出 3 個集團、26 家上市櫃公司，照合計市值排，最大的是鴻海集團 4.213兆元（2026-12-04 收盤）。')
+assert.ok(businessGroupsAnswer({ asOf: '2026-09-30', groups: [{ ...capped[1], name: '日月光投控集團', marketCap: 59_498_765_432_100 }] }).length <= 80)
+// 只有部分有合計市值：講有的那幾群裡最大的；都沒有就退回家數
+assert.equal(largestBusinessGroup([{ ...foxconn.group, marketCap: null }, capped[2]]).name, '長榮集團')
+assert.equal(largestBusinessGroup([foxconn.group, nanya.group]), null)
+// 列上的灰字：日期跟答句一樣就不寫，不一樣才寫；沒有合計市值只寫家數
+assert.equal(businessGroupSize(capped[1], '2026-12-04'), '11 家・合計市值 4.213兆元')
+assert.equal(businessGroupSize(capped[2], '2026-12-04'), '5 家・合計市值 1.235兆元（2026-11-20）')
+assert.equal(businessGroupSize({ ...nanya.group, marketCap: null, marketCapDate: null }, '2026-12-04'), '10 家')
+assert.equal(businessGroupSize(nanya.group, null), '10 家')
 assert.equal(businessGroupPreview(nanya.group), '集團頭 台塑 1301・南亞、台化、福懋、南亞科、台勝科…')
 assert.equal(businessGroupPreview(eva.group, 9), '集團頭 長榮 2603・長榮鋼、榮運、長榮航、長榮航太')
 
