@@ -11,9 +11,11 @@ assert.deepEqual(axes.map(item => [item.label, item.value, item.nullReason]), [[
 assert.deepEqual(sixDimensionAxes(null).map(item => item.value), [null, null, null, null, null])
 assert.equal(SIX_DIMENSIONS.length, 5)
 assert.equal(PROFILE_AXES_TEXT, '五個面向')
-// 不列進篩選器的那份名單（replaced-metrics.ts，使用者 2026-11-27「不要列進篩選器」）跟這裡是同樣五支
+// 篩選那邊的名單（replaced-metrics.ts：官方範本與預設不用；2026-12-07 起挑選器列出）跟這裡是同樣五支，篩選結果的格子連到這一頁
 const { SIX_DIMENSION_METRICS } = await import('../app/utils/replaced-metrics.ts')
+const { stockMetricPath } = await import('../shared/utils/metric-pages.ts')
 assert.deepEqual(SIX_DIMENSIONS.map(item => item.code), SIX_DIMENSION_METRICS)
+for (const code of SIX_DIMENSION_METRICS) assert.equal(stockMetricPath('2330', `${code}.EOD`), '/stock/2330/six-dimensions')
 
 // 表格兩位、圖上整數；不是數字的當沒有
 assert.equal(percentileText(82.4), '82.40')

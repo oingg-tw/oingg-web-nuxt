@@ -48,14 +48,15 @@ export const REPLACED_METRICS: Record<string, string> = {
 export const SCORE_METRICS = ['threeMarginsRising', 'piotroskiFScore', 'altmanZScore', 'altmanZDoublePrimeScore', 'ohlsonOScore', 'zmijewskiScore', 'beneishMScore', 'chowderNumber', 'sue', 'sus']
 // 2026-11-25 窗口全站統一成 1／3／5／10 年（數據中台加 1、10 年版），使用者選「成長率四個都列、成本殖利率不列」：持股股利 3 年成長率
 // 放回挑選器（1、10 年版加進型錄就會出現），成本殖利率每個窗口都藏（1、10 年版的代號數據中台 11-25 給了，上 DEV 前先列，一出現就藏住）
-// 六面向（2026-11-27，使用者：「不要列進篩選器」）：各面向的百分位只給個股的雷達圖（/stock/{code}/six-dimensions 與指標速覽）用，不當篩選條件
-// 與欄位。代號照詞彙表與數據中台 8dd7598；型錄同步到之前就先列，一出現就藏住。2026-12-04 起五支（價值比率 valuePercentile 拿掉，同日離開型錄）
+// 個股輪廓的五個面向（原六面向；2026-11-27 使用者：「不要列進篩選器」，只給個股的雷達圖用）。2026-12-07 使用者問「輪廓面向我可以分開篩選嗎，
+// 比如成長80 價格80」，選「五個都開（建議）」：放回挑選器，條件與欄位都能用；官方範本與任何預設照舊不用（scripts/check-replaced-metrics.mjs，
+// 跟總分 profileTotalPercentile 同一條）。代號照詞彙表與數據中台 8dd7598；2026-12-04 起五支（價值比率 valuePercentile 拿掉，同日離開型錄）
 export const SIX_DIMENSION_METRICS = ['growthMomentumPercentile', 'priceTrendPercentile', 'fundamentalImprovementPercentile', 'financialSafetyPercentile', 'shareholderReturnPercentile']
 // 外資持股三個月變化（2026-11-27 跟著徽章進型錄）：只有上櫃公司有值（證交所的匯出資料沒有外資持股比率），當條件會把上市整批篩掉、
 // 畫面上看不出來——同 11-24 數據中台先不放外資／投信四個篩選欄位的理由。/learn 照舊看得到。使用者 2026-11-27 確認先不列（「其他比照建議」）；上市有資料時拿掉這一項
 // 所屬集團（2026-12-07，數據中台 businessGroup.EOD 已上 DEV、PRD）：使用者要「篩選要可以選擇用集團選股」，抽查漏掉熟知的成員後選「修漏網＋大集團人工核對
 //（建議）」：數據中台修名稱比對與金控、前 30 大集團逐一人工核對，兩件做完才開放。核完拿掉這一項，同時在選擇項目加搜尋框（197 個選項）、結果欄連到 /business-groups#c-代號
-export const PICKER_UNLISTED_METRICS = ['yieldOnCost1y', 'yieldOnCost3y', 'yieldOnCost5y', 'yieldOnCost10y', ...SCORE_METRICS, ...SIX_DIMENSION_METRICS, 'foreignHoldingChange3m', 'businessGroup']
+export const PICKER_UNLISTED_METRICS = ['yieldOnCost1y', 'yieldOnCost3y', 'yieldOnCost5y', 'yieldOnCost10y', ...SCORE_METRICS, 'foreignHoldingChange3m', 'businessGroup']
 
 // 改名的欄位 id，整個 id 對（上面那張表是用指標對）：類股欄位 2026-11-16 從 sector.code 改叫 sector.name（詞彙檢核 X17 第 1 步，業務中台兩個都收，
 // 之後才用 migration 改寫存檔、再把 sector.code 改成真的代碼）。不放進上面那張表：它對的是型錄裡的指標，類股是網站自己加的。

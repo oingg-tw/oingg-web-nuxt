@@ -1,7 +1,7 @@
 // 被藏起來的指標 → 留下來的那一支（app/utils/replaced-metrics.ts）要對得上型錄：兩邊都還在、單位一樣（條件的數字照搬才有意義）。
 // 上游改名（例如等著要改名的那 9 支）時這支會先紅。Run: 本機 dev（:3000）開著，node scripts/check-replaced-metrics.mjs
 import assert from 'node:assert/strict'
-import { PICKER_UNLISTED_METRICS, REPLACED_METRICS, SCORE_METRICS, replacedField, replacedFields } from '../app/utils/replaced-metrics.ts'
+import { PICKER_UNLISTED_METRICS, REPLACED_METRICS, SCORE_METRICS, SIX_DIMENSION_METRICS, replacedField, replacedFields } from '../app/utils/replaced-metrics.ts'
 
 const base = process.env.BASE ?? 'http://localhost:3000'
 const catalog = await (await fetch(`${base}/api/hub/filter-schema`)).json()
@@ -24,6 +24,9 @@ for (const { key, fields } of templates) assert.deepEqual(replacedFields(fields)
 // 只藏不換的指標也不留在官方範本裡（2026-11-10，使用者選「請業務中台拿掉這些範本」）：挑選器加不回來的條件與欄位，範本也不該帶。紅了要請業務中台改
 const unlisted = field => PICKER_UNLISTED_METRICS.includes(field.split('.')[0])
 for (const { key, fields } of templates) assert.ok(!fields.some(unlisted), `官方欄位範本 ${key} 用到藏起來的指標：${fields.filter(unlisted).join('、')}`)
+// 個股輪廓的總分與五個面向能自己挑，但不當任何預設（總分 2026-12-05 使用者：「不要讓它是任何情況的預設值」；五個面向 12-07 放回挑選器時同一條）
+const profileMetric = field => ['profileTotalPercentile', ...SIX_DIMENSION_METRICS].includes(field.split('.')[0])
+for (const { key, fields } of templates) assert.ok(!fields.some(profileMetric), `官方欄位範本 ${key} 用到個股輪廓：${fields.filter(profileMetric).join('、')}`)
 const { templates: screenerTemplates } = await (await fetch(`${base}/api/core/screener/templates`)).json()
 // 篩選範本 2026-11-24 起可以用分數（SCORE_METRICS，使用者「開放分數型指標給新範本用」）；其他藏起來的、以及會被換成另一支的（例如
 // pbRatio 會換成即時股價淨值比，範本的條件就跟說明對不上）照舊不行
@@ -31,6 +34,7 @@ const notForScreenerTemplates = field => unlisted(field) && !SCORE_METRICS.inclu
 const replaced = field => field.split('.')[0] in REPLACED_METRICS
 for (const { name, filters } of screenerTemplates) {
   assert.ok(!filters.some(filter => notForScreenerTemplates(filter.field)), `官方篩選範本「${name}」用到藏起來的指標：${filters.map(filter => filter.field).filter(notForScreenerTemplates).join('、')}`)
+  assert.ok(!filters.some(filter => profileMetric(filter.field)), `官方篩選範本「${name}」用到個股輪廓：${filters.map(filter => filter.field).filter(profileMetric).join('、')}`)
   assert.ok(!filters.some(filter => replaced(filter.field)), `官方篩選範本「${name}」用到會被換掉的指標（請改用留下來的那一支）：${filters.map(filter => filter.field).filter(replaced).join('、')}`)
 }
 // 換完去掉重複、留前面那一個位置；不在表上的照舊
