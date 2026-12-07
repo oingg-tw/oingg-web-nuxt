@@ -317,6 +317,9 @@ function grid(x0: number, y0: number, kind: 'coin' | 'share', cols = 5, rows = 4
 const equity = (x0: number, y0: number) => grid(x0, y0, 'coin', 4, 3) + grid(x0, y0 + 46, 'share', 4, 5)
 const OWE = '#bdb5a8'
 const coinRows = (x0: number, y0: number, cols: number, step: number, r: number) => [0, 1].map(row => Array.from({ length: cols }, (_, c) => coin(x0 + c * step, y0 + row * step, r)).join('')).join('')
+// 名稱小字接金額粗字，置中（第 2 堂第 1 步、第 4 堂第 1 步）
+const amount = (x: number, y: number, name: string, value: string, valueFill: string = C.value, nameSize = 11, valueSize = 13) =>
+  el('text', { x, y, 'text-anchor': 'middle' }, el('tspan', { 'font-size': nameSize, fill: C.label }, name) + el('tspan', { 'dx': 4, 'font-size': valueSize, 'font-weight': 700, fill: valueFill }, value))
 
 const STORY: Record<string, [string, () => string]> = {
   // 第 2 堂：配息穩不穩
@@ -331,15 +334,13 @@ const STORY: Record<string, [string, () => string]> = {
     const r = 8, pitch = 20, gap = 8, y = 58
     const gx = [0, 1, 2, 3, 4, 5].map(i => 30 + i * pitch)
     const lx = [0, 1, 2, 3].map(i => gx[5]! + pitch + gap + i * pitch)
-    const total = (x: number, yy: number, name: string, amount: string, amountFill: string = C.value, nameSize = 11, amountSize = 13) =>
-      el('text', { x, y: yy, 'text-anchor': 'middle' }, el('tspan', { 'font-size': nameSize, fill: C.label }, name) + el('tspan', { 'dx': 4, 'font-size': amountSize, 'font-weight': 700, fill: amountFill }, amount))
     const brace = (x0: number, x1: number) => path(`M${x0} ${y + 12}V${y + 16}H${x1}V${y + 12}M${(x0 + x1) / 2} ${y + 16}V${y + 22}`, { 'stroke': C.mute, 'stroke-width': 1.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })
     const gMid = (gx[0]! + gx[5]!) / 2, lMid = (lx[0]! + lx[3]!) / 2
-    return total(124, 32, '每賺', '100 元', C.value, 12, 14) +
+    return amount(124, 32, '每賺', '100 元', C.value, 12, 14) +
       gx.map(x => coin(x, y, r)).join('') + lx.map(x => coin(x, y, r, 'light')).join('') +
       brace(gx[0]! - r, gx[5]! + r) + brace(lx[0]! - r, lx[3]! + r) +
       people(gMid, 122) + shop(lMid - 17, 84, 0.34, { sign: false, lw: 1.6 }) +
-      total(gMid, 144, '發給股東', '60 元', C.accent) + total(lMid, 144, '留在店裡', '40 元')
+      amount(gMid, 144, '發給股東', '60 元', C.accent) + amount(lMid, 144, '留在店裡', '40 元')
   }],
   'dividends-2': ['留下的錢，拿去換新咖啡機、存起來開分店', () =>
     coin(112, 24, 9, 'light') + text(126, 28.5, '留下的錢', { size: 11 }) +
@@ -376,20 +377,28 @@ const STORY: Record<string, [string, () => string]> = {
     gold(176, 120, '一股 16 元', { size: 12 }) + small(176, 137, '股本 10＋留下 6', { size: 10.5 })],
   // 第 4 堂：現在貴不貴
   'valuation-intro': ['巷口咖啡的股票，一股 40 元', () => priceTag(62, 52, 112, 52, '40 元', 22) + cap(118, 140, '巷口咖啡一股')],
-  'valuation-1': ['一股 40 元，等於 10 個每股一年賺的 4 元', () =>
-    priceTag(14, 56, 70, 40, '40', 17) + text(110, 82, '＝', { size: 18, weight: 700, fill: C.value, anchor: 'middle' }) +
-    coinRows(140, 66, 5, 19, 8) + cap(46, 140, '股價') + cap(178, 140, '4 元 × 10')],
-  'valuation-2': ['把過去幾年的本益比畫成一條河，看現在落在哪裡', () => {
+  // 用年數講本益比（2026-12-08 提案，使用者：「要改成過了"幾年"，公司可以賺夠股東的投資成本」）：一年一枚 4 元，十枚合起來是一股的 40 元
+  'valuation-1': ['一股 40 元；每股一年賺 4 元，一年畫一枚，要 10 年才賺回 40 元', () => {
+    const r = 8, pitch = 20, y = 86
+    const xs = Array.from({ length: 10 }, (_, i) => 34 + i * pitch)
+    return amount(124, 40, '一股的價錢', '40 元', C.value, 12, 14) +
+      path(`M${xs[0]! - r} ${y - 12}V${y - 16}H${xs[9]! + r}V${y - 12}M124 ${y - 16}V${y - 24}`, { 'stroke': C.mute, 'stroke-width': 1.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }) +
+      xs.map(x => coin(x, y, r)).join('') +
+      small(xs[0]!, y + 26, '第 1 年') + small(xs[9]!, y + 26, '第 10 年') +
+      amount(124, 146, '一枚是一年賺的', '4 元', C.accent)
+  }],
+  'valuation-2': ['每股淨值 16 元；股價 40 元是它的 2.5 倍', () =>
+    ground(30, 116, 122) + house(40, 70, 66, 52) +
+    small(73, 92, '每股淨值') + text(73, 111, '16 元', { size: 14, weight: 700, fill: C.value, anchor: 'middle' }) +
+    right(124, 150, 94, { width: 2 }) + priceTag(160, 76, 62, 36, '40', 15) + cap(124, 150, '股價是每股淨值的 2.5 倍')],
+  // 河流圖在兩個倍數之後（2026-12-08 提案）：本益比、股價淨值比都畫得出來，所以寫「倍數」
+  'valuation-3': ['把過去幾年的倍數畫成一條河，看現在落在哪裡', () => {
     const up = 'M22 46C60 30 92 52 130 40S196 26 226 36', lo = 'M226 98C196 108 160 96 130 104S60 118 22 108'
     return path(up + 'L' + lo.slice(1) + 'Z', { fill: C.light, opacity: 0.75 }) +
       path(up, { 'stroke': C.lightEdge, 'stroke-width': 1.4 }) + path(lo, { 'stroke': C.lightEdge, 'stroke-width': 1.4 }) +
       circle(226, 62, 5, { 'fill': C.coffee, 'stroke': C.white, 'stroke-width': 1.8 }) + text(218, 52, '現在', { size: 11, weight: 700, fill: C.accent, anchor: 'end' }) +
-      small(12, 30, '高', { anchor: 'start' }) + small(12, 128, '低', { anchor: 'start' }) + cap(124, 152, '過去幾年的本益比範圍')
+      small(12, 30, '高', { anchor: 'start' }) + small(12, 128, '低', { anchor: 'start' }) + cap(124, 152, '過去幾年的倍數範圍')
   }],
-  'valuation-3': ['每股淨值 16 元；股價 40 元是它的 2.5 倍', () =>
-    ground(30, 116, 122) + house(40, 70, 66, 52) +
-    small(73, 92, '每股淨值') + text(73, 111, '16 元', { size: 14, weight: 700, fill: C.value, anchor: 'middle' }) +
-    right(124, 150, 94, { width: 2 }) + priceTag(160, 76, 62, 36, '40', 15) + cap(124, 150, '股價是每股淨值的 2.5 倍')],
   'valuation-4': ['花 100 元買股票，一年配到 6 元', () =>
     rect(22, 60, 82, 42, { rx: 5, fill: C.paper, ...ink(2) }) +
     text(63, 87, '100 元', { size: 15, weight: 700, fill: C.value, anchor: 'middle' }) + cap(63, 126, '買股票') +
