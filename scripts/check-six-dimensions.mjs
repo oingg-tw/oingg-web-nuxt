@@ -132,7 +132,7 @@ assert.equal(sixDimensionsAnswer(sample.map(item => ({ ...item, value: null })),
 // 同分時最高取前面的軸、最低也取前面的，不會同一個
 assert.equal(sixDimensionsAnswer([{ label: '成長動能', value: 80 }, { label: '價格趨勢', value: 80 }, { label: '財務安全', value: 20 }, { label: '股東回饋', value: 20 }], null), '五個面向裡，成長動能的百分位 80，最高；財務安全的百分位 20，最低。')
 
-// 總分（2026-12-01；2026-12-04 起五個面向加權）：數據中台的 total，五個面向都有值才有。答句先寫總分；指標速覽卡片標題後面那一格沒有總分就空著；
+// 總分（2026-12-01；2026-12-08 起五個面向等權）：數據中台的 total，五個面向都有值才有。答句先寫總分；指標速覽卡片標題後面那一格沒有總分就空著；
 // 上游還沒帶這一格是 null
 const total = (value, nullReason = null) => ({ total: { metricCode: 'profileTotalPercentile', value, nullReason } })
 assert.deepEqual(profileTotal(total(72.35)), { value: 72.35, nullReason: null })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, CircleCheck, Coin, DataLine, Discount, Folder, Lock, Money, OfficeBuilding, PieChart, Postcard, PriceTag, Refresh, Search, Tickets, TrendCharts, Wallet } from '@element-plus/icons-vue'
+import { ArrowRight, CircleCheck, Coin, DataLine, Discount, Folder, Lock, Money, OfficeBuilding, PieChart, Postcard, PriceTag, Refresh, Search, Tickets, TrendCharts, User, Wallet } from '@element-plus/icons-vue'
 import type { Component } from 'vue'
 import type { MetricCategory, MetricField, Metric } from '~/composables/screener/useFilterSchema'
 // Hollow-hexagon glyph for the 大師/量化 category — no matching glyph in Element Plus's icon
@@ -341,6 +341,8 @@ const CATEGORY_ICONS_BY_KEY: Record<string, Component> = {
   sector: OfficeBuilding,
   // 普通股的基本資料（市場別、交易狀態、最新財報季別），同 ETF 的基本資料（identity）
   profile: Postcard,
+  // 籌碼面（2026-12-08，使用者：「希望把籌碼面的指標跟其他基本資料區分開來」；數據中台的 key，大戶持股、外資、融資融券這幾支從基本資料搬過來）
+  positioning: User,
   // ETF（/etf-screener/filters 的 categoryKey）與特別股（usePreferredSource）的分類，2026-10-15 三組共用這個面板；同一組裡不重複
   identity: Postcard,
   sizeAndFlow: Wallet,

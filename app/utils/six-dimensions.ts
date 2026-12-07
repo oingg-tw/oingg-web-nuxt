@@ -116,9 +116,10 @@ const NULL_TEXTS = new Map([
 export const sixDimensionNullText = (nullReason: string | null | undefined): string => NULL_TEXTS.get(nullReason ?? '') ?? ''
 
 // 總分（2026-12-01，使用者：「希望六面向可以合成數字，放在篩選，也放在個股輪廓卡片標題右邊當作總分」；12-05 中午拿掉，同日晚上放回：「還是把
-// 個股輪廓的加權總分放回來。但是不要讓它是任何情況的預設值就好」，選了四個地方全部放回，個股輪廓卡片拿出指標速覽的預設）：數據中台把五個面向加權平均，再換成
+// 個股輪廓的加權總分放回來。但是不要讓它是任何情況的預設值就好」，選了四個地方全部放回，個股輪廓卡片拿出指標速覽的預設）：數據中台把五個面向平均，再換成
 // 上市櫃全體的百分位（radar-breakdown 的 total；篩選欄位 profileTotalPercentile.EOD）。所以它也是百分位、同分取中間，畫面寫「總分 N」、取整數。
-// 權重 2026-12-04 起是迴歸係數（數據中台 a0cb752d，說是使用者同日依兩個完整景氣循環的回測定的；原本六個面向等權），數字寫在頁面的定義。
+// 權重：2026-12-08 起五個面向各占 1/5（使用者：「個股輪廓已經可以按照個別指標去篩選了 所以可以把 個股輪廓總分改回為每軸權重鈞等了」，數據中台 formulaVersion 3）；
+// 12-04～12-07 是迴歸係數（a0cb752d），更早是六個面向等權。頁面的定義寫這一句。
 // 五個面向都有值才有：金融保險業與異業合併格式的公司是 not_applicable_industry（三個面向的平均跟五個的不是同一把尺）；
 // 其餘是缺了哪個面向，原因上面五列已經寫了，這一格只說有面向算不出來
 export function profileTotal(breakdown: Pick<RadarBreakdown, 'total'> | null | undefined): { value: number | null; nullReason: string | null } {
