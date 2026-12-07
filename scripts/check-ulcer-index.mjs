@@ -27,13 +27,15 @@ const tsmc = {
   history: { months: ['2015-12', '2016-01', '2016-02', '2026-12'], ulcerIndex: [null, 3.6, null, 6.24], ulcerPerformanceIndex: [null, 0.12, null, 8.8], nullReasons: [null, null, 'no_trade', null] }
 }
 
-// 答句：潰瘍指數、最深一次跌多少與哪兩天；潰瘍表現指數最新值數據中台補好前是 null，不寫
-assert.equal(ulcerAnswer('台積電', 1, tsmc), '近 1 年潰瘍指數 6.24%，最深一次跌 22.63%（10/6 高點到 11/20）。')
-assert.equal(ulcerAnswer('台積電', 1, { ...tsmc, current: { ...current, ulcerPerformanceIndex: 8.8 } }), '近 1 年潰瘍指數 6.24%，最深一次跌 22.63%（10/6 高點到 11/20）；潰瘍表現指數 8.80。')
+// 「回落有多深」的答句（2026-12-08）：最深一次跌多少與哪兩天、最新一天離高點多少；潰瘍指數與潰瘍表現指數不在這一句（各有自己那一段）
+assert.equal(ulcerAnswer('台積電', 1, tsmc), '近 1 年最深一次跌 22.63%（10/6 高點到 11/20），12/4 收盤離高點 12.57%。')
+assert.equal(ulcerAnswer('台積電', 1, { ...tsmc, current: { ...current, ulcerPerformanceIndex: 8.8 } }), '近 1 年最深一次跌 22.63%（10/6 高點到 11/20），12/4 收盤離高點 12.57%。')
+// 最新一天回到高點
+assert.equal(ulcerAnswer('台積電', 1, { ...tsmc, drawdown: { ...tsmc.drawdown, drawdownPct: [0, 0, -22.63, 0] } }), '近 1 年最深一次跌 22.63%（10/6 高點到 11/20），12/4 收盤在高點。')
 // 近 3 年的高點與谷底在去年：寫年份
-assert.equal(ulcerAnswer('台積電', 3, { ...tsmc, current: { ...current, ulcerIndex: 7.62, maxDrawdownPct: -30.51, peakDate: '2025-01-22', troughDate: '2025-04-09' } }), '近 3 年潰瘍指數 7.62%，最深一次跌 30.51%（2025/1/22 高點到 2025/4/9）。')
+assert.equal(ulcerAnswer('台積電', 3, { ...tsmc, current: { ...current, ulcerIndex: 7.62, maxDrawdownPct: -30.51, peakDate: '2025-01-22', troughDate: '2025-04-09' } }), '近 3 年最深一次跌 30.51%（2025/1/22 高點到 2025/4/9），12/4 收盤離高點 12.57%。')
 // 一路上漲沒有回落
-assert.equal(ulcerAnswer('台積電', 1, { ...tsmc, current: { ...current, ulcerIndex: 0, maxDrawdownPct: 0, peakDate: null, troughDate: null } }), '近 1 年台積電沒有從高點回落過，潰瘍指數 0%。')
+assert.equal(ulcerAnswer('台積電', 1, { ...tsmc, current: { ...current, ulcerIndex: 0, maxDrawdownPct: 0, peakDate: null, troughDate: null } }), '近 1 年台積電沒有從高點回落過。')
 // 算不出來說原因，不寫「沒有」；沒有收盤價（404）才是沒有
 assert.equal(ulcerAnswer('新上市', 3, { ...tsmc, current: { ...current, ulcerIndex: null, ulcerIndexNullReason: 'insufficient_history' } }), '新上市 近 3 年的潰瘍指數無法計算：可比較的歷史資料深度不足。')
 assert.equal(ulcerAnswer('台積電', 1, null), '目前沒有台積電的潰瘍指數。')

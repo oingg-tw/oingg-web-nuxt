@@ -216,8 +216,8 @@ const BODY_DEFAULTS: Partial<Record<QuickViewChart['kind'], [string, string]>> =
   'news': ['396px', '384px'],
   'announcements': ['396px', '384px'],
   'dividend': ['464px', '384px'],
-  // 潰瘍指數（2026-12-07 改畫每個月底的歷史）：窄卡片上指數切換與近N年各占一列，2330 在 390 寬量到 528、1440 量到 384
-  'ulcer-index': ['528px', '384px']
+  // 潰瘍指數（2026-12-08 甲：只畫潰瘍指數、控制列只有近N年）：2330 在 390 寬量到 476、1440 量到 384
+  'ulcer-index': ['476px', '384px']
 }
 // cookie 是瀏覽器送來的：只收合理的數字，其餘當沒有
 function heightHint(key: 'n' | 'w', slug: string) {

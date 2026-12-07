@@ -47,7 +47,8 @@ export function ulcerDateText(date: string | null | undefined, sameYearAs: strin
   return sameYearAs && sameYearAs.slice(0, 4) === year ? short : `${year}/${short}`
 }
 
-// 第一段的答句：這段期間的潰瘍指數、最深一次跌多少（從哪天的高點到哪天），有潰瘍表現指數就接在後面。算不出來說原因，不寫「沒有」
+// 「回落有多深」那一段的答句：最深一次跌多少（從哪天的高點到哪天）、最新一天離高點多少。2026-12-08 起卡片裡不再列四個數字（使用者：「裡面塞了
+// 四個 數字…導致圖表功能失焦」，選甲），回落的兩個數字寫在這裡；潰瘍指數、潰瘍表現指數在各自那一段的答句。算不出來說原因，不寫「沒有」
 export function ulcerAnswer(shortName: string, years: UlcerYears, breakdown: UlcerBreakdown | null | undefined): string {
   const current = breakdown?.current
   if (!current) return `目前沒有${shortName}的潰瘍指數。`
@@ -55,13 +56,16 @@ export function ulcerAnswer(shortName: string, years: UlcerYears, breakdown: Ulc
   if (current.ulcerIndex === null) {
     return nullValueAnswer(shortName, span, '潰瘍指數', current.ulcerIndexNullReason) ?? `${shortName}${span}的潰瘍指數${nullReasonShortText(current.ulcerIndexNullReason)}。`
   }
-  const performance = typeof current.ulcerPerformanceIndex === 'number' ? `；潰瘍表現指數 ${ulcerRatioText(current.ulcerPerformanceIndex)}` : ''
-  if (current.maxDrawdownPct === 0) return `${span}${shortName}沒有從高點回落過，潰瘍指數 0%${performance}。`
+  if (current.maxDrawdownPct === 0) return `${span}${shortName}沒有從高點回落過。`
   const peak = ulcerDateText(current.peakDate, current.tradeDate)
   const trough = ulcerDateText(current.troughDate, current.tradeDate)
   const when = peak && trough ? `（${peak} 高點到 ${trough}）` : ''
-  const drop = typeof current.maxDrawdownPct === 'number' ? `，最深一次跌 ${ulcerPercentText(Math.abs(current.maxDrawdownPct))}${when}` : ''
-  return `${span}潰瘍指數 ${ulcerPercentText(current.ulcerIndex)}${drop}${performance}。`
+  const drop = typeof current.maxDrawdownPct === 'number' ? `最深一次跌 ${ulcerPercentText(Math.abs(current.maxDrawdownPct))}${when}` : ''
+  const latest = ulcerLatestDrawdown(breakdown)
+  const day = ulcerDateText(current.tradeDate, current.tradeDate)
+  const now = typeof latest === 'number' && day ? (latest === 0 ? `${day} 收盤在高點` : `${day} 收盤離高點 ${ulcerPercentText(Math.abs(latest))}`) : ''
+  const parts = [drop, now].filter(Boolean)
+  return parts.length ? `${span}${parts.join('，')}。` : `${span}潰瘍指數 ${ulcerPercentText(current.ulcerIndex)}。`
 }
 
 // 回落曲線：每天一點；最大回落那一段（高點到谷底）畫成灰底（StockMultiSeriesLineChart 的 periods），圖例寫「最大回落」
