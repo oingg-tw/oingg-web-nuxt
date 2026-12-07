@@ -22,7 +22,8 @@ const number = LEARN_LESSONS.indexOf(lesson) + 1
 const step = typeof current === 'number' ? steps[current - 1]! : null
 // 同一堂其他步驟的標題：疊在這一步標題的同一格、看不見，那一格就有這堂最高的標題那麼高（見 .learn-screen__sizer）
 const otherTitles = step ? steps.filter(item => item !== step).map(learnStepTitle) : []
-const prevPath = typeof current === 'number' ? (current === 1 ? learnLessonPath(lesson.slug) : learnLessonPath(lesson.slug, current - 1)) : null
+// 上一步：第 1 步回開場，小結回最後一步（2026-12-07 補，使用者：「到了看小結以後 似乎沒有按鈕回去？ 這個UIUX合理嗎？」）
+const prevPath = typeof current === 'number' ? (current === 1 ? learnLessonPath(lesson.slug) : learnLessonPath(lesson.slug, current - 1)) : current === 'recap' ? learnLessonPath(lesson.slug, steps.length) : null
 const nextPath = typeof current === 'number' ? learnLessonPath(lesson.slug, current === steps.length ? 'recap' : current + 1) : null
 // 小結之後：有下一堂就去下一堂，最後一堂回新手專區（七堂讀完的收尾在那裡）。另一個連結是換成真的公司看：第 1 堂是配息從哪來，
 // 其他堂是對照頁（這堂的名詞，巷口咖啡和台積電並排，可以換一家）
@@ -56,7 +57,7 @@ const seo = current === 'intro'
     ? { title: `${lessonLabel}小結：${recap.title}`, description: `${recap.title}。這堂課走過的路：${recap.path.map(item => `${item.label} ${item.value}（${item.term}）`).join('、')}，最後用一題考考你。`, crumb: '小結' }
     : {
         title: stepSeoTitle(step!),
-        description: `${learnStepTitle(step!)}${step!.sentence}${step!.terms.map(term => `${term.lead}${term.name}${term.value ? `：${term.value}` : ''}`).join('；')}。新手專區${lessonLabel}，用一家假設的咖啡廳看懂財報。`,
+        description: `${learnStepTitle(step!)}${step!.sentence.replaceAll('\n', '')}${step!.terms.map(term => `${term.lead}${term.name}${term.value ? `：${term.value}` : ''}`).join('；')}。新手專區${lessonLabel}，用一家假設的咖啡廳看懂財報。`,
         crumb: `第 ${current} 步`
       }
 // 描述 60～90 字（check-hub-pages）：兩個名詞的那一步會超過，從句子的邊界截
@@ -168,8 +169,9 @@ useHubPageSeo({
         </div>
         <p class="learn-quiz__feedback" aria-live="polite">{{ feedback }}</p>
       </section>
-      <div class="learn-nav learn-nav--stack learn-recap__nav">
-        <NuxtLink v-if="nextLesson" :to="learnLessonPath(nextLesson.slug)" class="el-button el-button--primary learn-nav__next">下一堂：{{ nextLesson.title }}</NuxtLink>
+      <div class="learn-nav learn-nav--wrap learn-recap__nav">
+        <NuxtLink :to="prevPath!" class="el-button learn-nav__prev">上一步</NuxtLink>
+        <NuxtLink v-if="nextLesson" :to="learnLessonPath(nextLesson.slug)" class="el-button el-button--primary learn-nav__next">下一堂：<wbr>{{ nextLesson.title }}</NuxtLink>
         <NuxtLink v-if="!nextLesson" to="/learn" class="el-button el-button--primary learn-nav__next">回新手專區</NuxtLink>
         <NuxtLink v-if="realLink" :to="realLink" class="learn-nav__link">用一家真的公司看這些數字</NuxtLink>
       </div>

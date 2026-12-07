@@ -249,10 +249,12 @@ const counter = computed(() => (props.current === 'intro' ? `第 ${props.number}
 }
 
 /* 最後一行不只剩一兩個字（「多了三分之／一。」） */
+/* 句子裡的換行照樣換（第 1 堂第 6 步的①②各一行） */
 .learn-screen__sentence {
   margin: 0;
   font-size: 1rem;
   line-height: 1.7;
+  white-space: pre-line;
   text-wrap: pretty;
 }
 
@@ -276,6 +278,7 @@ const counter = computed(() => (props.current === 'intro' ? `第 ${props.number}
 }
 
 .learn-nav .el-button {
+  height: auto;
   min-height: 48px;
   margin: 0;
   font-size: 1rem;
@@ -286,13 +289,22 @@ const counter = computed(() => (props.current === 'intro' ? `第 ${props.number}
   width: 6.5rem;
 }
 
+/* 「下一堂：會不會用錢賺錢？」在 360 寬放不下一行：只在冒號後面折（頁面在那裡放 <wbr>），不從詞中間斷開 */
 .learn-nav__next {
   flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+  white-space: normal;
+  word-break: keep-all;
 }
 
-.learn-nav--stack {
-  flex-direction: column;
-  align-items: stretch;
+/* 小結：上一步、下一堂一列，「用一家真的公司看這些數字」自己一行在底下（2026-12-07 補上一步，使用者：「到了看小結以後 似乎沒有按鈕回去？」） */
+.learn-nav--wrap {
+  flex-wrap: wrap;
+}
+
+.learn-nav--wrap .learn-nav__link {
+  flex-basis: 100%;
 }
 
 .learn-nav__link {

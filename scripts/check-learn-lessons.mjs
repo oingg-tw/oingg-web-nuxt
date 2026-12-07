@@ -60,9 +60,18 @@ for (const lesson of LEARN_LESSONS.filter(item => item.steps)) {
       if (path.endsWith('/recap')) {
         const real = learnRealPath(lesson.slug)
         check(m.links.includes(real), `${tag} ${path} 連到真的公司 ${real}`)
+        // 小結也有上一步，回最後一步（2026-12-07，使用者：「到了看小結以後 似乎沒有按鈕回去？」）
+        check(m.links.includes(paths[index - 1]), `${tag} ${path} 上一步連到 ${paths[index - 1]}`)
         continue
       }
       check(m.pictures.length > 0 && m.pictures.every(Boolean), `${tag} ${path} 圖有名字`)
+      // 圓圈（錢）夠大才標 $（2026-12-07，使用者：「只在圓圈圈夠大的時候標上就好」）：手機上畫出來半徑 8px 以上的有，小的沒有（圖可能比 300px 窄一點，留半 px）
+      if (tag === '手機') {
+        const coins = await page.evaluate(() => [...document.querySelectorAll('.learn-plate svg circle')].filter(c => ['#c8a75e', '#e9d9ac'].includes(c.getAttribute('fill')))
+          .map(c => ({ r: c.getBoundingClientRect().width / 2, dollar: c.nextElementSibling?.tagName === 'text' && c.nextElementSibling.textContent === '$' })))
+        const wrong = coins.filter(c => (c.dollar ? c.r < 7.5 : c.r >= 8.5))
+        check(!wrong.length, `${tag} ${path} 圓圈夠大才標 $（${coins.filter(c => c.dollar).length}／${coins.length} 枚有${wrong.length ? `；不對的半徑 ${wrong.map(c => c.r.toFixed(1)).join('、')}` : ''}）`)
+      }
       // 標題在圖的上面（2026-12-05）；同一堂每一步的圖停在同一個位置；點開問題也還是一個畫面
       const layout = await page.evaluate(() => { const title = document.querySelector('h1').getBoundingClientRect(), plate = document.querySelector('.learn-plate').getBoundingClientRect(); return { above: title.bottom <= plate.top + 1, top: Math.round(plate.top) } })
       check(layout.above, `${tag} ${path} 標題在圖的上面`)

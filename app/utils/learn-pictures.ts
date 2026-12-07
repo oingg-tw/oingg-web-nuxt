@@ -48,9 +48,15 @@ function arrow(d: string, end: [number, number], dir: number, o: { color?: strin
   return path(d, s) + path(`M${n(p1[0]!)} ${n(p1[1]!)}L${n(end[0])} ${n(end[1])}L${n(p2[0]!)} ${n(p2[1]!)}`, s)
 }
 
-// Money is a plain circle: gold for what was earned this year, light gold for what stays in the shop.
+// Money is a circle: gold for what was earned this year, light gold for what stays in the shop. A circle big enough on a phone carries a $
+// (2026-12-07，使用者：「圓圈圈icon能不能標上金錢符號? 比如$」「只在圓圈圈夠大的時候標上就好」，例子是第 1 堂第 6 步淨利 80 萬元那八枚)：
+// 圖在手機上最寬 300px，那八枚畫出來半徑 8.3px；8px 以上才標，小的只是一個圓。一股（方形）裡那一枚也標（同日，使用者：
+// 「盈餘發放率是什麼 你的一股 4 元 裡面的圓圈圈現在沒有 $ ，請補上」），只看大小
+let pxPerUnit = 1
+const DOLLAR_MIN_PX = 8
 const coin = (cx: number, cy: number, r: number, kind: 'gold' | 'light' = 'gold') =>
-  circle(cx, cy, r, { 'fill': kind === 'gold' ? C.gold : C.light, 'stroke': kind === 'gold' ? C.goldEdge : C.lightEdge, 'stroke-width': r >= 11 ? 1.6 : 1.3 })
+  circle(cx, cy, r, { 'fill': kind === 'gold' ? C.gold : C.light, 'stroke': kind === 'gold' ? C.goldEdge : C.lightEdge, 'stroke-width': r >= 11 ? 1.6 : 1.3 }) +
+  (r * pxPerUnit < DOLLAR_MIN_PX ? '' : text(cx, cy + r * 0.42, '$', { size: r * 1.2, weight: 700, fill: kind === 'gold' ? C.ink : C.goldEdge, anchor: 'middle' }))
 
 // A share is a square: beige, or white with a gold frame for 你的一股.
 const share = (x: number, y: number, s: number, mine = false) =>
@@ -321,8 +327,8 @@ const STORY: Record<string, [string, () => string]> = {
     ground(160, 222, 141.5) + shop(169, 92, 0.44, { sign: false, lw: 1.6 }) + small(191, 157, '留在店裡', { fill: C.value })],
   'dividends-1': ['上面：你的一股 4 元分成 2.4 元與 1.6 元；下面：每賺 100 元分成 60 元與 40 元，圓圈大小跟上面一樣', () => {
     const row = (y: number, left: string, pic: string, a: string, b: string) => left + pic + right(98, 118, y, { color: C.mute, width: 1.8, head: 5 }) +
-      coin(132, y, 7.4) + text(143, y + 4.5, a, { size: 12, weight: 700, fill: C.accent }) +
-      coin(194, y, 6) + text(204, y + 4.5, b, { size: 12, weight: 700, fill: C.value })
+      coin(132, y, 8.2) + text(144, y + 4.5, a, { size: 12, weight: 700, fill: C.accent }) +
+      coin(194, y, 6.7, 'light') + text(205, y + 4.5, b, { size: 12, weight: 700, fill: C.value })
     return row(38, small(10, 32, '你的一股', { anchor: 'start' }) + text(10, 50, '4 元', { size: 13, weight: 700, fill: C.value }), share(60, 23, 30, true) + coin(75, 38, 9.5), '2.4 元', '1.6 元') +
       small(124, 81, '同樣的分法，換成每 100 元') +
       row(114, small(10, 108, '每賺', { anchor: 'start' }) + text(10, 126, '100 元', { size: 13, weight: 700, fill: C.value }), coin(75, 114, 9.5), '60 元', '40 元') +
@@ -485,6 +491,8 @@ const STORY: Record<string, [string, () => string]> = {
 
 export function learnPicture(key: string): string {
   const story = STORY[key]
+  // 手機上圖最寬 300px：第 1 堂的圖寬 W（326）、第 2～7 堂 248，換算圓圈畫出來多大（夠大的才標 $）
+  pxPerUnit = 300 / (story ? 248 : W)
   if (story) return svg(248, 164, story[0], story[1]())
   return PICTURES[key]?.() ?? ''
 }
@@ -497,6 +505,7 @@ const PATH_ICONS: Record<string, () => string> = {
   wallet: () => icons.wallet!(-1, -1, 0.93)
 }
 export function learnPathIcon(key: string): string {
+  pxPerUnit = 1
   const inner = PATH_ICONS[key]?.()
   return inner ? `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>` : ''
 }

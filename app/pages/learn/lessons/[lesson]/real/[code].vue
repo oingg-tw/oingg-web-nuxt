@@ -83,10 +83,11 @@ useHubPageSeo({
       </div>
       <p class="learn-real__hint">點名詞，看{{ name }}這個數字歷年的變化。</p>
       <LearnCompanyPicker class="learn-real__picker" :current="`${name} ${code}`" :to="picked => learnRealPath(lesson.slug, picked)" />
-      <div class="learn-nav learn-nav--stack learn-real__nav">
-        <NuxtLink v-if="nextLesson" :to="learnLessonPath(nextLesson.slug)" class="el-button el-button--primary learn-nav__next">下一堂：{{ nextLesson.title }}</NuxtLink>
+      <!-- 回去的按鈕跟每一步的上一步同一個位置（2026-12-07，原本是下一堂底下的一行字） -->
+      <div class="learn-nav learn-real__nav">
+        <NuxtLink :to="learnLessonPath(lesson.slug, 'recap')" class="el-button learn-nav__prev">回小結</NuxtLink>
+        <NuxtLink v-if="nextLesson" :to="learnLessonPath(nextLesson.slug)" class="el-button el-button--primary learn-nav__next">下一堂：<wbr>{{ nextLesson.title }}</NuxtLink>
         <NuxtLink v-else to="/learn" class="el-button el-button--primary learn-nav__next">回新手專區</NuxtLink>
-        <NuxtLink :to="learnLessonPath(lesson.slug, 'recap')" class="learn-nav__link">回小結</NuxtLink>
       </div>
     </div>
   </LearnLessonShell>
