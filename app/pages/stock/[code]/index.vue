@@ -215,7 +215,9 @@ const BODY_DEFAULTS: Partial<Record<QuickViewChart['kind'], [string, string]>> =
   'cyclicality': ['396px', '384px'],
   'news': ['396px', '384px'],
   'announcements': ['396px', '384px'],
-  'dividend': ['464px', '384px']
+  'dividend': ['464px', '384px'],
+  // 潰瘍指數（2026-12-07 改畫每個月底的歷史）：窄卡片上指數切換與近N年各占一列，2330 在 390 寬量到 528、1440 量到 384
+  'ulcer-index': ['528px', '384px']
 }
 // cookie 是瀏覽器送來的：只收合理的數字，其餘當沒有
 function heightHint(key: 'n' | 'w', slug: string) {
@@ -598,10 +600,13 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
         <StockCyclicalityCard v-else-if="item.spec.kind === 'cyclicality' && !pageLoading('cyclicality')" :breakdown="cyclicality" :short-name="stockShortName">
           <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="cyclicalityHead" @remove="removeRow(item.slug, item.label)" /></template>
         </StockCyclicalityCard>
+        <!-- 指標頁那一張歷史圖（每個月底的近 1 年潰瘍指數），同其他指標的卡片畫指標頁的圖（2026-12-07，原本畫回落曲線） -->
+        <StockUlcerHistoryChart v-else-if="item.spec.kind === 'ulcer-index' && !pageLoading('ulcer-index') && ulcerHistoryEntries(ulcer, 'ulcerIndex').length > 1" :breakdown="ulcer" :years="1">
+          <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="ulcerHead" @remove="removeRow(item.slug, item.label)" /></template>
+        </StockUlcerHistoryChart>
         <SharedChartCard v-else-if="item.spec.kind === 'ulcer-index' && !pageLoading('ulcer-index')">
           <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="ulcerHead" @remove="removeRow(item.slug, item.label)" /></template>
-          <StockUlcerDrawdownChart v-if="(ulcer?.drawdown?.dates.length ?? 0) > 1" :breakdown="ulcer" />
-          <p v-else-if="ulcer" class="stock-quick-view-page__chart-empty">目前沒有{{ stockShortName }}的潰瘍指數。</p>
+          <p v-if="ulcer" class="stock-quick-view-page__chart-empty">目前沒有{{ stockShortName }}的潰瘍指數。</p>
         </SharedChartCard>
         <SharedChartCard v-else>
           <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="valueText(item.field, item.slug)" @remove="removeRow(item.slug, item.label)" /></template>

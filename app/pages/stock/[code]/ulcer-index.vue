@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { LineSeriesSpec } from '~/components/stock/StockMultiSeriesLineChart.vue'
 import type { UlcerBreakdown, UlcerHistoryKind, UlcerYears } from '~/utils/ulcer-index'
 
 // 潰瘍指數（2026-12-05，使用者 12-04：「可以加上潰瘍指數與潰瘍表現指數的圖表嗎」，選放在個股頁；設計圖
@@ -34,13 +33,9 @@ const answer = computed(() => (failure.value ? '' : ulcerAnswer(stockShortName.v
 const latestDrawdown = computed(() => ulcerLatestDrawdown(data.value))
 const hasValue = computed(() => typeof current.value?.ulcerIndex === 'number')
 
-// 第二張：看哪一個指數。潰瘍表現指數在回落接近 0 的月份會很大，超出多數月份的畫到邊上（fenceCap，同杜邦分析）
+// 第二張：看哪一個指數（圖是 StockUlcerHistoryChart，指標速覽的卡片也畫它；這裡留著切換，答句跟著換）
 const kind = ref<UlcerHistoryKind>('ulcerIndex')
 const historyEntries = computed(() => ulcerHistoryEntries(data.value, kind.value))
-const { period, shown } = useChartPeriod({ all: historyEntries, keyOf: entry => entry.label!, perYear: 12 })
-const historySeries = computed<LineSeriesSpec[]>(() => kind.value === 'ulcerIndex'
-  ? [{ code: 'ulcerIndex', name: `每個月底的近 ${years.value} 年潰瘍指數`, lineType: 'solid', symbol: 'circle', format: ulcerPercentText }]
-  : [{ code: 'ulcerPerformanceIndex', name: `每個月底的近 ${years.value} 年潰瘍表現指數`, lineType: 'solid', symbol: 'circle', format: ulcerRatioText, fenceCap: true, baseline: true }])
 const historyAnswer = computed(() => ulcerHistoryAnswer(years.value, historyEntries.value, kind.value))
 
 const description = computed(() => clampDescription(`${stockShortName.value}（${code.value}）的潰瘍指數與潰瘍表現指數：近 1、3、5、10 年股價從高點回落多深、多久，每天離高點跌多少，以及每個月底的歷史走勢。`))
@@ -115,15 +110,7 @@ const guide = computed(() => [
       </SharedChartCard>
     </StockQuestionSection>
     <StockQuestionSection v-if="hasValue && historyEntries.length > 1" id="stock-ulcer-history" :question="`${stockShortName}的潰瘍指數與潰瘍表現指數這幾年怎麼變？`" :answer="historyAnswer">
-      <SharedChartCard :period="period">
-        <template #controls>
-          <el-radio-group v-model="kind" class="app-radio-fill stock-ulcer-page__kind" aria-label="看哪一個指數">
-            <el-radio-button value="ulcerIndex">潰瘍指數</el-radio-button>
-            <el-radio-button value="ulcerPerformanceIndex">潰瘍表現指數</el-radio-button>
-          </el-radio-group>
-        </template>
-        <StockMultiSeriesLineChart :entries="shown" :series="historySeries" palette="accent" :unit="kind === 'ulcerIndex' ? '%' : ''" :format="kind === 'ulcerIndex' ? ulcerPercentText : ulcerRatioText" />
-      </SharedChartCard>
+      <StockUlcerHistoryChart v-model:kind="kind" :breakdown="data ?? null" :years="years" />
     </StockQuestionSection>
     <template #guide>
       <StockMetricGuide id-prefix="stock-ulcer" :topic="TOPIC" definition-question="潰瘍指數與潰瘍表現指數是什麼？" :definition="guide" />
