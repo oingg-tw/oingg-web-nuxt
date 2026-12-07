@@ -26,6 +26,12 @@ const unlisted = field => PICKER_UNLISTED_METRICS.includes(field.split('.')[0])
 for (const { key, fields } of templates) assert.ok(!fields.some(unlisted), `官方欄位範本 ${key} 用到藏起來的指標：${fields.filter(unlisted).join('、')}`)
 // 個股輪廓的總分與五個面向能自己挑，但不當任何預設（總分 2026-12-05 使用者：「不要讓它是任何情況的預設值」；五個面向 12-07 放回挑選器時同一條）
 const profileMetric = field => ['profileTotalPercentile', ...SIX_DIMENSION_METRICS].includes(field.split('.')[0])
+// 觀察清單與持股指標檢視的普通股「基本欄位」＝篩選的總覽（收盤價在觀察清單是固定欄，不重複）：範本改了這裡跟著改（2026-12-07）
+globalThis.WATCHLIST_CHANGE = 'watchlist.change'
+globalThis.WATCHLIST_EX_DIVIDEND = 'watchlist.exDividend'
+const { COMMON_BASIC_FIELDS } = await import('../app/composables/watchlist/useWatchlistColumns.ts')
+const overview = templates.find(template => template.key === 'overview')
+assert.deepEqual(COMMON_BASIC_FIELDS, overview.fields.filter(field => field !== 'stock.price'), `普通股基本欄位跟官方總覽對不上：總覽是 ${overview.fields.join('、')}`)
 for (const { key, fields } of templates) assert.ok(!fields.some(profileMetric), `官方欄位範本 ${key} 用到個股輪廓：${fields.filter(profileMetric).join('、')}`)
 const { templates: screenerTemplates } = await (await fetch(`${base}/api/core/screener/templates`)).json()
 // 篩選範本 2026-11-24 起可以用分數（SCORE_METRICS，使用者「開放分數型指標給新範本用」）；其他藏起來的、以及會被換成另一支的（例如

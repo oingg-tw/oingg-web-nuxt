@@ -23,9 +23,14 @@ const isFixed = (field: string) => WATCHLIST_FIXED_COLUMNS.some(column => column
 // 組合裡的收盤價跟固定欄重複，不畫第二次
 const PRICE_FIELDS: Record<WatchlistKind, string> = { common: 'stock.price', etf: 'close.snapshot', preferred: 'close.snapshot' }
 
-// 內建的基本欄位沒有 id（同篩選），選單上用這個代表。普通股的是 2026-09 以來的那兩欄
+// 內建的基本欄位沒有 id（同篩選），選單上用這個代表
 const BASIC_SET_ID = 'basic'
-const COMMON_BASIC: ScreenerResultTableColumn[] = [
+// 普通股的基本欄位＝篩選的「總覽」（業務中台的官方欄位範本 overview：訪客、沒有欄位組合的帳號在篩選看到的那一組），收盤價是固定欄、不重複。
+// 2026-12-07 以前只有本益比、股價淨值比兩欄：觀察清單前面還有三欄固定欄，持股的指標檢視沒有固定欄，就只剩兩欄（使用者：「holdings 指標的
+// 基本欄位有哪些？只剩下兩個欄位是不是不合理」）。寫死而不是讀範本：範本晚到，表格會先畫空的再跳。範本改了 scripts/check-replaced-metrics.mjs 會紅
+export const COMMON_BASIC_FIELDS = ['liveMarketCap.EOD', 'exchangePeRatio.EOD', 'livePbRatio.EOD', 'liveCashDividendYield.EOD', 'roe.TTM', 'eps.TTM', 'epsGrowthRate.Q']
+// 這兩欄在觀察清單用短名（2026-09 起）
+const COMMON_SHORT_LABELS: ScreenerResultTableColumn[] = [
   { field: 'exchangePeRatio.EOD', label: '本益比' },
   { field: 'livePbRatio.EOD', label: '股價淨值比' }
 ]
@@ -44,7 +49,7 @@ export function useWatchlistColumnCatalog() {
     if (kind !== 'common') return sources[kind].column(field)
     if (field === SECTOR_FIELD_ID) return { field, label: '類股' }
     const located = locateFieldInSchema(schema.value.categories, field)
-    return COMMON_BASIC.find(column => column.field === field) ?? { field, label: located ? columnLabelFrom(metricDisplayName(located.metric), located.field.name) : field }
+    return COMMON_SHORT_LABELS.find(column => column.field === field) ?? { field, label: located ? columnLabelFrom(metricDisplayName(located.metric), located.field.name) : field }
   }
 
   // 這個欄位是不是這一類的：ETF、特別股的 id 帶 .snapshot，普通股的不帶。上游拿掉的欄位不畫（同篩選），
@@ -59,7 +64,7 @@ export function useWatchlistColumnCatalog() {
   }
 
   const categoriesOf = (kind: WatchlistKind) => withoutHeld(kind === 'common' ? withSectorCondition(schema.value.categories, []) : sources[kind].categories.value)
-  const basicColumns = (kind: WatchlistKind) => (kind === 'common' ? COMMON_BASIC : sources[kind].defaultColumns.filter(field => belongsTo(kind, field)).map(field => columnOf(kind, field)))
+  const basicColumns = (kind: WatchlistKind) => (kind === 'common' ? COMMON_BASIC_FIELDS.map(field => columnOf(kind, field)) : sources[kind].defaultColumns.filter(field => belongsTo(kind, field)).map(field => columnOf(kind, field)))
   // 名稱與格子連去哪裡，同那一類的篩選（2026-11-11 改用篩選的結果表）
   const linksOf = (kind: WatchlistKind) => (kind === 'common'
     ? { rowLink: (symbol: string) => `/stock/${symbol}`, cellLink: stockMetricPath }
