@@ -42,6 +42,7 @@ export function useScreenerTabColumnPresets(ctx: {
   // 開始一次查詢，之前還沒回來的都作廢；回傳的函式問這一次是不是也被作廢了
   startSearch: (tab: ScreenerTab) => () => boolean
 }) {
+  const { data: schema } = useFilterSchema()
   const currentUser = useCurrentUser()
   const { open: openLogin } = useLoginDialog()
   const { run } = useScreenerPresets()
@@ -75,7 +76,7 @@ export function useScreenerTabColumnPresets(ctx: {
     if (tab.unsaved) {
       const fields = columnPresetId ? columnFieldsOf(columnPresetId) : null
       tab.columnPresetId = columnPresetId
-      tab.columns = (fields ?? []).map(field => ({ field, label: field }))
+      tab.columns = pendingColumns(schema.value?.categories, fields ?? [])
       tab.sortField = null
       tab.sortOrder = null
       await ctx.runSearch(tab, 1)

@@ -357,6 +357,16 @@ export function scopeFor(tab: Pick<ScreenerTab, 'slots'>) {
   return { ...sectorScopeFor(tab), ...heldScopeFor(tab.slots) }
 }
 
+// 還沒查到結果的欄位（網址、範本、換欄位組合時先放進去的）：表頭先寫型錄的名稱，查詢失敗時才不會一直停在 liveMarketCap.EOD 這種代號
+//（2026-12-07，本機業務中台查詢 500 時看到）。型錄外的三欄照查詢回來時的寫法；查到了 applyRunResult 換成回應的
+const OFF_CATALOG_LABELS: Record<string, string> = { 'stock.price': '收盤價', [SECTOR_FIELD_ID]: '類股', [HELD_FIELD_ID]: '已經持有' }
+export function pendingColumns(categories: MetricCategory[] | undefined, fields: string[]): ResultColumnChoice[] {
+  return fields.map((field) => {
+    const located = categories ? locateFieldInSchema(categories, field) : null
+    return { field, label: located ? columnLabelFrom(metricDisplayName(located.metric), located.field.name) : OFF_CATALOG_LABELS[field] ?? field }
+  })
+}
+
 // 這一組的排序寫成存回帳號的樣子（業務中台 c9e2208）：兩個一起給，都 null 是清掉
 export function sortPatchOf(tab: Pick<ScreenerTab, 'sortField' | 'sortOrder'>) {
   return tab.sortField && tab.sortOrder ? { sortField: tab.sortField, order: tab.sortOrder } : { sortField: null, order: null }

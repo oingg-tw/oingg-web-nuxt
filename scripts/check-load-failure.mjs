@@ -124,6 +124,19 @@ await scenario('首次載入就失敗：彈窗有倒數、會自動重試，恢�
   await dialog.waitFor({ state: 'hidden', timeout: 30_000 })
 })
 
+// 普通股從網址打開的那一組，表頭在查詢回來前是先放進去的欄位：第一次就失敗時要寫型錄的名稱，不能停在 liveMarketCap.EOD 這種代號
+//（2026-12-07，本機業務中台查詢 500 時看到）。stock.price 不在型錄裡，照查詢回來時的寫法
+await scenario('普通股篩選第一次查詢就失敗：表頭寫名稱，不是欄位代號', async ({ page, dialog }) => {
+  const search = url => url.pathname === '/api/core/screener'
+  await page.route(search, route => (route.request().method() === 'POST' ? fail502(route) : route.continue()))
+  await page.goto(`${baseUrl}/screener/common?f=sector.name:14&c=stock.price,liveMarketCap.EOD,exchangePeRatio.EOD`, { waitUntil: 'domcontentloaded', timeout: 120_000 })
+  await dialog.waitFor({ state: 'visible', timeout: GRACE_MS + 15_000 })
+  const heads = (await page.locator('.screener-shell__results thead th').allInnerTexts()).map(text => text.replace(/s+/g, ' ').trim()).filter(Boolean)
+  const ids = heads.filter(text => /^[A-Za-z]+(.[A-Za-z0-9_]+)+$/.test(text))
+  expect(!ids.length, `表頭寫的是欄位代號：${ids.join('、')}`)
+  expect(['收盤價', '市值', '本益比'].every(name => heads.some(text => text.includes(name))), `表頭少了收盤價、市值或本益比：${JSON.stringify(heads)}`)
+})
+
 await scenario('不存在的代號（4xx）：頁面自己說，不開彈窗', async ({ page, dialog, notice }) => {
   await page.goto(`${baseUrl}/stock/abcd`, { waitUntil: 'networkidle', timeout: 120_000 })
   await wait(GRACE_MS + 4_000)
@@ -147,10 +160,16 @@ await scenario('先關閉：同一批不再彈出，新的主要資料失敗才�
 
 // 重連指南（2026-11-16）：背景分頁不排重試，回到前景立刻試一次。document.hidden 用覆寫的：無頭瀏覽器的分頁一直是前景
 // 讀不到不等於沒有資料（全站慣例）。六面向的明細在數據中台改了定義、還沒重算完時回 503（經業務中台 502，2026-11-27）：
-// 頁面與指標速覽的卡片原本都寫「目前沒有…的六面向資料」，那是 404（不在比較範圍）的說法
+// 頁面與指標速覽的卡片原本都寫「目前沒有…的六面向資料」，那是 404（不在比較範圍）的說法。卡片 2026-12-05 拿出預設，先釘
 await scenario('個股輪廓（六面向）讀不到：卡片留空、頁面不說「目前沒有」，寬限期後開彈窗', async ({ page, dialog }) => {
   await page.route('**/api/cached/stocks/2330/radar-breakdown', fail502)
   await openStock(page)
+  await page.getByRole('button', { name: '加入指標' }).click()
+  const picker = page.getByRole('dialog', { name: '加入指標' })
+  await picker.waitFor()
+  await picker.getByRole('button', { name: /^個股輪廓$/ }).click()
+  await page.keyboard.press('Escape')
+  await picker.waitFor({ state: 'hidden' })
   await wait(2_500)
   const card = await page.locator('.stock-quick-view-page__six').first().innerText()
   expect(card.trim() === '', `指標速覽的個股輪廓卡片寫了：${card.trim()}`)
@@ -162,16 +181,11 @@ await scenario('個股輪廓（六面向）讀不到：卡片留空、頁面不�
   await dialog.waitFor({ state: 'visible', timeout: GRACE_MS + 6_000 })
 })
 
-// 景氣循環度（2026-11-28）同六面向：讀不到（上游重算中的 502）不寫 404 那句「不在比較範圍裡」，也不寫沒有分數的原因。卡片不在預設裡，先釘
+// 景氣循環度（2026-11-28）同六面向：讀不到（上游重算中的 502）不寫 404 那句「不在比較範圍裡」，也不寫沒有分數的原因。
+// 卡片 2026-11-29 起在預設裡，不必釘（在挑選器再按一次是取消釘選）
 await scenario('景氣循環度讀不到：卡片留空、頁面不說「不在比較範圍」，寬限期後開彈窗', async ({ page, dialog }) => {
   await page.route('**/api/cached/stocks/2330/cyclicality-breakdown', fail502)
   await openStock(page)
-  await page.getByRole('button', { name: '加入指標' }).click()
-  const picker = page.getByRole('dialog', { name: '加入指標' })
-  await picker.waitFor()
-  await picker.getByRole('button', { name: /^景氣循環度$/ }).click()
-  await page.keyboard.press('Escape')
-  await picker.waitFor({ state: 'hidden' })
   await wait(2_500)
   const card = await page.locator('.stock-quick-view-page__cell[data-slug="cyclicality"] .el-card__body').innerText()
   expect(card.trim() === '', `指標速覽的景氣循環度卡片寫了：${card.trim()}`)

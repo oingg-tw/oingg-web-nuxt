@@ -93,7 +93,7 @@ export function useScreenerTabCrud(ctx: {
       name,
       unsaved: true,
       slots,
-      columns: fields.map(field => ({ field, label: field })),
+      columns: pendingColumns(schema.value?.categories, fields),
       columnPresetId,
       columnViewCache: {},
       results: [],
@@ -119,7 +119,7 @@ export function useScreenerTabCrud(ctx: {
     if (options.ownColumns) {
       // 跟哪一組欄位組合一樣就是那一組：未儲存的這組選了欄位組合再重新整理，顯示欄位才不會變成「請選擇」
       tab.columnPresetId = ctx.columnPresetWithFields(fieldKeys)
-      tab.columns = fieldKeys.map(field => ({ field, label: field }))
+      tab.columns = pendingColumns(schema.value?.categories, fieldKeys)
     }
     if (options.sort) {
       tab.sortField = options.sort.field
