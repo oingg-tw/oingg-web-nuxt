@@ -78,7 +78,7 @@ const closingNote = computed(() => {
 })
 // 面向的名稱只寫在 six-dimensions.ts（2026-11-27「價值」改叫「價值型」時，這一頁還有兩句各抄了一份）；跟著實際畫的軸走，面向增減了也對
 const axisNames = computed(() => axes.value.map(axis => axis.label).join('、'))
-const description = computed(() => clampDescription(`${stockShortName.value}（${code.value}）的個股輪廓：總分與${axisNames.value}各自在上市櫃公司裡的百分位，以及每個面向由哪些指標組成。`))
+const description = computed(() => clampDescription(`${stockShortName.value}（${code.value}）的個股輪廓：整體與${axisNames.value}各自在上市櫃公司裡的百分位，以及每個面向由哪些指標組成。`))
 
 const { breadcrumbs } = useStockPageSeo({
   code,
@@ -102,7 +102,7 @@ const guide = computed(() => [
   `個股輪廓把一家公司放進全部上市櫃公司裡，看它在${PROFILE_AXES_TEXT}上各排在哪裡：${axisNames.value}。每個面向取幾個指標，各自換成百分位之後平均，再換成全體的百分位。`,
   // 五個面向等權（2026-12-08，使用者：「個股輪廓已經可以按照個別指標去篩選了 所以可以把 個股輪廓總分改回為每軸權重鈞等了」；數據中台
   // formulaVersion 3。12-04～12-07 是迴歸係數）
-  `百分位是位置：0 是最低、100 是最高，同分的公司排在同一個位置。總分也是百分位：${PROFILE_AXES_TEXT}平均（五個面向各占 1/5）之後，再換成全體的百分位；${PROFILE_AXES_TEXT}都有值才算，所以金融保險業與用異業合併格式申報的公司沒有總分。`,
+  `百分位是位置：0 是最低、100 是最高，同分的公司排在同一個位置。整體的百分位，是${PROFILE_AXES_TEXT}平均（五個面向各占 1/5）之後，再換成在全體裡的百分位；${PROFILE_AXES_TEXT}都有值才算，所以金融保險業與用異業合併格式申報的公司沒有這一格。`,
   '一個面向的組成指標不到一半有值（剛掛牌、歷史資料還不夠長的也算）時，這個面向算不出來，圖上那一個軸不連線。金融保險業，以及用異業合併格式申報財報的公司，只看其中幾個面向：圖上只畫這幾個，其餘在表格寫「不適用」。興櫃公司不在比較範圍裡。',
   '百分位只跟同一天的上市櫃公司相比，不代表股價之後的漲跌。'
 ])
@@ -144,9 +144,9 @@ const guide = computed(() => [
                   <template v-else>{{ sixDimensionNullText(axis.nullReason) }}</template>
                 </td>
               </tr>
-              <!-- 總分（2026-12-01）：五個面向平均後再排一次的百分位。放在最後一列、字加粗，同全站表格的合計列 -->
+              <!-- 整體（2026-12-01 起，12-08 前叫總分）：五個面向平均後再排一次的百分位。放在最後一列、字加粗，同全站表格的合計列 -->
               <tr v-if="hasTotal" class="stock-six-dimensions-page__total">
-                <th scope="row">總分</th>
+                <th scope="row">整體</th>
                 <td class="seo-table__num">{{ percentileLabel(total.value, total.nullReason) }}</td>
                 <td class="stock-six-dimensions-page__position">
                   <span v-if="total.value !== null" class="stock-six-dimensions-page__track" aria-hidden="true"><span :style="{ width: `${total.value}%` }" /></span>
