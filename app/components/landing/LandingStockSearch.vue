@@ -193,7 +193,7 @@ function handleSubmit() {
 }
 
 /* 輸入框黏在搜尋層最上面（2026-12-07，使用者：「手機版 搜尋股票 歷史在scroll的時候 不可以把search input滑不見」）：搜尋層整個內容一起捲
-   （AppSlideLayer 的 .slide-layer__body，上方內距 16px），上下各墊一條跟面板同色的底（--el-bg-color），列從它底下捲過去；
+   （AppSlideLayer 的 .slide-layer__body，上方內距 16px），上下各墊一條跟面板同色的底（面板給的 --slide-layer-bg），列從它底下捲過去；
    負的 margin 抵掉墊的高度，沒捲動時位置不變 */
 .landing-stock-search--layer > .landing-stock-search__input {
   position: sticky;
@@ -201,7 +201,7 @@ function handleSubmit() {
   z-index: 1;
   padding-block: 16px 8px;
   margin-block: -16px -8px;
-  background: var(--el-bg-color);
+  background: var(--slide-layer-bg);
 }
 
 .landing-stock-search__results {

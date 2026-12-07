@@ -167,7 +167,9 @@ function onKeydown(event: KeyboardEvent) {
   z-index: 20;
   display: flex;
   flex-direction: column;
-  background: var(--el-bg-color);
+  /* 面板裡要跟面板同色的東西讀這個變數（手機搜尋層黏在上面的輸入框那一條底），不自己挑 --el-bg-color（check-component-library） */
+  --slide-layer-bg: var(--el-bg-color);
+  background: var(--slide-layer-bg);
   /* 關著的時候滑走之後看不見（2026-12-06）：原本只推到畫面外，頁面一被撐寬（手機上過寬的圖表提示框）就滑得出來 */
   visibility: hidden;
   transition: transform 0.22s ease, visibility 0s linear 0.22s;
