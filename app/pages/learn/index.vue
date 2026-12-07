@@ -77,7 +77,6 @@ const { breadcrumbs } = useHubPageSeo({
 
 <style scoped>
 .learn-home {
-  max-width: 1040px;
   container-type: inline-size;
 }
 
@@ -91,7 +90,8 @@ const { breadcrumbs } = useHubPageSeo({
   .learn-home__body {
     display: grid;
     max-width: none;
-    grid-template-columns: minmax(0, 1fr) 300px;
+    /* 2：1（2026-12-07）：拿掉 1040px 上限、用滿內容區之後，右欄固定 300px 時課那一欄在寬螢幕拉到 1000px 以上，卡片又扁又長 */
+    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
     grid-template-rows: auto 1fr;
     grid-template-areas: 'lessons shop' 'lessons done';
     align-items: start;

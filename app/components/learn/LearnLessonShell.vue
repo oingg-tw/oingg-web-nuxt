@@ -26,10 +26,10 @@ defineProps<{ lesson: LearnLesson, number: number, current: number | 'intro' | '
   margin: 0 auto;
 }
 
-/* 電腦：從側欄旁邊開始，一欄最寬 1040px；內容靠上 */
+/* 電腦：跟其他頁一樣用滿內容區，內容靠上（2026-12-07 拿掉 1040px 上限：靠左排的 1040px 在寬螢幕右邊空一大塊，使用者：「learn/lessons/earnings/2 整頁是不是都靠左了？右邊不知道為什麼有多出空白」） */
 @media (min-width: 768px) {
   .learn-lesson {
-    max-width: 1040px;
+    max-width: none;
     min-height: 0;
     margin: 0;
     padding: 8px 0 48px;
