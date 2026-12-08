@@ -294,8 +294,6 @@ function priceTag(x: number, y: number, w: number, h: number, words: string, siz
     circle(hx, hy, 3.2, { fill: '#efe8da', ...ink(1.5) }) +
     text(x + (w - k) / 2 + 2, y + k + size * 0.36, words, { size, weight: 700, fill: C.accent, anchor: 'middle' })
 }
-const house = (x: number, y: number, w: number, h: number) =>
-  path(`M${x - 6} ${y + 2}L${x + w / 2} ${y - h * 0.34}L${x + w + 6} ${y + 2}`, { fill: C.beige, ...ink(2) }) + rect(x, y, w, h, { rx: 2, fill: C.paper, ...ink(2) })
 const doc = (x: number, y: number, w: number, h: number) =>
   path(`M${x} ${y}H${x + w - 9}L${x + w} ${y + 9}V${y + h}H${x}Z`, { fill: C.paper, ...ink(1.8) }) + path(`M${x + w - 9} ${y}V${y + 9}H${x + w}`, ink(1.4))
 function bars(list: [number, string?][], { base, x0, pitch, w, scale }: { base: number, x0: number, pitch: number, w: number, scale: number }) {
@@ -386,14 +384,29 @@ const STORY: Record<string, [string, () => string]> = {
       circle(226, 62, 5, { 'fill': C.coffee, 'stroke': C.white, 'stroke-width': 1.8 }) + text(218, 52, '現在', { size: 11, weight: 700, fill: C.accent, anchor: 'end' }) +
       small(12, 30, '高', { anchor: 'start' }) + small(12, 128, '低', { anchor: 'start' }) + cap(124, 152, '過去幾年的本益比範圍')
   }],
-  'valuation-3': ['每股淨值 16 元；股價 40 元是它的 2.5 倍', () =>
-    ground(30, 116, 122) + house(40, 70, 66, 52) +
-    small(73, 92, '每股淨值') + text(73, 111, '16 元', { size: 14, weight: 700, fill: C.value, anchor: 'middle' }) +
-    right(124, 150, 94, { width: 2 }) + priceTag(160, 76, 62, 36, '40', 15) + cap(124, 150, '股價是每股淨值的 2.5 倍')],
-  'valuation-4': ['花 100 元買股票，一年配到 6 元', () =>
-    rect(22, 60, 82, 42, { rx: 5, fill: C.paper, ...ink(2) }) +
-    text(63, 87, '100 元', { size: 15, weight: 700, fill: C.value, anchor: 'middle' }) + cap(63, 126, '買股票') +
-    small(140, 70, '一年後') + right(118, 162, 81, { width: 2 }) + coin(190, 81, 15) + gold(190, 124, '6 元', { size: 15 })],
+  // 股價是幾個每股淨值（2026-12-08，使用者：「這邊圖示說明我看不懂」，看過三案選甲）：跟本益比那步「40 ＝ 4 元 × 10」同一個句型，
+  // 每股淨值是第 3 堂那個方形，兩個半剛好 40 元。原本是前面沒出現過的房子，加一個指到價錢牌的箭頭，讀起來像房子「變成」40
+  'valuation-3': ['一股 40 元，等於兩個半每股淨值 16 元：16＋16＋8', () => {
+    const s = 32, y = 60, r = s * 0.2
+    const label = (x: number, words: string) => text(x, y + s / 2 + 4.6, words, { size: 13, weight: 700, fill: C.value, anchor: 'middle' })
+    const whole = (x: number) => rect(x, y, s, s, { 'rx': r, 'fill': C.beige, 'stroke': C.goldEdge, 'stroke-width': 2 }) + label(x + s / 2, '16')
+    // 半個：整格畫虛線，左半邊填起來
+    const half = (x: number) => rect(x, y, s, s, { 'rx': r, 'fill': 'none', 'stroke': C.mute, 'stroke-width': 1.3, 'stroke-dasharray': '3 3' }) +
+      path(`M${x + s / 2} ${y}H${x + r}a${r} ${r} 0 0 0-${r} ${r}V${y + s - r}a${r} ${r} 0 0 0 ${r} ${r}H${x + s / 2}Z`, { 'fill': C.beige, 'stroke': C.goldEdge, 'stroke-width': 2, 'stroke-linejoin': 'round' }) +
+      label(x + s / 4, '8')
+    return priceTag(12, 56, 66, 40, '40', 17) + text(97, 82, '＝', { size: 18, weight: 700, fill: C.value, anchor: 'middle' }) +
+      whole(116) + whole(154) + half(192) + cap(45, 140, '股價') + cap(170, 140, '每股淨值 16 元 × 2.5')
+  }],
+  // 從一股換算到 100 元（2026-12-08，使用者：「似乎跳太快了 單從圖示解讀 是我出了 100元 一年後 我只剩下6元」，看過三案選乙）：
+  // 兩列都是股票＋另外配到的錢，股票還是你的。原本「100 元 →一年後→ 6 元」的箭頭讀成 100 元變成 6 元，也跳過了一股 40 元配 2.4 元
+  'valuation-4': ['一股 40 元，一年配 2.4 元；花 100 元買，一年配 6 元，股票都還是你的', () => {
+    const row = (y: number, stock: string, r: number, paid: string) =>
+      rect(26, y, 76, 34, { rx: 5, fill: C.paper, ...ink(1.8) }) + text(64, y + 22, stock, { size: 13, weight: 700, fill: C.value, anchor: 'middle' }) +
+      text(132, y + 24, '＋', { size: 18, weight: 700, fill: C.value, anchor: 'middle' }) +
+      coin(172, y + 17, r) + text(179 + r, y + 22, paid, { size: 13, weight: 700, fill: C.accent })
+    return small(64, 22, '股票（還是你的）') + small(186, 22, '一年另外配到') +
+      row(34, '一股 40 元', 9, '2.4 元') + row(86, '100 元', 11, '6 元') + cap(124, 150, '比例一樣：每 100 元配 6 元＝6%')
+  }],
   'valuation-5': ['除息那天，股價從 40 元先扣掉要配的 2.4 元，變成 37.6 元；之後漲回 40 元，叫填息', () =>
     line(14, 128, 234, 128, { 'stroke': C.mute, 'stroke-width': 1.4 }) + line(104, 124, 104, 132, { 'stroke': C.mute, 'stroke-width': 1.4 }) +
     line(104, 52, 222, 52, { 'stroke': C.mute, 'stroke-width': 1.2, 'stroke-dasharray': '3 3' }) +
