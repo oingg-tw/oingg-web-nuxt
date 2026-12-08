@@ -317,7 +317,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         caption: '巷口咖啡・一股 40 元',
         picture: 'valuation-2',
         sentence: '付 40 元，買到多少股東的錢：每一股攤到 16 元（第 3 堂算過），40 元是它的 2.5 倍。',
-        more: { question: '股價淨值比小於 1，是什麼意思？', answer: '股價比每一股攤到的股東的錢還少。' },
+        more: { question: '股價淨值比小於 1，是什麼意思？', answer: '股價比每股淨值低。拿巷口咖啡來說，就是一股不到 16 元。' },
         terms: [{ lead: '這個倍數，叫做', name: '股價淨值比', value: '2.5 倍', note: '英文縮寫 PBR' }]
       },
       {
