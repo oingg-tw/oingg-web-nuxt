@@ -29,7 +29,7 @@ watch(() => activeWatchlist.value?.id, (id) => {
 // ---- 欄位 ----
 // 依類別分段，每一段的欄位是那一類篩選的欄位組合（useWatchlistColumns，2026-11-06）：收盤價、漲跌、除息／發放固定在前面，後面是選的那一組；
 // 欄位設定、表頭的移動與移除都改那一組，篩選也跟著變。欄位設定所有清單共用一套（使用者的決定）。
-const { sources, loaded: columnsLoaded, load: loadColumns, clear: clearColumns, columnsOf, saveFields, categoriesOf, basicColumns, linksOf } = useWatchlistColumns()
+const { sources, loaded: columnsLoaded, load: loadColumns, clear: clearColumns, columnsOf, saveFields, categoriesOf, linksOf } = useWatchlistColumns()
 await useFilterSchema()
 const currentUser = useCurrentUser()
 onMounted(() => {
@@ -251,7 +251,6 @@ async function submitNote() {
             :label="sections.length > 1 ? `${section.label}的觀察清單` : '觀察清單'"
             :notes="firstPaintPending ? skeletonNotes : watchlistNotes"
             :editable="member"
-            :column-defaults="basicColumns(section.kind).map(({ field, label }) => ({ field, label }))"
             :skeleton="firstPaintPending"
             :save="fields => saveSectionFields(section.kind, fields)"
           >

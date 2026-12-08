@@ -5,7 +5,9 @@ import type { MetricCategory } from '~/composables/screener/useFilterSchema'
 // 彈窗（使用者：「篩選 欄位設定沒有彈窗」，選了篩選與觀察清單一起改），規則同「我的篩選」的管理彈窗：
 //   - 改的是草稿：按「儲存」才把整份欄位交給呼叫端（save）；呼叫端檢查完自己的部分再呼叫 close。取消、Esc、× 作廢
 //   - 新增欄位在同一個彈窗換一頁挑指標，挑了回到清單，不疊彈窗
-//   - 方案額度、重複都寫在彈窗裡，不用彈窗外面的提示（焦點鎖住時鍵盤按不到）；「重設預設欄位」也只改草稿
+//   - 方案額度、重複都寫在彈窗裡，不用彈窗外面的提示（焦點鎖住時鍵盤按不到）
+//   - 沒有「重設預設欄位」（2026-12-08 拿掉，使用者：「根本不應該出現在用戶自定義的欄位當中」）：按了會把自己建的欄位組合蓋成基本欄位；
+//     要用預設的欄位，「顯示欄位」選基本欄位就是，改到一半不要了按取消
 //   - 篩選頁欄位組合的名稱、移動、刪除不在這裡：2026-10-21 曾併進來（#head「這一組」），11/1 使用者「希望管理 欄位設定 分開」，搬回「顯示欄位」的「管理」
 // sheet（篩選頁卡片版面的「欄位 N 個」）：貼底面板，同篩選條件的面板（ScreenerConditionPanel 的 .condition-panel 樣式，篩選頁一定有掛）。
 // 2026-11-01 起曾是每一步馬上套用（使用者：「讓多條件或是多欄位的使用手感一樣」）；2026-11-09 使用者看過兩種做法的比較
@@ -22,8 +24,6 @@ const props = defineProps<{
   categories: MetricCategory[]
   // 最多幾欄（方案額度），到了就不能再加；what 是額度那句話的主詞（「觀察清單欄位」）
   limit?: { max: number, what: string } | null
-  // 「重設預設欄位」重設成這一份；不給就沒有這顆
-  defaults?: ColumnDraft[]
   // 貼底面板（見上）；不給就是置中的彈窗，手機滿版
   sheet?: boolean
 }>()
@@ -53,8 +53,6 @@ watch(open, (value) => {
   notice.value = null
   status.value = ''
 })
-
-const sameAsDefaults = computed(() => rows.value.map(row => row.field).join() === (props.defaults ?? []).map(row => row.field).join())
 
 // 列重排、刪掉之後把焦點放回去（被 Vue 換掉的按鈕會把焦點丟到 <body>，也就是彈窗後面）；找不到就落在「新增欄位」
 async function focusRow(field: string | null, ...actions: string[]) {
@@ -135,11 +133,6 @@ function backToList() {
   focusRow(null)
 }
 
-function resetDefaults() {
-  rows.value = (props.defaults ?? []).map(row => ({ ...row, text: row.label }))
-  say('已重設為預設欄位，按「儲存」才會生效', true)
-}
-
 function save() {
   emit('save', rows.value.map(({ field, label }) => ({ field, label })), () => { open.value = false })
 }
@@ -174,9 +167,6 @@ function save() {
           </span>
         </li>
       </ol>
-      <div v-if="defaults" class="column-settings__footer">
-        <el-button :disabled="sameAsDefaults" @click="resetDefaults">重設預設欄位</el-button>
-      </div>
       <p v-if="notice" class="column-settings__notice">
         {{ notice.text }}<NuxtLink v-if="notice.plan" to="/account/plan" class="column-settings__plan">看方案<span aria-hidden="true"> →</span></NuxtLink>
       </p>
@@ -247,20 +237,14 @@ function save() {
   box-shadow: inset 0 -3px 0 0 var(--el-color-primary);
 }
 
-.column-settings__actions,
-.column-settings__footer {
+.column-settings__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0 16px;
 }
 
-.column-settings__footer {
-  gap: 8px;
-}
-
 /* 觸控高度 44px（全站規則），el-button 相鄰時的 margin-left 由 gap 取代 */
-.column-settings__actions .el-button,
-.column-settings__footer .el-button {
+.column-settings__actions .el-button {
   min-height: 44px;
   margin: 0;
 }

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { ScreenerResultTableColumn } from '~/components/shared/SharedMetricTable.vue'
-import type { ColumnDraft } from '~/components/shared/SharedColumnSettings.vue'
 import type { ScreenerResultRow } from '~/composables/screener/useFilterSearch'
 import type { MetricCategory } from '~/composables/screener/useFilterSchema'
 import type { WatchlistRow } from '~/composables/watchlist/useWatchlistStocks'
@@ -25,13 +24,11 @@ const props = withDefaults(defineProps<{
   notes?: Record<string, string>
   // false：分享頁、訪客，表頭選單只能排序
   editable?: boolean
-  // 欄位設定的「重設預設欄位」
-  columnDefaults?: ColumnDraft[]
   // rows 是骨架列（列數照上次）
   skeleton?: boolean
   // 存這一類的欄位組合（不含固定欄）：欄位設定、表頭選單的移動與移除、拖曳。回 false＝沒存到
   save?: (fields: string[]) => Promise<boolean>
-}>(), { notes: () => ({}), editable: false, columnDefaults: undefined, skeleton: false, save: undefined })
+}>(), { notes: () => ({}), editable: false, skeleton: false, save: undefined })
 const slots = defineSlots<{
   toolbar?: () => unknown
   actions?: (props: { row: WatchlistRow }) => unknown
@@ -91,7 +88,6 @@ defineExpose({ displayedSymbols: computed(() => metricTable.value?.displayedSymb
         :cell-link="links.cellLink"
         :note-of="code => notes[code]"
         :editable="editable"
-        :column-defaults="columnDefaults"
         :skeleton="skeleton"
         :layout-key="layoutKey"
         :label="label"

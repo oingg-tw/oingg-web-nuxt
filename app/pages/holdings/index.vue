@@ -254,7 +254,7 @@ function switchView(next: 'pnl' | 'metrics') {
   if (order.length) sharedOrder.value = order
   view.value = next
 }
-const { sources, loaded: columnsLoaded, load: loadColumns, clear: clearColumns, columnsOf, saveFields, categoriesOf, basicColumns, linksOf } = useWatchlistColumns()
+const { sources, loaded: columnsLoaded, load: loadColumns, clear: clearColumns, columnsOf, saveFields, categoriesOf, linksOf } = useWatchlistColumns()
 onMounted(() => {
   watch(currentUser, (user) => {
     if (user) void loadColumns()
@@ -617,7 +617,6 @@ async function submit() {
                 :layout-key="`holdings-metrics-${section.kind}`"
                 :label="section.multi ? `${section.label}持股的指標` : '持股的指標'"
                 editable
-                :column-defaults="basicColumns(section.kind).map(({ field, label }) => ({ field, label }))"
                 :skeleton="section.skeleton"
                 :save="fields => saveMetricFields(section.kind, fields)"
               >

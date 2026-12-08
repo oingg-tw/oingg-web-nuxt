@@ -151,6 +151,8 @@ console.log('觀察清單「＋ 新增欄位」（1440）')
   const page = await open(ctx, '/watchlist')
   // 2026-11-11 起表格是篩選的結果表：欄位設定是每一段表格自己的按鈕（同篩選），第一段是普通股
   await page.locator('.watchlist-section').first().locator('.smt-toolbar__settings').click(); await page.waitForTimeout(500)
+  // 沒有「重設預設欄位」（2026-12-08 拿掉，使用者：「根本不應該出現在用戶自定義的欄位當中」）
+  check(await page.getByRole('dialog', { name: '欄位設定' }).getByRole('button', { name: '重設預設欄位' }).count() === 0, '欄位設定沒有「重設預設欄位」')
   await page.getByRole('button', { name: '＋ 新增欄位' }).click(); await page.waitForTimeout(800)
   const dialog = page.getByRole('dialog', { name: '新增欄位' })
   check(await dialog.isVisible() && await page.locator('.el-dialog:visible').count() === 1, '欄位設定的「＋ 新增欄位」在同一個彈窗換成挑指標（不疊彈窗）')

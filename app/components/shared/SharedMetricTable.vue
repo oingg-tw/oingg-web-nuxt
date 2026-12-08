@@ -78,8 +78,6 @@ const props = withDefaults(defineProps<{
   noteOf?: (symbol: string) => string | null | undefined
   // false：沒有欄位設定與「欄位 N 個」，表頭選單只能排序、不能拖曳（分享頁、訪客）
   editable?: boolean
-  // 欄位設定的「重設預設欄位」
-  columnDefaults?: ColumnDraft[]
   // 欄位設定按「儲存」、表頭選單的移除與復原（saveFromSettings、removeFromMenu）：整份欄位。寫成 prop、不是事件（父層照樣寫
   // @save-columns）：要拿到父層回的 Promise，多了欄位時讀取遮罩蓋到它結束（saveColumns）
   onSaveColumns?: (columns: ColumnDraft[]) => unknown
@@ -107,7 +105,6 @@ const props = withDefaults(defineProps<{
   loading: false,
   noteOf: undefined,
   editable: true,
-  columnDefaults: undefined,
   skeleton: false,
   layoutKey: undefined,
   label: '股票清單',
@@ -730,7 +727,6 @@ watch(() => props.loading, (loading, wasLoading) => {
       :columns="movableColumns"
       :label-of="displayLabel"
       :categories="categories"
-      :defaults="columnDefaults"
       :sheet="columnSettingsSheet"
       @save="saveFromSettings"
     />
