@@ -152,19 +152,15 @@ const equalValue = computed<number | null>({
 // 底下寫它的出處（數據中台的出處與補充；只寫按下的那一個，不然一排選項底下會是一整段出處）
 // 條件照選項本身的上下限定：min、max 是 defineModel，寫進去之後要等父層下一輪才讀得回來，這時讀它們會拿到舊值（2026-11-25 DEV 量到：
 // 按「8～9 分」條件停在「大於」，上限 9 存著卻沒有欄位顯示）
-// 只有「常用」一排（2026-12-08，使用者：網站不能用「避開」「排除」這類字，選「不分排、不取名」，「就常用就好」）：按鈕寫留下的範圍。
-// 數據中台帶 keep 的那 10 個（label 寫的是篩掉的那一段、按下填 keep）要它改給寫留下那一邊的按鈕文字，給之前不列——寫「−10% 以下」按下卻篩出另一邊會讀反。
-// shortcut: 數據中台給了留下那一邊的按鈕文字（或改成一般選項）之後，拿掉這個過濾。按下填的範圍與按下的是哪一顆照 keep 比（boundsOf），那時就用得到
-const boundsOf = (preset: RangePreset) => preset.keep ?? preset
-const usualPresets = computed(() => props.presets?.filter(preset => !preset.keep) ?? [])
+// 只有「常用」一排，每一顆的字就是它填的範圍（2026-12-08，使用者：網站不能用「避開」「排除」這類字，選「不分排、不取名」，「就常用就好」）。
+// 數據中台同日把一段與它的另一邊都給成一般選項（「−10% 以下」「−10% 以上」），網站不另外處理
 function applyPreset(preset: RangePreset) {
-  const { min: lower, max: upper } = boundsOf(preset)
   exclude.value = false
-  min.value = lower
-  max.value = upper
-  mode.value = modeOf(lower, upper, false)
+  min.value = preset.min
+  max.value = preset.max
+  mode.value = modeOf(preset.min, preset.max, false)
 }
-const activePreset = computed(() => (exclude.value ? null : props.presets?.find(preset => boundsOf(preset).min === min.value && boundsOf(preset).max === max.value) ?? null))
+const activePreset = computed(() => (exclude.value ? null : props.presets?.find(preset => preset.min === min.value && preset.max === max.value) ?? null))
 // 底下那一行：按下的寫出處；沒按下、或那一顆沒有出處，寫按了會怎樣
 const presetHint = computed(() => (activePreset.value?.source ? `出處：${activePreset.value.source}` : '按下就填進下面的條件'))
 
@@ -182,7 +178,7 @@ onMounted(() => {
 })
 watch(() => props.presets, () => {
   const filled = autoFilled
-  if (!filled || exclude.value || min.value !== boundsOf(filled).min || max.value !== boundsOf(filled).max) {
+  if (!filled || exclude.value || min.value !== filled.min || max.value !== filled.max) {
     autoFilled = null
     return
   }
@@ -245,11 +241,11 @@ defineExpose({ reset })
     <template v-else>
       <!-- 常用範圍在條件上面：新增條件時預設的那一顆已經按下，下面的數字是它填的。底下一行固定在：按下的寫出處（只寫出處；數據中台的補充太長），
            沒按下的寫它會做什麼——這一行不會一下有一下沒有，下面的條件不會跟著跳 -->
-      <template v-if="usualPresets.length">
+      <template v-if="presets?.length">
         <span class="range-editor__label" aria-hidden="true">常用</span>
         <div class="range-editor__presets" role="group" aria-label="常用範圍">
           <div class="range-editor__preset-list">
-            <button v-for="preset in usualPresets" :key="preset.label" type="button" class="hub-chip" :aria-pressed="activePreset === preset" @click="applyPreset(preset)">{{ preset.label }}</button>
+            <button v-for="preset in presets" :key="preset.label" type="button" class="hub-chip" :aria-pressed="activePreset === preset" @click="applyPreset(preset)">{{ preset.label }}</button>
           </div>
           <p class="range-editor__hint">{{ presetHint }}</p>
         </div>

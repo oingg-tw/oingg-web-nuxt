@@ -21,9 +21,7 @@ await page.route('**/api/hub/filter-schema*', async (route) => {
     metric.rangePresets = [
       { label: '1.81～2.99', min: 1.81, max: 2.99, timeframes, source: 'Altman (1968)', note: null, isDefault: true },
       { label: '2.99 以上', min: 2.99, max: null, timeframes, source: 'Altman (1968)', note: null, isDefault: false },
-      { label: '1.81 以下', min: null, max: 1.81, timeframes, source: 'Altman (1968)', note: null, isDefault: false },
-      // 數據中台 12-08 的 keep：label 寫篩掉的那一段，按下去填 keep（網站先不列，見下面）
-      { label: '1.5 以下', min: null, max: 1.5, keep: { min: 1.51, max: null }, timeframes, source: 'Altman (1968)', note: null, isDefault: false }
+      { label: '1.81 以下', min: null, max: 1.81, timeframes, source: 'Altman (1968)', note: null, isDefault: false }
     ]
   }
   await route.fulfill({ response, json })
@@ -57,9 +55,8 @@ await page.locator('.range-editor .hub-chip', { hasText: '1.81 以下' }).click(
 await page.waitForTimeout(300)
 check((await page.locator('.range-editor .hub-chip[aria-pressed="true"]').allInnerTexts()).join() === '1.81 以下', '點另一個選項就換成它')
 check(await fields() === '上限=1.81', '只有上限的選項只留上限那一格', await fields())
-// 只有常用一排（2026-12-08，使用者：不能叫避開、也不能叫排除，「就常用就好」）：帶 keep 的（label 寫篩掉的那一段）等數據中台給寫留下那一邊的按鈕文字才列
+// 只有常用一排（2026-12-08，使用者：不能叫避開、也不能叫排除，「就常用就好」）
 check(await page.locator('.range-editor__label', { hasText: /避開|排除/ }).count() === 0, '設定範圍只有常用一排，沒有避開或排除')
-check(!(await page.getByRole('group', { name: '常用範圍' }).getByRole('button').allInnerTexts()).includes('1.5 以下'), '帶 keep 的選項先不列')
 await page.keyboard.press('Escape')
 await page.waitForTimeout(500)
 check(await firstPill.innerText() === pillBefore, '範本原本的條件沒被動到', pillBefore)
