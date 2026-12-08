@@ -29,12 +29,6 @@ const BASIC_SET_ID = 'basic'
 // 2026-12-07 以前只有本益比、股價淨值比兩欄：觀察清單前面還有三欄固定欄，持股的指標檢視沒有固定欄，就只剩兩欄（使用者：「holdings 指標的
 // 基本欄位有哪些？只剩下兩個欄位是不是不合理」）。寫死而不是讀範本：範本晚到，表格會先畫空的再跳。範本改了 scripts/check-replaced-metrics.mjs 會紅
 export const COMMON_BASIC_FIELDS = ['liveMarketCap.EOD', 'exchangePeRatio.EOD', 'livePbRatio.EOD', 'liveCashDividendYield.EOD', 'roe.TTM', 'eps.TTM', 'epsGrowthRate.Q']
-// 這兩欄在觀察清單用短名（2026-09 起）
-const COMMON_SHORT_LABELS: ScreenerResultTableColumn[] = [
-  { field: 'exchangePeRatio.EOD', label: '本益比' },
-  { field: 'livePbRatio.EOD', label: '股價淨值比' }
-]
-const NEW_SET_NAME = '觀察清單欄位'
 
 const withoutHeld = (categories: MetricCategory[]) => categories
   .map(category => ({ ...category, metrics: category.metrics.filter(metric => metric.key !== HELD_FIELD_ID) }))
@@ -49,7 +43,8 @@ export function useWatchlistColumnCatalog() {
     if (kind !== 'common') return sources[kind].column(field)
     if (field === SECTOR_FIELD_ID) return { field, label: '類股' }
     const located = locateFieldInSchema(schema.value.categories, field)
-    return COMMON_SHORT_LABELS.find(column => column.field === field) ?? { field, label: located ? columnLabelFrom(metricDisplayName(located.metric), located.field.name) : field }
+    // 欄名同篩選（2026-12-08，使用者選「欄名同篩選」）：本益比、股價淨值比原本用短名，跟篩選的「交易所 本益比」「即時 股價淨值比」對不上
+    return { field, label: located ? columnLabelFrom(metricDisplayName(located.metric), located.field.name) : field }
   }
 
   // 這個欄位是不是這一類的：ETF、特別股的 id 帶 .snapshot，普通股的不帶。上游拿掉的欄位不畫（同篩選），
@@ -140,16 +135,17 @@ export function useWatchlistColumns() {
     showErrorMessage('顯示欄位沒有存到，已回到原本的那一組')
   }
 
-  function unusedName(kind: WatchlistKind, name: string) {
+  function nextSetName(kind: WatchlistKind) {
     const names = new Set(sets.value[kind].map(set => set.name))
-    let suffix = 1
-    while (names.has(suffix === 1 ? name : `${name} ${suffix}`)) suffix++
-    return suffix === 1 ? name : `${name} ${suffix}`
+    let n = sets.value[kind].length + 1
+    while (names.has(`顯示欄位 ${n}`)) n++
+    return `顯示欄位 ${n}`
   }
 
-  // 改的是目前這一組；還在內建的基本欄位時新增一組並設成這一類的預設，會用掉一組欄位組合的額度。新的那組叫 name（持股頁給「持股欄位」：
-  // 組合三邊共用，名字寫出是在哪裡建的）
-  async function saveFields(kind: WatchlistKind, fields: string[], name = NEW_SET_NAME): Promise<boolean> {
+
+  // 改的是目前這一組；還在內建的基本欄位時新增一組並設成這一類的預設，會用掉一組欄位組合的額度。新的那組照篩選叫「顯示欄位 N」
+  //（2026-12-08，使用者選「新增的組合名稱同篩選」；原本觀察清單叫「觀察清單欄位」、持股叫「持股欄位」，篩選是 useScreenerTabs 的 syncColumnPreset）
+  async function saveFields(kind: WatchlistKind, fields: string[]): Promise<boolean> {
     const previous = sets.value[kind]
     const current = activeSet(kind)
     if (current) {
@@ -159,7 +155,7 @@ export function useWatchlistColumns() {
       showErrorMessage('欄位設定沒有存到，已回到上次存的樣子')
       return false
     }
-    const created = await presets[kind].create(unusedName(kind, name), fields)
+    const created = await presets[kind].create(nextSetName(kind), fields)
     const saved = created && await presets[kind].update(created.id, { isDefault: true })
     if (saved) {
       sets.value = { ...sets.value, [kind]: [...previous, saved] }

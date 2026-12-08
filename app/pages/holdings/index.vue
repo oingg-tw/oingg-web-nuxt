@@ -273,7 +273,7 @@ const metricFields = computed(() => ({
 const { rows: metricRows, pending: metricPending, priceDate: metricPriceDate, kindsReady, settled: metricSettled } = useWatchlistStocks(metricCodes, metricFields, sources)
 // 存這一類的欄位（同觀察清單的 saveSectionFields）：存好、新欄位的值也到了才算完，表格的讀取遮罩蓋到這時候
 async function saveMetricFields(kind: WatchlistKind, fields: string[]) {
-  const saved = await saveFields(kind, fields, '持股欄位')
+  const saved = await saveFields(kind, fields)
   if (saved) await metricSettled()
   return saved
 }

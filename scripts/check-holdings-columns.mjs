@@ -7,7 +7,7 @@
 //   - 切換損益／指標時順序沿用（2026-11-19，使用者：「切換膠囊的時候 在上面的還是要在上面 不然對不到位置」）：指標每一段照損益的先後，
 //     回到損益照指標由上到下，排序選單寫「沿用指標的順序」
 //   - 指標：每一類一段，表格同觀察清單（代號、名稱、那一類的欄位組合）；選單換組合＝那一類的預設；欄位設定有組合就改那一組，基本欄位就新增
-//     一組「持股欄位」並設成預設
+//     一組「顯示欄位 N」（同篩選，2026-12-08）並設成預設
 //   - 手機：損益是持股自己的卡片，指標是篩選的卡片；沒有橫向捲動。2026-11-14 的手機整理：總覽每一列左右（名稱左、金額右）、未計入收成一行、
 //     頁首兩顆並排；持股明細的標題列照方案 B（標題、切換、沒有框的分享同一行）；排序照方案 A：損益與指標都是一行字加方向、沒有框，
 //     寬螢幕損益的表頭打開指標同一個選單（只有排序）
@@ -228,7 +228,7 @@ console.log('損益（1440，預設）')
   check(toolbars.every(item => item.titleAlone && item.groupLeft === 17 && item.settingsGap === 8 && item.sameRow), `顯示欄位那一組靠左、標題自己一排（${JSON.stringify(toolbars[0])}）`)
   const common = sectionOf(page, '普通股')
   const commonHeaders = await metricHeaders(common)
-  check(commonHeaders[0] === '代號' && commonHeaders[1] === '名稱' && commonHeaders[2].startsWith('本益比') && commonHeaders[3].startsWith('毛利率') && commonHeaders.length === 4, `代號、名稱接那一類的欄位組合，沒有持股的欄：${commonHeaders.join(',')}`)
+  check(commonHeaders[0] === '代號' && commonHeaders[1] === '名稱' && commonHeaders[2].startsWith('交易所 本益比') && commonHeaders[3].startsWith('毛利率') && commonHeaders.length === 4, `代號、名稱接那一類的欄位組合，沒有持股的欄：${commonHeaders.join(',')}`)
   const pe = await metricCell(common, '2330', '本益比')
   const gm = await metricCell(common, '2330', '毛利率')
   check(/\d/.test(pe) && gm.endsWith('%'), `指標有值：本益比 ${pe}、毛利率 ${gm}`)
@@ -244,11 +244,11 @@ console.log('損益（1440，預設）')
   await pick(page, common, '反過來')
   check(state.writes.at(-1) === 'PATCH c2 {"isDefault":true}', `選一組＝那一類的預設（${state.writes.at(-1)}）`)
   const swapped = await metricHeaders(common)
-  check(swapped[2].startsWith('毛利率') && swapped[3].startsWith('本益比'), `換順序：${swapped.join(',')}`)
+  check(swapped[2].startsWith('毛利率') && swapped[3].startsWith('交易所 本益比'), `換順序：${swapped.join(',')}`)
   await saveWithout(page, sectionOf(page, 'ETF'), '折溢價率')
   check(state.writes.at(-1) === 'PATCH e1 {"columns":[{"field":"trailing12MonthDistributionYieldPct.snapshot"}]}', `有組合：改那一組（${state.writes.at(-1)}）`)
   await saveWithout(page, sectionOf(page, '特別股'), '最差殖利率 YTW')
-  check(state.writes.some(write => write.startsWith('POST preferred 持股欄位 ') && !write.includes('ytwPct')), `基本欄位：新增一組「持股欄位」（${state.writes.filter(write => write.startsWith('POST')).join('｜')}）`)
+  check(state.writes.some(write => write.startsWith('POST preferred 顯示欄位 ') && !write.includes('ytwPct')), `基本欄位：新增一組「顯示欄位 N」（${state.writes.filter(write => write.startsWith('POST')).join('｜')}）`)
   check(state.writes.at(-1) === 'PATCH new-preferred {"isDefault":true}', '新增的那組設成預設')
   check(state.blocked.length === 0, `沒有其他寫入（${state.blocked.join(',') || '無'}）`)
 
