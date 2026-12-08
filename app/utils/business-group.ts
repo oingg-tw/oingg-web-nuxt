@@ -57,7 +57,8 @@ const RELATION_TAGS: Record<string, string> = { head: '集團頭', curated: '人
 
 const nameOf = (member: { symbol: string; name: string | null }) => member.name ?? member.symbol
 
-// 成員照 parent 組成樹：上層也在集團裡的掛在它底下；其餘（集團頭、家族合併、人工對照進來的，或上層不在名單裡的）是第一層，
+// 成員照 parent 組成樹：上層也在集團裡的掛在它底下（人工對照的也可以帶上層，2026-12-08 晶達掛研揚）；其餘（集團頭、家族合併進來的、
+// 沒帶上層的人工對照，或上層不在名單裡的）是第一層，
 // 集團頭排最前，其餘照上游的順序（代號）。上游保證沒有環，保險起見走過的不再走
 // current：這一頁講的那一家（基本資料頁），或全市場那一頁連過來、搜到的那幾家
 export function businessGroupTree(group: BusinessGroup, current: string | ReadonlySet<string> | null = null, currentNote = ''): BusinessGroupNode[] {
