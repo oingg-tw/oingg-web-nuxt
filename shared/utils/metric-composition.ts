@@ -62,6 +62,16 @@ export function metricComposition<T extends CompositionCells>(entries: T[], pare
 // 不到 2% 的段最多剩 3px 的顏色、多數期別 1px 上下，2% 以上才看得出一條。抽 190 檔 921 張組成圖（2026-11-20 DEV），預設區間裡每一期都
 // 不到 2% 的項目有 604 個、在 459 張圖上，其中 336 個有同組的「其他」可以併（262 張圖），其餘的那一組沒有「其他」。只在圖上併：表格照列每一項，名字寫成「其他流動資產（含流動金融資產）」，所以圖上的數字跟表格的
 // 「其他流動資產」那一欄不會同名不同數。
+// 歷年表的成分欄（METRIC_PAGES 的 partsOnPage，2026-12-08 股東回饋組成、營業費用組成併進母頁）：兩項以上有數字才加欄——只有一項的話那一欄
+// 跟合計一模一樣（最新一年 88% 的公司沒買回庫藏股）；拆得開的期別以「年-季」為鍵給各項的值，不在裡面的期別成分格寫「－」
+export function compositionTableColumns<T extends CompositionCells & { fiscalYear: number; fiscalQuarter: number | null }>(entries: T[], parentCode: string, partCodes: string[], negatedPartCodes: string[] = []) {
+  const composition = metricComposition(entries, parentCode, partCodes, negatedPartCodes)
+  return {
+    columns: composition.usable && composition.shown.length > 1 ? composition.shown : [],
+    partsByPeriod: new Map(composition.rows.map(row => [`${row.entry.fiscalYear}-${row.entry.fiscalQuarter}`, row.parts]))
+  }
+}
+
 export const SMALL_LAYER_SHARE = 0.02
 
 export interface StackLayer {

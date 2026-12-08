@@ -109,6 +109,10 @@ const compareName = computed(() => {
   return metric.nameSuffix ? `${metric.nameSuffix} ${metric.name}` : metric.name
 })
 
+// 組成畫在這一頁（partsOnPage，2026-12-08：股東回饋組成、營業費用組成併進股東總回饋率、每股營業費用）：給圖與歷年表的成分代碼與型錄的名稱
+const partCodes = metricPage.partsOnPage ? metricPage.partMetricCodes : undefined
+const partNames = computed(() => partCodes?.map(partCode => findMetricInSchema(filterSchema.value?.categories ?? [], partCode)?.metric.name ?? partCode))
+
 // 對照指標自己支援的期別，從同一份型錄取（見 StockMetricHistoryChartInteractive 的 compareTimeframes
 // 註解：不給的話，切到對照指標沒有的期別會讓整個請求 400、連主指標都畫不出來）。
 const compareTimeframes = computed<MetricsHistoryTimeframe[]>(() => {
@@ -414,6 +418,10 @@ const { breadcrumbs } = useStockPageSeo({
           :compare-name="compareName"
           :compare-timeframes="compareTimeframes"
           :right-metric="rightMetric"
+          :part-codes="partCodes"
+          :part-names="partNames"
+          :negated-part-codes="partCodes && metricPage.negatedPartMetricCodes"
+          :part-others="partCodes && metricPage.partOthers"
         />
       </template>
       <!-- 讀不到：彈窗會說明並自動重讀；這裡留空，免得落到下一行「目前沒有資料」 -->
@@ -423,7 +431,8 @@ const { breadcrumbs } = useStockPageSeo({
 
     <!-- 段落統一（2026-10-14，指標頁一致性盤點，使用者：「每個單獨頁面，就是一張圖 一張表，通常表就是歷史的資料」「審計功能要保留」）：
          圖 → 歷年表 → 計算依據（審計）→ 定義 → 頁尾。同類股中位數拿掉（只有 5 頁有）；組成段搬到各自的組成頁
-        （營業費用組成、股東回饋組成，StockMetricCompositionPage）；拆不出組成的說明（compositionNote）併進定義。 -->
+        （StockMetricCompositionPage）；拆不出組成的說明（compositionNote）併進定義。2026-12-08 起營業費用與股東總回饋率的組成
+         畫回這一頁（partsOnPage）：圖就是疊起來的長條，歷年表多成分欄，仍是一張圖一張表 -->
     <StockMetricHistorySection
       v-if="historySeries && !bankless"
       :entries="historySeries.entries"
@@ -434,6 +443,9 @@ const { breadcrumbs } = useStockPageSeo({
       :short-name="stockShortName"
       :code="code"
       :listed-on="metricPage.riverKind ? profile?.listedDate?.toISOString().slice(0, 10) : null"
+      :part-codes="partCodes"
+      :part-names="partNames"
+      :negated-part-codes="partCodes && metricPage.negatedPartMetricCodes"
     />
 
     <!-- 減資（2026-11-24）：股本為什麼變少，接在股數的歷年表後面 -->
@@ -459,7 +471,7 @@ const { breadcrumbs } = useStockPageSeo({
          沒有搬到第 1 位（看到數字後立刻定義），是因為讀者搜的是「台積電 資產報酬率」，答案要在
          最前面——那是本站既有的立場，不為這件事翻掉；而且擠進去會把公司事實那三段切開。 -->
     <template #guide>
-      <StockMetricGuide id-prefix="stock-metric" :topic="guideTopic" :definition="[...(definition ? [firstSentence(definition)!] : []), ...(metricPage.compositionNote ? [metricPage.compositionNote] : []), ...(metricPage.chartNote ? [metricPage.chartNote] : [])]" />
+      <StockMetricGuide id-prefix="stock-metric" :topic="guideTopic" :definition="[...(definition ? [firstSentence(definition)!] : []), ...(metricPage.compositionNote ? [metricPage.compositionNote] : []), ...(partCodes && metricPage.partsNote ? [metricPage.partsNote] : []), ...(metricPage.chartNote ? [metricPage.chartNote] : [])]" />
     </template>
   </StockPageShell>
 </template>

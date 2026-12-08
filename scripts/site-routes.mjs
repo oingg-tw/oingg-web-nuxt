@@ -4,7 +4,7 @@
 import { LEARN_LESSONS, learnLessonPath, learnLessonPaths, learnRealPath } from '../shared/utils/learn-lessons.ts'
 
 const STOCK_FIXED = ['/profile', '/six-dimensions', '/cyclicality', '/ulcer-index', '/holders', '/insider-transfers', '/investments', '/guarantees', '/news', '/announcements', '/margin-trading', '/institutional-trades', '/dividend', '/dividend-fill', '/margins', '/solvency', '/dupont', '/cash-cycle', '/receivables-aging', '/non-operating-composition', '/equity-source', '/equity-composition',
-  '/cash-flow-composition', '/operating-expense-composition', '/shareholder-yield-composition', '/current-asset-composition',
+  '/cash-flow-composition', '/current-asset-composition',
   '/non-current-asset-composition', '/intangible-assets', '/debt-composition', '/monthly-revenue', '/monthly-revenue-growth', '/metrics', '/financial-statements', '/balance-sheet',
   '/income-statement', '/cash-flow-statement']
 const ETF_FACETS = ['', '/distributions', '/distribution-composition', '/distribution-fill', '/expenses', '/returns', '/size', '/premium-discount', '/liquidity', '/holders', '/profile']

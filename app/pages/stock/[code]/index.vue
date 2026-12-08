@@ -55,7 +55,7 @@ const profileDateText = computed(() => (profileDetail.value?.generatedDate ? `�
 //   - 配股配息：自算的現金殖利率（那一頁回答的就是「領多少」；2026-10-25 從交易所公布值換過來，同篩選與排行）
 //   - 月營收年增率：近三個月累計營收年增率（型錄裡月頻率的那一支；單月年增率不在型錄）。月營收（金額）型錄沒有，只畫圖、不給數值
 //   - 杜邦分析：近四季 ROE（三項乘出來的那個數）
-//   - 淨值從哪來：每股淨值；股東回饋組成、營業費用組成：組成的母項
+//   - 淨值從哪來：每股淨值；淨收益組成：組成的母項（股東回饋組成、營業費用組成 2026-12-08 併進母項的頁）
 //   - 資產負債表的四張組成：那一塊占總資產的比率（淨值組成是股東權益比率），同 StockBalanceCompositionPage 的 metricCode
 //   - 償債能力比率：流動比率（那一頁的主線）；現金循環的組成：現金轉換循環（時間軸最後算出來的那一段）
 //   - 財報三率是三個數並列，沒有單一數值，只給連結
@@ -64,8 +64,6 @@ const SPECIAL_FIELDS: Record<string, string> = {
   'monthly-revenue-growth': 'revenueYoy3m.M',
   'dupont': 'roe.TTM',
   'equity-source': 'bvps.Q',
-  'shareholder-yield-composition': 'shareholderYield.FY',
-  'operating-expense-composition': 'operatingExpensePerShare.TTM',
   'net-revenue-composition': 'bankNetRevenuePerShare.TTM',
   'equity-composition': 'equityRatio.Q',
   'cash-flow-composition': 'ocfPerShare.TTM',
@@ -87,8 +85,6 @@ const VALUE_PREFIX: Record<string, string> = {
   'monthly-revenue-growth': '近三個月年增率 ',
   'dupont': 'ROE ',
   'equity-source': '每股淨值 ',
-  'shareholder-yield-composition': '股東總回饋率 ',
-  'operating-expense-composition': '每股營業費用 ',
   'net-revenue-composition': '每股淨收益 ',
   'equity-composition': '股東權益比率 ',
   'cash-flow-composition': '每股營業現金流 ',

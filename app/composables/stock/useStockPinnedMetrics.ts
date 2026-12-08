@@ -88,7 +88,12 @@ export const DEFAULT_PINNED_METRIC_SLUGS = [
 // 登出時清掉、換回預設。cookie 是使用者改得到的值：只收字串、最多 PINNED_METRIC_LIMIT 個；不認得的 slug 由 useStockPinnedMetricNodes 濾掉
 const REMEMBERED_KEY = 'stock-pinned-metrics'
 const rememberedPins = (value: unknown): string[] | null =>
-  Array.isArray(value) && value.length ? value.filter((slug): slug is string => typeof slug === 'string').slice(0, PINNED_METRIC_LIMIT) : null
+  Array.isArray(value) && value.length ? currentPinSlugs(value.filter((slug): slug is string => typeof slug === 'string')).slice(0, PINNED_METRIC_LIMIT) : null
+
+// 併進母頁的頁（2026-12-08，使用者選「併成一頁」：股東回饋組成、營業費用組成併進股東總回饋率、每股營業費用）：釘過的換成母頁、重複的只留一張，
+// 卡片不會因為下架而不見（其他下架的頁照舊由 useStockPinnedMetricNodes 靜靜濾掉）。只換讀出來的，不主動改寫帳號裡存的那一份
+const MERGED_PIN_SLUGS: Record<string, string> = { 'shareholder-yield-composition': 'shareholder-yield', 'operating-expense-composition': 'operating-expense' }
+export const currentPinSlugs = (slugs: string[]): string[] => [...new Set(slugs.map(slug => MERGED_PIN_SLUGS[slug] ?? slug))]
 
 export function useStockPinnedMetrics() {
   const remembered = useCookie<string[] | null>(REMEMBERED_KEY, { maxAge: 60 * 60 * 24 * 365, sameSite: 'lax', default: () => null })

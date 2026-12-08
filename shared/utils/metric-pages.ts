@@ -42,7 +42,8 @@ export interface MetricPageDefinition {
   // 真的成立的恆等式，(1+EPS成長)=(1+淨利成長)÷(1+股數成長) 只有 17/25 在 ±0.5pp 內（台泥就不成立）。所以用連結不用架構；
   // 只設讀者真的需要的那幾條，連到所有相鄰頁等於沒連。
   related?: string[]
-  // 組成成分（2026-09-28「現在就把費用組成頁做起來，希望可以做成模板重用」）：有這一欄的頁多一段「由哪些項目組成」（堆疊柱＋表），
+  // 組成成分（2026-09-28「現在就把費用組成頁做起來，希望可以做成模板重用」）：畫在自己的組成頁（StockMetricCompositionPage，業外損益組成、
+  // 淨收益組成），或 partsOnPage 時畫在這一頁（堆疊柱＋歷年表的成分欄）。原本的說明：有這一欄的頁多一段「由哪些項目組成」（堆疊柱＋表），
   // 名稱與單位從型錄讀。加一支組成頁＝多寫一行：metric.get.ts 把母項與成分在同一次 metrics-history 呼叫取回（上限 10 支）。
   // 前提是恆等式在上游成立：營業費用實測（2026-09-28 抽 8 檔 TTM）最大差 0.01（四捨五入進位差），金融業四項全 null 時整段不渲染。
   // **成分與母項必須來自同一支端點**（2026-09-30 業務中台 警告）：metrics-history 的每股值換算到今天的股數基準、財報欄位是申報
@@ -53,6 +54,10 @@ export interface MetricPageDefinition {
   // ifrs-full:GeneralAndAdministrativeExpense；純銀行與金控的第三項來自不同的表要 coalesce。金控數字是全集團合併，頁面要寫。
   // 守衛驗的是自洽不是正確性（6776 母項與成分一起壞恆等式照樣過）。
   partMetricCodes?: string[]
+  // 組成畫在這一頁（2026-12-08，使用者：「股東回饋組成 與 股東總回饋率 似乎功能有重疊了？」選「併成一頁」，營業費用「一起併」）：圖是成分
+  // 疊起來的長條，加起來就是這一支，拆不開的期別畫成未拆解（StockMetricHistoryChartInteractive）；歷年表多成分欄；原本的組成頁 301 到這一頁。
+  // 只給成分都同號的：業外損益、淨收益有負的成分，疊起來不等於總數，留在自己的組成頁
+  partsOnPage?: boolean
   // 組成裡要變號的成分（2026-11-22 業外損益組成：每股財務成本是正數、是支出，畫成負的恆等式才成立）
   negatedPartMetricCodes?: string[]
   // 組成圖上小到看不見的成分併進哪一個「其他」（成分代碼對成分代碼，全站規則 foldSmallLayers；組成表照列每一項）
@@ -126,12 +131,12 @@ export const METRIC_PAGES: MetricPageDefinition[] = [
   // 堆疊組成（2026-10-08 使用者「股東總回饋率 能改成 stackedbar 嗎」）：只疊真的流向股東的現金。量到最新一期 10/10 檔
   // 現金股利＋買回＝總數（誤差 ≤0.01），更早的期別成分還在回填，未滿兩期成立時組成段不顯示。減資退還現金（capitalReductionYield）
   // 上游還沒出，到了加進來；上游把它併進總數之後、加進來之前，有減資的期別會因為加不起來被跳過，不會畫錯。
-  { slug: 'shareholder-yield', metricCode: 'shareholderYield', timeframe: 'FY', topic: '股東總回饋率', titleKeywords: '股東總回饋率配息加買回庫藏股', partMetricCodes: ['cashDividendYield', 'buybackYield'], related: ['shareholder-yield-composition'] },
+  { slug: 'shareholder-yield', metricCode: 'shareholderYield', timeframe: 'FY', topic: '股東總回饋率', titleKeywords: '股東總回饋率配息加買回庫藏股', partMetricCodes: ['cashDividendYield', 'buybackYield'], partsOnPage: true },
   // 股本變化年增率（2026-11-15，使用者：「增加 股本變化年增率」，起因是指標總覽搜「股本」找不到）：本季流通股數對去年同季，型錄只有
-  // 單季、分類是股東政策。接著讀：股本那一塊本身（淨值組成）、買回庫藏股花了多少（股東回饋組成）、股數變了每股盈餘跟不跟得上
+  // 單季、分類是股東政策。接著讀：股本那一塊本身（淨值組成）、買回庫藏股花了多少（股東總回饋率，原本是股東回饋組成）、股數變了每股盈餘跟不跟得上
   // 2026-11-19 加流通股數的柱子（數據中台的 outstandingCommonShares，就是這支年增率的分母，換算到今天的股數基準：柱子本季 ÷ 去年同季
   // 正好等於折線）。不用資產負債表的股本金額：它含庫藏股與特別股，買回時會變成柱子不動、折線往下
-  { slug: 'share-count-growth', metricCode: 'shareCountChangeRate', timeframe: 'Q', topic: '股本變化年增率', titleKeywords: '股本變化年增率流通股數逐季變化', rightMetricCode: 'outstandingCommonShares', rightMetricBar: true, capitalReductions: true, chartNote: '柱子是每季的流通股數（已發行減特別股、庫藏股），歷年都換算成今天的股數基準：配股、分割與減資都先還原，所以舊的季度會跟當年財報上的股數不同，跟去年同季相比才會等於年增率。', related: ['equity-composition', 'shareholder-yield-composition', 'eps'] },
+  { slug: 'share-count-growth', metricCode: 'shareCountChangeRate', timeframe: 'Q', topic: '股本變化年增率', titleKeywords: '股本變化年增率流通股數逐季變化', rightMetricCode: 'outstandingCommonShares', rightMetricBar: true, capitalReductions: true, chartNote: '柱子是每季的流通股數（已發行減特別股、庫藏股），歷年都換算成今天的股數基準：配股、分割與減資都先還原，所以舊的季度會跟當年財報上的股數不同，跟去年同季相比才會等於年增率。', related: ['equity-composition', 'shareholder-yield', 'eps'] },
   // ── 三個換分母的報酬率（2026-09-26）── 使用者問「ROIC 不見了？」，答案是從來沒開過：沒有文案就開不了頁。三支一起要（獲利能力
   // 原本只有 ROE 一個報酬率，看不到「換分母看到不同東西」）；croic 刻意不要（複合運算，見 stock-page-nav.ts 的「更忠於財報」）。
   // roic 的覆蓋率與深度比另外兩支低（抽 41 家：roa 41、roic 32，期數中位 19 vs 13），analysis-ts 查過是結構性的：有效稅率要
@@ -225,7 +230,7 @@ export const METRIC_PAGES: MetricPageDefinition[] = [
   { slug: 'npl-coverage', metricCode: 'bankNplCoverageRatio', timeframe: 'Q', topic: '銀行備抵呆帳覆蓋率', titleKeywords: '銀行備抵呆帳覆蓋率', bankOnly: '只有銀行與旗下有銀行的金控有這個數字', related: ['npl-ratio', 'capital-adequacy', 'net-revenue'] },
   { slug: 'cost-of-goods-sold', metricCode: 'operatingCostsPerShare', timeframe: 'TTM', topic: '每股營業成本', titleKeywords: '每股營業成本與毛利的關係', compositionNote: '營業成本看不出組成：損益表只申報一個營業成本總額，材料、人工、製造費用的明細不在申報用的科目表裡——一般產業與保險業連「員工福利費用」「折舊攤銷」這兩個欄位都沒有，折舊與攤銷只有全公司一個總數，沒有拆成營業成本與營業費用各多少。想知道成本占營收多少，看毛利率；想知道這家公司的資產有多重，看每股折舊攤銷——但那是全公司的折舊加攤銷、含非營業的部分，不是營業成本裡的一項。', related: ['revenue-per-share', 'gross-profit', 'gross-margin'] },
   { slug: 'gross-profit', metricCode: 'grossProfitPerShare', timeframe: 'TTM', topic: '每股毛利', titleKeywords: '每股毛利逐季數據', related: ['gross-margin', 'cost-of-goods-sold', 'operating-income'] },
-  { slug: 'operating-expense', metricCode: 'operatingExpensePerShare', timeframe: 'TTM', partsNote: '預期信用減損是正數時是損失，負數時是迴轉利益（例如收回先前提列的呆帳），會讓營業費用變少。', topic: '每股營業費用', titleKeywords: '每股營業費用與推銷管理研發', partMetricCodes: ['sellingExpensePerShare', 'administrativeExpensePerShare', 'researchAndDevelopmentExpensePerShare', 'impairmentLossGainIfrs9PerShare', 'bankEmployeeBenefitsExpensePerShare', 'bankDepreciationAmortisationExpensePerShare', 'bankGeneralAdministrativeExpensePerShare'], related: ['operating-expense-composition', 'selling-expense', 'administrative-expense', 'rd-expense'] },
+  { slug: 'operating-expense', metricCode: 'operatingExpensePerShare', timeframe: 'TTM', partsNote: '預期信用減損是正數時是損失，負數時是迴轉利益（例如收回先前提列的呆帳），會讓營業費用變少。', topic: '每股營業費用', titleKeywords: '每股營業費用與推銷管理研發', partMetricCodes: ['sellingExpensePerShare', 'administrativeExpensePerShare', 'researchAndDevelopmentExpensePerShare', 'impairmentLossGainIfrs9PerShare', 'bankEmployeeBenefitsExpensePerShare', 'bankDepreciationAmortisationExpensePerShare', 'bankGeneralAdministrativeExpensePerShare'], partsOnPage: true, related: ['selling-expense', 'administrative-expense', 'rd-expense'] },
   { slug: 'selling-expense', metricCode: 'sellingExpensePerShare', timeframe: 'TTM', topic: '每股推銷費用', titleKeywords: '每股推銷費用逐季數據', related: ['operating-expense', 'administrative-expense'] },
   { slug: 'administrative-expense', metricCode: 'administrativeExpensePerShare', timeframe: 'TTM', topic: '每股管理費用', titleKeywords: '每股管理費用逐季數據', related: ['operating-expense', 'selling-expense'] },
   // rd-intensity 是比率、這一支是它的每股金額，所以是不同的 slug 不是同主題的第二頁
@@ -323,8 +328,7 @@ const RELATIONSHIP_PAGES: Record<string, { topic: string; chart?: QuickViewChart
   // 現金流量的組成（2026-10-17）：同一套組成頁，資料是現金流量表（cash-flow-composition）
   'cash-flow-composition': { topic: '現金流量的組成', chart: { kind: 'cash-flow' } },
   // 指標的組成頁（2026-10-14 從指標頁拆出，StockMetricCompositionPage）
-  'operating-expense-composition': { topic: '營業費用組成', chart: compositionChart('operating-expense') },
-  'shareholder-yield-composition': { topic: '股東回饋組成', chart: compositionChart('shareholder-yield') },
+  // 營業費用組成、股東回饋組成 2026-12-08 併進每股營業費用、股東總回饋率（partsOnPage），網址 301 過去
   'non-operating-composition': { topic: '業外損益組成', chart: compositionChart('non-operating-income') },
   // 銀行與金控（2026-11-20）
   'net-revenue-composition': { topic: '淨收益組成', chart: compositionChart('net-revenue') },
@@ -360,7 +364,9 @@ export function quickViewChartOf(slug: string): QuickViewChart | null {
   const relationship = RELATIONSHIP_PAGES[slug]
   if (relationship) return relationship.chart ?? null
   const page = findMetricPage(slug)
-  if (page) return page.riverKind ? { kind: 'river', river: page.riverKind } : { kind: 'metric', metricCode: page.metricCode, holdingMetricCode: page.holdingMetricCode, bankOnly: page.bankOnly, topic: page.topic, timeframe: page.timeframe, compareMetricCode: page.compareMetricCode, rightMetricCode: page.rightMetricCode, rightMetricBar: page.rightMetricBar }
+  // 組成畫在指標頁上的（partsOnPage）：卡片跟那一頁的第一張圖一樣是疊起來的長條
+  const parts = page?.partsOnPage ? { partCodes: page.partMetricCodes, negatedPartCodes: page.negatedPartMetricCodes, partOthers: page.partOthers } : {}
+  if (page) return page.riverKind ? { kind: 'river', river: page.riverKind } : { kind: 'metric', metricCode: page.metricCode, holdingMetricCode: page.holdingMetricCode, bankOnly: page.bankOnly, topic: page.topic, timeframe: page.timeframe, compareMetricCode: page.compareMetricCode, rightMetricCode: page.rightMetricCode, rightMetricBar: page.rightMetricBar, ...parts }
   return null
 }
 
@@ -428,8 +434,6 @@ const APPLICABILITY_PROXIES: Record<string, string> = {
   'solvency': 'current-ratio',
   'current-asset-composition': 'current-ratio',
   'non-current-asset-composition': 'current-ratio',
-  'operating-expense-composition': 'operating-expense',
-  'shareholder-yield-composition': 'shareholder-yield',
   'non-operating-composition': 'non-operating-income',
   'net-revenue-composition': 'net-revenue',
   'asset-composition': 'net-revenue'

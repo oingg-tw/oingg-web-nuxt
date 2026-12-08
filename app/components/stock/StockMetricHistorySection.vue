@@ -16,6 +16,11 @@ const props = defineProps<{
   // 上市櫃日（YYYY-MM-DD），只有用到股價的指標（河流圖那幾頁）傳。2026-10-17 6498 久禾光：2025-05-20 才上櫃，之前 7 季財報在 MOPS
   // 有、股價沒有，pbRatio 是 missing_input，原本寫「無法計算」讀起來像資料出錯
   listedOn?: string | null
+  // 組成畫在指標頁的（partsOnPage，2026-12-08：股東總回饋率、每股營業費用，原本各有一頁組成）：多成分欄。只寫各項加起來等於這一支的期別
+  //（metricComposition，同圖），拆不開的寫「－」、底下那一列寫為什麼。只有一項有數字的不加欄：那一欄跟這一支一模一樣（沒買回庫藏股的股東總回饋率）
+  partCodes?: string[]
+  partNames?: string[]
+  negatedPartCodes?: string[]
 }>()
 
 // 財報公布（knowledgeDate）在上市櫃日之前、又沒有數值的列不列——那時沒有股價，不管 nullReason 是缺材料還是期數不足（6498 的本益比
@@ -28,6 +33,10 @@ const text = computed(() => {
   const list = points.value
   return historyTableText({ ...props, basis: TIMEFRAME_LABELS[props.timeframe], count: list.length, from: list.length ? periodLabel(list.at(-1)!, props.timeframe) : '', to: list.length ? periodLabel(list[0]!, props.timeframe) : '' })
 })
+const partTable = computed(() => (props.partCodes ? compositionTableColumns(props.entries, props.metricCode, props.partCodes, props.negatedPartCodes) : null))
+const partColumns = computed(() => partTable.value?.columns ?? [])
+const splitParts = computed(() => partTable.value?.partsByPeriod ?? new Map<string, number[]>())
+
 // 只有一期時不寫涵蓋期間（同 metricHistoryAnswer 的 < 2 門檻）
 const answer = computed(() => (points.value.length < 2 ? null : text.value.answer))
 
@@ -44,8 +53,12 @@ const rows = computed(() => {
     const newest = group[0]!
     const label = periodLabel(newest, props.timeframe)
     // 這一期的說明（2026-11-21，使用者 11-12 說「好」）：寫在那一期底下的一整列；併成一列的好幾期寫成一句「這 13 期…」
-    const remark = mergedPeriodNotesText(group.map(entry => entry.point))
-    return { key: `${newest.fiscalYear}-${newest.fiscalQuarter}`, entry: newest, remark, period: group.length > 1 ? `${periodLabel(group.at(-1)!, props.timeframe)}～${label}（${group.length} 期）` : label }
+    const key = `${newest.fiscalYear}-${newest.fiscalQuarter}`
+    const parts = group.length === 1 ? splitParts.value.get(key) ?? null : null
+    // 拆不開的那一期（有合計、成分加不起來）：成分格是「－」，為什麼寫在底下（數據中台的說明在成分那幾格，同圖的「未拆解」）
+    const unsplit = partColumns.value.length > 0 && !parts && newest.point?.value != null
+    const remark = unsplit ? periodNotesText([newest.point, ...props.partCodes!.map(code => newest.values[code])], true) : mergedPeriodNotesText(group.map(entry => entry.point))
+    return { key, entry: newest, remark, parts, period: group.length > 1 ? `${periodLabel(group.at(-1)!, props.timeframe)}～${label}（${group.length} 期）` : label }
   })
 })
 </script>
@@ -58,19 +71,21 @@ const rows = computed(() => {
         <tr>
           <th scope="col">期別</th>
           <th scope="col">{{ topic }}{{ unit ? `（${unit}）` : '' }}</th>
+          <th v-for="i in partColumns" :key="partCodes![i]" scope="col">{{ partNames?.[i] ?? partCodes![i] }}{{ unit ? `（${unit}）` : '' }}</th>
           <th scope="col">財報公告日</th>
         </tr>
       </thead>
       <tbody>
-        <template v-for="{ key, entry, period, remark } in rows" :key="key">
+        <template v-for="{ key, entry, period, remark, parts } in rows" :key="key">
           <tr>
             <th scope="row">{{ period }}</th>
             <td :title="entry.point ? nullReasonTitle(entry.point) : undefined">{{ metricCellText(entry.point, unit) }}</td>
+            <td v-for="i in partColumns" :key="partCodes![i]">{{ parts ? metricCellText({ value: parts[i]!, nullReason: null }, unit) : '－' }}</td>
             <!-- 算不出數值的列不寫財報公告日（2026-10-17「沒上市 那為什麼會有資料時間?」）：那個日期是分母的財報公布日，不是這個數字的 -->
             <td>{{ entry.point?.value != null ? entry.point.knowledgeDate ?? '－' : '－' }}</td>
           </tr>
           <tr v-if="remark" class="seo-table__remark">
-            <td colspan="3"><span class="seo-table__remark-text">{{ remark }}</span></td>
+            <td :colspan="3 + partColumns.length"><span class="seo-table__remark-text">{{ remark }}</span></td>
           </tr>
         </template>
       </tbody>

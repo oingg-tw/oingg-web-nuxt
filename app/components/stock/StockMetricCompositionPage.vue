@@ -4,6 +4,8 @@ import type { MetricsHistoryTimeframe } from '#shared/types/metrics-history'
 // 指標的組成頁（2026-10-14，指標頁一致性盤點，使用者：「我本以為組成都有各自頁面了」→ 選了拆成獨立頁面）：營業費用、股東總回饋率
 // 原本把組成段塞在指標頁裡，跟資產負債表的四張組成頁不一致。這裡是一張堆疊圖＋一張逐期組成表，指標頁回到「圖＋歷年表＋計算依據」。
 // 資料跟指標頁讀同一支（/api/stock/:code/metric?slug=母項），母項與成分同一次取回，恆等式檢查在 StockMetricCompositionSection 裡。
+// 2026-12-08 營業費用與股東總回饋率併回指標頁（METRIC_PAGES 的 partsOnPage，使用者：「股東回饋組成 與 股東總回饋率 似乎功能有重疊了？」）：
+// 這個模板留給成分有正有負、疊起來不等於總數的業外損益組成與淨收益組成
 const props = defineProps<{
   // 母項指標頁的 slug（METRIC_PAGES 裡帶 partMetricCodes 的那幾頁）
   parentSlug: string

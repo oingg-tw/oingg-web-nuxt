@@ -15,9 +15,9 @@ import { chromium } from 'playwright'
 //   QUICK_VIEW_CHECK_URL=http://localhost:3100 node scripts/check-quick-view.mjs
 const baseUrl = process.env.QUICK_VIEW_CHECK_URL ?? 'http://localhost:3000'
 
-// 每種 kind 一支，列名同指標目錄（STOCK_METRIC_INDEX）。一次最多釘 12 支，所以分兩批
+// 每種 kind 一支，列名同指標目錄（STOCK_METRIC_INDEX）。一次最多釘 12 支，所以分兩批。股東總回饋率是畫成分的指標頁（partsOnPage，2026-12-08 股東回饋組成併進來），業外損益組成是自己的組成頁
 const BATCHES = [
-  ['本益比', '每股盈餘', 'ROE', '股東回饋組成', '營業費用組成', '現金殖利率', '月營收', '杜邦分析', '淨值從哪來', '財報三率', '償債能力比率', '現金循環的組成'],
+  ['本益比', '每股盈餘', 'ROE', '股東總回饋率', '業外損益組成', '現金殖利率', '月營收', '杜邦分析', '淨值從哪來', '財報三率', '償債能力比率', '現金循環的組成'],
   ['淨值組成', '流動資產組成', '非流動資產組成', '負債組成', '現金流量的組成', '近期新聞', '重大訊息', '個股輪廓', '景氣循環度']
 ]
 const TABLE_ONLY = ['填權填息', '三大財務報表', '資產負債表', '損益表', '現金流量表']
@@ -107,7 +107,7 @@ for (const { code, needChart } of [{ code: '2330', needChart: true }, { code: '2
     // 英文縮寫只寫在頁面標題裡（2026-11-16，使用者：「metrics 搜尋PER找不到本益比河流圖」）；網址代號比字的開頭，per 不對到 operating
     await search.fill('PER')
     const per = (await chips.allTextContents()).map(text => text.trim())
-    expect(code, `搜 PER 找得到本益比、不列營業費用組成（${per.join('、')}）`, per.includes('本益比') && !per.includes('營業費用組成'))
+    expect(code, `搜 PER 找得到本益比、不列每股營業費用（${per.join('、')}）`, per.includes('本益比') && !per.includes('每股營業費用'))
     await search.fill('pbr')
     expect(code, '搜 pbr 找得到股價淨值比', (await chips.allTextContents()).some(text => text.trim() === '股價淨值比'))
     await search.fill('找不到的字')

@@ -48,7 +48,8 @@ export default defineEventHandler(async (event): Promise<StockMetricPageResponse
     settle(cachedMetricsHistory(
       code,
       'Q',
-      [metricPage.metricCode, ...holdingCodes, ...(metricPage.quarterlyGrowthMetricCode ? [metricPage.quarterlyGrowthMetricCode] : [])],
+      // 組成畫在這一頁的（partsOnPage，2026-12-08）：歷年表是單季，成分跟單季的母項同一次取回（同一個快取世代，恆等式才不會假性失敗）
+      [metricPage.metricCode, ...holdingCodes, ...(metricPage.quarterlyGrowthMetricCode ? [metricPage.quarterlyGrowthMetricCode] : []), ...(metricPage.partsOnPage ? metricPage.partMetricCodes ?? [] : [])],
       STOCK_HISTORY_LIMIT
     )),
     // 計算依據（2026-10-01）。不帶條件直接打。

@@ -44,8 +44,8 @@ export function useStockPinnedMetricsSync() {
         try {
           const { slugs } = await authedFetch<{ slugs: string[] | null }>('/users/me/pinned-metrics')
           if (slugs !== null) {
-            pinnedSlugs.value = slugs
-            lastSaved = JSON.stringify(slugs)
+            pinnedSlugs.value = currentPinSlugs(slugs)
+            lastSaved = JSON.stringify(pinnedSlugs.value)
           } else if (hasRemembered()) {
             // 帳號還在用預設，畫面卻是 cookie 留下的舊清單：換回預設
             pinnedSlugs.value = [...DEFAULT_PINNED_METRIC_SLUGS]

@@ -3,7 +3,7 @@
 // 跑：node scripts/check-metric-composition.mjs
 import assert from 'node:assert/strict'
 // shared/utils/metric-composition.ts 沒有 import，Node 直接剝型別載入（2026-10-08，取代原本用正規表達式剝型別註記的做法）
-import { COMPOSITION_TOLERANCE, compositionRow, foldSmallLayers, metricComposition, SMALL_LAYER_SHARE } from '../shared/utils/metric-composition.ts'
+import { COMPOSITION_TOLERANCE, compositionRow, compositionTableColumns, foldSmallLayers, metricComposition, SMALL_LAYER_SHARE } from '../shared/utils/metric-composition.ts'
 
 assert.equal(COMPOSITION_TOLERANCE, 0.03, '容差是 5 × 0.005 的進位預算，改動要連同註解一起想清楚')
 
@@ -87,5 +87,16 @@ assert.equal(zero.usable, false)
 assert.equal(zero.rows.length, 2)
 // 要變號的成分（業外損益組成的財務成本是正數、是支出）
 assert.deepEqual(metricComposition([opexEntry(1, [3, 2, 0, 0]), opexEntry(2, [5, 3, 0, 0])], 'total', opexCodes, ['admin']).rows.map(row => row.parts), [[3, -2, 0, 0], [5, -3, 0, 0]])
+
+// 歷年表的成分欄（partsOnPage，2026-12-08）：兩項以上有數字才加欄、照最新一期由大到小；拆不開的期別不在 partsByPeriod 裡（格子寫「－」）
+const period = (year, quarter, total, parts) => ({ fiscalYear: year, fiscalQuarter: quarter, ...opexEntry(total, parts) })
+const tsmcTable = compositionTableColumns([period(2026, 1, 13.9, [0.7, 3.1, 10.1, 0]), period(2026, 2, 14.24, [0.69, 3.15, 10.4, 0]), period(2026, 3, 9.9, [1, 1, 1, null])], 'total', opexCodes)
+assert.deepEqual(tsmcTable.columns, [2, 1, 0])
+assert.deepEqual(tsmcTable.partsByPeriod.get('2026-2'), [0.69, 3.15, 10.4, 0])
+assert.equal(tsmcTable.partsByPeriod.has('2026-3'), false)
+// 只有一項有數字（沒買回庫藏股的股東總回饋率、萬海的營業費用全是管理費用）：那一欄跟合計一樣，不加
+assert.deepEqual(compositionTableColumns([period(2024, null, 2.19, [2.19, 0, 0, 0]), period(2025, null, 1.42, [1.42, 0, 0, 0])], 'total', opexCodes).columns, [])
+// 台泥的股東總回饋率：現金股利 3.45＋買回 0.52＝3.97 → 兩欄，現金股利在前
+assert.deepEqual(compositionTableColumns([period(2024, null, 3.15, [3.15, 0, 0, 0]), period(2025, null, 3.97, [3.45, 0.52, 0, 0])], 'total', opexCodes).columns, [0, 1])
 
 console.log('metric composition rows and small layers: ok')
