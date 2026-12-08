@@ -27,7 +27,7 @@ watch(() => activeWatchlist.value?.id, (id) => {
 })
 
 // ---- 欄位 ----
-// 依類別分段，每一段的欄位是那一類篩選的欄位組合（useWatchlistColumns，2026-11-06）：收盤價、漲跌、除息／發放固定在前面，後面是選的那一組；
+// 依類別分段，每一段的欄位是那一類篩選的欄位組合（useWatchlistColumns，2026-11-06）：沒有固定欄（2026-12-08，使用者選「拿掉固定欄」），收盤價、漲跌跟篩選一樣是組合裡的一般欄位；
 // 欄位設定、表頭的移動與移除都改那一組，篩選也跟著變。欄位設定所有清單共用一套（使用者的決定）。
 const { sources, loaded: columnsLoaded, load: loadColumns, clear: clearColumns, columnsOf, saveFields, categoriesOf, linksOf } = useWatchlistColumns()
 await useFilterSchema()
@@ -114,12 +114,12 @@ watch(() => (firstPaintPending.value ? null : rows.value), (list) => {
 const skeletonCode = (kind: WatchlistKind, index: number) => `${kind[0]}${index}`
 const skeletonNotes = computed<Record<string, string>>(() => Object.fromEntries(WATCHLIST_KINDS.flatMap(kind => Array.from({ length: noteHints[kind].value }, (_, index) => [skeletonCode(kind, index), '為什麼想追蹤這一檔']))))
 const skeletonRowsOf = (kind: WatchlistKind) => Array.from({ length: rowHints[kind].value }, (_, index): WatchlistRow => ({
-  code: skeletonCode(kind, index), name: '', kind, values: {}, change: null, changePercent: null, nextDividendEvent: null
+  code: skeletonCode(kind, index), name: '', kind, values: {}
 }))
 // 只有這一類有列才有這一段；只有一段時不寫標題，就是一張表
 const sections = computed(() => WATCHLIST_KINDS.flatMap((kind) => {
   const sectionRows = firstPaintPending.value ? skeletonRowsOf(kind) : rows.value.filter(row => row.kind === kind)
-  return sectionRows.length ? [{ kind, label: WATCHLIST_KIND_LABELS[kind], rows: sectionRows, columns: [...WATCHLIST_FIXED_COLUMNS, ...columnsOf(kind)] }] : []
+  return sectionRows.length ? [{ kind, label: WATCHLIST_KIND_LABELS[kind], rows: sectionRows, columns: columnsOf(kind) }] : []
 }))
 const { keyword, fetchSuggestions, firstMatch } = useStockSearch()
 // el-autocomplete 在沒有反白項目時把 aria-activedescendant 指到不存在的 "…-item--1"（axe critical），同頁首搜尋的處理
@@ -159,7 +159,6 @@ const watchlistFull = computed(() => typeof watchlistLimit.value === 'number' &&
 // 分享連結（2026-10-19，SharedShareButton）：可以一起分享的是表格上現在的欄位；備註原本「只有你自己看得到」，預設不分享。
 // 多段時欄名前面寫類別：普通股與特別股都有「殖利率」，勾選時要分得開（分享頁的表頭照型錄，看不到這個前綴）
 const shareColumns = computed(() => [
-  ...WATCHLIST_FIXED_COLUMNS.map(column => ({ key: column.field, label: column.label })),
   ...sections.value.flatMap(({ kind, label }) => columnsOf(kind).map(column => ({ key: column.field, label: sections.value.length > 1 ? `${label}・${column.label}` : column.label }))),
   { key: 'note', label: '備註', sensitive: true }
 ])

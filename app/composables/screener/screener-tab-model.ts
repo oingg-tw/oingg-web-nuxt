@@ -359,7 +359,8 @@ export function scopeFor(tab: Pick<ScreenerTab, 'slots'>) {
 
 // 還沒查到結果的欄位（網址、範本、換欄位組合時先放進去的）：表頭先寫型錄的名稱，查詢失敗時才不會一直停在 liveMarketCap.EOD 這種代號
 //（2026-12-07，本機業務中台查詢 500 時看到）。型錄外的三欄照查詢回來時的寫法；查到了 applyRunResult 換成回應的
-const OFF_CATALOG_LABELS: Record<string, string> = { 'stock.price': '收盤價', [SECTOR_FIELD_ID]: '類股', [HELD_FIELD_ID]: '已經持有' }
+// 觀察清單、持股的欄名也讀這一份（useWatchlistColumns，2026-12-08 欄名同篩選）
+export const OFF_CATALOG_LABELS: Record<string, string> = { 'stock.price': '收盤價', [SECTOR_FIELD_ID]: '類股', [HELD_FIELD_ID]: '已經持有' }
 export function pendingColumns(categories: MetricCategory[] | undefined, fields: string[]): ResultColumnChoice[] {
   return fields.map((field) => {
     const located = categories ? locateFieldInSchema(categories, field) : null

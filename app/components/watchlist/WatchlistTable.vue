@@ -7,11 +7,11 @@ import type { SheetCopyValue } from '~/utils/sheet-grid'
 
 // 觀察清單的一段（一類），/watchlist 與分享頁 /share/[token] 共用。表格是篩選的結果表 SharedMetricTable（2026-11-11，使用者：「以篩選
 // 那邊的表格為主」，電腦版「拿掉，跟篩選一樣」、手機「改成篩選的卡片」）：河道位置的軌道、年增率的漲跌色、格子連到指標頁、表頭選單、
-// 窄的時候是卡片，都跟篩選一樣。這裡只管觀察清單自己的：漲跌與除息／發放怎麼寫、名稱下面的備註、骨架。2026-10-17 到這天電腦版是
+// 窄的時候是卡片，都跟篩選一樣。這裡只管觀察清單自己的：名稱下面的備註、骨架（2026-12-08 起沒有漲跌、除息／發放這兩個固定欄，收盤價、漲跌是型錄的一般欄位）。2026-10-17 到這天電腦版是
 // SharedSheetGrid（試算表），11-07 起 1279px 以下是對齊的四欄表。資料（rows）由呼叫端用 useWatchlistStocks 抓。
 const props = withDefaults(defineProps<{
   rows: WatchlistRow[]
-  // 固定欄（WATCHLIST_FIXED_COLUMNS）加這一類的欄位組合
+  // 這一類的欄位組合
   columns: ScreenerResultTableColumn[]
   // 這一類的型錄：格式化與欄位設定挑指標都用它（useWatchlistColumnCatalog 的 categoriesOf）
   categories: MetricCategory[]
@@ -27,7 +27,7 @@ const props = withDefaults(defineProps<{
   editable?: boolean
   // rows 是骨架列（列數照上次）
   skeleton?: boolean
-  // 存這一類的欄位組合（不含固定欄）：欄位設定、表頭選單的移動與移除、拖曳。回 false＝沒存到
+  // 存這一類的欄位組合：欄位設定、表頭選單的移動與移除、拖曳。回 false＝沒存到
   save?: (fields: string[]) => Promise<boolean>
 }>(), { notes: () => ({}), editable: false, skeleton: false, save: undefined })
 const slots = defineSlots<{
@@ -38,32 +38,13 @@ const slots = defineSlots<{
 const byCode = computed(() => new Map(props.rows.map(row => [row.code, row])))
 const tableRows = computed<ScreenerResultRow[]>(() => props.rows.map(row => ({ symbol: row.code, name: row.name, values: row.values })))
 
-const signed = (value: number, text: string) => minusSign(`${value > 0 ? '+' : ''}${text}`)
-const changeText = (row: WatchlistRow | undefined) =>
-  !row || row.change === null || row.changePercent === null ? '－' : `${signed(row.change, row.change.toFixed(2))} (${signed(row.changePercent, row.changePercent.toFixed(2))}%)`
-const exDividendText = (row: WatchlistRow | undefined) => {
-  const event = row?.nextDividendEvent
-  if (!event) return '－'
-  const amount = dividendEventAmount(event)
-  return `${event.date.slice(5).replace('-', '/')} ${dividendEventLabel(event)}${amount ? ` ${amount}` : ''}`
-}
-// 漲跌與除息／發放不是型錄的欄位：值是漲跌幅與日期（排序照它們），字要看整列。除息／發放最早的排前面
-const tableColumns = computed<ScreenerResultTableColumn[]>(() => props.columns.map((column) => {
-  if (column.field === WATCHLIST_CHANGE) {
-    return { ...column, format: (_raw, row) => changeText(byCode.value.get(row.symbol)), cellClass: (_raw, row) => priceDirectionClass(byCode.value.get(row.symbol)?.change ?? null), minWidth: 150, sample: '+00.00 (+0.00%)' }
-  }
-  if (column.field === WATCHLIST_EX_DIVIDEND) {
-    return { ...column, format: (_raw, row) => exDividendText(byCode.value.get(row.symbol)), ascendingFirst: true, minWidth: 170, sample: '00/00 除息 0.00 元' }
-  }
-  return column
-}))
 
 // 排序只在這一頁、不存；傳回表格：搬動欄位後表格重掛，要靠它保留排序
 const sort = ref<{ field: string | null, order: 'ascending' | 'descending' | null }>({ field: null, order: null })
 // 表格先照新的欄位畫（欄位設定按儲存就關），沒存到（例如欄位組合的額度滿了）要回到存過的那一組：重掛，欄位照 columns
 const resetKey = ref(0)
 async function save(fields: string[]) {
-  if (props.save && !(await props.save(fields.filter(field => !WATCHLIST_FIXED_COLUMNS.some(column => column.field === field))))) resetKey.value++
+  if (props.save && !(await props.save(fields))) resetKey.value++
 }
 // 畫面上由上到下的代號（持股切換損益／指標時沿用順序，見 pages/holdings/index.vue 的 switchView）
 const metricTable = ref<{ displayedSymbols: string[], exportMatrix: () => SheetCopyValue[][] } | null>(null)
@@ -79,7 +60,7 @@ defineExpose({ displayedSymbols: computed(() => metricTable.value?.displayedSymb
         ref="metricTable"
         :key="resetKey"
         :rows="tableRows"
-        :columns="tableColumns"
+        :columns="columns"
         :categories="categories"
         sort-mode="client"
         :sort-field="sort.field"

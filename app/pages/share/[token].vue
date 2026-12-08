@@ -40,12 +40,11 @@ const holdings = computed(() => (share.value.kind === 'holdings' ? share.value :
 
 // ---- 觀察清單 ----
 // 分享時存的欄位也換成留下來的那一支（replaced-metrics.ts，例如殖利率 2026-10-24 改讀自算），同觀察清單。分段同 /watchlist：
-// 固定欄每一段都有，其餘的欄位看 id 是哪一類的（useWatchlistColumnCatalog），表頭照型錄
+// 欄位看 id 是哪一類的（useWatchlistColumnCatalog），表頭照型錄；2026-12-08 起沒有固定欄，舊的分享裡的「漲跌」「除息／發放」不畫
 const { sources, columnOf, belongsTo, categoriesOf, linksOf } = useWatchlistColumnCatalog()
 // 表格是篩選的結果表（el-table 在伺服器不畫列）：接手前先畫骨架，列不會在瀏覽器裡才冒出來把下面推開
 const hasHydrated = useHasHydrated()
 const sharedColumns = computed(() => (watchlist.value?.columns ?? []).filter(column => column.key !== 'note').map(column => ({ field: replacedField(column.key), label: column.label })))
-const fixedColumns = computed(() => sharedColumns.value.filter(({ field }) => WATCHLIST_FIXED_COLUMNS.some(column => column.field === field)))
 const columnsOfKind = (kind: WatchlistKind) => sharedColumns.value.flatMap(({ field }) => (belongsTo(kind, field) ? [columnOf(kind, field)] : []))
 const sharedItems = computed(() => watchlist.value?.watchlistItems ?? [])
 const notes = computed(() => Object.fromEntries(sharedItems.value.flatMap(item => (item.note ? [[item.symbol, item.note]] : []))))
@@ -58,7 +57,7 @@ const { rows, priceDate } = useWatchlistStocks(codes, computed(() => ({
 })), sources)
 const sections = computed(() => WATCHLIST_KINDS.flatMap((kind) => {
   const sectionRows = rows.value.filter(row => row.kind === kind)
-  return sectionRows.length ? [{ kind, label: WATCHLIST_KIND_LABELS[kind], rows: sectionRows, columns: [...fixedColumns.value, ...columnsOfKind(kind)] }] : []
+  return sectionRows.length ? [{ kind, label: WATCHLIST_KIND_LABELS[kind], rows: sectionRows, columns: columnsOfKind(kind) }] : []
 }))
 
 // ---- 標題列：檔數與收盤日 ----

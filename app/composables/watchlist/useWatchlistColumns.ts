@@ -9,26 +9,18 @@ import type { PresetSelectItem } from '~/components/screener/ScreenerPresetSelec
 //   - 型錄、欄名、格式、取值都是篩選的（useEtfSource、usePreferredSource）；組合是 /screener/column-presets，在這裡改，篩選也跟著變
 //   - 每一類用哪一組記在組合的 isDefault（業務中台每個 universe 各一組），所有清單共用（2026-10-19 的決定不變），不另外存
 //   - 改名、刪除、複製只在篩選做，這裡只選與設定欄位：沒有組合時設定欄位會新增一組
-//   - 收盤價、漲跌、除息／發放固定在前面、不能移動或移除：後兩欄不是型錄的欄位，篩選沒有
+//   - 沒有固定欄（2026-12-08，使用者：「觀察清單 欄位邏輯是否可以跟篩選相同就好」，選「拿掉固定欄」）：收盤價、收盤價漲跌、收盤價漲跌幅是型錄的
+//     一般欄位，跟篩選一樣能加、移、刪；除息／發放先拿掉（使用者「請數據中台做，先拿掉」），等數據中台的型錄欄位
 
 export const WATCHLIST_KINDS = ['common', 'etf', 'preferred'] as const
 export const WATCHLIST_KIND_LABELS: Record<WatchlistKind, string> = { common: '普通股', etf: 'ETF', preferred: '特別股' }
 
-export const WATCHLIST_FIXED_COLUMNS: ScreenerResultTableColumn[] = [
-  { field: 'stock.price', label: '收盤價', pinned: true },
-  { field: WATCHLIST_CHANGE, label: '漲跌', pinned: true },
-  { field: WATCHLIST_EX_DIVIDEND, label: '除息／發放', pinned: true }
-]
-const isFixed = (field: string) => WATCHLIST_FIXED_COLUMNS.some(column => column.field === field)
-// 組合裡的收盤價跟固定欄重複，不畫第二次
-const PRICE_FIELDS: Record<WatchlistKind, string> = { common: 'stock.price', etf: 'close.snapshot', preferred: 'close.snapshot' }
-
 // 內建的基本欄位沒有 id（同篩選），選單上用這個代表
 const BASIC_SET_ID = 'basic'
-// 普通股的基本欄位＝篩選的「總覽」（業務中台的官方欄位範本 overview：訪客、沒有欄位組合的帳號在篩選看到的那一組），收盤價是固定欄、不重複。
+// 普通股的基本欄位＝篩選的「總覽」（業務中台的官方欄位範本 overview：訪客、沒有欄位組合的帳號在篩選看到的那一組），一模一樣（2026-12-08 起收盤價也在：觀察清單沒有固定欄了，使用者選「跟總覽一樣」）。
 // 2026-12-07 以前只有本益比、股價淨值比兩欄：觀察清單前面還有三欄固定欄，持股的指標檢視沒有固定欄，就只剩兩欄（使用者：「holdings 指標的
 // 基本欄位有哪些？只剩下兩個欄位是不是不合理」）。寫死而不是讀範本：範本晚到，表格會先畫空的再跳。範本改了 scripts/check-replaced-metrics.mjs 會紅
-export const COMMON_BASIC_FIELDS = ['liveMarketCap.EOD', 'exchangePeRatio.EOD', 'livePbRatio.EOD', 'liveCashDividendYield.EOD', 'roe.TTM', 'eps.TTM', 'epsGrowthRate.Q']
+export const COMMON_BASIC_FIELDS = ['stock.price', 'liveMarketCap.EOD', 'exchangePeRatio.EOD', 'livePbRatio.EOD', 'liveCashDividendYield.EOD', 'roe.TTM', 'eps.TTM', 'epsGrowthRate.Q']
 
 const withoutHeld = (categories: MetricCategory[]) => categories
   .map(category => ({ ...category, metrics: category.metrics.filter(metric => metric.key !== HELD_FIELD_ID) }))
@@ -41,16 +33,15 @@ export function useWatchlistColumnCatalog() {
 
   function columnOf(kind: WatchlistKind, field: string): ScreenerResultTableColumn {
     if (kind !== 'common') return sources[kind].column(field)
-    if (field === SECTOR_FIELD_ID) return { field, label: '類股' }
     const located = locateFieldInSchema(schema.value.categories, field)
-    // 欄名同篩選（2026-12-08，使用者選「欄名同篩選」）：本益比、股價淨值比原本用短名，跟篩選的「交易所 本益比」「即時 股價淨值比」對不上
-    return { field, label: located ? columnLabelFrom(metricDisplayName(located.metric), located.field.name) : field }
+    // 欄名同篩選（2026-12-08，使用者選「欄名同篩選」）：本益比、股價淨值比原本用短名，跟篩選的「交易所 本益比」「即時 股價淨值比」對不上；
+    // 型錄外的收盤價（stock.price，同日起是一般欄位）與類股照篩選的 OFF_CATALOG_LABELS
+    return { field, label: located ? columnLabelFrom(metricDisplayName(located.metric), located.field.name) : OFF_CATALOG_LABELS[field] ?? field }
   }
 
   // 這個欄位是不是這一類的：ETF、特別股的 id 帶 .snapshot，普通股的不帶。上游拿掉的欄位不畫（同篩選），
   // 已經持有是私人資料，也讀不到別人的，不放進清單與分享
   function belongsTo(kind: WatchlistKind, field: string): boolean {
-    if (isFixed(field) || field === PRICE_FIELDS[kind]) return false
     if (snapshotField(field) === HELD_FIELD_ID) return false
     const snapshot = snapshotField(field) !== field
     if (kind !== 'common') return snapshot && sources[kind].knownField(field)

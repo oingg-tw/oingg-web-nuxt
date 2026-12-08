@@ -291,7 +291,7 @@ watch(() => (!pending.value && namesReady.value && holdings.value.length ? baseR
 })
 // 骨架列的代號跟真的一樣短（同觀察清單：表格拿它估欄寬）
 const skeletonRowsOf = (kind: WatchlistKind) => Array.from({ length: kindRowHints[kind].value }, (_, index): WatchlistRow => ({
-  code: `${kind[0]}${index}`, name: '', kind, values: {}, change: null, changePercent: null, nextDividendEvent: null
+  code: `${kind[0]}${index}`, name: '', kind, values: {}
 }))
 // 讀完（HoldingsPageShell 的 loading）、分得出類別、欄位組合與第一批數字都到了才畫真的列
 function metricSections(loading: boolean) {

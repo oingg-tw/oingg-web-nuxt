@@ -1,5 +1,5 @@
 // 觀察清單依類別分段，欄位組合跟篩選共用（2026-11-06，使用者選方案 B：「這樣就可以跟篩選那邊的欄位設定共用一套，簡化管理」）：
-//   - 混合清單分成普通股、ETF、特別股三段，每一段先是固定欄（收盤價、漲跌、除息／發放），各段讀得到自己的數字
+//   - 混合清單分成普通股、ETF、特別股三段，各段讀得到自己的數字；2026-12-08 起沒有固定欄（使用者選「拿掉固定欄」），收盤價是基本欄位裡的一般欄位
 //   - 只有一種類別時沒有分段標題；ETF 只問清單上的 ETF，一次 200 檔；不再碰 /users/me/watchlist-columns
 //   - 顯示欄位：選一組＝那一類的 isDefault，選基本欄位＝清掉；欄位設定：有組合就改那一組，基本欄位就新增一組並設成預設，額度滿了開額度彈窗
 //   - ETF 讀不到時只有 ETF 那一段空著，普通股照常顯示
@@ -22,7 +22,8 @@ const check = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${lab
 
 const MIXED = ['2330', '0050', '2881A']
 const TOKEN = 'Zq3x9VbN1mKp7RtY2wLc8A'
-const FIXED_HEADERS = ['代號', '名稱', '收盤價', '漲跌', '除息／發放']
+// 2026-12-08 拿掉的固定欄：不該再出現（除息／發放等數據中台的型錄欄位）
+const GONE_FIXED = ['漲跌', '除息／發放']
 const SHARE = {
   kind: 'watchlist',
   name: '朋友的清單',
@@ -158,7 +159,7 @@ console.log('混合清單（1440）')
   const preferred = sectionOf(page, '特別股')
   for (const [name, section] of [['普通股', common], ['ETF', etf], ['特別股', preferred]]) {
     const headers = await headersOf(section)
-    check(FIXED_HEADERS.every((header, index) => headers[index] === header), `${name}：固定欄在最前面（${headers.join('、')}）`)
+    check(headers[0] === '代號' && headers[1] === '名稱' && !headers.some(text => GONE_FIXED.includes(text)), `${name}：沒有固定欄（${headers.join('、')}）`)
   }
   check(/^\d/.test(await cellOf(common, '台積電', '交易所 本益比')), '普通股讀得到本益比')
   check(/^\d/.test(await cellOf(etf, '0050', '規模')), 'ETF 讀得到規模')
@@ -309,9 +310,9 @@ console.log('手機（375）')
   // 同篩選結果的手機：一檔一張卡片，固定欄在前面，排序是卡片上面的排序列
   check(await etf.locator('.smt-card:visible').count() === 1 && await etf.locator('.smt-table-view').isHidden(), '卡片，不是表格')
   const labels = (await etf.locator('.smt-card:visible dt').allInnerTexts()).map(text => text.trim())
-  check(labels.slice(0, 3).join('、') === '收盤價、漲跌、除息／發放' && labels.some(text => sameHeader(text, '規模')), `卡片：固定欄在前、ETF 的欄位在後（${labels.join('、')}）`)
+  check(!labels.some(text => GONE_FIXED.includes(text)) && labels.some(text => sameHeader(text, '規模')), `卡片：沒有固定欄、是 ETF 的欄位（${labels.join('、')}）`)
   const sortOptions = await etf.locator('.sort-control__select option').allInnerTexts()
-  check(['收盤價', '漲跌', '除息／發放'].every(label => sortOptions.includes(label)) && await etf.locator('.smt-columns-open').isVisible(), `排序列與「欄位 N 個」（${sortOptions.join('、')}）`)
+  check(!sortOptions.some(text => GONE_FIXED.includes(text)) && sortOptions.some(text => sameHeader(text, '規模')) && await etf.locator('.smt-columns-open').isVisible(), `排序列與「欄位 N 個」（${sortOptions.join('、')}）`)
   await page.getByRole('button', { name: '編輯', exact: true }).click()
   check(await etf.locator('.smt-card__actions:visible').count() === 1, '編輯：卡片底下有備註、移除')
   await shot(page, 'mixed-375-edit')
