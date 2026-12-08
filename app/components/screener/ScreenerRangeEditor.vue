@@ -152,12 +152,11 @@ const equalValue = computed<number | null>({
 // 底下寫它的出處（數據中台的出處與補充；只寫按下的那一個，不然一排選項底下會是一整段出處）
 // 條件照選項本身的上下限定：min、max 是 defineModel，寫進去之後要等父層下一輪才讀得回來，這時讀它們會拿到舊值（2026-11-25 DEV 量到：
 // 按「8～9 分」條件停在「大於」，上限 9 存著卻沒有欄位顯示）
-// 避開的那一排（2026-12-08，使用者選「另一排，按了篩掉那段」）：帶 keep 的選項另一排，按下去填 keep（留下的那一邊），條件照舊寫實際的範圍，
-// 那一段的公司就篩掉了；按下的是哪一顆也照 keep 比。只有一邊的排除畫不出來（「之外」要兩邊），所以填相反的那一邊；整數分數的相反（0 分 → 1 分以上）
-// 數據中台算好，網站不自己算
+// 只有「常用」一排（2026-12-08，使用者：網站不能用「避開」「排除」這類字，選「不分排、不取名」，「就常用就好」）：按鈕寫留下的範圍。
+// 數據中台帶 keep 的那 10 個（label 寫的是篩掉的那一段、按下填 keep）要它改給寫留下那一邊的按鈕文字，給之前不列——寫「−10% 以下」按下卻篩出另一邊會讀反。
+// shortcut: 數據中台給了留下那一邊的按鈕文字（或改成一般選項）之後，拿掉這個過濾。按下填的範圍與按下的是哪一顆照 keep 比（boundsOf），那時就用得到
 const boundsOf = (preset: RangePreset) => preset.keep ?? preset
 const usualPresets = computed(() => props.presets?.filter(preset => !preset.keep) ?? [])
-const avoidPresets = computed(() => props.presets?.filter(preset => preset.keep) ?? [])
 function applyPreset(preset: RangePreset) {
   const { min: lower, max: upper } = boundsOf(preset)
   exclude.value = false
@@ -166,8 +165,7 @@ function applyPreset(preset: RangePreset) {
   mode.value = modeOf(lower, upper, false)
 }
 const activePreset = computed(() => (exclude.value ? null : props.presets?.find(preset => boundsOf(preset).min === min.value && boundsOf(preset).max === max.value) ?? null))
-// 底下那一行：按下的寫出處，避開那一排也是（標籤寫避開、條件寫留下的那一邊，看得懂；多一句「篩掉…的公司」在手機折成兩行，條件會往下跳）；
-// 沒按下、或那一顆沒有出處，寫按了會怎樣
+// 底下那一行：按下的寫出處；沒按下、或那一顆沒有出處，寫按了會怎樣
 const presetHint = computed(() => (activePreset.value?.source ? `出處：${activePreset.value.source}` : '按下就填進下面的條件'))
 
 // 預設值（2026-11-25，使用者要篩選有三種選法：預設範圍＝上面的按鈕、預設值＝這段、自定義＝輸入框）：新增條件（上下限都空）一打開設定範圍，
@@ -252,16 +250,6 @@ defineExpose({ reset })
         <div class="range-editor__presets" role="group" aria-label="常用範圍">
           <div class="range-editor__preset-list">
             <button v-for="preset in usualPresets" :key="preset.label" type="button" class="hub-chip" :aria-pressed="activePreset === preset" @click="applyPreset(preset)">{{ preset.label }}</button>
-          </div>
-          <p v-if="!avoidPresets.length" class="range-editor__hint">{{ presetHint }}</p>
-        </div>
-      </template>
-      <!-- 避開的那一排（2026-12-08）：說明那一行放在最後一排底下，兩排共用 -->
-      <template v-if="avoidPresets.length">
-        <span class="range-editor__label" aria-hidden="true">避開</span>
-        <div class="range-editor__presets" role="group" aria-label="避開的範圍，按下就篩掉這一段">
-          <div class="range-editor__preset-list">
-            <button v-for="preset in avoidPresets" :key="preset.label" type="button" class="hub-chip" :aria-pressed="activePreset === preset" @click="applyPreset(preset)">{{ preset.label }}</button>
           </div>
           <p class="range-editor__hint">{{ presetHint }}</p>
         </div>

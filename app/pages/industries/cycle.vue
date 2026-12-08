@@ -327,7 +327,7 @@ const heatOption = computed(() => {
     <section class="stock-page-section" aria-labelledby="industries-cycle-notes-heading">
       <h2 id="industries-cycle-notes-heading" class="stock-page-section__title">看這些數字要注意什麼？</h2>
       <ul class="industries-page__notes">
-        <li>起伏幅度是年增率的標準差：數字越大，營收一下大增、一下大減的幅度越大。用三個月累計而不是單月，是為了避開農曆年落在一月或二月造成的單月暴衝。</li>
+        <li>起伏幅度是年增率的標準差：數字越大，營收一下大增、一下大減的幅度越大。用三個月累計而不是單月，是為了不受農曆年落在一月或二月造成的單月暴衝影響。</li>
         <li>相關係數介於 −1 到 1：越接近 1，營收年增率越跟著景氣同時指標一起上下；接近 0 代表兩者沒有一起動。景氣同時指標用國家發展委員會公布的去趨勢值，只到 {{ summary?.indicatorLastMonth ?? '最新公布月份' }}。</li>
         <li v-if="coversCycle15">資料約 {{ yearsCovered }} 年，涵蓋國家發展委員會認定的第 15 次景氣循環（起點 2016 年 2 月、高峰 2022 年 1 月、終點 2023 年 4 月）和之後的擴張期；一個類股在下一次循環的表現可能不同。</li>
         <li v-else>資料大約只有 {{ yearsCovered ?? '數' }} 年，大概只涵蓋一次景氣循環；一個類股在下一次循環的表現可能不同。</li>
