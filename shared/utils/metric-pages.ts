@@ -383,6 +383,8 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   psrRiverBand: 'psr', liveShareholderYield: 'shareholder-yield',
   dividendYield: 'dividend', cashDividendYield: 'dividend', liveCashDividendYield: 'dividend', dividendPerShare: 'dividend', liveDividendPerShare: 'dividend',
   threeMarginsRising: 'margins',
+  // 三率三升拆成的三支雙升（2026-12-09，數據中台 29ee517：個股輪廓的體質改善改由這三支組成）：財報三率頁畫的就是這三個比率的單季數字與三率三升
+  grossMarginRising: 'margins', operatingMarginRising: 'margins', netProfitMarginRising: 'margins',
   // 會計師示警（2026-11-22）：基本資料頁有「會計師對X的財報有沒有示警？」那一段，摘要卡也寫著
   auditorWarning: 'profile',
   // 主要管理階層薪酬（同日，B 批第 6 項）：基本資料頁「經營團隊一年領多少？」那一段
