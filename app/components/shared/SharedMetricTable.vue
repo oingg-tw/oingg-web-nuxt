@@ -3,6 +3,7 @@ import { Loading } from '@element-plus/icons-vue'
 import type { TableInstance } from 'element-plus'
 import type { ScreenerResultRow } from '~/composables/screener/useFilterSearch'
 import type { MetricCategory } from '~/composables/screener/useFilterSchema'
+import type { SheetCopyValue } from '~/utils/sheet-grid'
 import type { ColumnDraft } from './SharedColumnSettings.vue'
 import type { ColumnMenuAction } from './SharedColumnMenu.vue'
 // 結果表：普通股、特別股、ETF 三組篩選，加上觀察清單與它的分享頁（2026-11-11，使用者：「以篩選那邊的表格為主…請把結果表格抽出為
@@ -482,7 +483,21 @@ const cardRows = computed(() => {
   return order === 'descending' ? sorted.reverse() : sorted
 })
 // 畫面上由上到下的代號：表格跟卡片同一個順序（client 模式 el-table 用同一個比較函式排，後端排的照收到的順序）。持股切換損益／指標時拿來沿用順序
-defineExpose({ displayedSymbols: computed(() => cardRows.value.map(row => row.symbol)) })
+// 匯出用（2026-12-08 持股明細匯出 CSV，使用者選「畫面是哪個就匯哪個」）：畫面上的欄與列，列同 displayedSymbols 的順序。數字照原始值
+//（不寫萬、億、不截有效位數），類別與文字照格子的字，沒有值是空格子；表頭帶型錄的單位
+function exportMatrix(): SheetCopyValue[][] {
+  const located = (field: string) => locateFieldInSchema(props.categories, field)
+  const head = orderedColumns.value.map((column) => {
+    const unit = located(column.field)?.field.unit
+    return unit ? `${displayLabel(column)}（${unit}）` : displayLabel(column)
+  })
+  return [['代號', '名稱', ...head], ...cardRows.value.map(row => [row.symbol, row.name ?? '', ...orderedColumns.value.map((column) => {
+    const raw = row.values[column.field]?.value
+    if (raw == null) return null
+    return typeof raw === 'number' && !column.format && located(column.field)?.metric.kind !== 'categorical' ? raw : formatValue(column, row)
+  })])]
+}
+defineExpose({ displayedSymbols: computed(() => cardRows.value.map(row => row.symbol)), exportMatrix })
 
 // 名稱欄跟著資料寬（2026-10-22，使用者：「screener 名稱 的 欄位 寬度 符合資料寬度就好」）：目前載入的列裡最長的名稱，用表格的字型量，
 // 加格子左右內距 24px；不窄於表頭（「名稱」兩個字＋排序圖示＋按鈕內距）。原本三組固定 160px（ETF 簡稱常有 8 個字），普通股兩三個字的

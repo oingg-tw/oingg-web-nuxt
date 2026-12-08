@@ -12,6 +12,7 @@
 //     頁首兩顆並排；持股明細的標題列照方案 B（標題、切換、沒有框的分享同一行）；排序照方案 A：損益與指標都是一行字加方向、沒有框，
 //     寬螢幕損益的表頭打開指標同一個選單（只有排序）
 //   - 損益的表頭：排序圖示在欄名後面，每一欄都是（2026-12-06）
+//   - 匯出 CSV（2026-12-08，使用者選「畫面是哪個就匯哪個」）：損益是持股表的欄、數字是原始值、有 BOM；指標每一類一段、段落前寫類別
 //   - 重新整理時骨架跟資料一樣高（兩種檢視、寬窄都量；名稱長的 ETF 00878 也在）；登入後沒有 hydration 警告；axe 亮、暗
 // 持股、交易紀錄、欄位組合、方案是攔截的假資料（寫入記下來比對，其他寫入一律擋下），指標數字讀真的本機業務中台。
 //
@@ -19,6 +20,7 @@
 // BASE= 換伺服器；DIR=資料夾 存截圖）
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
+import { readFileSync } from 'node:fs'
 
 const base = process.env.BASE ?? 'http://localhost:3000'
 const dir = process.env.DIR
@@ -268,6 +270,33 @@ console.log('損益（1440，預設）')
   await settled(dark)
   check(await axe(dark, '.holdings-page__list-head, .view-table') === '0', 'axe（損益、暗）')
   await darkContext.close()
+}
+
+console.log('匯出 CSV（1440）')
+{
+  const state = newState(MIXED)
+  const ctx = await newContext(1440, state, { view: 'pnl' })
+  const page = await open(ctx)
+  const exportFile = async () => {
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '匯出 CSV' }).click()])
+    return { name: download.suggestedFilename(), text: readFileSync(await download.path(), 'utf8') }
+  }
+  const pnl = await exportFile()
+  const pnlLines = pnl.text.replace(/^\uFEFF/, '').split('\r\n')
+  check(pnl.text.startsWith('\uFEFF'), 'CSV 開頭有 BOM（Excel 才認得 UTF-8）')
+  check(/^持股明細（損益）_.+_\d{4}-\d{2}-\d{2}\.csv$/.test(pnl.name), `檔名寫檢視、帳戶、日期：${pnl.name}`)
+  check(pnlLines[0].startsWith('代號,名稱,類別,平均成本（元）,股數,市值（元）,'), `損益的表頭照畫面的欄、帶單位：${pnlLines[0]}`)
+  check(pnlLines.length === 1 + MIXED.length, `一檔一列（${pnlLines.length - 1} 列）`)
+  const tsmc = pnlLines.find(line => line.startsWith('2330,'))
+  check(!!tsmc && tsmc.startsWith('2330,台積電,普通股,50,1000,100000,'), `數字是原始值，不寫萬、億：${tsmc}`)
+  await page.getByRole('radio', { name: '指標' }).click({ force: true })
+  await settled(page)
+  const metrics = await exportFile()
+  const metricLines = metrics.text.replace(/^\uFEFF/, '').split('\r\n')
+  check(metrics.name.startsWith('持股明細（指標）_'), `指標檢視的檔名：${metrics.name}`)
+  check(['普通股', 'ETF', '特別股'].every(label => metricLines.includes(label)), `指標每一類一段、段落前寫類別：${metricLines.filter(line => !line.includes(',')).join('｜')}`)
+  check(metricLines.filter(line => line.startsWith('代號,名稱,')).length === 3, '每一段有自己的表頭')
+  await ctx.close()
 }
 
 console.log('損益與指標同一條斷點（持股明細這一塊 722）')

@@ -3,6 +3,7 @@ import type { ScreenerResultTableColumn } from '~/components/shared/SharedMetric
 import type { ScreenerResultRow } from '~/composables/screener/useFilterSearch'
 import type { MetricCategory } from '~/composables/screener/useFilterSchema'
 import type { WatchlistRow } from '~/composables/watchlist/useWatchlistStocks'
+import type { SheetCopyValue } from '~/utils/sheet-grid'
 
 // 觀察清單的一段（一類），/watchlist 與分享頁 /share/[token] 共用。表格是篩選的結果表 SharedMetricTable（2026-11-11，使用者：「以篩選
 // 那邊的表格為主」，電腦版「拿掉，跟篩選一樣」、手機「改成篩選的卡片」）：河道位置的軌道、年增率的漲跌色、格子連到指標頁、表頭選單、
@@ -65,8 +66,9 @@ async function save(fields: string[]) {
   if (props.save && !(await props.save(fields.filter(field => !WATCHLIST_FIXED_COLUMNS.some(column => column.field === field))))) resetKey.value++
 }
 // 畫面上由上到下的代號（持股切換損益／指標時沿用順序，見 pages/holdings/index.vue 的 switchView）
-const metricTable = ref<{ displayedSymbols: string[] } | null>(null)
-defineExpose({ displayedSymbols: computed(() => metricTable.value?.displayedSymbols ?? props.rows.map(row => row.code)) })
+const metricTable = ref<{ displayedSymbols: string[], exportMatrix: () => SheetCopyValue[][] } | null>(null)
+// 匯出 CSV 用（持股明細，2026-12-08）：畫面上的欄與列
+defineExpose({ displayedSymbols: computed(() => metricTable.value?.displayedSymbols ?? props.rows.map(row => row.code)), exportMatrix: () => metricTable.value?.exportMatrix() ?? [] })
 </script>
 
 <template>

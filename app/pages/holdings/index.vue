@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { FormInstance, FormRules } from 'element-plus'
-import { Delete, Plus, Upload } from '@element-plus/icons-vue'
+import { Delete, Download, Plus, Upload } from '@element-plus/icons-vue'
 import type { StockSuggestion } from '~/composables/stock/useStockSearch'
 import type { Holding, OpeningPosition, Transaction } from '~/composables/holdings/holdings-model'
 import type { ImportedTrade } from '~/utils/broker-trade-csv'
 import type { HoldingsSymbolColumn } from '~/components/holdings/HoldingsSymbolTable.vue'
 import type { HoldingRowFigures } from '~/utils/holdings-summary'
+import type { SheetCopyValue } from '~/utils/sheet-grid'
 import type { WatchlistKind, WatchlistRow } from '~/composables/watchlist/useWatchlistStocks'
 
 // 持股管理（2026-10-05）。**持股是交易紀錄的唯讀投影**（業務中台 4467c44，使用者決定）：這一頁能做的
@@ -244,7 +245,8 @@ const sharedOrder = ref<string[] | null>(null)
 const marketValueOrder = computed(() => sortRowsBy(baseRows.value, row => row.figures.marketValue, 'descending').map(row => row.symbol))
 const orderIndex = computed(() => new Map((sharedOrder.value ?? marketValueOrder.value).map((symbol, index) => [symbol, index])))
 const pnlTable = ref<{ displayedOrder: string[] } | null>(null)
-const metricTables: Partial<Record<WatchlistKind, { displayedSymbols: string[] }>> = {}
+type MetricTableHandle = { displayedSymbols: string[], exportMatrix: () => SheetCopyValue[][] }
+const metricTables: Partial<Record<WatchlistKind, MetricTableHandle>> = {}
 function switchView(next: 'pnl' | 'metrics') {
   if (next === view.value) return
   const known = new Set(baseRows.value.map(row => row.symbol))
@@ -339,6 +341,36 @@ const SHARE_COLUMNS = [
   { key: 'annualDividend', label: '預估年股利', sensitive: true }
 ]
 const shareName = computed(() => (portfolios.value.length > 1 ? `${selectedPortfolio.value?.name ?? '全部帳戶'}的持股` : '我的持股'))
+
+// ---- 匯出 CSV（2026-12-08，使用者：「持股明細 可以匯出為csv檔案嗎」，選「畫面是哪個就匯哪個」、免費版也能用）----
+// 損益：畫面的排序與欄，數字是原始值（市值不寫萬、億），表頭帶單位，加上平均成本；指標：每一類一段（同畫面），多類時段落前一列寫類別、段落之間空一列。
+// 全部帳戶的持股是跨帳戶加總、沒有帳戶這一欄，帳戶寫在檔名。檔案在瀏覽器裡產生（toCsv），不經過伺服器
+const PNL_UNITS: Record<string, string> = { marketValue: '元', pnl: '元', pnlPct: '%', dayChange: '%', annualDividend: '元' }
+// 算出來的比率與金額帶浮點尾數（今日漲跌 2.0408163265306145）：百分比留 4 位、金額 2 位；股數照原數
+const csvNumber = (value: number | string | null, unit: string | undefined) => (typeof value !== 'number' || !unit ? value : Number(value.toFixed(unit === '%' ? 4 : 2)))
+function exportMatrix(): SheetCopyValue[][] {
+  if (view.value === 'pnl') {
+    const bySymbol = new Map(baseRows.value.map(row => [row.symbol, row]))
+    const rows = (pnlTable.value?.displayedOrder ?? marketValueOrder.value).flatMap(symbol => bySymbol.get(symbol) ?? [])
+    return [
+      ['代號', '名稱', '類別', '平均成本（元）', ...columns.value.map(column => (PNL_UNITS[column.key] ? `${column.label}（${PNL_UNITS[column.key]}）` : column.label))],
+      // 平均成本上游給的是字串（「50.0000」）
+      ...rows.map(row => [row.symbol, row.name, WATCHLIST_KIND_LABELS[row.kind], row.holding.averageCost === null ? null : Number(row.holding.averageCost), ...columns.value.map(column => csvNumber(column.sortValue(row), PNL_UNITS[column.key]))])
+    ]
+  }
+  const sections = metricSections(false)
+  return sections.flatMap((section, index) => [...(index ? [[]] : []), ...(sections.length > 1 ? [[section.label]] : []), ...(metricTables[section.kind]?.exportMatrix() ?? [])])
+}
+function exportCsv() {
+  const account = (selectedPortfolio.value?.name ?? '全部帳戶').replace(/[\\/:*?"<>|]/g, '_')
+  const url = URL.createObjectURL(new Blob([`\uFEFF${toCsv(exportMatrix())}`], { type: 'text/csv;charset=utf-8' }))
+  const link = Object.assign(document.createElement('a'), { href: url, download: `持股明細（${view.value === 'pnl' ? '損益' : '指標'}）_${account}_${holdingsTaipeiDate()}.csv` })
+  document.body.append(link)
+  link.click()
+  link.remove()
+  // 太早收回網址，有的瀏覽器還沒開始下載（FileSaver 的做法：等 40 秒）
+  setTimeout(() => URL.revokeObjectURL(url), 40_000)
+}
 
 const importIntoAccount = (source: string, trades: ImportedTrade[], openings: OpeningPosition[], dryRun: boolean, skipManualMatches: boolean) =>
   importAccountId.value
@@ -564,6 +596,8 @@ async function submit() {
                 <el-radio-button value="pnl">損益</el-radio-button>
                 <el-radio-button value="metrics">指標</el-radio-button>
               </el-radio-group>
+              <!-- 手機不放（2026-12-08）：標題、切換、分享在 375 寬剛好一行（設計圖方案 B，再寬 2px 就換行），放不下第四個 -->
+              <el-button class="holdings-page__export app-wide-only" :icon="Download" :disabled="loading || !holdings.length" @click="exportCsv">匯出 CSV</el-button>
               <SharedShareButton
                 class="holdings-page__share"
                 kind="holdings"
@@ -609,7 +643,7 @@ async function submit() {
           <div v-else class="holdings-page__metrics">
             <section v-for="section in metricSections(loading)" :key="section.kind" class="holdings-kind" :aria-label="section.label">
               <WatchlistTable
-                :ref="table => (metricTables[section.kind] = (table as { displayedSymbols: string[] } | null) ?? undefined)"
+                :ref="table => (metricTables[section.kind] = (table as MetricTableHandle | null) ?? undefined)"
                 :rows="section.rows"
                 :columns="columnsOf(section.kind)"
                 :categories="categoriesOf(section.kind)"
@@ -968,6 +1002,18 @@ async function submit() {
 
 .holdings-page__share {
   margin-left: auto;
+}
+
+/* 寬螢幕有匯出：匯出與分享一組靠右，高度同分享（44px，觸控高度） */
+@media (min-width: 768px) {
+  .holdings-page__export {
+    min-height: 44px;
+    margin-left: auto;
+  }
+
+  .holdings-page__share {
+    margin-left: 0;
+  }
 }
 
 /* 手機照設計圖方案 B（2026-11-14，使用者：「持股明細除了卡片以外的UI比照B方案」）：標題、切換、分享之間 8px；切換左右內距 10px、

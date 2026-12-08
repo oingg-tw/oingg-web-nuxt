@@ -2,7 +2,7 @@
 // (formulaReferences in app/utils/holdings-formula.ts). Pure, no network, no browser.
 //
 // Run: node scripts/check-sheet-grid.mjs
-import { estimateTextWidth, maskedText, moveCell, rangeOf, SHEET_REFERENCE_COLORS, sortRowsBy, toHtmlTable, toTsv } from '../app/utils/sheet-grid.ts'
+import { estimateTextWidth, maskedText, moveCell, rangeOf, SHEET_REFERENCE_COLORS, sortRowsBy, toCsv, toHtmlTable, toTsv } from '../app/utils/sheet-grid.ts'
 import { formulaReferences } from '../app/utils/holdings-formula.ts'
 
 let failures = 0
@@ -34,6 +34,8 @@ const tsv = toTsv([[1085, 'a\tb', null], [0.487, 'say "hi"', 'x\ny']])
 assert(tsv === '1085\t"a\tb"\t\r\n0.487\t"say ""hi"""\t"x\ny"', 'Tab 分隔、\\r\\n 換列；有 Tab、換行、雙引號的照 RFC 4180 包起來')
 const html = toHtmlTable([[0.487, '<b>']], ['0.00%', undefined], ['殖利率', '名稱'])
 assert(html === `<table><tr><th>殖利率</th><th>名稱</th></tr><tr><td style="mso-number-format:'0.00%'">0.487</td><td>&lt;b&gt;</td></tr></table>`, 'HTML 版本：數字帶 mso-number-format、文字有跳脫、可加表頭')
+// CSV：逗號、引號、換行要包引號，減號換回連字號，空值是空格子（持股明細匯出）
+assert(toCsv([['代號', '名稱'], ['2330', '台積電, 晶圓'], [-1.5, null, 'say "hi"'], ['−3.2']]) === '代號,名稱\r\n2330,"台積電, 晶圓"\r\n-1.5,,"say ""hi"""\r\n-3.2', 'CSV：逗號、引號、換行包引號，減號換回連字號，空值是空格子')
 assert(toTsv([['−12.5%', '2026-09']]) === '-12.5%\t2026-09' && toHtmlTable([['−3']], [undefined]) === '<table><tr><td>-3</td></tr></table>', '畫面上的減號「−」複製出去換回連字號，試算表才認得是負數')
 
 console.log('數字放不下就整格顯示 #')

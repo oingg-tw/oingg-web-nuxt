@@ -49,14 +49,17 @@ export function moveCell(cell: SheetCell, direction: SheetDirection, rows: numbe
 // 畫面上的負號是減號「−」（minusSign），試算表只認連字號「-」：貼過去要是數字，複製時換回來
 const asciiMinus = (text: string) => text.replace(/−(?=\d)/g, '-')
 
-export function toTsv(matrix: SheetCopyValue[][]): string {
+function delimited(matrix: SheetCopyValue[][], separator: string): string {
   const cell = (value: SheetCopyValue) => {
     if (value === null) return ''
     const text = asciiMinus(String(value))
-    return /[\t\n\r"]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
+    return text.includes(separator) || /[\n\r"]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
   }
-  return matrix.map(row => row.map(cell).join('\t')).join('\r\n')
+  return matrix.map(row => row.map(cell).join(separator)).join('\r\n')
 }
+export const toTsv = (matrix: SheetCopyValue[][]): string => delimited(matrix, '\t')
+// 匯出檔（2026-12-08 持股明細匯出 CSV）：同一套跳脫與負號，逗號分隔；Excel 要 BOM 才認得是 UTF-8，由下載的那一頁加
+export const toCsv = (matrix: SheetCopyValue[][]): string => delimited(matrix, ',')
 
 const escapeHtml = (text: string) => text.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!)
 
