@@ -38,6 +38,9 @@ export interface RangePreset {
   note: string | null
   // 預設值（2026-11-25，使用者要的三種選法之一）：同一支指標、同一個期別最多一個 true，新增條件時先按下它（ScreenerRangeEditor）。舊型錄沒有這個鍵
   isDefault?: boolean
+  // 避開用的選項（2026-12-08，使用者選「另一排，按了篩掉那段」；數據中台的 keep）：label 寫要避開的那一段，按下去填這裡（留下的那一邊，
+  // 含等號，null 是不設那一邊）。一般選項是 null；舊型錄沒有這個鍵
+  keep?: { min: number | null, max: number | null } | null
 }
 
 export interface Metric {
