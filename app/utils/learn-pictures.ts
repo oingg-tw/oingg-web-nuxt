@@ -318,6 +318,11 @@ const coinRows = (x0: number, y0: number, cols: number, step: number, r: number)
 // 名稱小字接金額粗字，置中（第 2 堂第 1 步、第 4 堂第 1 步）
 const amount = (x: number, y: number, name: string, value: string, valueFill: string = C.value, nameSize = 11, valueSize = 13) =>
   el('text', { x, y, 'text-anchor': 'middle' }, el('tspan', { 'font-size': nameSize, fill: C.label }, name) + el('tspan', { 'dx': 4, 'font-size': valueSize, 'font-weight': 700, fill: valueFill }, value))
+// 一股的價錢，第 4 堂本益比與股價淨值比兩張圖同一個畫法（2026-12-08，使用者：「一股的價錢 在 本益比 與 淨值比 於 圖上的呈現 請一致」）：
+// 上面正中間一個價錢牌、左邊寫一股的價錢，下面一個括號接到它等於幾個什麼
+const priceOnTop = () => priceTag(84, 18, 80, 36, '40 元', 15) + small(76, 40.5, '一股的價錢', { anchor: 'end' })
+const braceUnder = (x0: number, x1: number, y: number) =>
+  path(`M${x0} ${y + 4}V${y}H${x1}V${y + 4}M${(x0 + x1) / 2} ${y}V${y - 8}`, { 'stroke': C.mute, 'stroke-width': 1.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })
 
 const STORY: Record<string, [string, () => string]> = {
   // 第 2 堂：配息穩不穩
@@ -379,24 +384,23 @@ const STORY: Record<string, [string, () => string]> = {
   'valuation-1': ['一股 40 元；每股一年賺 4 元，一年畫一枚，要 10 年才賺回 40 元', () => {
     const r = 8, pitch = 20, y = 86
     const xs = Array.from({ length: 10 }, (_, i) => 34 + i * pitch)
-    return amount(124, 40, '一股的價錢', '40 元', C.value, 12, 14) +
-      path(`M${xs[0]! - r} ${y - 12}V${y - 16}H${xs[9]! + r}V${y - 12}M124 ${y - 16}V${y - 24}`, { 'stroke': C.mute, 'stroke-width': 1.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }) +
+    return priceOnTop() + braceUnder(xs[0]! - r, xs[9]! + r, y - 16) +
       xs.map(x => coin(x, y, r)).join('') +
       small(xs[0]!, y + 26, '第 1 年') + small(xs[9]!, y + 26, '第 10 年') +
       amount(124, 146, '一枚是一年賺的', '4 元', C.accent)
   }],
-  // 股價是幾個每股淨值（2026-12-08，使用者：「這邊圖示說明我看不懂」，看過三案選甲）：跟本益比那步「40 ＝ 4 元 × 10」同一個句型，
-  // 每股淨值是第 3 堂那個方形，兩個半剛好 40 元。原本是前面沒出現過的房子，加一個指到價錢牌的箭頭，讀起來像房子「變成」40
+  // 股價是幾個每股淨值（2026-12-08，使用者：「這邊圖示說明我看不懂」，看過三案選甲）：跟本益比那張同一個畫法，價錢牌下面的括號接到
+  // 兩格半；每股淨值是第 3 堂那個方形，16＋16＋8 剛好 40 元。原本是前面沒出現過的房子，加一個指到價錢牌的箭頭，讀起來像房子「變成」40
   'valuation-2': ['一股 40 元，等於兩個半每股淨值 16 元：16＋16＋8', () => {
-    const s = 32, y = 60, r = s * 0.2
+    const s = 32, y = 78, r = s * 0.2
     const label = (x: number, words: string) => text(x, y + s / 2 + 4.6, words, { size: 13, weight: 700, fill: C.value, anchor: 'middle' })
     const whole = (x: number) => rect(x, y, s, s, { 'rx': r, 'fill': C.beige, 'stroke': C.goldEdge, 'stroke-width': 2 }) + label(x + s / 2, '16')
     // 半個：整格畫虛線，左半邊填起來
     const half = (x: number) => rect(x, y, s, s, { 'rx': r, 'fill': 'none', 'stroke': C.mute, 'stroke-width': 1.3, 'stroke-dasharray': '3 3' }) +
       path(`M${x + s / 2} ${y}H${x + r}a${r} ${r} 0 0 0-${r} ${r}V${y + s - r}a${r} ${r} 0 0 0 ${r} ${r}H${x + s / 2}Z`, { 'fill': C.beige, 'stroke': C.goldEdge, 'stroke-width': 2, 'stroke-linejoin': 'round' }) +
       label(x + s / 4, '8')
-    return priceTag(12, 56, 66, 40, '40', 17) + text(97, 82, '＝', { size: 18, weight: 700, fill: C.value, anchor: 'middle' }) +
-      whole(116) + whole(154) + half(192) + cap(45, 140, '股價') + cap(170, 140, '每股淨值 16 元 × 2.5')
+    // 括號只蓋到填起來的兩格半（78～170），虛線的半格露在外面
+    return priceOnTop() + braceUnder(78, 170, y - 8) + whole(78) + whole(116) + half(154) + amount(124, 146, '一格是每股淨值', '16 元')
   }],
   // 河流圖在兩個倍數之後（2026-12-08 提案）：本益比、股價淨值比都畫得出來，所以寫「倍數」
   'valuation-3': ['把過去幾年的倍數畫成一條河，看現在落在哪裡', () => {
