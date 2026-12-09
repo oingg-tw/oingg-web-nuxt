@@ -132,7 +132,7 @@ const companyNameOf = (row: ScreenerResultRow) => row.companyName ?? row.symbol
 const SECTOR_POPULATION_FIELD = 'debtRatio.Q'
 // 殖利率讀自算的近 12 個月現金股利殖利率（2026-10-24，使用者「現在就換」，同篩選與排行，理由見 app/utils/replaced-metrics.ts）；
 // 股價淨值比讀即時版（2026-11-01，同上）；股利成長讀持股股利 5 年成長率（2026-11-04，理由見 SectorCompanyRow）
-const SECTOR_COLUMNS = ['stock.price', 'exchangePeRatio.EOD', 'livePbRatio.EOD', 'liveCashDividendYield.EOD', 'roe.TTM', 'debtRatio.Q', 'holdingDividendGrowthRate5y.EOD', 'revenueGrowthRate.TTM', 'netIncomeGrowthRate.TTM', 'dividendPayoutRatio.FY']
+const SECTOR_COLUMNS = ['stock.price', 'exchangePeRatio.EOD', 'livePbRatio.EOD', 'liveCashDividendYield.EOD', 'roe.TTM', 'debtRatio.Q', 'holdingDividendGrowthRate.5Y_EOD', 'revenueGrowthRate.TTM', 'netIncomeGrowthRate.TTM', 'dividendPayoutRatio.FY']
 const SECTOR_PAGE_SIZE = 100
 const SECTOR_MAX_PAGES = 30
 
@@ -203,7 +203,7 @@ export const getSectorCompanies = defineCachedFunction(
           dividendYieldDate: cell('liveCashDividendYield.EOD')?.knowledgeDate || null,
           roe: number('roe.TTM'),
           debtRatio: number('debtRatio.Q'),
-          holdingDividendGrowthRate5y: number('holdingDividendGrowthRate5y.EOD'),
+          holdingDividendGrowthRate5y: number('holdingDividendGrowthRate.5Y_EOD'),
           revenueGrowthRate: number('revenueGrowthRate.TTM'),
           netIncomeGrowthRate: number('netIncomeGrowthRate.TTM'),
           dividendPayoutRatio: number('dividendPayoutRatio.FY'),

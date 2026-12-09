@@ -477,7 +477,7 @@ if (!only || only.includes('普通股')) {
   console.log('\n== 普通股 同名指標的表頭')
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const page = await context.newPage()
-  await page.goto(`${baseUrl}/screener/common?f=roe.TTM:15~&c=dividendCoverageRatio.FY,dividendCoverageRatio3y.FY,dividendCoverageRatio5y.FY`, { waitUntil: 'load', timeout: 180000 })
+  await page.goto(`${baseUrl}/screener/common?f=roe.TTM:15~&c=dividendCoverageRatio.FY,dividendCoverageRatio.3Y_FY,dividendCoverageRatio.5Y_FY`, { waitUntil: 'load', timeout: 180000 })
   await visible(page.locator('.screener-result-table .el-table__body tbody tr'), 90000)
   const labels = (await page.locator('.smt-table-view .el-table__header th .screener-result-table__column-label').allTextContents()).filter(label => label.includes('現金流量股利保障倍數'))
   expect('普通股', '同名指標的三欄表頭都不一樣', labels.length === 3 && new Set(labels).size === 3, labels.join('、'))
