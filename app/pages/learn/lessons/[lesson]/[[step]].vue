@@ -38,7 +38,8 @@ const finished = useCookie<string[]>(LEARN_PROGRESS_COOKIE, { maxAge: 60 * 60 * 
 if (current === 'recap' && !finished.value.includes(lesson.slug)) finished.value = [...finished.value, lesson.slug]
 
 // 數字跟單位不拆到兩行（「看每 100／元一年賺回多少」）：畫面上的空格都換成不換行的空格
-const keep = (text: string) => text.replaceAll(' ', '\u00A0')
+// 「萬元」這種兩個字的單位，中間也不斷（U+2060；第 5 堂的「56 萬／元」在 390 寬斷開過，2026-12-09）
+const keep = (text: string) => text.replaceAll(' ', '\u00A0').replace(/萬(?=[元股杯])/g, '萬\u2060')
 
 // 考考你：沒有分數，選了就說對不對、錯在哪（畫布的規則）
 const picked = ref<number | null>(null)

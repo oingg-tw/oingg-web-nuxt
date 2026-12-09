@@ -115,7 +115,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         caption: PER_CUP,
         picture: 'step2',
         sentence: '做一杯咖啡，材料就要 30 元：100 元先付材料，還剩 70 元。',
-        more: { question: '還有哪些算在這裡？', answer: '巷口咖啡算在這裡的是咖啡豆、牛奶和杯子這些材料。工廠的話，做產品的工人薪水、機器的折舊也算在這裡。' },
+        more: { question: '還有哪些算在這裡？', answer: '巷口咖啡算在這裡的是咖啡豆、牛奶和杯子這些材料。工廠的話，做產品的工人薪水、機器分年算的成本也算在這裡。' },
         terms: [{ lead: '剩下的比例，叫做', name: '毛利率', value: '70%' }]
       },
       {
@@ -378,54 +378,54 @@ export const LEARN_LESSONS: LearnLesson[] = [
     title: '賺的是不是真錢？',
     summary: '帳上賺的，都收到現金了嗎',
     icon: 'wallet',
-    intro: { title: '帳上賺的錢，都收到現金了嗎？', sentence: '帳本上的獲利，和收銀機裡真正的現金，常常不一樣。', minutes: 3, picture: 'cash-intro' },
+    // 2026-12-09 重新排（使用者：「learn/lessons/cash 希望邏輯是順的 跟 從營收到配息那樣」，看了第二版：「從一年賣的 500 萬元，扣到能自由運用的
+    // 56 萬元 我認為這個邏輯就非常流暢了」）：同第 1 堂，從一年賣的錢一筆一筆扣掉今年真的付出去的，數字都是第 1 堂的（500、150、250、20、80）。
+    // 豆子、折舊各自在它發生的那一步：第一版從帳上 80 萬元「加回」折舊，使用者「光這一句我就看不懂了」。第三版（使用者：「帳上100收進120？那我能用的是100
+    // 還是120，哪個是紙上富貴」「為什麼要有折舊這種東西？」）：開場說紙上富貴；不再用「每賺 100 元收進 120 元」，改說 96 萬元是 80 萬元的 1.2 倍、
+    // 56 萬元是 70%；點開的問題回答能用哪一個、為什麼要分年算。應收帳款整步拿掉（使用者：「應收賬款概念拿掉 先不要在這個流程介紹」，他也問過「月結又是什麼意思」），
+    // 多備的豆子改成 4 萬元，收進的現金還是 96 萬元，後面的 346、116、56 萬元不變。折舊和稅都是 20 萬元，照 12-04 的簡單優先留著
+    intro: { title: '帳上賺的錢，都收到現金了嗎？', sentence: '第 1 堂算出帳上一年賺 80 萬元，但收銀機裡不一定真的多了 80 萬元。帳上賺了，收銀機裡卻沒有這些錢，就叫紙上富貴。', minutes: 3, picture: 'cash-intro' },
     steps: [
+      {
+        label: '存貨週轉天數',
+        caption: '巷口咖啡・一整年',
+        picture: 'cash-beans',
+        sentence: '一年賣 500 萬元，先付豆子錢 150 萬元；生意變大，年底又多備了 4 萬元的豆子，一共付出 154 萬元，剩 346 萬元。',
+        more: { question: '豆子為什麼要先備？', answer: '豆子要先買來放著，做成咖啡賣掉才變回錢；放越久，錢卡在豆子裡越久。' },
+        terms: [{ lead: '豆子平均放幾天用完，叫做', name: '存貨週轉天數', value: '20 天' }]
+      },
+      {
+        label: '折舊',
+        caption: '巷口咖啡・一整年',
+        picture: 'cash-fees',
+        sentence: '再付費用 250 萬元，其中 20 萬元是咖啡機和裝潢分年算的成本，錢開店時就付了，所以今年只付 230 萬元，剩 116 萬元。',
+        more: { question: '為什麼要分年算？', answer: '咖啡機和裝潢開店時花了 100 萬元，可以用 5 年。要是開店那年一次算完，那年賺的就少很多，之後 4 年不用再算，賺的又變多，其實每年生意差不多。分 5 年，每年算 20 萬元，每年賺多少才比得起來。' },
+        terms: [{ lead: '設備的錢分年算成本，叫做', name: '折舊', value: '20 萬元' }]
+      },
       {
         label: '營業現金流對淨利比',
         caption: '巷口咖啡・一整年',
-        picture: 'cash-1',
-        sentence: '帳上每賺 100 元，收進多少現金：帳上賺 80 萬元，收進的現金有 96 萬元，每賺 100 元收進 120 元。',
-        more: { question: '營業現金流是什麼？', answer: '做生意收進來的現金，扣掉付出去的。借錢、買設備的錢不算在這裡。' },
-        terms: [{ lead: '這個倍數，叫做', name: '營業現金流對淨利比', value: '1.2 倍' }]
-      },
-      {
-        label: '折舊與應收帳款',
-        caption: '巷口咖啡・帳本和收銀機',
-        picture: 'cash-2',
-        sentence: '為什麼現金比帳上多：咖啡機早就付清了，帳上每年還在扣一筆成本，現金比帳上多；公司訂的咖啡月結，錢晚點才到，現金又少一點。',
-        more: { question: '一多一少，最後呢？', answer: '咖啡機那一筆比較大，加起來現金還是比帳上多 16 萬元。' },
-        terms: [
-          { lead: '設備的錢分年算成本，叫做', name: '折舊' },
-          { lead: '賣了還沒收到的錢，叫做', name: '應收帳款' }
-        ]
+        picture: 'cash-tax',
+        sentence: '再繳稅 20 萬元，剩 96 萬元，這是做生意一年真正收進的現金。帳上賺 80 萬元，收進的是它的 1.2 倍，所以賺的都是真錢。',
+        more: { question: '那能用的是 80 萬元，還是 96 萬元？', answer: '96 萬元是真正收進的錢，80 萬元是帳本算的今年賺多少。不過 96 萬元還不能全部花，因為咖啡機總有一天要換；扣掉買機器的錢，剩下的才能自由運用，下一步就算。' },
+        terms: [{ lead: '這個倍數，叫做', name: '營業現金流對淨利比', value: '1.2 倍', note: '收進的現金叫營業現金流，帳上賺的叫淨利' }]
       },
       {
         label: '自由現金流轉換率',
         caption: '巷口咖啡・一整年',
-        picture: 'cash-3',
-        sentence: '扣掉買新咖啡機的錢，還剩多少：帳上每賺 100 元，收進 120 元，花 50 元買新咖啡機，剩 70 元可以自由運用。',
-        more: { question: '剩下的錢可以做什麼？', answer: '發給股東、還錢，或存起來。第 2 堂發的股利，也是從這裡出。' },
-        terms: [{ lead: '每賺 100 元剩下的，叫做', name: '自由現金流轉換率', value: '70%' }]
-      },
-      {
-        label: '存貨與收現天數',
-        caption: '巷口咖啡・一整年',
-        picture: 'cash-4',
-        sentence: '錢卡在豆子和帳款裡多久：咖啡豆平均放 20 天用完；大部分客人當場付錢，算上月結的公司訂單，平均 6 天收到錢。',
-        more: { question: '天數長短，差在哪？', answer: '天數越長，錢卡在豆子和帳款裡越久，手上能用的現金就越少。' },
-        terms: [
-          { lead: '豆子放幾天，叫做', name: '存貨週轉天數', value: '20 天' },
-          { lead: '幾天收到錢，叫做', name: '應收帳款收現天數', value: '6 天' }
-        ]
+        picture: 'cash-free',
+        sentence: '96 萬元再買一台新咖啡機 40 萬元，剩 56 萬元，這才是能自由運用的錢，是帳上 80 萬元的 70%。',
+        more: { question: '剩下的錢可以做什麼？', answer: '發給股東、還錢，或存起來。第 1 堂算過每股發 2.4 元，20 萬股一共 48 萬元，就是從這 56 萬元裡出。' },
+        terms: [{ lead: '這個比例，叫做', name: '自由現金流轉換率', value: '70%', note: '能自由運用的錢叫自由現金流' }]
       }
     ],
     recap: {
-      title: '帳上賺 100 元，收進 120 元現金',
+      title: '一年賣 500 萬元，算到能自由運用 56 萬元',
       path: [
-        { label: '收進現金', value: '1.2 倍', term: '營業現金流對淨利比' },
-        { label: '自由運用', value: '70%', term: '自由現金流轉換率' },
         { label: '豆子放', value: '20 天', term: '存貨週轉天數' },
-        { label: '收到錢', value: '6 天', term: '應收帳款收現天數' }
+        { label: '今年不用付', value: '20 萬元', term: '折舊' },
+        { label: '收進現金', value: '1.2 倍', term: '營業現金流對淨利比' },
+        { label: '自由運用', value: '70%', term: '自由現金流轉換率' }
       ],
       quiz: {
         question: '營業現金流對淨利比大於 1，代表什麼？',
@@ -437,8 +437,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
       realRows: [
         { term: '營業現金流對淨利比', shop: '1.2 倍', source: { metric: 'ocfToNetIncome', timeframe: 'TTM' }, unit: '倍', page: 'ocf-to-net-income' },
         { term: '自由現金流轉換率', shop: '70%', source: { metric: 'fcfConversionRate', timeframe: 'TTM' }, unit: '%', page: 'fcf-conversion-rate' },
-        { term: '存貨週轉天數', shop: '20 天', source: { metric: 'inventoryDays', timeframe: 'TTM' }, unit: '天', page: 'inventory-days' },
-        { term: '應收帳款收現天數', shop: '6 天', source: { metric: 'receivablesDays', timeframe: 'TTM' }, unit: '天', page: 'receivables-days' }
+        { term: '存貨週轉天數', shop: '20 天', source: { metric: 'inventoryDays', timeframe: 'TTM' }, unit: '天', page: 'inventory-days' }
       ]
     }
   },
