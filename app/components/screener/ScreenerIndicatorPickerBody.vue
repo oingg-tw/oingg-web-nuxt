@@ -69,7 +69,8 @@ const searchQuery = ref('')
 const PICKER_HIDDEN_METRICS = new Set([...Object.keys(REPLACED_METRICS), ...PICKER_UNLISTED_METRICS])
 // 分數型有了常用範圍就列（2026-11-24，使用者：「挑選器也可以，但是要請數據中臺研究是否有範圍選項可以選」）：型錄帶 rangePresets 的那一支自己出現，
 // 還沒帶的照舊不列（11-10 的理由：「如果用範圍也看不出來是篩選哪一個數字」）
-const hiddenInPicker = (metric: Metric) => PICKER_HIDDEN_METRICS.has(metric.key) && !(SCORE_METRICS.includes(metric.key) && metric.rangePresets?.length)
+// 被合併的舊指標（replacedBy，2026-12-09）也不列：新的那一支在挑選器裡、年數在設定範圍選
+const hiddenInPicker = (metric: Metric) => !!metric.replacedBy || (PICKER_HIDDEN_METRICS.has(metric.key) && !(SCORE_METRICS.includes(metric.key) && metric.rangePresets?.length))
 // 選條件時（hidePeriod）也不列只能當欄位的（Metric.columnOnly）
 const sortedCategories = computed(() => props.categories.map(category => ({
   ...category,

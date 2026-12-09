@@ -408,6 +408,13 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   governmentHoldingRatio: 'holders'
 }
 
+// 同一支指標、不同期別各有一頁的（2026-12-09：現金流量股利保障倍數的 3 年、5 年合成 dividendCoverageRatio 的 3Y_FY、5Y_FY，頁還是兩頁）：
+// 篩選與觀察清單的格子照整個欄位 id 連，3 年那一格連到 3 年那一頁
+const FIELD_PAGES: Record<string, string> = {
+  'dividendCoverageRatio.3Y_FY': 'dividend-coverage-ratio-3y',
+  'dividendCoverageRatio.5Y_FY': 'dividend-coverage-ratio-5y'
+}
+
 export function metricPageSlug(metricCode: string): string | null {
   return METRIC_PAGE_ALIASES[metricCode] ?? METRIC_PAGES.find(page => page.metricCode === metricCode)?.slug ?? null
 }
@@ -416,7 +423,7 @@ export function metricPageSlug(metricCode: string): string | null {
 export function stockMetricPath(symbol: string, field: string): string | null {
   // 所屬集團（2026-12-07）：連到集團股那一頁，打開這一家所在的那一群、捲到它（格子的值是集團頭代號，連的是這一列的公司）
   if (field.startsWith('businessGroup.')) return `/business-groups#c-${symbol}`
-  const slug = metricPageSlug(field.split('.')[0] ?? '')
+  const slug = FIELD_PAGES[field] ?? metricPageSlug(field.split('.')[0] ?? '')
   if (!slug) return null
   // 潰瘍指數頁的計算期間是網址的 ?years=（1／3／5／10，同欄位的 1Y／3Y／5Y／10Y_1D）：篩選結果的「潰瘍指數 3 年」點過去就是近 3 年；近 1 年是預設，不帶
   const years = slug === 'ulcer-index' ? field.match(/\.(3|5|10)Y_1D$/)?.[1] : undefined

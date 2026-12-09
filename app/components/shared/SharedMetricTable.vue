@@ -423,8 +423,11 @@ const screenerShowPeriod = useScreenerShowPeriod()
 const showPeriod = computed(() => props.showPeriod ?? screenerShowPeriod.value)
 const showCellDates = computed(() => props.cellDates ?? showPeriod.value)
 
+// 回看幾年的期別（3年、5年…，欄位 id 的期別是 NY_ 開頭）是指標本身的意思，關掉「顯示期別」也留著（2026-12-09：保障倍數的年度、3 年、5 年
+// 合成一支之後，三欄表頭只剩同一個名字）。拿掉的只有單季、近四季、年度這種申報期別
+const LOOKBACK_FIELD = /\.\d+Y_/
 function displayLabel(column: ScreenerResultTableColumn) {
-  return showPeriod.value ? column.label : column.label.replace(/（[^（）]*）$/, '')
+  return showPeriod.value || LOOKBACK_FIELD.test(column.field) ? column.label : column.label.replace(/（[^（）]*）$/, '')
 }
 
 // ---- 排序選單（2026-10-07 篩選器 mobile first／a11y）----

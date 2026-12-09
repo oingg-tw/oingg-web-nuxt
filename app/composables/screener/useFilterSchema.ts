@@ -152,6 +152,9 @@ export interface Metric {
   missingOptionLabel?: string
   // 設定範圍的常用範圍（數據中台 7f8792e，2026-11-24；沒有是空陣列，見 RangePreset）
   rangePresets?: RangePreset[]
+  // 被合併的舊指標（2026-12-09，數據中台 dbff04cd：只差年數的 21 支合成 6 支，年數變成期別）：挑選器不列；存檔與連結裡的舊 id 由
+  // RENAMED_FIELD_IDS 換成新的，業務中台遷移帳號裡的。網站、業務中台都換完，數據中台才從型錄拿掉
+  replacedBy?: { metricCode: string, timeframe: string }
   // 一格的值可能是好幾個選項用「、」串起來（已經持有的帳戶名稱）：欄寬照全部選項串起來估
   joinedOptions?: boolean
 }
@@ -279,14 +282,23 @@ const PERIOD_SORT_ORDER: Record<string, number> = {
   '3Y_1W': 11,
   '5Y_1M': 12,
   '10Y_1M': 13,
+  // 只差年數的成長率、保障倍數、成本殖利率合成一支之後的期別（2026-12-09，數據中台 dbff04cd）：年度值隔 N 年比（_FY）、今天跟 N 年前那天比（_EOD）
+  '1Y_FY': 14,
+  '3Y_FY': 15,
+  '5Y_FY': 16,
+  '10Y_FY': 17,
+  '1Y_EOD': 18,
+  '3Y_EOD': 19,
+  '5Y_EOD': 20,
+  '10Y_EOD': 21,
   // ETF 報酬率的期間（2026-12-09，數據中台的 window，照它給的順序）：代碼前面加 ETF_，因為上游的 YTD 是「今年以來」，網站的 YTD 已經是普通股的「累計」
-  ETF_3M: 14,
-  ETF_6M: 15,
-  ETF_YTD: 16,
-  ETF_1Y: 17,
-  ETF_3Y: 18,
-  ETF_5Y: 19,
-  ETF_10Y: 20
+  ETF_3M: 22,
+  ETF_6M: 23,
+  ETF_YTD: 24,
+  ETF_1Y: 25,
+  ETF_3Y: 26,
+  ETF_5Y: 27,
+  ETF_10Y: 28
 }
 
 export function periodSortRank(period: string): number {
@@ -294,8 +306,20 @@ export function periodSortRank(period: string): number {
 }
 
 // 預設落在哪個期別：沒列的照排序最前面的那個。河道位置（2026-10-21）預設 5 年，跟河流圖預設的「近5年」是同一格位置
-// ETF 的累積報酬率預設近 1 年（同 ETF 篩選的預設欄位），年化報酬率預設 5 年（同使用者為普通股的成長率選的 5 年，2026-12-09）
-const DEFAULT_PERIODS: Record<string, string> = { peRatioRiverBand: '5Y_1D', pbRatioRiverBand: '5Y_1D', psrRiverBand: '5Y_1D', cumulativeReturn: 'ETF_1Y', annualizedReturn: 'ETF_5Y' }
+// 合成一支的成長率、成本殖利率預設 5 年（2026-12-09，使用者：「5 年」）；現金流量股利保障倍數照舊落在最前面的近四季。
+// ETF 的累積報酬率預設近 1 年（同 ETF 篩選的預設欄位），年化報酬率預設 5 年（同普通股的 5 年）
+const DEFAULT_PERIODS: Record<string, string> = {
+  peRatioRiverBand: '5Y_1D',
+  pbRatioRiverBand: '5Y_1D',
+  psrRiverBand: '5Y_1D',
+  revenueCagr: '5Y_FY',
+  epsCagr: '5Y_FY',
+  dividendGrowthRate: '5Y_FY',
+  holdingDividendGrowthRate: '5Y_EOD',
+  yieldOnCost: '5Y_EOD',
+  cumulativeReturn: 'ETF_1Y',
+  annualizedReturn: 'ETF_5Y'
+}
 export function defaultPeriodField<T extends { period: string }>(metricKey: string, fields: T[]): T | undefined {
   return fields.find(field => field.period === DEFAULT_PERIODS[metricKey]) ?? [...fields].sort((a, b) => periodSortRank(a.period) - periodSortRank(b.period))[0]
 }

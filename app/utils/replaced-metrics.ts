@@ -57,7 +57,8 @@ export const SIX_DIMENSION_METRICS = ['growthMomentumPercentile', 'priceTrendPer
 // 所屬集團（2026-12-07，數據中台 businessGroup.EOD 已上 DEV、PRD）：使用者要「篩選要可以選擇用集團選股」，抽查漏掉熟知的成員後選「修漏網＋大集團人工核對
 //（建議）」：數據中台修名稱比對與金控、前 30 大集團逐一人工核對，兩件做完才開放。核完、數據中台 PRD 上線（00175-69c）後拿掉，2026-12-07 晚上：
 // 選擇項目的搜尋框（200 個選項）與結果欄連到 /business-groups#c-代號 先前已做好
-export const PICKER_UNLISTED_METRICS = ['yieldOnCost1y', 'yieldOnCost3y', 'yieldOnCost5y', 'yieldOnCost10y', ...SCORE_METRICS, 'foreignHoldingChange3m']
+// 成本殖利率 2026-12-09 四個年數合成 yieldOnCost 一支（數據中台 dbff04cd），舊的四支等數據中台拿掉再刪
+export const PICKER_UNLISTED_METRICS = ['yieldOnCost', 'yieldOnCost1y', 'yieldOnCost3y', 'yieldOnCost5y', 'yieldOnCost10y', ...SCORE_METRICS, 'foreignHoldingChange3m']
 
 // 改名的欄位 id，整個 id 對（上面那張表是用指標對）：類股欄位 2026-11-16 從 sector.code 改叫 sector.name（詞彙檢核 X17 第 1 步，業務中台兩個都收，
 // 之後才用 migration 改寫存檔、再把 sector.code 改成真的代碼）。不放進上面那張表：它對的是型錄裡的指標，類股是網站自己加的。
@@ -67,7 +68,29 @@ export const RENAMED_FIELD_IDS: Record<string, string> = {
   'beta.2Y_1W': 'beta.3Y_1W',
   'peRatioRiverBand.2Y_1D': 'peRatioRiverBand.3Y_1D',
   'pbRatioRiverBand.2Y_1D': 'pbRatioRiverBand.3Y_1D',
-  'psrRiverBand.2Y_1D': 'psrRiverBand.3Y_1D'
+  'psrRiverBand.2Y_1D': 'psrRiverBand.3Y_1D',
+  // 只差年數的 21 支合成 6 支（2026-12-09，使用者選「代碼合成一支」；數據中台 dbff04cd 新舊並存，業務中台遷移帳號裡的，最後拿掉舊的）
+  'revenueCagr3y.FY': 'revenueCagr.3Y_FY',
+  'revenueCagr5y.FY': 'revenueCagr.5Y_FY',
+  'revenueCagr10y.FY': 'revenueCagr.10Y_FY',
+  'epsCagr3y.FY': 'epsCagr.3Y_FY',
+  'epsCagr5y.FY': 'epsCagr.5Y_FY',
+  'epsCagr10y.FY': 'epsCagr.10Y_FY',
+  'dividendGrowthRate1y.FY': 'dividendGrowthRate.1Y_FY',
+  'dividendGrowthRate3y.FY': 'dividendGrowthRate.3Y_FY',
+  'dividendGrowthRate5y.FY': 'dividendGrowthRate.5Y_FY',
+  'dividendGrowthRate10y.FY': 'dividendGrowthRate.10Y_FY',
+  'holdingDividendGrowthRate1y.EOD': 'holdingDividendGrowthRate.1Y_EOD',
+  'holdingDividendGrowthRate3y.EOD': 'holdingDividendGrowthRate.3Y_EOD',
+  'holdingDividendGrowthRate5y.EOD': 'holdingDividendGrowthRate.5Y_EOD',
+  'holdingDividendGrowthRate10y.EOD': 'holdingDividendGrowthRate.10Y_EOD',
+  'dividendCoverageRatio3y.FY': 'dividendCoverageRatio.3Y_FY',
+  'dividendCoverageRatio5y.FY': 'dividendCoverageRatio.5Y_FY',
+  'dividendCoverageRatio10y.FY': 'dividendCoverageRatio.10Y_FY',
+  'yieldOnCost1y.EOD': 'yieldOnCost.1Y_EOD',
+  'yieldOnCost3y.EOD': 'yieldOnCost.3Y_EOD',
+  'yieldOnCost5y.EOD': 'yieldOnCost.5Y_EOD',
+  'yieldOnCost10y.EOD': 'yieldOnCost.10Y_EOD'
 }
 export const replacedField = (fieldId: string): string => RENAMED_FIELD_IDS[fieldId] ?? REPLACED_METRICS[fieldId.split('.')[0] ?? ''] ?? fieldId
 

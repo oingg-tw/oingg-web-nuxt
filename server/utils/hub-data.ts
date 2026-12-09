@@ -623,7 +623,8 @@ export const getMetricsCatalog = defineCachedFunction(
   // -v2：2026-11-03 沒有單位改成 null，舊鍵裡還是「無單位」；-v3：2026-11-04 型錄多了四個是／否欄位（交易方法、注意股票、處置狀態、
   // 停止買賣狀態），舊鍵停在同步之前，網站讀得到的要等兩層快取各過一輪；-v4：2026-12-07 常用範圍換出處（五年加權 ROE 不再寫雷浩斯）、
   // F 分數多兩個選項（數據中台 f1137b55）；-v5：12-08 常用範圍的出處不寫本站回測（數據中台 1f213caf）
-  { name: 'hub-metrics-catalog-v5', ...swrCache(TTL_CATALOG, TTL_STATIC) }
+  // -v6：2026-12-09 只差年數的 21 支合成 6 支（數據中台 dbff04cd），新指標與 replacedBy 不等快取過期
+  { name: 'hub-metrics-catalog-v6', ...swrCache(TTL_CATALOG, TTL_STATIC) }
 )
 
 // useFilterSchema 讀的精簡目錄（2026-10-16，/api/hub/filter-schema）。整份目錄序列化進頁面 payload 有 271 KB（個股頁 payload 的 92%），
@@ -649,7 +650,7 @@ export const getFilterSchemaCatalog = defineCachedFunction(
             // 長文字也不帶（2026-11-13，PageSpeed 第二階段）：英文名、搜尋別名、說明、參考網址、期別的說明與別名占這份的 70 KB，每一頁的
             // payload 都有，卻只有挑指標的面板（打開時）和幾頁的定義段在讀——它們改讀 getMetricTexts（/api/hub/metric-texts）
             // rangePresets：設定範圍的常用範圍（2026-11-24，數據中台 7f8792e），每支幾個、字很短。空陣列不帶（ScreenerConditionPanel 當沒有）
-            ...pickKeys(metric, ['key', 'name', 'nameSuffix', 'unit', 'sort', 'sources', 'kind', 'options', 'conditionOnly', 'hasProvenance']),
+            ...pickKeys(metric, ['key', 'name', 'nameSuffix', 'unit', 'sort', 'sources', 'kind', 'options', 'conditionOnly', 'hasProvenance', 'replacedBy']),
             ...((metric.rangePresets as unknown[] | undefined)?.length ? { rangePresets: metric.rangePresets } : {}),
             fields: (metric.fields as LooseRecord[]).map(field => pickKeys(field, ['key', 'name', 'period', 'unit', 'sort'])),
             ...(badge
@@ -673,7 +674,8 @@ export const getFilterSchemaCatalog = defineCachedFunction(
   // -v4：同日跟著 hub-metrics-catalog-v3 換（v3 是從還沒有是／否欄位的目錄建的）；-v5：2026-11-13 長文字移到 getMetricTexts；
   // -v6：2026-11-27 徽章門檻多帶 warning.description；-v8：2026-12-07 跟著 hub-metrics-catalog-v4 換（常用範圍的新出處與 F 分數的選項）；
   // -v9：同日常用範圍的出處拿掉本站回測（網站暫時處理）；-v10：12-08 數據中台改好上游（1f213caf），暫時處理刪掉，跟著 hub-metrics-catalog-v5 換
-  { name: 'hub-filter-schema-v10', ...swrCache(TTL_CATALOG, TTL_STATIC) }
+  // -v11：2026-12-09 多帶 replacedBy（只差年數的 21 支合成 6 支，挑選器藏舊的）
+  { name: 'hub-filter-schema-v11', ...swrCache(TTL_CATALOG, TTL_STATIC) }
 )
 
 // 精簡目錄拿掉的長文字，以指標代號為鍵（2026-11-13，/api/hub/metric-texts）：挑指標的面板在頁面閒下來時抓整份（搜尋英文名、別名，
@@ -693,7 +695,8 @@ export const getMetricTexts = defineCachedFunction(
     }
     return texts
   },
-  { name: 'hub-metric-texts', ...swrCache(TTL_CATALOG, TTL_STATIC) }
+  // -v2：2026-12-09 跟著 hub-metrics-catalog-v6 換（合成的 6 支要有說明與別名）
+  { name: 'hub-metric-texts-v2', ...swrCache(TTL_CATALOG, TTL_STATIC) }
 )
 
 // 一個指標的公式，在伺服器用 KaTeX 排好的 HTML（2026-10-16，/api/hub/formula/[key]）：瀏覽器不必載入 KaTeX。顯示模式，

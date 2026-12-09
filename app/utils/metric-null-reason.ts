@@ -97,8 +97,8 @@ export function semiannualWindowNote(entry: MetricsHistoryEntry, quarterly: read
 }
 
 // 篩選結果的格子（篩選、觀察清單、持股的指標）：幾年期的指標歷史不夠長時寫「未滿 N 年」，不只是「－」（2026-11-14，使用者：「五年加權平均ROE
-// 等指標 如果上市未滿五年 比起 - 取代 希望可以簡短說明原因 比如 未滿五年」）。年數從欄位代碼讀：期別開頭的 5Y（beta.5Y_1M、河流圖 5Y_1D），
-// 或指標代碼結尾的 5y（roeWeighted5y、epsCagr5y）。寫「未滿」不寫「上市未滿」：缺的是歷史資料的年數。興櫃的上市櫃年數寫「未上市櫃」。
+// 等指標 如果上市未滿五年 比起 - 取代 希望可以簡短說明原因 比如 未滿五年」）。年數從欄位代碼讀：期別開頭的 5Y（beta.5Y_1M、河流圖 5Y_1D、epsCagr.5Y_FY），
+// 或指標代碼結尾的 5y（roeWeighted5y）。寫「未滿」不寫「上市未滿」：缺的是歷史資料的年數。興櫃的上市櫃年數寫「未上市櫃」。
 // 其他原因照舊「－」
 export function screenerNullText(field: string, nullReason: string | null | undefined): string | null {
   if (nullReason === 'not_listed') return '未上市櫃'
