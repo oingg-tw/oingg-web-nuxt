@@ -79,6 +79,21 @@ for (const lesson of LEARN_LESSONS.filter(item => item.steps)) {
       // 標題在圖的上面（2026-12-05）；同一堂每一步的圖停在同一個位置；點開問題也還是一個畫面
       const layout = await page.evaluate(() => { const title = document.querySelector('h1').getBoundingClientRect(), plate = document.querySelector('.learn-plate').getBoundingClientRect(); return { above: title.bottom <= plate.top + 1, top: Math.round(plate.top) } })
       check(layout.above, `${tag} ${path} 標題在圖的上面`)
+      // 「萬元」不拆成兩行（2026-12-09，第 5 堂的「56 萬／元」在 390 寬斷開過）；標題有 keep-all，不放看不見的連字字元
+      if (tag === '手機') {
+        const unit = await page.evaluate(() => {
+          const joiner = String.fromCharCode(0x2060), node = document.querySelector('.learn-screen__sentence')?.firstChild
+          const top = (k) => { const range = document.createRange(); range.setStart(node, k); range.setEnd(node, k + 1); return range.getBoundingClientRect().top }
+          let broken = ''
+          for (let i = node ? node.data.indexOf('萬') : -1; i >= 0; i = node.data.indexOf('萬', i + 1)) {
+            let j = i + 1
+            while (node.data[j] === joiner) j++
+            if ('元股杯'.includes(node.data[j] ?? '-') && top(j) > top(i) + 4) broken = node.data.slice(Math.max(0, i - 4), j + 1)
+          }
+          return { broken, joinerInTitle: document.querySelector('h1').textContent.includes(joiner) }
+        })
+        check(!unit.broken && !unit.joinerInTitle, `${tag} ${path} 「萬元」不拆成兩行、標題沒有看不見的字${unit.broken ? `（斷在「${unit.broken}」）` : ''}`)
+      }
       // 開場的路線（2026-12-05 重畫，使用者：「圖例說明有點醜」，原本四個圖示大小、高低、間距都不一樣）：每一站都有圖示的課（第 1 堂）
       // 一站一塊小底板，一樣大、排在同一條線上、間距一樣，名稱就是小結那幾站；其他堂沒有路線
       if (index === 0) {
