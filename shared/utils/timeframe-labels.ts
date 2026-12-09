@@ -41,3 +41,8 @@ export const TIMEFRAME_LABELS = {
   ETF_5Y: '5年',
   ETF_10Y: '10年'
 } as const satisfies Record<string, string>
+
+// 期別代碼查名稱（2026-12-09：指標歷史的期別多了 3Y_FY 這種 N 年期，型別是樣板字串，不能直接拿來查上面那張表）；沒對到就回代碼本身
+export function timeframeLabel(timeframe: string): string {
+  return (TIMEFRAME_LABELS as Record<string, string | undefined>)[timeframe] ?? timeframe
+}

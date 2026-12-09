@@ -31,7 +31,7 @@ const points = computed(() => metricHistoryPoints(historyTableRows(props.entries
   !(props.listedOn && entry.point?.value === null && (entry.point.knowledgeDate ?? '') < props.listedOn)))
 const text = computed(() => {
   const list = points.value
-  return historyTableText({ ...props, basis: TIMEFRAME_LABELS[props.timeframe], count: list.length, from: list.length ? periodLabel(list.at(-1)!, props.timeframe) : '', to: list.length ? periodLabel(list[0]!, props.timeframe) : '' })
+  return historyTableText({ ...props, basis: timeframeLabel(props.timeframe), count: list.length, from: list.length ? periodLabel(list.at(-1)!, props.timeframe) : '', to: list.length ? periodLabel(list[0]!, props.timeframe) : '' })
 })
 const partTable = computed(() => (props.partCodes ? compositionTableColumns(props.entries, props.metricCode, props.partCodes, props.negatedPartCodes) : null))
 const partColumns = computed(() => partTable.value?.columns ?? [])

@@ -101,7 +101,7 @@ const tableRows = computed(() => [...rows.value].reverse())
   >
     <!-- 圖由呼叫端放進來（2026-10-14 組成搬到自己的頁，StockMetricCompositionPage 放堆疊圖）：先圖表再表格 -->
     <slot />
-    <SharedTable :label="`${shortName} ${code} 的${topic}組成逐期數據（${TIMEFRAME_LABELS[timeframe]}）`">
+    <SharedTable :label="`${shortName} ${code} 的${topic}組成逐期數據（${timeframeLabel(timeframe)}）`">
       <thead>
         <tr>
           <th scope="col">期別</th>

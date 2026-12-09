@@ -357,7 +357,9 @@ interface SeriesGroupPlan {
 
 const SERIES_GROUPS = {
   TTM_CORE_1: { timeframe: 'TTM', codes: ['eps', 'roe', 'roa', 'grossMargin', 'operatingMargin', 'netProfitMargin', 'ocfPerShare', 'fcfPerShare', 'dividendPerShare', 'dividendPayoutRatio'], limit: 1 },
-  FY_CORE_1: { timeframe: 'FY', codes: ['consecutiveDividendYears', 'dividendGrowthRate5y', 'epsCagr5y', 'revenueCagr5y', 'consecutiveProfitYears', 'chowderNumber'], limit: 1 },
+  FY_CORE_1: { timeframe: 'FY', codes: ['consecutiveDividendYears', 'consecutiveProfitYears', 'chowderNumber'], limit: 1 },
+  // 股利、EPS、營收的 5 年成長率（2026-12-09 起是合成一支的新代碼＋5Y_FY，原本是 FY_CORE_1 裡的 dividendGrowthRate5y 等）
+  FY5_CORE_1: { timeframe: '5Y_FY', codes: ['dividendGrowthRate', 'epsCagr', 'revenueCagr'], limit: 1 },
   TTM_PER_SHARE_1: { timeframe: 'TTM', codes: ['revenuePerShare', 'eps', 'ocfPerShare', 'fcfPerShare', 'dividendPerShare'], limit: 1 },
   // 配息從哪來整頁改成年度（2026-09-25，使用者定案「整頁改成年度」）。損益表那條鏈的 15 支每股金額
   // 在同一天全部拿得到 FY 了，所以瀑布圖不必再用三率去推導金額——直接讀申報值，而且鏈的最後一格就是
@@ -400,10 +402,10 @@ interface SeriesPagePlan {
 // sentence, 單季 EPS in the table）.
 const SERIES_PLANS: Record<StockSeriesPage, SeriesPagePlan> = {
   // FY_CORE_1 feeds the index page's FAQ（連續配息年數）.
-  index: { groups: ['TTM_CORE_1', 'FY_CORE_1', 'PE_TTM_20', 'PB_Q_20'] },
+  index: { groups: ['TTM_CORE_1', 'FY_CORE_1', 'FY5_CORE_1', 'PE_TTM_20', 'PB_Q_20'] },
   // 殖利率在全市場（有配息公司）的排名與百分位 2026-10-23 拿掉：頁面 10/15 就不畫了（使用者：「跟其他配息公司比，殖利率在哪裡
   // 這個先刪掉。我另外想想怎麼辦」），每次讀這頁還多打一次 GET /screener/company-rank。要放回來從 git 找 cachedCompanyRank
-  dividend: { groups: ['TTM_DIV_40', 'FY_CORE_1'], dividendHistory: true, dividendFills: true },
+  dividend: { groups: ['TTM_DIV_40', 'FY_CORE_1', 'FY5_CORE_1'], dividendHistory: true, dividendFills: true },
   // 配息從哪來（2026-09-24）— no new group: TTM_CORE_1 already carries the three margins, eps and
   // dividendPayoutRatio, and TTM_PER_SHARE_1 already carries revenuePerShare plus the per-share
   // cash figures. Between them every link of the chain is covered, so this page costs one more

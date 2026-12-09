@@ -196,7 +196,7 @@ const shortfall = computed(() => {
   // 的）：前者不會讓人再回來看一次。
   if (props.noValueText && !customActive.value && valuedCount.value === 0) return props.noValueText
   if (!customActive.value && allPoints.value.length === 0 && (data.value?.length ?? 0) > 0) {
-    return `這家公司沒有${drawnTopic.value}的${TIMEFRAME_LABELS[timeframe.value]}數字。`
+    return `這家公司沒有${drawnTopic.value}的${timeframeLabel(timeframe.value)}數字。`
   }
   // 未滿一年但有兩期以上就照畫（2026-10-18，剛上市的 7711 股東總回饋率近四季只有 3 季）：sliceToLookbackWindow 在連一年都沒有時回傳全部，
   // 兩點就畫得成線；只有連兩期都沒有才用這一句取代圖
@@ -319,7 +319,7 @@ const { chartOption, capNote } = useMetricHistoryChartOption(
     <!-- 期別在近N年的左邊（「每個卡片 近五年的左邊要有選項選擇 TTM 或是 單季」） -->
     <template v-if="timeframeOptions.length > 1" #controls>
       <el-radio-group v-model="timeframe" aria-label="期別">
-        <el-radio-button v-for="tf in timeframeOptions" :key="tf" :value="tf">{{ TIMEFRAME_LABELS[tf] }}</el-radio-button>
+        <el-radio-button v-for="tf in timeframeOptions" :key="tf" :value="tf">{{ timeframeLabel(tf) }}</el-radio-button>
       </el-radio-group>
     </template>
     <!-- Needs ≥2 bars to read as a trend at all; a single-period window (or a fetch that hasn't

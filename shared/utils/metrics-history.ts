@@ -5,6 +5,11 @@ import type { AbsentPeriod, MetricsHistoryEntry } from '../types/metrics-history
 // no_filing 未申報、unsupported_format 格式還讀不到）補一列，每一格是帶原因的 null，圖上是缺口、表格寫原因。不補的：比第一期還早的
 //（不在這次要的期數裡）、回應裡已經有的（數據中台不會列，以防萬一）、只申報半年報那幾年的第一、三季（semiannual_only：本來就沒有
 // 申報義務，補了圖上每兩點之間都斷開、表格多一排「不適用」）。期限還沒過、第一次申報以前的，數據中台不列（706a0df）
+// 一年一筆的期別：年度，與 N 年期（3Y_FY、5Y_FY…，每一筆是那個年度往回 N 年）。標期別、找最新一季時跟年度一樣處理
+export function isAnnualTimeframe(timeframe: string): boolean {
+  return timeframe === 'FY' || timeframe.endsWith('Y_FY')
+}
+
 export function withPeriodFacts(entries: MetricsHistoryEntry[], codes: readonly string[], absentPeriods: AbsentPeriod[] = []): MetricsHistoryEntry[] {
   const order = (period: { fiscalYear: number, fiscalQuarter: number | null }) => period.fiscalYear * 10 + (period.fiscalQuarter ?? 0)
   const merged = entries.map(({ notes, ...entry }) => ({

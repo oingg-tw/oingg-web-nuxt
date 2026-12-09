@@ -173,7 +173,7 @@ function buildFacts(input: StockDigestInput): StockDigestFact[] {
       seen.add(code)
       const label = metricDisplayName(located.metric)
       // 年度不加期別字（摘要句裡的年度數字自己帶年份）
-      const periodLabel = group.timeframe === 'FY' ? null : TIMEFRAME_LABELS[group.timeframe]
+      const periodLabel = group.timeframe === 'FY' ? null : timeframeLabel(group.timeframe)
       const valueText = formatDigestValue(point.value, located.metric.unit)
       facts.push({
         code,
@@ -279,7 +279,7 @@ function buildLead(input: StockDigestInput, facts: StockDigestFact[], percentile
     }
     case 'dividend': {
       push(list(['dividendPerShare', 'dividendPayoutRatio', 'dividendCoverageRatio', 'shareholderYield']))
-      push(list(['consecutiveDividendYears', 'dividendGrowthRate5y', 'chowderNumber']))
+      push(list(['consecutiveDividendYears', 'dividendGrowthRate', 'chowderNumber']))
       // The cash chain behind the dividend (the 股息哪裡來 cards on this page since 2026-09-19).
       push(list(['fcfPerShare', 'ocfPerShare', 'eps']))
       const yieldText = yieldClause(input.summary)
@@ -305,7 +305,8 @@ export function buildStockPageDigest(input: StockDigestInput): StockPageDigest |
 
   let latestPeriod: StockPageDigest['latestPeriod'] = null
   for (const fact of facts) {
-    if (fact.timeframe === 'FY') continue
+    // 年度與 N 年期都是一年一筆（第 4 季），不算進「最新一季」
+    if (isAnnualTimeframe(fact.timeframe)) continue
     if (!latestPeriod || fact.fiscalYear > latestPeriod.fiscalYear || (fact.fiscalYear === latestPeriod.fiscalYear && (fact.fiscalQuarter ?? 0) > (latestPeriod.fiscalQuarter ?? 0))) {
       latestPeriod = { fiscalYear: fact.fiscalYear, fiscalQuarter: fact.fiscalQuarter, label: `${fact.fiscalYear} Q${fact.fiscalQuarter}` }
     }

@@ -50,7 +50,8 @@ export interface MetricsHistoryEntry {
 
 // 業務中台's public query key for this is still literally `basis` (its own external contract),
 // while every identifier in this app says timeframe — see useMetricsHistory.ts's own comment.
-export type MetricsHistoryTimeframe = 'Q' | 'TTM' | 'FY'
+// N 年期（3Y_FY…，2026-12-09 數據中台 dbff04cd）：只差年數的成長率、保障倍數合成一支之後的期別，跟 FY 一樣一年一筆
+export type MetricsHistoryTimeframe = 'Q' | 'TTM' | 'FY' | `${number}Y_FY`
 
 // One cached/served series: the request that produced it (so a consumer can key a cache with it)
 // plus 業務中台's ascending "last N periods" entries and the total periods it has for these codes.

@@ -88,7 +88,7 @@ export function metricHistoryAnswer(
   if (points.length < 2) return null
   const oldest = points[points.length - 1]!
   const newest = points[0]!
-  return historyTableText({ ...options, code: '', basis: TIMEFRAME_LABELS[options.timeframe], count: points.length, from: periodLabel(oldest, options.timeframe), to: periodLabel(newest, options.timeframe) }).answer
+  return historyTableText({ ...options, code: '', basis: timeframeLabel(options.timeframe), count: points.length, from: periodLabel(oldest, options.timeframe), to: periodLabel(newest, options.timeframe) }).answer
 }
 
 // 頭尾整期沒有值的期別修掉、中間的留著（2026-09-23 杜邦定的，2026-11-11 財報三率與償債能力比率跟進）：中間的洞是關於資料的事實，
