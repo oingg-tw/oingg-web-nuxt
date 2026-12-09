@@ -48,7 +48,13 @@ const openLayer = async () => {
 }
 const results = () => phone.locator('.landing-stock-search--layer .landing-stock-search__result:visible')
 await openLayer()
+// 打字前後輸入框不跳（2026-12-09，使用者：「手機版搜尋是不是有跑版？」：黏在上面的輸入框，一列出結果就往下跳 16px）
+const boxTop = () => phone.evaluate(() => Math.round(document.querySelector('.landing-stock-search--layer .el-input__wrapper').getBoundingClientRect().top))
+const beforeTyping = await boxTop()
 await phone.locator('.landing-stock-search--layer input').fill('2454')
+await phone.waitForTimeout(500)
+const afterTyping = await boxTop()
+expect(beforeTyping === afterTyping, '手機版：打字前後輸入框跳了（' + beforeTyping + ' → ' + afterTyping + '）')
 await phone.waitForTimeout(500)
 await results().first().click()
 await phone.waitForURL(url => url.pathname.includes('2454'), { timeout: 60000 })
@@ -62,5 +68,5 @@ expect(await results().count() === 0, '手機版：清除之後還有紀錄')
 expect(await phone.evaluate(() => document.activeElement?.tagName === 'INPUT' && !!document.activeElement.closest('.landing-stock-search--layer')), '手機版：清除之後焦點不在輸入框')
 
 await browser.close()
-console.log(failures.length ? failures.map(failure => `FAIL ${failure}`).join('\n') : 'ok   電腦版聚焦打開紀錄、清除列；手機版直接列出、清除')
+console.log(failures.length ? failures.map(failure => `FAIL ${failure}`).join('\n') : 'ok   電腦版聚焦打開紀錄、清除列；手機版直接列出、清除，打字前後輸入框不跳')
 process.exit(failures.length ? 1 : 0)

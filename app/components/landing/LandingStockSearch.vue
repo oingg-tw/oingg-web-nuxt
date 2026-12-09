@@ -194,10 +194,12 @@ function handleSubmit() {
 
 /* 輸入框黏在搜尋層最上面（2026-12-07，使用者：「手機版 搜尋股票 歷史在scroll的時候 不可以把search input滑不見」）：搜尋層整個內容一起捲
    （AppSlideLayer 的 .slide-layer__body，上方內距 16px），上下各墊一條跟面板同色的底（面板給的 --slide-layer-bg），列從它底下捲過去；
-   負的 margin 抵掉墊的高度，沒捲動時位置不變 */
+   負的 margin 抵掉墊的高度，沒捲動時位置不變。
+   黏住的基準從捲動區的內距下緣算（Chrome 量到的），top: 0 會黏在原位往下 16px：沒打字時外框只有 48px、比輸入框矮，黏不起來停在原位，
+   一打字結果列撐高外框就黏住、往下跳 16px（2026-12-09，使用者：「手機版搜尋是不是有跑版？」）。top 抵掉同一個 16px，黏住的位置就是原位 */
 .landing-stock-search--layer > .landing-stock-search__input {
   position: sticky;
-  top: 0;
+  top: -16px;
   z-index: 1;
   padding-block: 16px 8px;
   margin-block: -16px -8px;
