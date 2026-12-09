@@ -39,8 +39,8 @@ if (current === 'recap' && !finished.value.includes(lesson.slug)) finished.value
 
 // 數字跟單位不拆到兩行（「看每 100／元一年賺回多少」）：畫面上的空格都換成不換行的空格
 const keep = (text: string) => text.replaceAll(' ', '\u00A0')
-// 說明句與名詞：「萬元」這種兩個字的單位，中間也不斷（U+2060；第 5 堂的「56 萬／元」在 390 寬斷開過，2026-12-09）。
-// 標題有 keep-all 本來就不會斷，不加，看不見的字也就不會跑進 h1
+// 說明句、點開的回答、名詞與小測驗的文字：「萬元」這種兩個字的單位，中間也不斷（U+2060；第 5 堂的「56 萬／元」在 390 寬斷開過，2026-12-09）。
+// 標題有 keep-all 本來就不會斷，不加，看不見的字也就不會跑進 h1；按鈕與點開的問題也不加，語音操控照名稱比對，只用 keep
 const keepUnit = (text: string) => keep(text).replace(/萬(?=[元股杯])/g, '萬\u2060')
 
 // 考考你：沒有分數，選了就說對不對、錯在哪（畫布的規則）
@@ -122,14 +122,14 @@ useHubPageSeo({
       <div class="learn-screen__text">
         <p class="learn-screen__sentence">{{ keepUnit(step.sentence) }}</p>
         <details v-if="step.more" class="app-disclosure learn-screen__more">
-          <summary>{{ step.more.question }}</summary>
-          <p>{{ step.more.answer }}</p>
+          <summary>{{ keep(step.more.question) }}</summary>
+          <p>{{ keepUnit(step.more.answer) }}</p>
         </details>
         <div class="app-card learn-terms">
           <div v-for="term in step.terms" :key="term.name" class="learn-term">
             <span class="learn-term__lead">{{ term.lead }}</span>
             <span class="learn-term__name">{{ keepUnit(term.value ? `${term.name} ${term.value}` : term.name) }}</span>
-            <span v-if="term.note" class="learn-term__note">{{ term.note }}</span>
+            <span v-if="term.note" class="learn-term__note">{{ keepUnit(term.note) }}</span>
           </div>
         </div>
         <div class="learn-nav">
@@ -156,7 +156,7 @@ useHubPageSeo({
       </section>
       <section class="app-card learn-card learn-recap__quiz" aria-labelledby="learn-quiz-heading">
         <h2 id="learn-quiz-heading" class="learn-card__title">考考你</h2>
-        <p class="learn-quiz__question">{{ quiz.question }}</p>
+        <p class="learn-quiz__question">{{ keepUnit(quiz.question) }}</p>
         <div class="learn-quiz__options">
           <button
             v-for="(option, index) in quiz.options"
@@ -168,10 +168,10 @@ useHubPageSeo({
             @click="picked = index"
           >
             <span class="learn-tile learn-quiz__mark" aria-hidden="true">{{ String.fromCharCode(65 + index) }}</span>
-            <span>{{ option.text }}</span>
+            <span>{{ keep(option.text) }}</span>
           </button>
         </div>
-        <p class="learn-quiz__feedback" aria-live="polite">{{ feedback }}</p>
+        <p class="learn-quiz__feedback" aria-live="polite">{{ keepUnit(feedback) }}</p>
       </section>
       <div class="learn-nav learn-nav--wrap learn-recap__nav">
         <NuxtLink :to="prevPath!" class="el-button learn-nav__prev">上一步</NuxtLink>

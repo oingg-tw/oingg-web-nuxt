@@ -79,20 +79,27 @@ for (const lesson of LEARN_LESSONS.filter(item => item.steps)) {
       // 標題在圖的上面（2026-12-05）；同一堂每一步的圖停在同一個位置；點開問題也還是一個畫面
       const layout = await page.evaluate(() => { const title = document.querySelector('h1').getBoundingClientRect(), plate = document.querySelector('.learn-plate').getBoundingClientRect(); return { above: title.bottom <= plate.top + 1, top: Math.round(plate.top) } })
       check(layout.above, `${tag} ${path} 標題在圖的上面`)
-      // 「萬元」不拆成兩行（2026-12-09，第 5 堂的「56 萬／元」在 390 寬斷開過）；標題有 keep-all，不放看不見的連字字元
+      // 數字不跟單位分開、「萬元」不拆成兩行（2026-12-09，第 5 堂的「56 萬／元」、第 6 堂點開的回答「20／元」在 390 寬斷開過）：說明句與點開的回答都量；標題有 keep-all，不放看不見的連字字元
       if (tag === '手機') {
         const unit = await page.evaluate(() => {
-          const joiner = String.fromCharCode(0x2060), node = document.querySelector('.learn-screen__sentence')?.firstChild
-          const top = (k) => { const range = document.createRange(); range.setStart(node, k); range.setEnd(node, k + 1); return range.getBoundingClientRect().top }
+          const joiner = String.fromCharCode(0x2060), gap = ' ' + String.fromCharCode(0xa0) + joiner
+          document.querySelector('.learn-screen__more')?.setAttribute('open', '')
+          const nodes = [...document.querySelectorAll('.learn-screen__sentence, .learn-screen__more p')].map(el => el.firstChild).filter(node => node?.nodeType === 3)
+          const top = (node, k) => { const range = document.createRange(); range.setStart(node, k); range.setEnd(node, k + 1); return range.getBoundingClientRect().top }
           let broken = ''
-          for (let i = node ? node.data.indexOf('萬') : -1; i >= 0; i = node.data.indexOf('萬', i + 1)) {
-            let j = i + 1
-            while (node.data[j] === joiner) j++
-            if ('元股杯'.includes(node.data[j] ?? '-') && top(j) > top(i) + 4) broken = node.data.slice(Math.max(0, i - 4), j + 1)
+          for (const node of nodes) {
+            const t = node.data
+            for (let i = 0; i < t.length - 1; i++) {
+              const number = /[0-9%]/.test(t[i]) && gap.includes(t[i + 1]), wan = t[i] === '萬'
+              if (!number && !wan) continue
+              let j = i + 1
+              while (j < t.length && gap.includes(t[j])) j++
+              if (j < t.length && (number || '元股杯'.includes(t[j])) && top(node, j) > top(node, i) + 4) broken = t.slice(Math.max(0, i - 4), j + 1)
+            }
           }
           return { broken, joinerInTitle: document.querySelector('h1').textContent.includes(joiner) }
         })
-        check(!unit.broken && !unit.joinerInTitle, `${tag} ${path} 「萬元」不拆成兩行、標題沒有看不見的字${unit.broken ? `（斷在「${unit.broken}」）` : ''}`)
+        check(!unit.broken && !unit.joinerInTitle, `${tag} ${path} 數字不跟單位分開、「萬元」不拆成兩行、標題沒有看不見的字${unit.broken ? `（斷在「${unit.broken}」）` : ''}`)
       }
       // 開場的路線（2026-12-05 重畫，使用者：「圖例說明有點醜」，原本四個圖示大小、高低、間距都不一樣）：每一站都有圖示的課（第 1 堂）
       // 一站一塊小底板，一樣大、排在同一條線上、間距一樣，名稱就是小結那幾站；其他堂沒有路線
@@ -175,7 +182,9 @@ for (const lesson of LEARN_LESSONS.filter(item => item.steps)) {
   check(marks.join('') === lesson.recap.quiz.options.map((_, index) => String.fromCharCode(65 + index)).join(''), `${lesson.slug} 小測驗的選項標 ${marks.join('、')}`)
   for (const option of lesson.recap.quiz.options) {
     await page.getByRole('button', { name: option.text }).click()
-    check(await page.locator('.learn-quiz__feedback').textContent() === option.feedback, `小測驗選「${option.text}」說「${option.feedback}」`)
+    // 回饋也套了不換行空格與連字字元（2026-12-09），比對前還原
+    const feedback = (await page.locator('.learn-quiz__feedback').textContent()).replaceAll(String.fromCharCode(0xa0), ' ').replaceAll(String.fromCharCode(0x2060), '')
+    check(feedback === option.feedback, `小測驗選「${option.text}」說「${option.feedback}」`)
   }
   await page.goto(`${base}/learn`, { waitUntil: 'networkidle' })
   check(await page.getByText(`${label}・讀完了`).isVisible(), `走到小結之後，首頁寫「${label}・讀完了」`)
