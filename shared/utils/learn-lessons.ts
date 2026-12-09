@@ -216,7 +216,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '連續配息年數',
         caption: '巷口咖啡・開店以來',
         picture: 'dividends-3',
-        sentence: '看的是有沒有年年發：巷口咖啡開店 5 年，每一年都有發錢給股東。',
+        sentence: '有沒有年年發？巷口咖啡開店 5 年，每一年都有發錢給股東。',
         more: { question: '發得少也算嗎？', answer: '算。只看那一年有沒有發，不看發多少。' },
         terms: [{ lead: '連續有發的年數，叫做', name: '連續配息年數', value: '5 年' }]
       }
@@ -498,7 +498,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '營收成長年增率',
         caption: '巷口咖啡・今年和去年',
         picture: 'growth-1',
-        sentence: '跟去年比賣得多不多：去年賣 400 萬元，今年賣 500 萬元；去年賣 100 元的話，今年賣 125 元。',
+        sentence: '有沒有賣得比去年好？好多少？去年賣 400 萬元，今年賣 500 萬元；去年賣 100 元的話，今年賣 125 元。',
         more: { question: '年增率會是負的嗎？', answer: '會。今年賣得比去年少，年增率就是負的，也常說年減。' },
         terms: [{ lead: '多出來的比例，叫做', name: '營收成長年增率', value: '25%' }]
       },
