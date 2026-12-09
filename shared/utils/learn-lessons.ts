@@ -445,15 +445,15 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '負債比率',
         caption: '巷口咖啡・全部的家當',
         picture: 'safety-1',
-        sentence: '每 100 元的家當，有多少是欠的：家當一共 400 萬元，其中 80 萬元是欠的，就是銀行貸款加上還沒付的咖啡豆錢。',
-        more: { question: '家當 400 萬元，其他是誰的？', answer: '是股東的：第 3 堂算過股東的錢 320 萬元，加上欠的 80 萬元，就是 400 萬元。財報上，家當叫資產。' },
-        terms: [{ lead: '欠別人的比例，叫做', name: '負債比率', value: '20%' }]
+        sentence: '店裡的現金、咖啡豆、咖啡機和裝潢，都是家當。股東的錢 320 萬元，加上跟銀行借的 80 萬元，家當一共 400 萬元，每 100 元有 20 元是借的。',
+        more: { question: '為什麼要看欠了多少？', answer: '借的錢要還，還要付利息。欠得越多，生意不好的時候越容易還不出來。' },
+        terms: [{ lead: '欠別人的比例，叫做', name: '負債比率', value: '20%', note: '財報上，家當叫資產，欠的錢叫負債' }]
       },
       {
         label: '流動比率',
         caption: '巷口咖啡・一年內',
         picture: 'safety-2',
-        sentence: '一年內要付的錢，手上夠不夠：一年內要付 60 萬元；手上的現金和咖啡豆有 120 萬元，是要付的 2 倍。',
+        sentence: '一年內要還的錢，手上夠不夠：借的 80 萬元裡，45 萬元一年內就要還；手上的現金和咖啡豆有 90 萬元，是要還的 2 倍。',
         more: { question: '為什麼咖啡豆也算？', answer: '豆子一年內就會做成咖啡賣掉，換回現金，所以算在手上能用的錢裡。' },
         terms: [{ lead: '這個比例，叫做', name: '流動比率', value: '200%', note: '2 倍寫成 200%' }]
       },
@@ -461,9 +461,9 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '利息保障倍數',
         caption: '巷口咖啡・一整年',
         picture: 'safety-3',
-        sentence: '賺的錢夠不夠付利息：一年的銀行利息是 4 萬元；本業一年賺的錢，夠付 25 次。',
-        more: { question: '倍數小於 1，代表什麼？', answer: '本業賺的錢不夠付利息，要拿存款或再借錢來付。' },
-        terms: [{ lead: '這個倍數，叫做', name: '利息保障倍數', value: '25 倍' }]
+        sentence: '賺的錢夠不夠付利息：一年的銀行利息是 4 萬元；本業一年賺 100 萬元，夠付 25 次。',
+        more: { question: '為什麼不用繳完稅的淨利？', answer: '利息要先付，剩下的才繳稅，所以拿繳稅前的錢來比。100 萬元就是第 1 堂每杯繳稅前的 20 元，乘上一年賣的 5 萬杯。' },
+        terms: [{ lead: '這個倍數，叫做', name: '利息保障倍數', value: '25 倍', note: '小於 1 倍，就是賺的錢不夠付利息' }]
       }
     ],
     recap: {
@@ -476,7 +476,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
       quiz: {
         question: '負債比率 20% 是什麼意思？',
         options: [
-          { text: '今年要還 20 元', correct: false, feedback: '負債比率是欠的錢占全部家當的比例；一年內要付多少，是流動比率看的。' },
+          { text: '今年要還 20 元', correct: false, feedback: '負債比率是欠的錢占全部家當的比例；一年內要還多少，是流動比率看的。' },
           { text: '每 100 元家當，20 元是欠的', correct: true, feedback: '答對了。欠的 80 萬元 ÷ 家當 400 萬元＝20%。' }
         ]
       },
