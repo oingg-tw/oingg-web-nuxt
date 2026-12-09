@@ -14,6 +14,13 @@ const loading = computed(() => resolving.value || (!!currentUser.value && (!sync
 const { watchlists, createWatchlist, renameWatchlist, hideWatchlist, deleteWatchlist, reorderWatchlists } = useStocks()
 // 組數由側欄（WatchlistNav）記
 const listCountHint = useLayoutHint('watchlist-lists', 1)
+// 從檔案匯入（2026-12-09，WatchlistImportDialog）：第一次打開才建立對話框，關著的 el-dialog 在伺服器也會畫遮罩、跟其他對話框的順序對不上
+const importOpen = ref(false)
+const importEverOpened = ref(false)
+function openImport() {
+  importEverOpened.value = true
+  importOpen.value = true
+}
 </script>
 
 <template>
@@ -25,24 +32,29 @@ const listCountHint = useLayoutHint('watchlist-lists', 1)
 
     <SharedLoginPrompt v-if="!member" class="watchlist-lists-page__guest" title="登入後管理你的觀察清單" text="清單存在你的帳號裡，換電腦或手機都在。" />
 
-    <SharedCollectionManager
-      v-else
-      :items="watchlists"
-      :skeleton-rows="loading ? listCountHint : 0"
-      list-title="你的清單"
-      empty-text="第一次加入股票時，會自動建立「我的觀察清單」。"
-      add-title="新增清單"
-      name-label="清單名稱"
-      placeholder="例如：存股名單"
-      :delete-message="(name: string) => `已刪除「${name}」和裡面的股票`"
-      :delete-label="(name: string) => `刪除「${name}」和裡面的股票`"
-      :create="createWatchlist"
-      :rename="renameWatchlist"
-      :hide="hideWatchlist"
-      :remove="deleteWatchlist"
-      :reorder="reorderWatchlists"
-      undo-scope="watchlist"
-    />
+    <template v-else>
+      <SharedCollectionManager
+        :items="watchlists"
+        :skeleton-rows="loading ? listCountHint : 0"
+        list-title="你的清單"
+        empty-text="第一次加入股票時，會自動建立「我的觀察清單」。"
+        add-title="新增清單"
+        name-label="清單名稱"
+        placeholder="例如：存股名單"
+        :delete-message="(name: string) => `已刪除「${name}」和裡面的股票`"
+        :delete-label="(name: string) => `刪除「${name}」和裡面的股票`"
+        :create="createWatchlist"
+        :rename="renameWatchlist"
+        :hide="hideWatchlist"
+        :remove="deleteWatchlist"
+        :reorder="reorderWatchlists"
+        undo-scope="watchlist"
+      />
+      <div class="watchlist-lists-page__import">
+        <el-button size="large" :disabled="loading" @click="openImport">從檔案匯入</el-button>
+      </div>
+      <WatchlistImportDialog v-if="importEverOpened" v-model="importOpen" />
+    </template>
   </div>
 </template>
 
@@ -50,6 +62,11 @@ const listCountHint = useLayoutHint('watchlist-lists', 1)
 .watchlist-lists-page__subtitle {
   margin: 8px 0 0;
   color: var(--el-text-color-secondary);
+}
+
+/* 從檔案匯入：在清單管理下面，跟上面的卡片隔開 */
+.watchlist-lists-page__import {
+  margin-top: 16px;
 }
 
 /* 同持股頁的訪客卡（HoldingsPageShell） */

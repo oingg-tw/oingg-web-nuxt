@@ -212,7 +212,8 @@ export function useStocks() {
   // 同一條分享存過而且那組還在，回那一組（created false），不會存兩份。額度整批算，放不下就什麼都不建。沒登入回 'signed-out'
   // （等登入狀態確定才判斷，呼叫端去開登入）；其他失敗已經提示過，回 null。
   // ponytail: 超過 200 檔的分享會被 業務中台 擋下（400，提示「清單沒有建立」）；真的有人分享那麼多再分批送
-  async function importToWatchlist(name: string, symbols: string[], sourceShareToken: string): Promise<{ list: Watchlist; added: number; skipped: string[]; created: boolean } | 'signed-out' | null> {
+  // 從檔案匯入（2026-12-09，WatchlistImportDialog）也走這裡，不帶 sourceShareToken
+  async function importToWatchlist(name: string, symbols: string[], sourceShareToken?: string): Promise<{ list: Watchlist; added: number; skipped: string[]; created: boolean } | 'signed-out' | null> {
     await whenAuthResolved()
     if (!currentUser.value) return 'signed-out'
     await commitUndoToasts('watchlist')
