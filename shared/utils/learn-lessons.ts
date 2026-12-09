@@ -492,13 +492,13 @@ export const LEARN_LESSONS: LearnLesson[] = [
     title: '還會不會成長？',
     summary: '今年比去年賣得多嗎',
     icon: 'trend',
-    intro: { title: '巷口咖啡有沒有越開越大？', sentence: '跟去年比：賣得更多嗎？賺得更多嗎？', minutes: 3, picture: 'growth-intro' },
+    intro: { title: '巷口咖啡的生意，有沒有越做越大？', sentence: '今年有沒有賣得比去年好？賺的錢有沒有跟著變多？', minutes: 3, picture: 'growth-intro' },
     steps: [
       {
         label: '營收成長年增率',
         caption: '巷口咖啡・今年和去年',
         picture: 'growth-1',
-        sentence: '有沒有賣得比去年好？好多少？假設去年賣 400 萬元，今年賣 500 萬元，多賣了 100 萬元，是去年的四分之一。',
+        sentence: '有沒有賣得比去年好？好多少？假設去年賣 400 萬元，今年賣 500 萬元，多賣了 100 萬元，比去年多出四分之一。',
         more: { question: '年增率會是負的嗎？', answer: '會。今年賣得比去年少，年增率就是負的，也常說年減。' },
         terms: [{ lead: '多賣的占去年的比例，叫做', name: '營收成長年增率', value: '25%', note: '四分之一就是 25%' }]
       },
@@ -506,7 +506,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '月營收年增率',
         caption: '巷口咖啡・每個月',
         picture: 'growth-2',
-        sentence: '12 月有聖誕節，每年都比其他月份賣得多，所以要跟去年 12 月比。去年 12 月賣 40 萬元，今年 12 月賣 52 萬元，多了 30%。',
+        sentence: '12 月有聖誕節，本來就比其他月份賣得多，跟 11 月比看不出生意有沒有變好，要跟去年 12 月比。去年 12 月賣 40 萬元，今年 12 月賣 52 萬元，比去年多出 30%。',
         more: { question: '月營收什麼時候看得到？', answer: '上市櫃公司每個月 10 日前，會公布上個月的營收。' },
         terms: [{ lead: '跟去年同一個月比，叫做', name: '月營收年增率', value: '30%' }]
       },
@@ -514,8 +514,8 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '淨利成長年增率',
         caption: '巷口咖啡・今年和去年',
         picture: 'growth-3',
-        sentence: '賺的錢有沒有跟著變多？多了多少？去年賺 60 萬元，今年賺 80 萬元，多了三分之一。',
-        more: { question: '多賣 25%，為什麼多賺三分之一？', answer: '因為不只賣得多，每一杯留下的錢也變多了，從 15 元變成 16 元。' },
+        sentence: '賺的錢有沒有跟著變多？多了多少？去年賺 60 萬元，今年賺 80 萬元，多賺了 20 萬元，比去年多出三分之一。',
+        more: { question: '多賣了四分之一，為什麼多賺了三分之一？', answer: '因為不只賣得多，每一杯留下的錢也變多了，從 15 元變成 16 元。' },
         terms: [{ lead: '多賺的占去年的比例，叫做', name: '淨利成長年增率', value: '33.33%', note: '三分之一約是 33.33%' }]
       },
       {
@@ -532,7 +532,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
       }
     ],
     recap: {
-      title: '今年比去年多賣 25%、多賺三分之一',
+      title: '今年比去年多賣四分之一，多賺三分之一',
       path: [
         { label: '賣的', value: '多 25%', term: '營收成長年增率' },
         { label: '12 月', value: '多 30%', term: '月營收年增率' },
