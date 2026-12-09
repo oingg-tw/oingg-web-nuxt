@@ -156,6 +156,8 @@ console.log('觀察清單「＋ 新增欄位」（1440）')
   await page.getByRole('button', { name: '＋ 新增欄位' }).click(); await page.waitForTimeout(800)
   const dialog = page.getByRole('dialog', { name: '新增欄位' })
   check(await dialog.isVisible() && await page.locator('.el-dialog:visible').count() === 1, '欄位設定的「＋ 新增欄位」在同一個彈窗換成挑指標（不疊彈窗）')
+  // 2026-12-09，使用者：「欄位設定 切到新增欄位時請focus在搜尋框」
+  check(await page.evaluate(() => document.activeElement?.matches('.indicator-dialog__search input') ?? false), '換到「新增欄位」，焦點在搜尋框')
   await pickRoe(page, dialog, ROE_Q_LABEL)
   const settings = page.getByRole('dialog', { name: '欄位設定' })
   check(await settings.locator('.column-settings__row', { hasText: ROE_Q_LABEL }).count() === 1, '挑了回到清單、多一列')

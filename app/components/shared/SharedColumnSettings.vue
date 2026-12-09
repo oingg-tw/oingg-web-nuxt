@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="C extends { field: string, label: string }">
+import type { ComponentPublicInstance } from 'vue'
 import type { MetricCategory } from '~/composables/screener/useFilterSchema'
 
 // 欄位設定：表頭拖曳與表頭小 × 的替代（WCAG 2.1.1／2.5.7），篩選（SharedMetricTable）與觀察清單共用。2026-10-22 從「就地展開」改成
@@ -41,6 +42,7 @@ const rows = ref<Row[]>([])
 const notice = ref<{ text: string, plan: boolean } | null>(null)
 const status = ref('')
 const listRef = ref<HTMLElement | null>(null)
+const pickerRef = ref<ComponentPublicInstance>()
 // 第一次打開才建立對話框（同 SharedMetricColumnPicker）：關著的 el-dialog 在伺服器也會畫出遮罩、配一個 z-index，跟同頁其他對話框的
 // 順序在伺服器與瀏覽器對不上（hydration 不一致）
 const everOpened = ref(open.value)
@@ -106,13 +108,17 @@ function remove(index: number) {
   focusRow(neighbour?.field ?? null, 'remove')
 }
 
-function startAdd() {
+async function startAdd() {
   if (props.limit && rows.value.length >= props.limit.max) {
     say(quotaReachedText(props.limit.what), true, true)
     return
   }
   say('')
   step.value = 'pick'
+  // 換到挑指標那一頁：「新增欄位」按鈕拆掉了，焦點直接進搜尋框，不掉到 body（2026-12-09，使用者：「欄位設定 切到新增欄位時請focus在搜尋框」）。
+  // 只在這裡做，不放進挑選器本體：篩選條件面板剛打開就搶焦點，Element 關閉時會還不回觸發按鈕（見 ScreenerConditionPanel）
+  await nextTick()
+  ;(pickerRef.value?.$el as HTMLElement | undefined)?.querySelector<HTMLInputElement>('.indicator-dialog__search input')?.focus()
 }
 
 function pick(field: string, label: string) {
@@ -171,7 +177,7 @@ function save() {
         {{ notice.text }}<NuxtLink v-if="notice.plan" to="/account/plan" class="column-settings__plan">看方案<span aria-hidden="true"> →</span></NuxtLink>
       </p>
     </div>
-    <ScreenerIndicatorPickerBody v-if="step === 'pick'" :categories="categories" :active="open && step === 'pick'" :hide-period="false" @select="pick" />
+    <ScreenerIndicatorPickerBody v-if="step === 'pick'" ref="pickerRef" :categories="categories" :active="open && step === 'pick'" :hide-period="false" @select="pick" />
     <p class="visually-hidden" role="status">{{ status }}</p>
     <template #footer>
       <!-- 貼底面板的按鈕同篩選條件面板（large）。新增欄位在左下角（2026-12-06，使用者：「欄位設定 新增欄位按鈕是不是可以放在彈窗的footer
