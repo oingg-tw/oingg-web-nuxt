@@ -53,7 +53,7 @@ export interface LearnQuizOption {
 export interface LearnRealRow {
   term: string
   shop: string
-  source: { metric: string, timeframe: 'Q' | 'TTM' | 'FY' } | { river: 'pe' | 'pb', timeframe: 'TTM' | 'Q' } | { yield: true }
+  source: { metric: string, timeframe: 'Q' | 'TTM' | 'FY' } | { river: 'pe' | 'pb', timeframe: 'TTM' | 'Q' } | { yield: true } | { monthlyRevenue: true }
   unit: '%' | '倍' | '天' | '年' | '元'
   page: string
 }
@@ -498,15 +498,15 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '營收成長年增率',
         caption: '巷口咖啡・今年和去年',
         picture: 'growth-1',
-        sentence: '有沒有賣得比去年好？好多少？去年賣 400 萬元，今年賣 500 萬元；去年賣 100 元的話，今年賣 125 元。',
+        sentence: '有沒有賣得比去年好？好多少？假設去年賣 400 萬元，今年賣 500 萬元，多賣了 100 萬元，是去年的四分之一。',
         more: { question: '年增率會是負的嗎？', answer: '會。今年賣得比去年少，年增率就是負的，也常說年減。' },
-        terms: [{ lead: '多出來的比例，叫做', name: '營收成長年增率', value: '25%' }]
+        terms: [{ lead: '多賣的占去年的比例，叫做', name: '營收成長年增率', value: '25%', note: '四分之一就是 25%' }]
       },
       {
         label: '月營收年增率',
         caption: '巷口咖啡・每個月',
         picture: 'growth-2',
-        sentence: '12 月要跟去年 12 月比：12 月有聖誕節，本來就賣得多，跟去年 12 月比才知道是不是真的變多，多了 30%。',
+        sentence: '12 月有聖誕節，每年都比其他月份賣得多，所以要跟去年 12 月比。去年 12 月賣 40 萬元，今年 12 月賣 52 萬元，多了 30%。',
         more: { question: '月營收什麼時候看得到？', answer: '上市櫃公司每個月 10 日前，會公布上個月的營收。' },
         terms: [{ lead: '跟去年同一個月比，叫做', name: '月營收年增率', value: '30%' }]
       },
@@ -514,16 +514,16 @@ export const LEARN_LESSONS: LearnLesson[] = [
         label: '淨利成長年增率',
         caption: '巷口咖啡・今年和去年',
         picture: 'growth-3',
-        sentence: '賺的錢有沒有一起變多：去年賺 60 萬元，今年賺 80 萬元，多了三分之一。',
-        more: { question: '多賣 25%，為什麼多賺三分之一？', answer: '因為每一杯留下的錢也變多了，下一步會看到。' },
-        terms: [{ lead: '多出來的比例，叫做', name: '淨利成長年增率', value: '33.33%' }]
+        sentence: '賺的錢有沒有跟著變多？多了多少？去年賺 60 萬元，今年賺 80 萬元，多了三分之一。',
+        more: { question: '多賣 25%，為什麼多賺三分之一？', answer: '因為不只賣得多，每一杯留下的錢也變多了，從 15 元變成 16 元。' },
+        terms: [{ lead: '多賺的占去年的比例，叫做', name: '淨利成長年增率', value: '33.33%', note: '三分之一約是 33.33%' }]
       },
       {
         // 回顧第 1 堂的三種比例：今年的數字就是第 1 堂的，去年寫在前面
         label: '三種比例',
         caption: PER_CUP,
         picture: 'growth-4',
-        sentence: '每一杯留下的也變多了：第 1 堂的三種比例，今年都比去年高一點，每杯最後留下 16 元，去年是 15 元。',
+        sentence: '第 1 堂的三種比例，今年都比去年高一點。去年賣 4 萬杯，每杯留下 15 元，一共 60 萬元；今年賣 5 萬杯，每杯留下 16 元，一共 80 萬元。',
         terms: [
           { lead: '去年 68%，今年的', name: '毛利率', value: '70%' },
           { lead: '去年 18%，今年的', name: '營業利益率', value: '20%' },
@@ -547,6 +547,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
       },
       realRows: [
         { term: '營收成長年增率', shop: '25%', source: { metric: 'revenueGrowthRate', timeframe: 'TTM' }, unit: '%', page: 'revenue-growth' },
+        { term: '月營收年增率', shop: '30%', source: { monthlyRevenue: true }, unit: '%', page: 'monthly-revenue-growth' },
         { term: '淨利成長年增率', shop: '33.33%', source: { metric: 'netIncomeGrowthRate', timeframe: 'TTM' }, unit: '%', page: 'net-income-growth' }
       ]
     }

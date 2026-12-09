@@ -525,9 +525,16 @@ const STORY: Record<string, [string, () => string]> = {
     path('M124 92C124 76 124 66 124 52', { 'stroke': C.ink, 'stroke-width': 2, 'stroke-linecap': 'round' }) +
     path('M124 66C112 66 102 58 100 46C112 46 122 52 124 66Z', { fill: C.gold, ...ink(1.6) }) + path('M124 58C134 50 148 46 156 50C152 60 138 64 124 58Z', { fill: C.gold, ...ink(1.6) }) +
     mug({ ...TINY, x: 98, y: 84, w: 52, h: 40, r: 12, hw: 12, lw: 2, liquid: 72 }).svg + cap(124, 152, '跟去年比')],
-  'growth-1': ['去年賣 100 元的話，今年賣 125 元', () =>
-    bars([[100], [125, 'now']], { base: 128, x0: 62, pitch: 80, w: 46, scale: 0.78 }) + bold(85, 44, '100') + gold(165, 25, '125') +
-    cap(85, 148, '去年 400 萬') + cap(165, 148, '今年 500 萬', { weight: 700, fill: C.accent })],
+  // 一格 100 萬元：去年 4 格、今年 5 格，多出來的那一格是去年的四分之一（2026-12-09 第 7 堂新手視角：原本長條寫 100、125，跟底下的 400 萬、500 萬是兩組數字）
+  'growth-1': ['一格 100 萬元：去年 400 萬元是 4 格，今年 500 萬元是 5 格，多出來的 1 格是去年的四分之一', () => {
+    const cell = (x: number, i: number, fill: string, stroke: string) => rect(x - 23, 128 - (i + 1) * 18 - i * 3, 46, 18, { 'rx': 3, fill, stroke, 'stroke-width': 1 })
+    let s = small(85, 38, '一格 100 萬')
+    for (let i = 0; i < 4; i++) s += cell(85, i, C.light, C.lightEdge) + cell(165, i, C.coffee, C.coffee)
+    const top = 128 - 5 * 18 - 4 * 3
+    return s + cell(165, 4, C.gold, C.goldEdge) + text(194, top + 13, '多賣的', { size: 11, weight: 700, fill: C.accent }) +
+      line(52, 128, 198, 128, { 'stroke': C.mute, 'stroke-width': 1.4 }) +
+      cap(85, 148, '去年 400 萬') + cap(165, 148, '今年 500 萬', { weight: 700, fill: C.accent })
+  }],
   'growth-2': ['12 月有聖誕節，要跟去年 12 月比：去年 40 萬元，今年 52 萬元', () =>
     rect(28, 38, 68, 76, { rx: 6, fill: C.paper, ...ink(2) }) + path('M28 44a6 6 0 0 1 6-6H90a6 6 0 0 1 6 6V60H28Z', { fill: C.coffee, ...ink(2) }) +
     text(62, 54, '聖誕節', { size: 11, weight: 700, fill: C.white, anchor: 'middle' }) + text(62, 92, '12', { size: 27, weight: 700, fill: C.value, anchor: 'middle' }) + small(62, 109.5, '月', { size: 10.5 }) +

@@ -1,6 +1,7 @@
 import type { LearnRealCell, LearnRealRow } from '#shared/utils/learn-lessons'
 import type { MetricsHistoryEntry } from '#shared/types/metrics-history'
 import type { StockDividendYieldHistoryResponse } from '#shared/types/stock-dividend-yield-history'
+import type { StockMonthlyRevenuePageResponse } from '#shared/types/stock-monthly-revenue-page'
 
 // GET /api/learn/real/:lesson/:code — 新手專區「換成真的公司」那一頁（2026-12-05，使用者走過一遍之後：小結直接跳到指標頁，第一句就是
 // 課程沒教的「單季」，一堂教三、四個名詞也只連到一個）。這堂課要對照的名詞（realRows），這家公司各自的最新數字，一次讀好。
@@ -37,6 +38,14 @@ export default defineEventHandler(async (event): Promise<{ cells: LearnRealCell[
       const latest = (await riverLatestOf(code, source.river, true))?.[source.timeframe]
       if (latest && 'ratio' in latest) return { value: latest.ratio, nullReason: null, period: `${monthDay(latest.tradeDate)} 收盤` }
       return { value: null, nullReason: latest?.nullReason ?? null, period: null }
+    }
+    // 月營收年增率（第 7 堂）：月營收頁最新一個有數字的月份
+    if ('monthlyRevenue' in source) {
+      const response = await event.$fetch<StockMonthlyRevenuePageResponse>(`/api/stock/${code}/monthly-revenue`)
+      const entries = [...(response.entries ?? [])].sort((a, b) => a.yearMonth.localeCompare(b.yearMonth))
+      const entry = entries.findLast(item => typeof item.yoyChangePct === 'number') ?? entries.at(-1)
+      const value = entry?.yoyChangePct ?? null
+      return { value, nullReason: entry?.yoyChangePctNullReason ?? null, period: entry && value !== null ? `${entry.yearMonth.slice(0, 4)} 年 ${Number(entry.yearMonth.slice(5, 7))} 月` : null }
     }
     const history = await event.$fetch<StockDividendYieldHistoryResponse>(`/api/stock/${code}/dividend-yield-history`)
     const point = history.entries?.at(-1)
