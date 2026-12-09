@@ -89,8 +89,6 @@ const props = withDefaults(defineProps<{
   layoutKey?: string
   // 這張表叫什麼（左右捲動區的名稱「…，可左右捲動」）：一頁有好幾張時要分得開（觀察清單一類一張，同名是 axe landmark-unique）
   label?: string
-  // 欄位以外、這些列也靠它篩出來的欄位（篩選的條件），一起決定表格下面的資料來源（sourceNote）
-  sourceFields?: (string | null)[]
 }>(), {
   hasMore: false,
   loadingMore: false,
@@ -109,7 +107,6 @@ const props = withDefaults(defineProps<{
   skeleton: false,
   layoutKey: undefined,
   label: '股票清單',
-  sourceFields: () => []
 })
 const slots = defineSlots<{
   toolbar?: () => unknown
@@ -238,17 +235,8 @@ const orderedColumns = ref<ScreenerResultTableColumn[]>([...props.columns])
 const pinnedColumns = computed(() => orderedColumns.value.filter(column => column.pinned))
 const movableColumns = computed(() => orderedColumns.value.filter(column => !column.pinned))
 
-// 證交所 2026-11-21 的要求（數據中台轉達，它網站條款第八條：引用、轉載要註明來源）：顯示注意股票、上市 ETF 主題的地方寫「資料來源：
-// 臺灣證券交易所」。上櫃的那一半來自櫃買，一起寫。鍵是欄位 id 的指標名（普通股 isAttentionStock.EOD、ETF theme.snapshot）；
-// 只看欄位與條件、不看列，資料到之前就在，不會跳
-// 2026-11-24（使用者「寫進去」，CLAUDE.md 的 Exchange data credit 列）：同樣出自兩所名單的處置、全額交割、可能達處置也寫，同摘要卡；
-// 停止買賣出自公開觀測站，不算
-const EXCHANGE_FIELDS: Record<string, string> = { isAttentionStock: '注意股票', isNearDispositionThreshold: '可能達處置', isDisposedStock: '處置股票', isAlteredTradingMethod: '全額交割', theme: 'ETF 主題' }
-const sourceNote = computed(() => {
-  const labels = new Set([...orderedColumns.value.map(column => column.field), ...props.sourceFields]
-    .map(field => EXCHANGE_FIELDS[field?.split('.')[0] ?? '']).filter(Boolean))
-  return labels.size ? `資料來源：臺灣證券交易所、證券櫃檯買賣中心（${[...labels].join('、')}）` : null
-})
+// 表格下面不寫交易所的資料來源（2026-12-09，使用者：「我們有出處阿 但是不是放在篩選結果表格 這無端破壞UIUX而已，個別的股票瀏覽有出處很明確了」）：
+// 11-24 起照證交所條款第 8 條在這裡寫過；出處留在個股頁（摘要卡標籤的說明框與頁尾）、/market/alerts、/today
 
 watch(
   () => props.columns,
@@ -955,7 +943,6 @@ watch(() => props.loading, (loading, wasLoading) => {
         <p v-else-if="endText" class="screener-result-table__load-more screener-result-table__load-more--end">{{ endText }}</p>
       </template>
     </div>
-    <p v-if="sourceNote" class="smt-source">{{ sourceNote }}</p>
   </div>
 </template>
 
@@ -980,20 +967,9 @@ watch(() => props.loading, (loading, wasLoading) => {
   display: none;
 }
 
-/* 資料來源：卡片版面接在最後一張卡片下面、跟卡片同一條左緣；表格版面在外框卡片裡，左右 16px 同工具列 */
-.smt-source {
-  margin: 12px 0 0;
-  color: var(--el-text-color-secondary);
-}
-
 @container (min-width: 720px) {
   .screener-result-table-wrap--cards .smt-table-view {
     display: flex;
-  }
-
-  .smt-source {
-    margin: 0;
-    padding: 12px 16px 16px;
   }
 
   .smt-toolbar .smt-toolbar__settings {

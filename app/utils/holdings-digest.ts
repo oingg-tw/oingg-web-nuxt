@@ -258,7 +258,7 @@ export function eventsNote(events: DigestStockEvents | undefined, closeDates: (s
   const moment = taipeiMinute(events?.materialAnnouncements?.classifiedThrough)
   const close = [...closeDates, events?.attentionStocks?.latestListDate, events?.dispositionStocks?.latestListDate].filter((day): day is string => !!day).sort().at(-1)
   const parts = [moment ? `重大訊息到 ${monthDay(moment.slice(0, 10))} ${moment.slice(11)}` : null, close ? `收盤資料 ${monthDay(close)}` : null].filter(Boolean)
-  // 同篩選結果表的寫法（SharedMetricTable 的 sourceNote）：括號裡寫它出處的是哪幾種
+  // 括號裡寫它出處的是哪幾種（篩選結果表 2026-12-09 起不寫這一行，這裡照舊）
   const credited = [events?.attentionStocks?.entries.length ? '注意股' : null, events?.dispositionStocks?.entries.length ? '處置股' : null].filter(Boolean)
   return { text: parts.length ? parts.join('・') : null, credit: credited.length ? `資料來源：臺灣證券交易所、證券櫃檯買賣中心（${credited.join('、')}）` : null }
 }
