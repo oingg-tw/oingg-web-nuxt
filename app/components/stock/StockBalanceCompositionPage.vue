@@ -23,9 +23,10 @@ const KINDS = {
   // 淨值的各項占「淨值」而不是占總資產：保留盈餘占總資產幾 % 讀不出「淨值是賺來的還是投進來的」。合計是歸屬母公司權益。
   // 定義自己寫：型錄的股東權益比率（equityRatio）沒有說明文字（2026-10-14 實查 description 是 null），而這一頁問的是「淨值」本身；
   // 新手專區連到每股淨值，那一頁有完整說明
+  // 保留盈餘會是負的（累積虧損），一次大賺也會讓它轉正：2026-12-09 使用者看 1213 問「每季保留盈餘 又有正的 又有負的 確定沒算錯嗎」
   // 定義自己寫：型錄沒有「現金流量」本身這一支；新手專區連到營業現金流對淨利比
   cashFlow: { ...CASH_FLOW_COMPOSITION_KIND, shareOfAssets: false, topic: '現金流量的組成', pathSuffix: '/cash-flow-composition', titleKeywords: '現金流量組成收入與支出占比', metricCode: 'ocfToNetIncome', learnLabel: '營業現金流對淨利比怎麼看', guideTopic: '現金流量', definition: '現金流量表記錄一段期間內真正收到與付出的現金，分成營業、投資、籌資三種活動；這一頁把收入與支出各拆成幾個大項。' },
-  equity: { ...BALANCE_COMPOSITION_KINDS.equity, topic: '淨值組成', pathSuffix: '/equity-composition', titleKeywords: '淨值組成股本資本公積與保留盈餘', metricCode: 'equityRatio', learnMetricCode: 'bvps', learnLabel: '每股淨值怎麼看', definition: '淨值是公司的資產扣掉負債之後屬於股東的部分，也叫股東權益；這一頁拆的是歸屬母公司股東的那一份。' },
+  equity: { ...BALANCE_COMPOSITION_KINDS.equity, topic: '淨值組成', pathSuffix: '/equity-composition', titleKeywords: '淨值組成股本資本公積與保留盈餘', metricCode: 'equityRatio', learnMetricCode: 'bvps', learnLabel: '每股淨值怎麼看', definition: '淨值是公司的資產扣掉負債之後屬於股東的部分，也叫股東權益；這一頁拆的是歸屬母公司股東的那一份。保留盈餘是歷年賺的錢扣掉發出去的股利，留在公司裡的累積數字；過去虧的比賺的多，它就是負的，叫累積虧損。' },
   // 定義用型錄的無形資產占總資產比（括號裡列了專利、商標、軟體、客戶關係與商譽）
   intangible: { ...BALANCE_COMPOSITION_KINDS.intangible, topic: '無形資產', pathSuffix: '/intangible-assets', titleKeywords: '無形資產商譽專利商標與軟體', metricCode: 'intangibleAssetsToAssets', learnLabel: '無形資產占比怎麼看' }
 } as const
