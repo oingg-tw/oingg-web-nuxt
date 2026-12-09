@@ -24,7 +24,7 @@ export function useMetricHistoryChartOption(
   marginCap = false
 ) {
   const periodLabel = (fiscalYear: number, fiscalQuarter: number | null): string =>
-    timeframe.value === 'FY' ? `${fiscalYear}` : `${fiscalYear} Q${fiscalQuarter}`
+    isAnnualTimeframe(timeframe.value) ? `${fiscalYear}` : `${fiscalYear} Q${fiscalQuarter}`
 
   const valueTextOf = (value: number): string => `${formatSignificantDigits(value, 4)}${unit.value}`
 

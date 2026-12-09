@@ -152,9 +152,7 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
       { label: '盈餘發放率', perspective: '占比', to: code => `/stock/${code}/dividend-payout-ratio`, hook: '這一年賺的錢，發了幾成出去' },
       // 股東回饋組成 2026-12-08 併進這一頁（圖是現金股利與買回疊起來的長條），hook 兩件事一起講
       { label: '股東總回饋率', perspective: '相對股價', to: code => `/stock/${code}/shareholder-yield`, hook: '除了現金股利，公司買回自己的股票也算還錢給股東；各占多少也在這一頁' },
-      { label: '現金流量股利保障倍數', perspective: '倍數', to: code => `/stock/${code}/dividend-coverage-ratio`, hook: '賺到的現金夠不夠支撐這次配息' },
-      { label: '近 3 年 現金流量股利保障倍數', perspective: '倍數', to: code => `/stock/${code}/dividend-coverage-ratio-3y`, hook: '3 年的自由現金流加起來，付不付得起這 3 年發的現金股利' },
-      { label: '近 5 年 現金流量股利保障倍數', perspective: '倍數', to: code => `/stock/${code}/dividend-coverage-ratio-5y`, hook: '拉長到 5 年，景氣好的年和差的年一起算' },
+      { label: '現金流量股利保障倍數', perspective: '倍數', to: code => `/stock/${code}/dividend-coverage-ratio`, hook: '賺到的現金夠不夠支撐配息；拉長到 3、5、10 年，景氣好的年和差的年一起算' },
       // 2026-11-15：型錄分類是股東政策，放這一組；接在股東回饋組成後面，買回的庫藏股有沒有註銷、增資稀釋多少，看的是同一件事
       { label: '股本變化年增率', perspective: '成長率', to: code => `/stock/${code}/share-count-growth`, hook: '股數比一年前多還是少：增資、配股變多，註銷庫藏股、減資變少' }
     ]

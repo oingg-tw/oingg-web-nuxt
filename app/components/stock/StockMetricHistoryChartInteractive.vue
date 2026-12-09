@@ -61,7 +61,8 @@ const props = defineProps<{
 }>()
 
 // Stable order regardless of what order the catalog happens to list `fields` in.
-const timeframeOptions = computed(() => (['TTM', 'Q', 'FY'] as const).filter(tf => props.availableTimeframes.includes(tf)))
+// N 年期（3Y_FY…）接在年度後面，順序照呼叫端給的（保障倍數：近四季、年度、3年、5年、10年）
+const timeframeOptions = computed<MetricsHistoryTimeframe[]>(() => [...(['TTM', 'Q', 'FY'] as const).filter(tf => props.availableTimeframes.includes(tf)), ...props.availableTimeframes.filter(tf => tf.endsWith('Y_FY'))])
 
 // Local, not shared useState — a "which basis" choice is metric-specific (not every metric even
 // offers the same set), unlike the window below which is a general per-visitor preference. Resets
@@ -161,7 +162,7 @@ const allPoints = computed(() => {
 // 用有值的期數，近2年就停用、落到填得滿的近1年。FULL_HISTORY_LIMIT 40 期剛好是最長的近10年，不需要知道 limit 之外還有多少
 const periodKey = (entry: { fiscalYear: number; fiscalQuarter: number | null }) => `${entry.fiscalYear}Q${entry.fiscalQuarter}`
 // 年度只寫年（FY 的期別在資料裡是 Q4，照寫會變成「2025 Q4」），同 useMetricHistoryChartOption
-const periodLabel = (key: string) => (timeframe.value === 'FY' ? key.split('Q')[0]! : key.replace('Q', ' Q'))
+const periodLabel = (key: string) => (isAnnualTimeframe(timeframe.value) ? key.split('Q')[0]! : key.replace('Q', ' Q'))
 const valuedCount = computed(() => allPoints.value.filter(point => point.value !== null).length)
 const { period, shown: points, fittedWindow, active: customActive } = useChartPeriod({
   all: allPoints,

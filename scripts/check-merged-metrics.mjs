@@ -55,6 +55,25 @@ check(pills.some(text => text.includes('營收複合成長率') && text.includes
 check(queries.some(body => body.includes('revenueCagr.5Y_FY')) && !queries.some(body => body.includes('revenueCagr5y')), '查詢送新 id revenueCagr.5Y_FY', queries.map(body => body.slice(0, 120)).join(' ／ '))
 check(!decodeURIComponent(page.url()).includes('revenueCagr5y'), '網址換成新 id', decodeURIComponent(page.url()).replace(base, ''))
 
+// 保障倍數的近 3 年、近 5 年併進保障倍數那一頁（2026-12-09，使用者：「併進保障倍數那一頁」）：舊網址 301 過去，圖的期別多了 3年、5年、10年，
+// 選 3年畫的是一年一點、軸上只寫年
+const redirect = await fetch(`${base}/stock/2330/dividend-coverage-ratio-3y`, { redirect: 'manual' })
+check(redirect.status === 301 && (redirect.headers.get('location') ?? '').endsWith('/stock/2330/dividend-coverage-ratio'), '近 3 年的舊網址 301 到保障倍數那一頁', `${redirect.status} ${redirect.headers.get('location')}`)
+await page.goto(`${base}/stock/2330/dividend-coverage-ratio`, { waitUntil: 'networkidle', timeout: 180000 })
+const switcher = page.getByRole('radiogroup', { name: '期別' }).first()
+await switcher.waitFor({ timeout: 30000 })
+const options = (await switcher.locator('.el-radio-button').allInnerTexts()).map(text => text.trim())
+check(options.join('、') === '近四季、年度、3年、5年、10年', '保障倍數的期別：近四季、年度、3年、5年、10年', options.join('、'))
+await switcher.locator('.el-radio-button', { hasText: /^3年$/ }).click()
+await page.waitForTimeout(2500)
+// 表格只畫頁面預設的年度；圖換成 3年之後，提示框與軸都照年寫（isAnnualTimeframe）。軸的字畫在 canvas 裡讀不到，讀最右邊那根的提示框
+const chart = switcher.locator('xpath=ancestor::div[contains(concat(" ",@class," ")," el-card ")][1]').locator('[_echarts_instance_]').first()
+const box = await chart.boundingBox()
+await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.6)
+await page.waitForTimeout(600)
+const tip = await page.evaluate(() => [...document.querySelectorAll('body > div')].filter(d => d.style.zIndex === '9999999' && d.offsetWidth && getComputedStyle(d).display !== 'none').map(d => d.innerText).join(' '))
+check(/\b20\d\d\b/.test(tip) && !/Q\d/.test(tip), '3年的圖一年一點，提示框寫年不寫季', tip.replace(/\s+/g, ' ').slice(0, 80))
+
 await browser.close()
 console.log(failures ? `\nFAIL ${failures}` : '\nALL PASS')
 process.exit(failures ? 1 : 0)

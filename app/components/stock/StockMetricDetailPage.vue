@@ -144,7 +144,9 @@ const historySeries = computed(() => pickQuarterlyHistory(metricData.value?.quar
 // other "read from GET /metrics, don't keep a frontend copy" spot in this app already follows.
 const availableTimeframes = computed<MetricsHistoryTimeframe[]>(() => {
   const periods = metricEntry.value?.fields.map(field => field.period) ?? []
-  return (['TTM', 'Q', 'FY'] as const).filter(tf => periods.includes(tf))
+  // N 年期排在年度後面、照年數（2026-12-09，保障倍數近 3 年、近 5 年兩頁併進這一頁：期別多了 3年、5年、10年）
+  const lookbacks = periods.filter(period => period.endsWith('Y_FY')).sort((a, b) => Number.parseInt(a) - Number.parseInt(b)) as MetricsHistoryTimeframe[]
+  return [...(['TTM', 'Q', 'FY'] as const).filter(tf => periods.includes(tf)), ...lookbacks]
 })
 
 // 這裡原本把伺服器抓的序列預熱進目前值圖表的快取（prewarmMetricHistoryChart），2026-10-21 刪掉：這一頁抓 20 期（STOCK_HISTORY_LIMIT，

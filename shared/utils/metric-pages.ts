@@ -125,8 +125,6 @@ export const METRIC_PAGES: MetricPageDefinition[] = [
   { slug: 'dividend-coverage-ratio', metricCode: 'dividendCoverageRatio', timeframe: 'FY', topic: '現金流量股利保障倍數', titleKeywords: '現金流量股利保障倍數與配息支撐' },
   // 近 3 年／近 5 年（2026-11-15，使用者的建材營造選股指南：「回溯至少 3 至 5 年的累積營業現金流是否能覆蓋累積現金股利」；數據中台 d56f541）：
   // 幾年的自由現金流加總 ÷ 同期宣告的現金股利加總。建商一年之內現金流擺盪太大，單一年度看不出配息靠什麼付。頁名是型錄的後綴＋名稱，同篩選器
-  { slug: 'dividend-coverage-ratio-3y', metricCode: 'dividendCoverageRatio3y', timeframe: 'FY', topic: '近 3 年 現金流量股利保障倍數', titleKeywords: '近 3 年累積自由現金流與現金股利', related: ['dividend-coverage-ratio', 'dividend-coverage-ratio-5y', 'cash-flow-composition'] },
-  { slug: 'dividend-coverage-ratio-5y', metricCode: 'dividendCoverageRatio5y', timeframe: 'FY', topic: '近 5 年 現金流量股利保障倍數', titleKeywords: '近 5 年累積自由現金流與現金股利', related: ['dividend-coverage-ratio', 'dividend-coverage-ratio-3y', 'cash-flow-composition'] },
   // shareholderYield 當時只有 8 期（2 年）TTM 歷史，低於本站約 10 年的門檻，使用者決定照放（跟月營收那種整個市場缺的不同）；深度沒長就重看
   // 堆疊組成（2026-10-08 使用者「股東總回饋率 能改成 stackedbar 嗎」）：只疊真的流向股東的現金。量到最新一期 10/10 檔
   // 現金股利＋買回＝總數（誤差 ≤0.01），更早的期別成分還在回填，未滿兩期成立時組成段不顯示。減資退還現金（capitalReductionYield）
@@ -408,11 +406,14 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   governmentHoldingRatio: 'holders'
 }
 
-// 同一支指標、不同期別各有一頁的（2026-12-09：現金流量股利保障倍數的 3 年、5 年合成 dividendCoverageRatio 的 3Y_FY、5Y_FY，頁還是兩頁）：
-// 篩選與觀察清單的格子照整個欄位 id 連，3 年那一格連到 3 年那一頁
-const FIELD_PAGES: Record<string, string> = {
-  'dividendCoverageRatio.3Y_FY': 'dividend-coverage-ratio-3y',
-  'dividendCoverageRatio.5Y_FY': 'dividend-coverage-ratio-5y'
+// 併進母頁的頁：舊網址 301 到母頁（[slug].vue），釘在速覽的卡片換成母頁（useStockPinnedMetrics）。股東回饋組成、營業費用組成 2026-12-08
+// 併進股東總回饋率、每股營業費用（使用者選「併成一頁」）；保障倍數的近 3 年、近 5 年 2026-12-09 併進保障倍數（使用者：「併進保障倍數那一頁」，
+// 三個代碼合成 dividendCoverageRatio 一支，那一頁的期別多了 3年、5年、10年）
+export const MERGED_METRIC_SLUGS: Record<string, string> = {
+  'shareholder-yield-composition': 'shareholder-yield',
+  'operating-expense-composition': 'operating-expense',
+  'dividend-coverage-ratio-3y': 'dividend-coverage-ratio',
+  'dividend-coverage-ratio-5y': 'dividend-coverage-ratio'
 }
 
 export function metricPageSlug(metricCode: string): string | null {
@@ -423,7 +424,7 @@ export function metricPageSlug(metricCode: string): string | null {
 export function stockMetricPath(symbol: string, field: string): string | null {
   // 所屬集團（2026-12-07）：連到集團股那一頁，打開這一家所在的那一群、捲到它（格子的值是集團頭代號，連的是這一列的公司）
   if (field.startsWith('businessGroup.')) return `/business-groups#c-${symbol}`
-  const slug = FIELD_PAGES[field] ?? metricPageSlug(field.split('.')[0] ?? '')
+  const slug = metricPageSlug(field.split('.')[0] ?? '')
   if (!slug) return null
   // 潰瘍指數頁的計算期間是網址的 ?years=（1／3／5／10，同欄位的 1Y／3Y／5Y／10Y_1D）：篩選結果的「潰瘍指數 3 年」點過去就是近 3 年；近 1 年是預設，不帶
   const years = slug === 'ulcer-index' ? field.match(/\.(3|5|10)Y_1D$/)?.[1] : undefined

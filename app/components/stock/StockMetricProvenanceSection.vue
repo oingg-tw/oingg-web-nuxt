@@ -62,7 +62,7 @@ const priceAnswer = computed(() => {
 })
 const label = computed(() => `${props.shortName} ${props.symbol} 的${props.topic}計算依據`)
 // 年度的溯源（2026-12-02 起年度頁拿年度的）：資料裡的期別是 Q4，照寫會變成「2025 Q4」，跟歷史表一樣只寫年
-const quarterOf = (fiscalQuarter: number | null) => (props.provenance?.timeframe === 'FY' ? null : fiscalQuarter)
+const quarterOf = (fiscalQuarter: number | null) => (props.provenance?.timeframe && isAnnualTimeframe(props.provenance.timeframe) ? null : fiscalQuarter)
 </script>
 
 <template>

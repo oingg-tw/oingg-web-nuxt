@@ -27,5 +27,5 @@ import type { MetricsHistoryEntry, MetricsHistoryTimeframe } from '#shared/types
 
 // timeframe 不給（杜邦、財報三率、償債能力比率三頁）：照有沒有季別寫
 export function periodLabel(entry: Pick<MetricsHistoryEntry, 'fiscalYear' | 'fiscalQuarter'>, timeframe?: MetricsHistoryTimeframe): string {
-  return timeframe === 'FY' ? `${entry.fiscalYear} 年` : (entry.fiscalQuarter === null ? `${entry.fiscalYear} 年` : `${entry.fiscalYear} Q${entry.fiscalQuarter}`)
+  return timeframe && isAnnualTimeframe(timeframe) ? `${entry.fiscalYear} 年` : (entry.fiscalQuarter === null ? `${entry.fiscalYear} 年` : `${entry.fiscalYear} Q${entry.fiscalQuarter}`)
 }
