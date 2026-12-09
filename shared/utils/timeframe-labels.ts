@@ -22,5 +22,13 @@ export const TIMEFRAME_LABELS = {
   '2Y_1W': '2年',
   '3Y_1W': '3年',
   '5Y_1M': '5年',
-  '10Y_1M': '10年'
+  '10Y_1M': '10年',
+  // ETF 報酬率的期間（2026-12-09，ETF 篩選把累積、年化報酬率各合成一列）：月數寫「個月」，「3月」會讀成三月；YTD 是今年以來，不是普通股的累計
+  ETF_3M: '3個月',
+  ETF_6M: '6個月',
+  ETF_YTD: '今年以來',
+  ETF_1Y: '1年',
+  ETF_3Y: '3年',
+  ETF_5Y: '5年',
+  ETF_10Y: '10年'
 } as const satisfies Record<string, string>

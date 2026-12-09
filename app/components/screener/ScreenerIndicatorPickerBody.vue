@@ -111,7 +111,7 @@ watch(
 function locateField(fieldId: string): { categoryKey: string; metricKey: string } | null {
   for (const category of sortedCategories.value) {
     for (const metric of category.metrics) {
-      if (metric.fields.some(field => `${metric.key}.${field.key}` === fieldId)) {
+      if (metric.fields.some(field => fieldIdOf(metric.key, field) === fieldId)) {
         return { categoryKey: category.key, metricKey: metric.key }
       }
     }
@@ -175,9 +175,9 @@ function sortedFieldsOf(metric: Metric) {
 // the metric level, so it has to be threaded through explicitly instead of read off the field.
 function expandFields(fields: MetricField[], metricKey: string, metricName: string): IndicatorEntry[] {
   return fields.map(field => ({
-    fieldId: `${metricKey}.${field.key}`,
+    fieldId: fieldIdOf(metricKey, field),
     fieldLabel: formatFieldLabel(metricName, field),
-    fieldIds: [`${metricKey}.${field.key}`],
+    fieldIds: [fieldIdOf(metricKey, field)],
     description: fieldTextOf(metricKey, field)?.description
   }))
 }
@@ -199,9 +199,9 @@ function collapseFields(fields: MetricField[], metricKey: string, metricName: st
   const best = defaultPeriodField(metricKey, fields)!
   return [
     {
-      fieldId: `${metricKey}.${best.key}`,
+      fieldId: fieldIdOf(metricKey, best),
       fieldLabel: metricName,
-      fieldIds: fields.map(field => `${metricKey}.${field.key}`),
+      fieldIds: fields.map(field => fieldIdOf(metricKey, field)),
       // The best-ranked period's own description — every period variant of one concept
       // describes the same underlying thing, so this doesn't need to track which variant is
       // currently assigned the way fieldId does.

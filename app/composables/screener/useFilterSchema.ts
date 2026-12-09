@@ -1,4 +1,7 @@
 export interface MetricField {
+  // 欄位自己的 id（2026-12-09）：沒有就是「指標.期別」（fieldIdOf）。只有 ETF 合成一列的報酬率會給：同一個量的幾個期間放在同一個指標底下，
+  // 欄位 id 照舊是上游欄位名＋.snapshot（return1y.snapshot），已存的條件、欄位組合、連結都不用換
+  id?: string
   key: string
   name: string
   period: string
@@ -275,7 +278,15 @@ const PERIOD_SORT_ORDER: Record<string, number> = {
   '2Y_1W': 10,
   '3Y_1W': 11,
   '5Y_1M': 12,
-  '10Y_1M': 13
+  '10Y_1M': 13,
+  // ETF 報酬率的期間（2026-12-09，數據中台的 window，照它給的順序）：代碼前面加 ETF_，因為上游的 YTD 是「今年以來」，網站的 YTD 已經是普通股的「累計」
+  ETF_3M: 14,
+  ETF_6M: 15,
+  ETF_YTD: 16,
+  ETF_1Y: 17,
+  ETF_3Y: 18,
+  ETF_5Y: 19,
+  ETF_10Y: 20
 }
 
 export function periodSortRank(period: string): number {
@@ -283,7 +294,8 @@ export function periodSortRank(period: string): number {
 }
 
 // 預設落在哪個期別：沒列的照排序最前面的那個。河道位置（2026-10-21）預設 5 年，跟河流圖預設的「近5年」是同一格位置
-const DEFAULT_PERIODS: Record<string, string> = { peRatioRiverBand: '5Y_1D', pbRatioRiverBand: '5Y_1D', psrRiverBand: '5Y_1D' }
+// ETF 的累積報酬率預設近 1 年（同 ETF 篩選的預設欄位），年化報酬率預設 5 年（同使用者為普通股的成長率選的 5 年，2026-12-09）
+const DEFAULT_PERIODS: Record<string, string> = { peRatioRiverBand: '5Y_1D', pbRatioRiverBand: '5Y_1D', psrRiverBand: '5Y_1D', cumulativeReturn: 'ETF_1Y', annualizedReturn: 'ETF_5Y' }
 export function defaultPeriodField<T extends { period: string }>(metricKey: string, fields: T[]): T | undefined {
   return fields.find(field => field.period === DEFAULT_PERIODS[metricKey]) ?? [...fields].sort((a, b) => periodSortRank(a.period) - periodSortRank(b.period))[0]
 }
@@ -335,11 +347,16 @@ export function metricDisplayName(metric: Metric): string {
   return metric.nameSuffix ? `${metric.nameSuffix} ${metric.name}` : metric.name
 }
 
+// 欄位 id：「指標.期別」，欄位自己帶了 id 就用它（見 MetricField.id）
+export function fieldIdOf(metricKey: string, field: { key: string, id?: string }): string {
+  return field.id ?? `${metricKey}.${field.key}`
+}
+
 export function locateFieldInSchema(categories: MetricCategory[], fieldId: string): { metric: Metric; field: MetricField } | null {
   for (const category of categories) {
     for (const metric of category.metrics) {
       for (const field of metric.fields) {
-        if (`${metric.key}.${field.key}` === fieldId) return { metric, field }
+        if (fieldIdOf(metric.key, field) === fieldId) return { metric, field }
       }
     }
   }
@@ -366,7 +383,7 @@ export function periodSiblingsOf(categories: MetricCategory[], fieldId: string |
   if (!location) return []
   return location.metric.fields
     .map(field => ({
-      fieldId: `${location.metric.key}.${field.key}`,
+      fieldId: fieldIdOf(location.metric.key, field),
       period: field.period,
       label: formatPeriodLabel(field.period) ?? field.period
     }))

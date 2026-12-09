@@ -38,6 +38,9 @@ export interface SnapshotMetric {
   options?: { value: string | number; label: string }[]
   description?: string
   columnOnly?: boolean
+  // 同一個量的幾個期間（2026-12-09，ETF 的累積、年化報酬率）：指標的 key 是量的代碼（field），每個期間一個欄位，期間到設定範圍選；
+  // 欄位 id 照舊是上游欄位名＋.snapshot（MetricField.id），存起來的條件與欄位組合不用換
+  periods?: { field: string, period: string }[]
 }
 
 export function snapshotCategory(key: string, name: string, sort: number, metrics: SnapshotMetric[]): MetricCategory {
@@ -55,7 +58,9 @@ export function snapshotCategory(key: string, name: string, sort: number, metric
       options: metric.options,
       description: metric.description ?? null,
       columnOnly: metric.columnOnly,
-      fields: [{ key: 'snapshot', name: metric.name, period: 'snapshot', unit: metric.unit ?? '', sort: 0, description: metric.description }]
+      fields: metric.periods
+        ? [...metric.periods].sort((a, b) => periodSortRank(a.period) - periodSortRank(b.period)).map((period, sort) => ({ id: snapshotFieldId(period.field), key: period.period, name: metric.name, period: period.period, unit: metric.unit ?? '', sort }))
+        : [{ key: 'snapshot', name: metric.name, period: 'snapshot', unit: metric.unit ?? '', sort: 0, description: metric.description }]
     }))
   }
 }

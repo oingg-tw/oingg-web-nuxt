@@ -1,6 +1,6 @@
 import type { FilterCriterion, ScreenerResultRow } from '~/composables/screener/useFilterSearch'
 import type { ColumnPresetTemplate } from '~/composables/screener/useScreenerColumnPresets'
-import type { UniverseQuery, UniverseResult, UniverseSource, UniverseTemplate } from '~/composables/screener/useUniverseScreener'
+import type { SnapshotMetric, UniverseQuery, UniverseResult, UniverseSource, UniverseTemplate } from '~/composables/screener/useUniverseScreener'
 import type { ScreenerResultTableColumn } from '~/components/shared/SharedMetricTable.vue'
 import type { ExpenseRatioYear } from '#shared/types/screener-detail'
 
@@ -19,6 +19,11 @@ interface EtfFilterField {
   // 類別欄位的選項：原本全是字串（"true"、"7"），數據中台 2026-11-03 起照型別給（布林、整數）
   values?: (string | number | boolean)[]
   unit?: string
+  // 同一個量只差期間的報酬率（2026-12-09，數據中台 92cc3aa、業務中台 b40055d；使用者：「不能等到 選擇數值範圍再來選擇 觀察年份嗎?」）：
+  // 只有那 10 支有。挑選器照 measureKey 合成「累積報酬率」「年化報酬率」兩列，window 是期間（網站的期別代碼是 ETF_ 加上它）
+  measureKey?: string
+  measureDisplayName?: string
+  window?: string
 }
 
 interface EtfFilterCategory {
@@ -164,18 +169,38 @@ export function useEtfSource(): UniverseSource {
     category.categoryKey,
     category.categoryDisplayName,
     index,
-    category.fields
-      .filter(field => field.kind !== 'date' && field.kind !== 'history' && !EXPENSE_RATIO_YEAR.test(field.field) && field.field !== 'expenseRatioHistory' && !SITCA_ONLY_ETF_FIELDS.has(field.field))
-      .map(field => ({
-        field: field.field,
-        name: displayLabel(field),
-        unit: field.unit,
-        kind: field.kind === 'categorical' ? 'categorical' as const : 'numeric' as const,
-        // 布林選項寫成 "true"／"false"：Element Plus 的勾選框群組不收布林，範本與存檔也是字串；業務中台送上游前換回布林（2026-11-03）
-        options: field.values?.map(value => ({ value: typeof value === 'boolean' ? String(value) : value, label: valueLabel(field.field, String(value)) }))
-      }))
+    withMeasures(category.fields
+      .filter(field => field.kind !== 'date' && field.kind !== 'history' && !EXPENSE_RATIO_YEAR.test(field.field) && field.field !== 'expenseRatioHistory' && !SITCA_ONLY_ETF_FIELDS.has(field.field)))
   )))
   const categories = computed(() => (currentUser.value ? withHeldCondition(catalogCategories.value, heldPortfolios.value, snapshotFieldId(HELD_FIELD_ID)) : catalogCategories.value))
+
+  // 一個欄位一列；帶 measureKey 的合成一列，放在那個量第一個欄位的位置
+  function withMeasures(fields: EtfFilterField[]): SnapshotMetric[] {
+    const measures = new Map<string, SnapshotMetric>()
+    return fields.flatMap((field) => {
+      if (!field.measureKey || !field.window) return [snapshotMetricOf(field)]
+      const period = { field: field.field, period: `ETF_${field.window}` }
+      const measure = measures.get(field.measureKey)
+      if (measure) {
+        measure.periods!.push(period)
+        return []
+      }
+      const created: SnapshotMetric = { field: field.measureKey, name: field.measureDisplayName ?? displayLabel(field), unit: field.unit, periods: [period] }
+      measures.set(field.measureKey, created)
+      return [created]
+    })
+  }
+
+  function snapshotMetricOf(field: EtfFilterField): SnapshotMetric {
+    return {
+      field: field.field,
+      name: displayLabel(field),
+      unit: field.unit,
+      kind: field.kind === 'categorical' ? 'categorical' : 'numeric',
+      // 布林選項寫成 "true"／"false"：Element Plus 的勾選框群組不收布林，範本與存檔也是字串；業務中台送上游前換回布林（2026-11-03）
+      options: field.values?.map(value => ({ value: typeof value === 'boolean' ? String(value) : value, label: valueLabel(field.field, String(value)) }))
+    }
+  }
 
   function column(fieldId: string): ScreenerResultTableColumn {
     const field = snapshotField(fieldId)
