@@ -460,25 +460,29 @@ const STORY: Record<string, [string, () => string]> = {
     small(68, 66, '帳本') + text(68, 104, '賺 80 萬', { size: 13, weight: 700, fill: C.value, anchor: 'middle' }) +
     text(124, 92, '?', { size: 26, weight: 700, fill: C.mute, anchor: 'middle' }) + iconsMore.register!(156, 48, 2.3) +
     cap(65, 146, '帳上的獲利') + cap(188, 146, '收銀機裡的現金')],
-  // 第 5 堂（2026-12-09 重新排）：同第 1 堂的杯子，一年賣的 500 萬元進了收銀機，每付一筆就倒掉一層，付完材料和費用剩 100 萬元（cashBox）；
-  // 第 2、3 步把 100 萬元那一段放大再扣，右邊拿帳上賺的 80 萬元（10 枚淡色硬幣）跟收銀機裡的錢比，一枚 8 萬元（cashCompare）
-  'cash-beans': ['一年賣的 500 萬元進了收銀機，倒掉付材料的 150 萬元和付費用的 250 萬元，剩 100 萬元；材料平均放 20 天才用完', () => {
-    const m = cashBox(26, 30, 64, 112, 500, 100, [{ from: 500, to: 350, now: true }, { from: 350, to: 100, now: true }], '100 萬元')
-    const y0 = m.lvl(500), y1 = m.lvl(350), y2 = m.lvl(100)
-    return m.svg + cap(58, 22, '一年賣 500 萬元', { weight: 700 }) + cap(58, 158, '還在手上的現金') +
-      cashBracket(98, y0, y1) + icons.beans!(106, y0 + 2, 0.9) + labelValue(136, (y0 + y1) / 2 + 1, '付材料', '150 萬元', { size: 15 }) +
-      small(136, y1 - 1, '平均放 20 天才用完', { anchor: 'start' }) +
-      cashBracket(98, y1, y2) + labelValue(108, (y1 + y2) / 2 + 5, '付費用', '250 萬元', { size: 15 })
+  // 第 5 堂（2026-12-09 重新排）：同第 1 堂的杯子，一年賣的 500 萬元進了收銀機，每付一筆就倒掉一層，第 1 步付材料、第 2 步付費用和稅（cashBox）；
+  // 材料、費用的圖示同第 1 堂（咖啡豆、牛奶、紙杯；鑰匙、店員、燈泡）。第 3 步把收進的 80 萬元放大成整個筒子再扣，右邊拿帳上賺的 80 萬元（10 枚淡色硬幣）跟收銀機裡的錢比，一枚 8 萬元（cashCompare）
+  'cash-beans': ['一年賣的 500 萬元進了收銀機，倒掉付咖啡豆、牛奶、杯子這些材料的 150 萬元，剩 350 萬元；材料平均放 20 天才用完', () => {
+    const m = cashBox(26, 30, 64, 112, 500, 350, [{ from: 500, to: 350, now: true }], '350 萬元')
+    const y0 = m.lvl(500), y1 = m.lvl(350)
+    return m.svg + cap(58, 22, '一年賣 500 萬元', { weight: 700 }) + cap(58, 158, '還在手上的現金') + cashBracket(98, y0, y1) +
+      ['beans', 'milk', 'paperCup'].map((name, i) => icons[name]!(108 + i * 30, y0 + 2, 0.95)).join('') +
+      labelValue(108, y1 + 20, '付材料', '150 萬元', { size: 15 }) + small(108, y1 + 40, '平均放 20 天才用完', { anchor: 'start' })
   }],
-  'cash-tax': ['付完材料和費用剩下的 100 萬元，再繳 20 萬元的稅，剩 80 萬元；右邊比一比：帳上賺的 80 萬元是 10 枚淡色硬幣，收進的 80 萬元也是 10 枚，一樣高', () => {
-    const m = cashBox(18, 30, 52, 100, 100, 80, [{ from: 100, to: 80, now: true }], '80 萬元', 11)
-    return m.svg + text(76, (m.lvl(100) + m.lvl(80)) / 2 + 4, '稅 20 萬元', { size: 11, weight: 700, fill: C.value }) + cap(44, 150, '還在手上的現金') +
-      cashCompare(10, '收進 80 萬元')
+  'cash-tax': ['再倒掉付房租、薪水和水電這些費用的 250 萬元和繳稅的 20 萬元，剩 80 萬元，跟帳上賺的 80 萬元一樣多；付材料的 150 萬元是上一步付的', () => {
+    const m = cashBox(26, 30, 64, 112, 500, 80, [{ from: 500, to: 350 }, { from: 350, to: 100, now: true }, { from: 100, to: 80, now: true }], '80 萬元', 11)
+    const y0 = m.lvl(500), y1 = m.lvl(350), y2 = m.lvl(100), y3 = m.lvl(80)
+    return m.svg + cap(58, 22, '一年賣 500 萬元', { weight: 700 }) +
+      cashBracket(98, y0, y1, true) + labelValue(108, (y0 + y1) / 2 + 5, '付材料', '150 萬元', { faded: true, size: 13 }) +
+      cashBracket(98, y1, y2) + ['key', 'barista', 'bulb'].map((name, i) => icons[name]!(108 + i * 30, y1 + 4, 0.95)).join('') +
+      labelValue(108, y2 - 8, '付費用', '250 萬元', { size: 15 }) +
+      line(93, (y2 + y3) / 2, 104, (y2 + y3) / 2, { 'stroke': C.ink, 'stroke-width': 1.5, 'stroke-linecap': 'round' }) + labelValue(108, (y2 + y3) / 2 + 5, '繳稅', '20 萬元', { size: 13 }) +
+      cap(58, 158, '還在手上的現金') + text(108, 158, '＝ 帳上賺的 80 萬元', { size: 12, weight: 700, fill: C.accent })
   }],
   'cash-free': ['收進的 80 萬元再買一台新咖啡機 24 萬元，剩 56 萬元；右邊比一比：帳上賺的 80 萬元是 10 枚淡色硬幣，能自由運用的 56 萬元是 7 枚', () => {
-    const m = cashBox(18, 30, 52, 100, 100, 56, [{ from: 100, to: 80 }, { from: 80, to: 56, now: true }], '56 萬元', 11)
+    const m = cashBox(18, 30, 52, 100, 80, 56, [{ from: 80, to: 56, now: true }], '56 萬元', 11)
     const mid = (m.lvl(80) + m.lvl(56)) / 2
-    return m.svg + text(76, (m.lvl(100) + m.lvl(80)) / 2 + 4, '稅 20 萬元', { size: 11, fill: C.faint }) +
+    return m.svg + cap(44, 22, '收進的 80 萬元', { size: 11, weight: 700 }) +
       text(76, mid, '新咖啡機', { size: 11, weight: 700, fill: C.value }) + text(76, mid + 14, '24 萬元', { size: 11, weight: 700, fill: C.value }) +
       cap(44, 150, '還在手上的現金') + cashCompare(7, '能用 56 萬元')
   }],
