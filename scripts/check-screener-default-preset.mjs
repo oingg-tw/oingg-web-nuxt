@@ -50,6 +50,8 @@ const fields = () => page.locator('.range-editor .el-input-number').evaluateAll(
 const pressed = await page.locator('.range-editor .hub-chip[aria-pressed="true"]').allInnerTexts()
 check(pressed.length === 1 && pressed[0] === '1.81～2.99', '新增條件先按下預設', pressed.join('、'))
 check(await fields() === '下限=1.81、上限=2.99', '條件是「之間」，上下限兩格都填好', await fields())
+// 常用範圍底下不寫出處（2026-12-09，使用者：「設定範圍一定要附上出處嗎? 不能拿掉避免爭議與雜訊?」）：這裡的選項帶著 Altman (1968)
+check(!(await page.locator('.range-editor').innerText()).includes('Altman'), '常用範圍底下不寫出處')
 // 自己點另一個就換，預設不會再蓋回來；只有上限的選項只留上限那一格
 await page.locator('.range-editor .hub-chip', { hasText: '1.81 以下' }).click()
 await page.waitForTimeout(300)

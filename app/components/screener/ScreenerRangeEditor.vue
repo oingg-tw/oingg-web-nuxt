@@ -6,7 +6,7 @@ import type { PeriodOption, RangePreset } from '~/composables/screener/useFilter
 // 方案 A（2026-11-29，使用者：「設定範圍 這個彈窗 看起來髒髒的 請出設計」，選「設定範圍採用方案A」；設計圖
 // https://claude.ai/artifact/TeSqpyrgKn1qbbMqVQjqwJ）：標題只剩指標名（彈窗的標題，ScreenerConditionPanel），重置搬到頁尾；
 // 一欄標籤（期別、常用、條件）一欄控制項；期別是分段切換；常用範圍在條件上面，數字是它填的；條件寫成一句「大於［下限 17 %］」，
-// 輸入框不要 −／＋，標籤與單位都在框裡；出處只寫一行小字
+// 輸入框不要 −／＋，標籤與單位都在框裡；常用範圍底下的出處 2026-12-09 拿掉
 const props = defineProps<{
   // Every period variant of this same field (see periodSiblingsOf in useFilterSchema.ts) —
   // just one entry for a field with no real period choice, in which case the switcher below
@@ -148,8 +148,8 @@ const equalValue = computed<number | null>({
   }
 })
 
-// 點常用範圍：填上下限、條件跟著換（只有下限是大於、只有上限是小於、兩邊都有是之間）。目前的上下限剛好是某一個，那一顆就是按下的，
-// 底下寫它的出處（數據中台的出處與補充；只寫按下的那一個，不然一排選項底下會是一整段出處）
+// 點常用範圍：填上下限、條件跟著換（只有下限是大於、只有上限是小於、兩邊都有是之間）。目前的上下限剛好是某一個，那一顆就是按下的。
+// 底下不寫出處（2026-12-09，使用者：「設定範圍一定要附上出處嗎? 不能拿掉避免爭議與雜訊?」）：數據中台的 source 留在型錄當紀錄，畫面不讀
 // 條件照選項本身的上下限定：min、max 是 defineModel，寫進去之後要等父層下一輪才讀得回來，這時讀它們會拿到舊值（2026-11-25 DEV 量到：
 // 按「8～9 分」條件停在「大於」，上限 9 存著卻沒有欄位顯示）
 // 只有「常用」一排，每一顆的字就是它填的範圍（2026-12-08，使用者：網站不能用「避開」「排除」這類字，選「不分排、不取名」，「就常用就好」）。
@@ -161,8 +161,6 @@ function applyPreset(preset: RangePreset) {
   mode.value = modeOf(preset.min, preset.max, false)
 }
 const activePreset = computed(() => (exclude.value ? null : props.presets?.find(preset => preset.min === min.value && preset.max === max.value) ?? null))
-// 底下那一行：按下的寫出處；沒按下、或那一顆沒有出處，寫按了會怎樣
-const presetHint = computed(() => (activePreset.value?.source ? `出處：${activePreset.value.source}` : '按下就填進下面的條件'))
 
 // 預設值（2026-11-25，使用者要篩選有三種選法：預設範圍＝上面的按鈕、預設值＝這段、自定義＝輸入框）：新增條件（上下限都空）一打開設定範圍，
 // 就按下這個期別 isDefault 的那個（數據中台定，同一個期別最多一個）。還沒動過就換期別，換成那個期別的預設，沒有預設就清空；動過就不再碰。
@@ -239,15 +237,13 @@ defineExpose({ reset })
     </template>
 
     <template v-else>
-      <!-- 常用範圍在條件上面：新增條件時預設的那一顆已經按下，下面的數字是它填的。底下一行固定在：按下的寫出處（只寫出處；數據中台的補充太長），
-           沒按下的寫它會做什麼——這一行不會一下有一下沒有，下面的條件不會跟著跳 -->
+      <!-- 常用範圍在條件上面：新增條件時預設的那一顆已經按下，下面的數字是它填的 -->
       <template v-if="presets?.length">
         <span class="range-editor__label" aria-hidden="true">常用</span>
         <div class="range-editor__presets" role="group" aria-label="常用範圍">
           <div class="range-editor__preset-list">
             <button v-for="preset in presets" :key="preset.label" type="button" class="hub-chip" :aria-pressed="activePreset === preset" @click="applyPreset(preset)">{{ preset.label }}</button>
           </div>
-          <p class="range-editor__hint">{{ presetHint }}</p>
         </div>
       </template>
 
@@ -288,7 +284,7 @@ defineExpose({ reset })
 </template>
 
 <style scoped>
-/* 兩欄的格子：標籤欄照字寬（兩個字），控制項欄吃掉剩下的；列與列之間 20px，比一列裡面（晶片與出處 6px）寬，看得出哪個標籤管哪一列。
+/* 兩欄的格子：標籤欄照字寬（兩個字），控制項欄吃掉剩下的；列與列之間 20px，比一列裡面（晶片之間 8px）寬，看得出哪個標籤管哪一列。
    字的底線：el-dialog 的內容區不保證 16px */
 .range-editor {
   display: grid;
