@@ -69,28 +69,10 @@ function handleSubmit() {
     </el-input>
     <!-- 符合幾筆唸出來（4.1.3）；畫面上的提示在清單裡 -->
     <p id="layer-search-status" class="visually-hidden" role="status">{{ keyword.trim() ? `${results.length} 筆符合` : '' }}</p>
-    <ul v-if="keyword.trim()" class="landing-stock-search__results">
-      <li v-for="item in results.slice(0, RESULT_LIMIT)" :key="item.code">
-        <NuxtLink :to="routeFor(item)" class="landing-stock-search__result" @click="pick(item)">
-          <span class="landing-stock-search__option-name">
-            {{ item.name }}
-            <el-tag v-if="item.kind === 'etf'" size="small" effect="plain">ETF</el-tag>
-            <el-tag v-else-if="item.kind === 'preferred'" size="small" effect="plain">特別股</el-tag>
-          </span>
-          <span class="landing-stock-search__option-code">{{ item.code }}</span>
-        </NuxtLink>
-      </li>
-      <li v-if="!results.length" class="landing-stock-search__hint">找不到符合的股票代號或名稱</li>
-      <li v-else-if="results.length > RESULT_LIMIT" class="landing-stock-search__hint">還有 {{ results.length - RESULT_LIMIT }} 筆，再多打幾個字縮小範圍</li>
-    </ul>
-    <!-- 還沒打字：最近選過的股票直接列出來，同一種列 -->
-    <template v-else-if="history?.length">
-      <div class="landing-stock-search__recent-head">
-        <p id="layer-search-recent" class="landing-stock-search__recent-title">最近搜尋</p>
-        <button type="button" class="landing-stock-search__recent-clear" @click="clearRecent">清除</button>
-      </div>
-      <ul class="landing-stock-search__results" aria-labelledby="layer-search-recent">
-        <li v-for="item in history" :key="item.code">
+    <!-- 結果與最近搜尋：只有這一塊捲動，輸入框留在上面 -->
+    <div class="landing-stock-search__list">
+      <ul v-if="keyword.trim()" class="landing-stock-search__results">
+        <li v-for="item in results.slice(0, RESULT_LIMIT)" :key="item.code">
           <NuxtLink :to="routeFor(item)" class="landing-stock-search__result" @click="pick(item)">
             <span class="landing-stock-search__option-name">
               {{ item.name }}
@@ -100,8 +82,29 @@ function handleSubmit() {
             <span class="landing-stock-search__option-code">{{ item.code }}</span>
           </NuxtLink>
         </li>
+        <li v-if="!results.length" class="landing-stock-search__hint">找不到符合的股票代號或名稱</li>
+        <li v-else-if="results.length > RESULT_LIMIT" class="landing-stock-search__hint">還有 {{ results.length - RESULT_LIMIT }} 筆，再多打幾個字縮小範圍</li>
       </ul>
-    </template>
+      <!-- 還沒打字：最近選過的股票直接列出來，同一種列 -->
+      <template v-else-if="history?.length">
+        <div class="landing-stock-search__recent-head">
+          <p id="layer-search-recent" class="landing-stock-search__recent-title">最近搜尋</p>
+          <button type="button" class="landing-stock-search__recent-clear" @click="clearRecent">清除</button>
+        </div>
+        <ul class="landing-stock-search__results" aria-labelledby="layer-search-recent">
+          <li v-for="item in history" :key="item.code">
+            <NuxtLink :to="routeFor(item)" class="landing-stock-search__result" @click="pick(item)">
+              <span class="landing-stock-search__option-name">
+                {{ item.name }}
+                <el-tag v-if="item.kind === 'etf'" size="small" effect="plain">ETF</el-tag>
+                <el-tag v-else-if="item.kind === 'preferred'" size="small" effect="plain">特別股</el-tag>
+              </span>
+              <span class="landing-stock-search__option-code">{{ item.code }}</span>
+            </NuxtLink>
+          </li>
+        </ul>
+      </template>
+    </div>
   </div>
 
   <div v-else class="landing-stock-search">
@@ -186,24 +189,26 @@ function handleSubmit() {
   }
 }
 
-/* 手機的搜尋層：輸入框在上、結果一列一列在下面，整列是連結 */
+/* 手機的搜尋層：輸入框在上、結果一列一列在下面，整列是連結。撐滿面板的內容區（AppSlideLayer 的 .slide-layer__body），只有下面的清單
+   捲動，輸入框不在捲動區裡，捲到哪都看得到（2026-12-07，使用者：「手機版 搜尋股票 歷史在scroll的時候 不可以把search input滑不見」）。
+   原本讓輸入框 sticky、再用負 margin 蓋住捲動區的內距：停著的位置跟黏住的位置差一個內距，一列出結果、外框變高才黏得起來，
+   輸入框就往下跳 16px（2026-12-09，使用者：「手機版搜尋是不是有跑版？」） */
 .landing-stock-search--layer {
   flex-direction: column;
   gap: 12px;
+  height: 100%;
 }
 
-/* 輸入框黏在搜尋層最上面（2026-12-07，使用者：「手機版 搜尋股票 歷史在scroll的時候 不可以把search input滑不見」）：搜尋層整個內容一起捲
-   （AppSlideLayer 的 .slide-layer__body，上方內距 16px），上下各墊一條跟面板同色的底（面板給的 --slide-layer-bg），列從它底下捲過去；
-   負的 margin 抵掉墊的高度，沒捲動時位置不變。
-   黏住的基準從捲動區的內距下緣算（Chrome 量到的），top: 0 會黏在原位往下 16px：沒打字時外框只有 48px、比輸入框矮，黏不起來停在原位，
-   一打字結果列撐高外框就黏住、往下跳 16px（2026-12-09，使用者：「手機版搜尋是不是有跑版？」）。top 抵掉同一個 16px，黏住的位置就是原位 */
+/* 欄向排列裡不跟清單搶高度：共用的 flex: 1 是首頁橫排時讓輸入框撐寬用的 */
 .landing-stock-search--layer > .landing-stock-search__input {
-  position: sticky;
-  top: -16px;
-  z-index: 1;
-  padding-block: 16px 8px;
-  margin-block: -16px -8px;
-  background: var(--slide-layer-bg);
+  flex: none;
+}
+
+.landing-stock-search__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .landing-stock-search__results {

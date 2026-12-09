@@ -60,9 +60,11 @@ await page.waitForTimeout(600)
 check(await page.evaluate(() => window.scrollY) === scrollBefore, '清單捲到底，後面的頁面不動')
 await setViewport(KEYBOARD)
 await page.waitForTimeout(200)
+// 把最後一列捲進它自己的捲動區，不寫死是哪一層在捲（2026-12-09 起搜尋層只有清單捲動，面板本身不捲）
 const lastRow = await layerBody.evaluate((el) => {
-  el.scrollTop = el.scrollHeight
-  return [...el.querySelectorAll('li')].at(-1).getBoundingClientRect().bottom
+  const row = [...el.querySelectorAll('li')].at(-1)
+  row.scrollIntoView({ block: 'end' })
+  return row.getBoundingClientRect().bottom
 })
 const visibleBottom = await page.evaluate(covered => window.innerHeight - covered, KEYBOARD)
 check(lastRow <= visibleBottom, `鍵盤打開時最後一列捲得出來（${Math.round(lastRow)} ≤ ${visibleBottom}）`)
