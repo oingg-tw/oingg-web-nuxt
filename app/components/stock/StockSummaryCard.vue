@@ -604,11 +604,13 @@ const qrDialogVisible = ref(false)
      max-width 卡住、在變高的框裡垂直置中，不會被拉長。
      只在桌機做。手機版是單欄置中版面，logo 自己一列而不是跨列，stretch 會讓它吃掉整個 body。 */
   /* 最高只畫到圖的有效高度（--logo-max-height，伺服器的 maxHeight；2026-11-29，使用者說 6753 的 logo 糊：標稱 160px、實際只有 44px 的細節，
-     撐滿卡片高就放大到快三倍）。min-height 也要一起限，不然 100% 會蓋過 max-height */
+     撐滿卡片高就放大到快三倍）。min-height 也要一起限，不然 100% 會蓋過 max-height。
+     置中、不用 stretch（2026-12-09，使用者：「stock 個股 logo 請垂直置中」）：被 max-height 限住的 logo（1590 的 42px、2317 的 70px）
+     stretch 會貼在上緣；置中的話撐得滿照樣撐滿（min-height 100%），撐不滿就在卡片高上置中 */
   .summary-card__logo {
     grid-column: 1;
     grid-row: 1 / -1;
-    align-self: stretch;
+    align-self: center;
     height: 0;
     min-height: min(100%, var(--logo-max-height, 100%));
     max-height: var(--logo-max-height, none);
