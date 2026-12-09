@@ -290,28 +290,6 @@ export function columnViewCacheKey(columnPresetId: string | null) {
   return columnPresetId === null ? 'default' : String(columnPresetId)
 }
 
-// Looked up by name/key rather than hardcoded, since the exact "<metricKey>.<fieldKey>"
-// string depends on how 業務中台's /filters catalog actually names it.
-const ROE_PATTERN = /roe|股東權益報酬率|權益報酬率/i
-
-export function findRoeField(categories: MetricCategory[]) {
-  for (const category of categories) {
-    for (const metric of category.metrics) {
-      for (const field of metric.fields) {
-        if (
-          ROE_PATTERN.test(field.key) ||
-          ROE_PATTERN.test(field.name) ||
-          ROE_PATTERN.test(metric.key) ||
-          ROE_PATTERN.test(metric.name)
-        ) {
-          return { fieldId: `${metric.key}.${field.key}`, fieldLabel: metricDisplayName(metric) }
-        }
-      }
-    }
-  }
-  return null
-}
-
 // ── 類股範圍 ───────────────────────────────────────────────────────────────────
 // 證交所類股是一個類別型條件（2026-10-15）：values 是類股代碼、exclude 是「排除這些類股」。跟指標條件是兩套分類系統，
 // 所以它不是上游型錄的指標，由前端加進「基本資料」（withSectorCondition），送出時從條件裡拿出來、轉成 業務中台 的 sectorCodes／excludeSectorCodes。
