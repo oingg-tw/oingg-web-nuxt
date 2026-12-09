@@ -34,6 +34,17 @@ assert.deepEqual(tradingStatusTexts({
 assert.deepEqual(tradingStatusTexts({ nearDispositionThreshold: { announcedDate: '2026-11-06', clauses: [{ noticeCount: 5, windowTradingDays: 9, startDate: '2026-10-27', endDate: '2026-11-06' }, { noticeCount: 3, windowTradingDays: null, startDate: '2026-11-04', endDate: '2026-11-06' }] } }), ['可能達處置標準：近 9 個營業日 5 次、連續 3 次注意（11/6 公布）'])
 // 收盤後公告、明天開始的處置；跨年的區間帶年份
 assert.deepEqual(tradingStatusTexts({ disposition: { status: 'upcoming', startDate: '2026-12-30', endDate: '2027-01-12' } }), ['將處置（2026/12/30～2027/1/12）'])
+// 處置的說明框（2026-12-09，使用者選「原因＋措施＋交易所連結」；數據中台的 round、reasonSummary、measuresSummary、announcementUrl）：3653 健策的第二次處置
+const twse = 'https://www.twse.com.tw/zh/announcement/punish.html'
+const disposed = tradingStatusItems({ disposition: { status: 'active', startDate: '2026-12-03', endDate: '2026-12-09', round: 2, reasonSummary: '連續 3 個營業日達注意標準，30 個營業日內曾被處置', measuresSummary: '約每 2 分鐘撮合一次，買賣都要先收足價金或股票', announcementUrl: twse } })[0]
+assert.equal(disposed.text, '處置中（12/3～12/9）・第二次處置')
+assert.deepEqual(disposed.details, ['原因：連續 3 個營業日達注意標準，30 個營業日內曾被處置', '措施：約每 2 分鐘撮合一次，買賣都要先收足價金或股票'])
+assert.deepEqual(disposed.link, { href: twse, text: '證交所處置公告' })
+// 上櫃連櫃買；不是 http(s) 的網址不做成連結；沒有新欄位照舊只寫期間
+const tpex = 'https://www.tpex.org.tw/zh-tw/announce/market/disposal.html?code=4577&startDate=20261208&endDate=20261208'
+assert.equal(tradingStatusItems({ disposition: { status: 'active', startDate: '2026-12-09', endDate: '2026-12-15', round: 1, announcementUrl: tpex } })[0].link.text, '櫃買處置公告')
+assert.equal(tradingStatusItems({ disposition: { status: 'active', startDate: '2026-12-09', endDate: '2026-12-15', announcementUrl: 'javascript:alert(1)' } })[0].link, undefined)
+assert.deepEqual(tradingStatusItems({ disposition: { status: 'active', startDate: '2026-12-09', endDate: '2026-12-15' } })[0], { label: '處置中', text: '處置中（12/9～12/15）', details: [], link: undefined })
 // 只有注意股票
 assert.deepEqual(tradingStatusTexts({ attention: { tradeDate: '2026-11-23' }, disposition: null, nearDispositionThreshold: null }), ['注意股票（11/23 公布）'])
 // 1213、2067：11-26 之前只有名單日期，只寫全額交割中；之後有生效日（沒有結束日，帶年份）

@@ -57,7 +57,9 @@ export interface TradingStatuses {
   attention?: { tradeDate: string } | null
   // 最新交易日「注意累計次數可能達處置標準」名單；一則可能同時符合好幾條。windowTradingDays null＝連續 noticeCount 次
   nearDispositionThreshold?: { announcedDate: string; clauses: { noticeCount: number; windowTradingDays: number | null; startDate: string; endDate: string }[] } | null
-  disposition?: { status: string; startDate: string; endDate: string } | null
+  // round、reasonSummary、measuresSummary、announcementUrl：說明框的第幾次、短版原因與措施、交易所的處置公告頁（2026-12-09，數據中台；
+  // 使用者看 3653 健策問「依據是甚麼? 可以連回去MOPS或是哪邊的網站嗎?」，選「原因＋措施＋交易所連結」）。沒有就照舊只寫期間
+  disposition?: { status: string; startDate: string; endDate: string; round?: number | null; reasonSummary?: string | null; measuresSummary?: string | null; announcementUrl?: string | null } | null
   // 11-26 起上游再加 startDate 與 status（指定全額交割的生效日）；在那之前只有名單日期，所以只寫「全額交割中」
   alteredTradingMethod?: { listedDate: string; startDate?: string | null; status?: string } | null
 }
@@ -65,9 +67,15 @@ export interface TradingStatuses {
 // 一個狀態一筆，重的在前：label 是名稱旁的短標籤（2026-11-24，使用者：「注意股票 可以不用文字而是用顏色的方式呈現」→ 選「名稱旁加小標籤」，
 // 「因為底下多出一兩行文字實在破壞排版」），text 是點標籤看到的那一句（帶日期）。注意股票只在沒有處置、可能達處置時寫：可能達處置那句的次數
 // 已經算進這一次的注意
-export function tradingStatusItems(statuses: TradingStatuses | null | undefined): { label: string; text: string }[] {
+// details：說明框裡那一句底下的幾行（處置的原因、措施）；link：另開新視窗的交易所公告
+export interface TradingStatusItem { label: string; text: string; details?: string[]; link?: { href: string; text: string } }
+
+// 第二次處置櫃買叫「再次處置」，兩所都寫「第二次處置」（2026-12-09）：讀者看到的是同一件事
+const DISPOSITION_ROUND: Record<number, string> = { 1: '第一次處置', 2: '第二次處置' }
+
+export function tradingStatusItems(statuses: TradingStatuses | null | undefined): TradingStatusItem[] {
   if (!statuses) return []
-  const items: { label: string; text: string }[] = []
+  const items: TradingStatusItem[] = []
   const altered = statuses.alteredTradingMethod
   if (altered) {
     const since = altered.startDate ? `（${monthDay(altered.startDate, true)} 起）` : ''
@@ -76,7 +84,18 @@ export function tradingStatusItems(statuses: TradingStatuses | null | undefined)
   }
   const disposition = statuses.disposition
   const disposed = disposition && (disposition.status === 'active' || disposition.status === 'upcoming')
-  if (disposed) items.push({ label: disposition.status === 'active' ? '處置中' : '將處置', text: `${disposition.status === 'active' ? '處置中' : '將處置'}（${dateSpan(disposition.startDate, disposition.endDate)}）` })
+  if (disposed) {
+    const state = disposition.status === 'active' ? '處置中' : '將處置'
+    const round = DISPOSITION_ROUND[disposition.round ?? 0]
+    // 上游的網址直接進 href：只收 http(s)（同 websiteHref），上櫃的連櫃買、其餘連證交所
+    const href = disposition.announcementUrl && /^https?:\/\/\S+$/i.test(disposition.announcementUrl) ? disposition.announcementUrl : null
+    items.push({
+      label: state,
+      text: `${state}（${dateSpan(disposition.startDate, disposition.endDate)}）${round ? `・${round}` : ''}`,
+      details: [disposition.reasonSummary ? `原因：${disposition.reasonSummary}` : null, disposition.measuresSummary ? `措施：${disposition.measuresSummary}` : null].filter((line): line is string => !!line),
+      link: href ? { href, text: href.split('/')[2]?.endsWith('tpex.org.tw') ? '櫃買處置公告' : '證交所處置公告' } : undefined
+    })
+  }
   // 每條的起訖跟「近 N 個營業日」「連續 N 次」說的是同一段，只寫公告日（手機上兩條各帶起訖會折成三行）
   const near = statuses.nearDispositionThreshold
   const clauses = near?.clauses ?? []
