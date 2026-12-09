@@ -55,7 +55,7 @@ export function formatScreenerValue(raw: string | number | null | undefined, uni
 // 使用者定第一版只排序和顯示）。日期原樣顯示 YYYY-MM-DD、照字串排（compareFieldValues），第一下從近到遠（SharedMetricTable 的 sortOrdersFor）。
 // 下一次股利的另外兩支（種類、每股現金）第一版也只當欄位（數據中台 12-09 照使用者的「第一版只能排序和顯示」三支一起讀；要開放哪一支，它先問使用者再通知）。
 // shortcut: 範圍編輯器沒有日期，要當條件時跟 ScreenerRangeEditor 一起補
-const COLUMN_ONLY_METRICS = new Set(['nextDividendEventDate', 'nextDividendEventKind', 'nextDividendEventCashPerShare'])
+const COLUMN_ONLY_METRICS = new Set(['nextDividendEventDate', 'nextDividendEventKind', 'nextDividendCashPerShare'])
 export const isColumnOnly = (metric: { key?: string, columnOnly?: boolean, kind?: string } | null | undefined): boolean =>
   !!metric?.columnOnly || metric?.kind === 'date' || COLUMN_ONLY_METRICS.has(metric?.key ?? '')
 
