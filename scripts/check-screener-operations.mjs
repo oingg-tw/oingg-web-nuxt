@@ -441,6 +441,29 @@ for (const [label, group, addName] of [['我的篩選', savedGroup, '新增篩�
   }
 }
 
+// ── 4b. 表頭換期別（2026-12-10，使用者：「篩選結果 表頭 現在有排序的功能，可以加上變更範圍的功能嗎? 比如 河流圖(5年) 改成 河流圖(1年)」）──
+// ROE（近四季）在表頭選單換成年度：同一個位置換成 roe.FY，重查送 roe.FY、不再送 roe.TTM
+{
+  const head = page.locator('.screener-result-table__head[data-field="roe.TTM"]')
+  if (await head.count()) {
+    const position = await page.locator('.screener-result-table__head').evaluateAll(els => els.map(el => el.dataset.field).indexOf('roe.TTM'))
+    await head.click()
+    const menu = page.locator('.column-menu [role="menu"]')
+    await menu.waitFor({ timeout: 5000 })
+    const periods = await menu.locator('[role="menuitem"]', { hasText: '期別' }).count()
+    const sent = sentBodies.length
+    await menu.locator('[role="menuitem"]', { hasText: '年度' }).click()
+    await page.waitForTimeout(3000)
+    const fields = await page.locator('.screener-result-table__head').evaluateAll(els => els.map(el => el.dataset.field))
+    const bodies = sentBodies.slice(sent)
+    expect('表頭換期別', '表頭選單列出 ROE 的期別', periods >= 2, `${periods} 個`)
+    expect('表頭換期別', 'ROE 換成年度：同一個位置、重查送 roe.FY 不送 roe.TTM', fields[position] === 'roe.FY' && !fields.includes('roe.TTM') && bodies.some(body => body.includes('"roe.FY"')) && !bodies.some(body => body.includes('"roe.TTM"')),
+      `第 ${position + 1} 欄是 ${fields[position]}，${bodies.length} 次查詢`)
+  } else {
+    expect('表頭換期別', '找得到 ROE（近四季）欄', false)
+  }
+}
+
 // ── 5. 載入更多 ──────────────────────────────────────────────────────────────
 // **排在縮小類股之前**：類股一限定就可能只剩幾列、本來就沒有下一頁，那時這一段會無意義地失敗。
 {

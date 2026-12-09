@@ -5,6 +5,9 @@
 // 開關由呼叫端控制（open），選單貼在 anchor 旁邊。鍵盤照 APG 的選單：打開時焦點到目前的排序或第一項、↑↓ Home End 移動、
 // Esc 或 Tab 關掉並回到表頭；點選單外面也會關。
 export type ColumnMenuAction = 'ascending' | 'descending' | 'clear' | 'left' | 'right' | 'start' | 'end' | 'remove'
+// 同一個指標的期別（2026-12-10，使用者：「篩選結果 表頭 現在有排序的功能，可以加上變更範圍的功能嗎? 比如 河流圖(5年) 改成 河流圖(1年)」）：
+// 排序底下一組，選了就把這一欄換成那個期別；taken＝表格裡已經有那個期別的欄，不能再選（同一欄不出現兩次）
+export interface ColumnMenuPeriod { fieldId: string, label: string, current: boolean, taken: boolean }
 
 const props = defineProps<{
   anchor: HTMLElement | null
@@ -16,36 +19,59 @@ const props = defineProps<{
   // 能不能往左、往右移；undefined＝不能移動（代號、名稱這種固定在左邊的欄）
   moves?: { left: boolean, right: boolean }
   removable?: boolean
+  // 兩個以上才畫；undefined＝這一欄不能換（代號、名稱、只能看的表）
+  periods?: ColumnMenuPeriod[]
 }>()
 const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ action: [action: ColumnMenuAction] }>()
+const emit = defineEmits<{ action: [action: ColumnMenuAction], period: [fieldId: string] }>()
 
 interface Item {
-  action: ColumnMenuAction
+  key: string
+  action?: ColumnMenuAction
+  // 期別那一組：換成的欄位 id
+  period?: string
   icon: string
   text: string
+  // 字後面的小字（「已在表格裡」）
+  note?: string
+  // 這一組上面的小標（「期別」）
+  heading?: string
   disabled?: boolean
   current?: boolean
   danger?: boolean
   divided?: boolean
 }
+const periodItems = computed<Item[]>(() => ((props.periods?.length ?? 0) > 1
+  ? props.periods!.map((period, index) => ({
+      key: `period-${period.fieldId}`,
+      period: period.fieldId,
+      icon: '',
+      text: period.label,
+      current: period.current,
+      disabled: period.taken && !period.current,
+      note: period.taken && !period.current ? '已在表格裡' : undefined,
+      divided: index === 0 && props.sort !== undefined,
+      heading: index === 0 ? '期別' : undefined
+    }))
+  : []))
 const items = computed<Item[]>(() => [
   ...(props.sort === undefined
     ? []
     : [
-        { action: 'ascending' as const, icon: '↑', text: '由小到大', current: props.sort === 'ascending' },
-        { action: 'descending' as const, icon: '↓', text: '由大到小', current: props.sort === 'descending' },
-        ...(props.sort ? [{ action: 'clear' as const, icon: '', text: '取消排序' }] : [])
+        { key: 'ascending', action: 'ascending' as const, icon: '↑', text: '由小到大', current: props.sort === 'ascending' },
+        { key: 'descending', action: 'descending' as const, icon: '↓', text: '由大到小', current: props.sort === 'descending' },
+        ...(props.sort ? [{ key: 'clear', action: 'clear' as const, icon: '', text: '取消排序' }] : [])
       ]),
+  ...periodItems.value,
   ...(props.moves
     ? [
-        { action: 'left' as const, icon: '←', text: '往左移', disabled: !props.moves.left, divided: props.sort !== undefined },
-        { action: 'right' as const, icon: '→', text: '往右移', disabled: !props.moves.right },
-        { action: 'start' as const, icon: '⇤', text: '移到最前面', disabled: !props.moves.left },
-        { action: 'end' as const, icon: '⇥', text: '移到最後面', disabled: !props.moves.right }
+        { key: 'left', action: 'left' as const, icon: '←', text: '往左移', disabled: !props.moves.left, divided: props.sort !== undefined || periodItems.value.length > 0 },
+        { key: 'right', action: 'right' as const, icon: '→', text: '往右移', disabled: !props.moves.right },
+        { key: 'start', action: 'start' as const, icon: '⇤', text: '移到最前面', disabled: !props.moves.left },
+        { key: 'end', action: 'end' as const, icon: '⇥', text: '移到最後面', disabled: !props.moves.right }
       ]
     : []),
-  ...(props.removable ? [{ action: 'remove' as const, icon: '✕', text: '移除這一欄', danger: true, divided: true }] : [])
+  ...(props.removable ? [{ key: 'remove', action: 'remove' as const, icon: '✕', text: '移除這一欄', danger: true, divided: true }] : [])
 ])
 
 const uid = useId()
@@ -63,7 +89,8 @@ function close(returnFocus: boolean) {
 function choose(item: Item) {
   if (item.disabled) return
   close(true)
-  emit('action', item.action)
+  if (item.period) emit('period', item.period)
+  else if (item.action) emit('action', item.action)
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -123,8 +150,9 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerdown,
       <p v-if="description" class="column-menu__description">{{ description }}</p>
     </div>
     <div ref="menuRef" role="menu" :aria-labelledby="`${uid}-title`" class="column-menu__list" @keydown="onKeydown">
-      <template v-for="item in items" :key="item.action">
+      <template v-for="item in items" :key="item.key">
         <div v-if="item.divided" role="separator" class="column-menu__divider" />
+        <p v-if="item.heading" class="column-menu__heading" aria-hidden="true">{{ item.heading }}</p>
         <button
           type="button"
           role="menuitem"
@@ -134,7 +162,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerdown,
           :aria-disabled="item.disabled ? 'true' : undefined"
           @click="choose(item)"
         >
-          <span class="column-menu__icon" aria-hidden="true">{{ item.icon }}</span>{{ item.text }}<span v-if="item.current" class="visually-hidden">（目前）</span>
+          <span class="column-menu__icon" aria-hidden="true">{{ item.icon }}</span><span v-if="item.period" class="visually-hidden">期別：</span>{{ item.text }}<span v-if="item.note" class="column-menu__note">{{ item.note }}</span><span v-if="item.current" class="visually-hidden">（目前）</span>
         </button>
       </template>
     </div>
@@ -222,6 +250,20 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerdown,
 .column-menu__icon {
   width: 1.25em;
   text-align: center;
+}
+
+/* 一組的小標（期別）：跟選項的字對齊，螢幕閱讀器從每一項的「期別：」聽到 */
+.column-menu__heading {
+  margin: 0;
+  padding: 4px 16px 2px calc(16px + 1.25em + 8px);
+  color: var(--el-text-color-secondary);
+  font-size: 0.875rem;
+}
+
+.column-menu__note {
+  margin-left: auto;
+  color: var(--el-text-color-secondary);
+  font-size: 0.875rem;
 }
 
 @media (pointer: coarse) {

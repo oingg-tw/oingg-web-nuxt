@@ -5,7 +5,7 @@ import type { ScreenerResultRow } from '~/composables/screener/useFilterSearch'
 import type { MetricCategory } from '~/composables/screener/useFilterSchema'
 import type { SheetCopyValue } from '~/utils/sheet-grid'
 import type { ColumnDraft } from './SharedColumnSettings.vue'
-import type { ColumnMenuAction } from './SharedColumnMenu.vue'
+import type { ColumnMenuAction, ColumnMenuPeriod } from './SharedColumnMenu.vue'
 // 結果表：普通股、特別股、ETF 三組篩選，加上觀察清單與它的分享頁（2026-11-11，使用者：「以篩選那邊的表格為主…請把結果表格抽出為
 // 共用元件」，桌機「拿掉，跟篩選一樣」、手機「改成篩選的卡片」：觀察清單原本是 SharedSheetGrid 與對齊的四欄表）。
 export interface ScreenerResultTableColumn {
@@ -607,6 +607,29 @@ const menuMoves = computed(() => {
   const index = movableColumns.value.indexOf(menuColumn.value)
   return { left: index > 0, right: index < movableColumns.value.length - 1 }
 })
+// 同一個指標的其他期別（2026-12-10，使用者：「篩選結果 表頭 現在有排序的功能，可以加上變更範圍的功能嗎? 比如 河流圖(5年) 改成 河流圖(1年)」）：
+// 能移動、移除的欄才能換，期別照設定範圍的順序（periodSiblingsOf）；表格裡已經有的期別不能選
+const menuPeriods = computed<ColumnMenuPeriod[] | undefined>(() => {
+  const column = menuColumn.value
+  if (!column || column.pinned || !props.editable) return undefined
+  const shown = new Set(orderedColumns.value.map(item => item.field))
+  return periodSiblingsOf(props.categories, column.field).map(period => ({ fieldId: period.fieldId, label: period.label, current: period.fieldId === column.field, taken: shown.has(period.fieldId) }))
+})
+
+// 換期別：同一個位置換成那個期別的欄，整份欄位交給父層（跟移除同一條路 saveColumns，新欄位的值回來前蓋讀取遮罩）；
+// 這一欄正在排序的話，排序跟著換到新的欄
+async function changePeriod(fieldId: string) {
+  const column = menuColumn.value
+  const location = locateFieldInSchema(props.categories, fieldId)
+  if (!column || !location || column.field === fieldId) return
+  const label = formatFieldLabel(metricDisplayName(location.metric), location.field)
+  const order = activeSort.value.field === column.field ? activeSort.value.order : null
+  menuStatus.value = `「${displayLabel(column)}」換成「${label}」`
+  await saveColumns(movableColumns.value.map(item => (item.field === column.field ? { field: fieldId, label } : { field: item.field, label: item.label })))
+  if (order) applySort(fieldId, order)
+  focusHead(fieldId)
+}
+
 // 整表重掛（tableKey）之後，el-table 要再畫一兩個畫面表頭才出來：等到那一欄的按鈕出現再放焦點，最多等十個畫面
 function focusHead(field: string, tries = 10) {
   requestAnimationFrame(() => {
@@ -889,7 +912,9 @@ watch(() => props.loading, (loading, wasLoading) => {
       :sort="menuSort"
       :moves="menuMoves"
       :removable="!!menuColumn && !menuColumn.pinned && editable"
+      :periods="menuPeriods"
       @action="onColumnMenu"
+      @period="changePeriod"
     />
     <p class="visually-hidden" role="status">{{ menuStatus }}</p>
     </div>
