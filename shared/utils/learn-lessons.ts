@@ -541,7 +541,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
       quiz: {
         question: '營收成長年增率 25% 是什麼意思？',
         options: [
-          { text: '比去年多賣了 25%', correct: true, feedback: '答對了。去年賣 400 萬元，今年賣 500 萬元，多了去年的 25%。' },
+          { text: '比去年多賣了 25%', correct: true, feedback: '答對了。去年賣 400 萬元，今年賣 500 萬元，比去年多出 25%。' },
           { text: '賺的錢是營收的 25%', correct: false, feedback: '那是拿賺的錢跟營收比，像第 1 堂的稅後淨利率。年增率是今年跟去年比。' }
         ]
       },
