@@ -65,6 +65,7 @@ assert.equal(formatScreenerValue('2026-12-15', undefined, 'nextDividendEventDate
 assert.equal(formatScreenerValue(null, undefined, 'nextDividendEventDate.EOD'), '－')
 assert.deepEqual(['2027-01-05', '2026-12-15', '2026-11-30'].sort(compareFieldValues), ['2026-11-30', '2026-12-15', '2027-01-05'])
 assert.ok(isColumnOnly({ kind: 'date' }) && isColumnOnly({ columnOnly: true }) && !isColumnOnly({ kind: 'numeric' }) && !isColumnOnly({ kind: 'categorical' }), '日期型與 columnOnly 不能當條件')
+assert.ok(isColumnOnly({ key: 'nextDividendEventKind', kind: 'categorical' }) && isColumnOnly({ key: 'nextDividendEventCashPerShare' }), '下一次股利的種類、每股現金第一版也只當欄位')
 assert.equal(findScreenerOption([{ value: 3, label: '中軌' }], '3')?.label, '中軌') // 河道位置：值是數字、網址與存檔裡是字串
 
 // 送給業務中台時照型別送（wireValue）：勾選框裡的 "true"／"false" 換回布林；其他照原樣，代碼（類股 "24"、季別）不轉
