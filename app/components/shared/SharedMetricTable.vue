@@ -132,7 +132,8 @@ const ASCENDING_FIRST_METRICS = new Set(['peRatio', 'pbRatio', 'pegRatio', 'psr'
 function sortOrdersFor(field: string): ('ascending' | 'descending' | null)[] {
   const metricKey = field.split('.')[0]
   const override = orderedColumns.value.find(column => column.field === field)?.ascendingFirst
-  return override ?? (metricKey && ASCENDING_FIRST_METRICS.has(metricKey))
+  // 日期型（下一次股利日期）從近到遠
+  return override ?? ((metricKey && ASCENDING_FIRST_METRICS.has(metricKey)) || locateFieldInSchema(props.categories, field)?.metric.kind === 'date')
     ? ['ascending', 'descending', null]
     : ['descending', 'ascending', null]
 }

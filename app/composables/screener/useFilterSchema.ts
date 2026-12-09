@@ -143,7 +143,8 @@ export interface Metric {
   misreadings?: string | null
   // 類別型條件（2026-10-15 三組篩選共用同一套條件元件）：特別股的累積／非累積、ETF 的資產類型這類「選項目」的欄位。
   // GET /metrics 的普通股指標都是數字型，不帶這兩個欄位；特別股與 ETF 的型錄由各自的資料來源轉成這個形狀時才會帶。
-  kind?: 'numeric' | 'categorical'
+  // date（2026-12-09，數據中台的下一次股利日期）：值是 YYYY-MM-DD 字串，只能當欄位（isColumnOnly）
+  kind?: 'numeric' | 'categorical' | 'date'
   // value 是字串（特別股、ETF 的型錄）或數字（GET /metrics 的類別型欄位，例如河道位置 0～6，2026-10-21）；條件原樣送回上游
   // count：勾選清單在名稱後面括號列的家數（類股）。不放進 label，結果表的欄寬照名稱估、膠囊只寫名稱
   // fiscalYear＋fiscalQuarter：相對值選項（最新財報季別的 latest、latest-1…）對應的實際季別（findScreenerOption）

@@ -51,6 +51,11 @@ export function formatScreenerValue(raw: string | number | null | undefined, uni
   return groupThousands(raw)
 }
 
+// 只能當欄位、不能當條件：特別股的發行日（columnOnly）與型錄的日期型欄位（kind: 'date'，2026-12-09 數據中台的下一次股利日期；
+// 使用者定第一版只排序和顯示）。日期原樣顯示 YYYY-MM-DD、照字串排（compareFieldValues），第一下從近到遠（SharedMetricTable 的 sortOrdersFor）。
+// shortcut: 範圍編輯器沒有日期，要當條件時跟 ScreenerRangeEditor 一起補
+export const isColumnOnly = (metric: { columnOnly?: boolean, kind?: string } | null | undefined): boolean => !!metric?.columnOnly || metric?.kind === 'date'
+
 // 兩個欄位值的升冪比較：數字比數字，文字（例如日期）照字串比。null 由呼叫端決定放哪裡。
 // 觀察清單的表格（el-table 的 sort-method）與手機卡片的排序選單共用（2026-10-08）。
 // 選項帶財報年季的（最新財報季別）照時間比，「更早」最小：值是 latest、latest-1…，照字串比的話最新的 latest 最小（2026-11-14，使用者：
