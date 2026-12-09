@@ -334,7 +334,7 @@ function cashBox(x: number, y: number, w: number, h: number, top: number, left: 
 // 筒子右邊的括號，框住付掉的那一層；之前付的變淡（同第 1 堂的 paidPart）
 const cashBracket = (bx: number, y0: number, y1: number, faded = false) =>
   path(`M${bx - 4} ${n(y0 + 1.5)}H${bx}V${n(y1 - 1.5)}H${bx - 4}M${bx} ${n((y0 + y1) / 2)}H${bx + 6}`, { 'stroke': faded ? C.faint : C.ink, 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })
-// 第 4、5 步右邊：帳上賺的 80 萬元畫成 10 枚淡色硬幣，旁邊是收銀機裡的錢，一枚 8 萬元
+// 第 2、3 步右邊：帳上賺的 80 萬元畫成 10 枚淡色硬幣，旁邊是收銀機裡的錢，一枚 8 萬元
 const cashCompare = (coins: number, label: string) =>
   stack(140, 130, 10, { ghost: true, w: 34 }) + stack(212, 130, coins, { w: 34 }) + line(118, 130, 238, 130, { 'stroke': C.mute, 'stroke-width': 1.4 }) +
   cap(140, 150, '帳上 80 萬元', { size: 11 }) + gold(212, 150, label, { size: 11 })
@@ -460,32 +460,26 @@ const STORY: Record<string, [string, () => string]> = {
     small(68, 66, '帳本') + text(68, 104, '賺 80 萬', { size: 13, weight: 700, fill: C.value, anchor: 'middle' }) +
     text(124, 92, '?', { size: 26, weight: 700, fill: C.mute, anchor: 'middle' }) + iconsMore.register!(156, 48, 2.3) +
     cap(65, 146, '帳上的獲利') + cap(188, 146, '收銀機裡的現金')],
-  // 第 5 堂（2026-12-09 重新排）：同第 1 堂的杯子，一年賣的 500 萬元進了收銀機，每付一筆就倒掉一層，扣到 116 萬元（cashBox）；
-  // 第 4、5 步把 116 萬元那一段放大再扣，右邊拿帳上賺的 80 萬元（10 枚淡色硬幣）跟收銀機裡的錢比，一枚 8 萬元（cashCompare）
-  'cash-beans': ['一年賣的 500 萬元進了收銀機，倒掉付豆子的 154 萬元（含多備的 4 萬元），剩 346 萬元', () => {
-    const m = cashBox(26, 30, 64, 112, 500, 346, [{ from: 500, to: 346, now: true }], '346 萬元')
-    const y0 = m.lvl(500), y1 = m.lvl(346), mid = (y0 + y1) / 2
-    return m.svg + cap(58, 22, '一年賣 500 萬元', { weight: 700 }) + cap(58, 158, '還在手上的現金') + cashBracket(98, y0, y1) +
-      icons.beans!(108, mid - 30, 1.05) + labelValue(108, mid + 18, '付豆子', '154 萬元', { size: 15 }) + small(108, mid + 36, '含多備的 4 萬元', { anchor: 'start' })
-  }],
-  'cash-fees': ['再倒掉付費用的 230 萬元，剩 116 萬元；費用裡咖啡機和裝潢的折舊 20 萬元今年不用付', () => {
-    const m = cashBox(26, 30, 64, 112, 500, 116, [{ from: 500, to: 346 }, { from: 346, to: 116, now: true }], '116 萬元')
-    const y0 = m.lvl(500), y1 = m.lvl(346), y2 = m.lvl(116), mid = (y1 + y2) / 2
+  // 第 5 堂（2026-12-09 重新排）：同第 1 堂的杯子，一年賣的 500 萬元進了收銀機，每付一筆就倒掉一層，付完材料和費用剩 100 萬元（cashBox）；
+  // 第 2、3 步把 100 萬元那一段放大再扣，右邊拿帳上賺的 80 萬元（10 枚淡色硬幣）跟收銀機裡的錢比，一枚 8 萬元（cashCompare）
+  'cash-beans': ['一年賣的 500 萬元進了收銀機，倒掉付材料的 150 萬元和付費用的 250 萬元，剩 100 萬元；材料平均放 20 天才用完', () => {
+    const m = cashBox(26, 30, 64, 112, 500, 100, [{ from: 500, to: 350, now: true }, { from: 350, to: 100, now: true }], '100 萬元')
+    const y0 = m.lvl(500), y1 = m.lvl(350), y2 = m.lvl(100)
     return m.svg + cap(58, 22, '一年賣 500 萬元', { weight: 700 }) + cap(58, 158, '還在手上的現金') +
-      cashBracket(98, y0, y1, true) + labelValue(108, (y0 + y1) / 2 + 5, '付豆子', '154 萬元', { faded: true, size: 13 }) +
-      cashBracket(98, y1, y2) + labelValue(108, mid - 8, '付費用', '230 萬元', { size: 15 }) +
-      iconsMore.machine!(108, mid + 4, 1.05) + text(140, mid + 16, '折舊 20 萬元', { size: 12, weight: 700, fill: C.value }) + small(140, mid + 32, '今年不用付', { anchor: 'start' })
+      cashBracket(98, y0, y1) + icons.beans!(106, y0 + 2, 0.9) + labelValue(136, (y0 + y1) / 2 + 1, '付材料', '150 萬元', { size: 15 }) +
+      small(136, y1 - 1, '平均放 20 天才用完', { anchor: 'start' }) +
+      cashBracket(98, y1, y2) + labelValue(108, (y1 + y2) / 2 + 5, '付費用', '250 萬元', { size: 15 })
   }],
-  'cash-tax': ['剩下的 116 萬元再繳 20 萬元的稅，剩 96 萬元；右邊比一比：帳上賺的 80 萬元是 10 枚淡色硬幣，收進的 96 萬元是 12 枚', () => {
-    const m = cashBox(18, 30, 52, 100, 116, 96, [{ from: 116, to: 96, now: true }], '96 萬元', 11)
-    return m.svg + text(76, (m.lvl(116) + m.lvl(96)) / 2 + 4, '稅 20 萬元', { size: 11, weight: 700, fill: C.value }) + cap(44, 150, '還在手上的現金') +
-      cashCompare(12, '收進 96 萬元')
+  'cash-tax': ['付完材料和費用剩下的 100 萬元，再繳 20 萬元的稅，剩 80 萬元；右邊比一比：帳上賺的 80 萬元是 10 枚淡色硬幣，收進的 80 萬元也是 10 枚，一樣高', () => {
+    const m = cashBox(18, 30, 52, 100, 100, 80, [{ from: 100, to: 80, now: true }], '80 萬元', 11)
+    return m.svg + text(76, (m.lvl(100) + m.lvl(80)) / 2 + 4, '稅 20 萬元', { size: 11, weight: 700, fill: C.value }) + cap(44, 150, '還在手上的現金') +
+      cashCompare(10, '收進 80 萬元')
   }],
-  'cash-free': ['96 萬元再買一台新咖啡機 40 萬元，剩 56 萬元；右邊比一比：帳上賺的 80 萬元是 10 枚淡色硬幣，能自由運用的 56 萬元是 7 枚', () => {
-    const m = cashBox(18, 30, 52, 100, 116, 56, [{ from: 116, to: 96 }, { from: 96, to: 56, now: true }], '56 萬元', 11)
-    const mid = (m.lvl(96) + m.lvl(56)) / 2
-    return m.svg + text(76, (m.lvl(116) + m.lvl(96)) / 2 + 4, '稅 20 萬元', { size: 11, fill: C.faint }) +
-      text(76, mid, '新咖啡機', { size: 11, weight: 700, fill: C.value }) + text(76, mid + 14, '40 萬元', { size: 11, weight: 700, fill: C.value }) +
+  'cash-free': ['收進的 80 萬元再買一台新咖啡機 24 萬元，剩 56 萬元；右邊比一比：帳上賺的 80 萬元是 10 枚淡色硬幣，能自由運用的 56 萬元是 7 枚', () => {
+    const m = cashBox(18, 30, 52, 100, 100, 56, [{ from: 100, to: 80 }, { from: 80, to: 56, now: true }], '56 萬元', 11)
+    const mid = (m.lvl(80) + m.lvl(56)) / 2
+    return m.svg + text(76, (m.lvl(100) + m.lvl(80)) / 2 + 4, '稅 20 萬元', { size: 11, fill: C.faint }) +
+      text(76, mid, '新咖啡機', { size: 11, weight: 700, fill: C.value }) + text(76, mid + 14, '24 萬元', { size: 11, weight: 700, fill: C.value }) +
       cap(44, 150, '還在手上的現金') + cashCompare(7, '能用 56 萬元')
   }],
   // 第 6 堂：會不會倒
