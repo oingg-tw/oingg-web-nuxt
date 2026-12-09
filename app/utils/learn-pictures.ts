@@ -505,21 +505,21 @@ const STORY: Record<string, [string, () => string]> = {
       text(x0 + w * 0.4, 46, '自己的', { size: 13, weight: 700, fill: C.value, anchor: 'middle' }) + text(x80 + w * 0.1, 46, '20', { size: 12, weight: 700, fill: C.strong, anchor: 'middle' }) +
       people(x0 + w * 0.4, 112, 1.0) + cap(x0 + w * 0.4, 134, '股東的錢') + iconsMore.bank!(x80 + w * 0.1 - 17, 78, 1.25) + cap(x80 + w * 0.1, 134, '欠的錢')
   }],
-  'safety-2': ['天平：一年內要付 60 萬元，手上可以用 120 萬元，比較重', () => {
+  'safety-2': ['天平：一年內要還 45 萬元，手上可以用 90 萬元，比較重', () => {
     // 右邊的盤子比較重，掛得比較低
     const pan = (x: number, y: number, depth: number) => path(`M${x} ${y}L${x - 18} ${y + depth}M${x} ${y}L${x + 18} ${y + depth}`, { 'stroke': C.mute, 'stroke-width': 1.2 }) +
       path(`M${x - 24} ${y + depth}H${x + 24}a24 9 0 0 1-48 0Z`, { fill: C.paper, ...ink(1.8) })
     return path('M124 36V128M104 128H144', ink(2.4)) + circle(124, 34, 3.4, { fill: C.ink }) + path('M56 26L192 44', ink(2.4)) +
       pan(56, 26, 34) + pan(192, 44, 34) + doc(45, 41, 20, 19) +
       coin(180, 69, 6.5) + coin(194, 69, 6.5) + coin(208, 69, 6.5) + coin(187, 58, 6.5) + coin(201, 58, 6.5) +
-      small(56, 100, '一年內要付') + text(56, 117, '60 萬', { size: 13, weight: 700, fill: C.value, anchor: 'middle' }) +
-      small(192, 118, '手上可以用') + gold(192, 135, '120 萬')
+      small(56, 100, '一年內要還') + text(56, 117, '45 萬', { size: 13, weight: 700, fill: C.value, anchor: 'middle' }) +
+      small(192, 118, '手上可以用') + gold(192, 135, '90 萬')
   }],
-  'safety-3': ['要付 1 元利息，本業賺的錢有 25 元', () =>
+  'safety-3': ['一年的利息 4 萬元是 1 枚硬幣，本業一年賺的 100 萬元是 25 枚，一枚 4 萬元', () =>
     line(30, 130, 222, 130, { 'stroke': C.mute, 'stroke-width': 1.4 }) +
     // 25 枚排成 5 × 5，跟那一枚站在同一條線上（疊成 25 層會是 25 條橫紋）
     coin(62, 122, 7) + [0, 1, 2, 3, 4].map(r => [0, 1, 2, 3, 4].map(c => coin(146 + c * 17, 122 - r * 17, 7)).join('')).join('') +
-    cap(62, 150, '要付 1 元利息') + gold(180, 150, '本業賺 25 元', { size: 12 })],
+    cap(62, 150, '利息 4 萬元') + gold(180, 150, '本業賺 100 萬元', { size: 12 })],
   // 第 7 堂：還會不會成長
   'growth-intro': ['一個咖啡杯裡長出一株芽', () =>
     path('M124 92C124 76 124 66 124 52', { 'stroke': C.ink, 'stroke-width': 2, 'stroke-linecap': 'round' }) +
