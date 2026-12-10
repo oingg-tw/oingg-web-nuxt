@@ -86,9 +86,11 @@ defineProps<{
   grid-column: 1 / -1;
 }
 
+/* 原文裡的換行照換行（主要經營業務一項一行，2026-12-10：上游原本把各項用「、」串成一段，出現「製造業。、CB01990…」） */
 .fact-list__item--long .fact-list__value {
   flex-basis: 100%;
   line-height: 1.8;
+  white-space: pre-line;
 }
 
 .fact-list__value--warning {
