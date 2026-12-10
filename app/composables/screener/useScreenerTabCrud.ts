@@ -121,9 +121,12 @@ export function useScreenerTabCrud(ctx: {
       tab.columnPresetId = ctx.columnPresetWithFields(fieldKeys)
       tab.columns = pendingColumns(schema.value?.categories, fieldKeys)
     }
-    if (options.sort) {
-      tab.sortField = options.sort.field
-      tab.sortOrder = options.sort.order
+    // 排序的欄位要在這一組的欄位裡（或代號），不然 業務中台 回 400。看這一組真正的欄位，同 ETF／特別股：網址沒帶欄位時是預設那一組
+    //（訪客的總覽、登入者自己的預設組合），只比網址的欄位會把 ?f=…&sort=… 的排序丟掉
+    const sort = options.sort
+    if (sort && (sort.field === 'symbol' || tab.columns.some(column => column.field === sort.field))) {
+      tab.sortField = sort.field
+      tab.sortOrder = sort.order
     }
     await ctx.runSearch(registerTab(tab))
   }

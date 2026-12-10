@@ -65,9 +65,9 @@ async function urlSelection(): Promise<DeepLinkSelection | null> {
   if (!urlState || !filters.length) return null
   // 欄位與排序裡被藏起來的舊指標也換成留下來的那一支（replaced-metrics.ts；條件在 buildSlots 換）：不然舊書籤照樣出現挑選器已經不列的那一欄
   const columns = replacedFields(urlState.columns).filter(field => field.startsWith('stock.') || locateFieldInSchema(screener.categories, field))
-  // 排序的欄位要在欄位裡（或代號），不然 業務中台 回 400
+  // 排序的欄位在不在欄位裡由 addLocalTab 看（那時才知道這一組真正的欄位）
   const sortField = urlState.sort ? replacedField(urlState.sort.field) : null
-  const sort = urlState.sort && sortField && (sortField === 'symbol' || columns.includes(sortField)) ? { ...urlState.sort, field: sortField } : null
+  const sort = urlState.sort && sortField ? { ...urlState.sort, field: sortField } : null
   // 條件跟哪個範本一樣就用它的名字：範本開的那一組重新整理之後，名字不會變成「網址帶入的篩選」
   await templatesReady
   const template = guest.templates.value.find(item => sameFilters(item.filters, urlState.filters))
