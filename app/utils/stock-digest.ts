@@ -376,9 +376,14 @@ export function clampDescription(text: string, max = META_DESCRIPTION_MAX): stri
   return `${cut > 20 ? head.slice(0, cut) : head}。`
 }
 
+// 描述的開頭「台積電（2330）」。公司目錄裡沒有的代號 shortName 退回代號（useStockDetailSummary），只寫「3659 」，不寫成「3659（3659）」（2026-12-11）
+export function stockDescriptionLead(shortName: string, code: string): string {
+  return shortName === code ? `${code} ` : `${shortName}（${code}）`
+}
+
 export function buildStockMetaDescription(shortName: string, code: string, digest: StockPageDigest | null): string | null {
   if (!digest || !digest.lead) return null
-  let text = `${shortName}（${code}）${STOCK_DIGEST_PAGE_TOPIC[digest.page]}：${digest.lead}`
+  let text = `${stockDescriptionLead(shortName, code)}${STOCK_DIGEST_PAGE_TOPIC[digest.page]}：${digest.lead}`
   if (digest.latestPeriod && !text.includes(digest.latestPeriod.label)) text += `最新財報資料 ${digest.latestPeriod.label}。`
   return clampDescription(text)
 }

@@ -82,7 +82,7 @@ export interface StockPageSeoOptions {
 }
 
 function fallbackDescription(shortName: string, code: string, topic: string, summary: StockSummary | null | undefined): string {
-  const lead = `${shortName}（${code}）${topic}`
+  const lead = `${stockDescriptionLead(shortName, code)}${topic}`
   const clauses: string[] = []
   const price = summary?.price
   const valuation = summary?.valuation
@@ -96,7 +96,9 @@ function fallbackDescription(shortName: string, code: string, topic: string, sum
 
 export function useStockPageSeo(options: StockPageSeoOptions) {
   const pagePath = computed(() => `/stock/${options.code.value}${options.pathSuffix}`)
-  const title = computed(() => `${options.shortName.value} ${options.code.value} ${unref(options.titleKeywords) || options.topic}`)
+  // 找不到或讀不到公司時 shortName 退回代號（useStockDetailSummary）：只寫一次代號，不寫成「3659 3659」（2026-12-11）
+  const entity = computed(() => (options.shortName.value === options.code.value ? options.code.value : `${options.shortName.value} ${options.code.value}`))
+  const title = computed(() => `${entity.value} ${unref(options.titleKeywords) || options.topic}`)
   const description = computed(() => {
     const override = options.description?.value
     return override && override.length > 0 ? override : fallbackDescription(options.shortName.value, options.code.value, options.topic, options.summary?.value)
@@ -109,7 +111,7 @@ export function useStockPageSeo(options: StockPageSeoOptions) {
     // const sector = sectorCode ? SECTORS[sectorCode] : undefined
     // const sectorTo = sectorCode ? sectorPath(sectorCode) : null
     // if (sector && sectorTo) items.push({ label: sector.name, to: sectorTo })
-    items.push({ label: `${options.shortName.value} ${options.code.value}`, to: `/stock/${options.code.value}` })
+    items.push({ label: entity.value, to: `/stock/${options.code.value}` })
     if (options.pathSuffix) items.push({ label: options.topic, to: pagePath.value })
     return items
   })

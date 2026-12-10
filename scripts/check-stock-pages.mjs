@@ -299,5 +299,13 @@ for (const route of ROUTES) {
   await context.close()
 }
 await browser.close()
+// 不在公司目錄的代號（2026-12-11：數據中台說下市、退出興櫃的 8 家）：shortName 退回代號，標題與描述只寫一次代號，不寫成「9999 9999」「9999（9999）」
+// （00 開頭會轉到 ETF 頁，所以用 9999）
+const missingHtml = await (await fetch(`${baseUrl}/stock/9999`)).text()
+const missingTitle = missingHtml.match(/<title>([^<]*)<\/title>/)?.[1] ?? ''
+const missingDescription = missingHtml.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? ''
+const missingOk = missingTitle.startsWith('9999 ') && !/9999[ （]9999/.test(missingTitle + missingDescription)
+console.log(`/stock/9999 title: ${missingOk ? 'ok' : `FAIL ${missingTitle} ｜ ${missingDescription}`}`)
+if (!missingOk) failures.push('/stock/9999')
 console.log(failures.length ? `FAIL: ${failures.join(' ')}` : 'PASS: stock pages')
 process.exit(failures.length ? 1 : 0)
