@@ -1,7 +1,7 @@
 // 普通股「新增篩選」的「空白開始」（2026-12-09，使用者：「簡單用市值排行，篩出前50」）：普通股的查詢至少要一個條件，原本先放「ROE > 30」，
-// 數據中台回測高 ROE 兩個景氣循環都輸。改成「市場別：上市、上櫃」，照即時市值由大到小（市值排名欄位上來前的過渡）。登入測試帳號，但篩選組合
-// 與欄位組合全是這支腳本假的：帳號裡什麼都不會變，其他寫入一律擋下。驗：
-//   - 建立的那一組條件是市場別上市、上櫃，沒有 ROE
+// 數據中台回測高 ROE 兩個景氣循環都輸。改成「市值排名 ≤ 50」（12-09 到 12-10 市值排名還沒上來時是「市場別：上市、上櫃」），照即時市值由大到小。
+// 登入測試帳號，但篩選組合與欄位組合全是這支腳本假的：帳號裡什麼都不會變，其他寫入一律擋下。驗：
+//   - 建立的那一組只有一個條件：市值排名 ≤ 50，沒有 ROE
 //   - 排序存進那一組（即時市值、由大到小），而且只存一次，查詢也照這個排
 // Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-blank-start.mjs（要 A11Y_TEST_EMAIL／PASSWORD）
 import { chromium } from 'playwright'
@@ -78,7 +78,7 @@ for (const start = Date.now(); Date.now() - start < 15000 && !log.runs.some(run 
 await page.waitForTimeout(1500)
 
 const filters = log.created.at(-1)?.filters ?? []
-check(filters.length === 1 && filters[0].field === 'market.EOD' && JSON.stringify(filters[0].values) === '["sii","otc"]', '空白開始的條件是市場別上市、上櫃', JSON.stringify(filters))
+check(filters.length === 1 && filters[0].field === 'marketCapRank.EOD' && filters[0].min == null && filters[0].max === 50, '空白開始的條件是市值排名 ≤ 50', JSON.stringify(filters))
 check(!filters.some(filter => filter.field.startsWith('roe')), '沒有 ROE 條件')
 const sortPatches = log.patches.filter(patch => patch.id === 'c-new' && 'sortField' in patch.body)
 check(sortPatches.length === 1 && sortPatches[0].body.sortField === 'liveMarketCap.EOD' && sortPatches[0].body.order === 'desc', '排序存進那一組：即時市值由大到小，只存一次', JSON.stringify(log.patches))
