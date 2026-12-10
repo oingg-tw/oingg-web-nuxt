@@ -57,8 +57,8 @@ export const SIX_DIMENSION_METRICS = ['growthMomentumPercentile', 'priceTrendPer
 // 所屬集團（2026-12-07，數據中台 businessGroup.EOD 已上 DEV、PRD）：使用者要「篩選要可以選擇用集團選股」，抽查漏掉熟知的成員後選「修漏網＋大集團人工核對
 //（建議）」：數據中台修名稱比對與金控、前 30 大集團逐一人工核對，兩件做完才開放。核完、數據中台 PRD 上線（00175-69c）後拿掉，2026-12-07 晚上：
 // 選擇項目的搜尋框（200 個選項）與結果欄連到 /business-groups#c-代號 先前已做好
-// 成本殖利率 2026-12-09 四個年數合成 yieldOnCost 一支（數據中台 dbff04cd），舊的四支等數據中台拿掉再刪
-export const PICKER_UNLISTED_METRICS = ['yieldOnCost', 'yieldOnCost1y', 'yieldOnCost3y', 'yieldOnCost5y', 'yieldOnCost10y', ...SCORE_METRICS, 'foreignHoldingChange3m']
+// 成本殖利率 2026-12-09 四個年數合成 yieldOnCost 一支（數據中台 dbff04cd），舊的四支 2026-12-10 離開型錄（f03771fd）
+export const PICKER_UNLISTED_METRICS = ['yieldOnCost', ...SCORE_METRICS, 'foreignHoldingChange3m']
 
 // 改名的欄位 id，整個 id 對（上面那張表是用指標對）：類股欄位 2026-11-16 從 sector.code 改叫 sector.name（詞彙檢核 X17 第 1 步，業務中台兩個都收，
 // 之後才用 migration 改寫存檔、再把 sector.code 改成真的代碼）。不放進上面那張表：它對的是型錄裡的指標，類股是網站自己加的。
