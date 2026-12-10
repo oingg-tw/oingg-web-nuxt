@@ -22,7 +22,7 @@
     "@atlaskit/pragmatic-drag-and-drop": "^4.0.0",
     "@element-plus/icons-vue": "^2.3.2",
     "@element-plus/nuxt": "^1.2.0",
-    "@nuxtjs/robots": "^6.2.4",
+    "@nuxtjs/robots": "^7.1.0",
     "@nuxtjs/sitemap": "^8.6.1",
     "dayjs": "^1.11.23",
     "echarts": "^6.1.0",
