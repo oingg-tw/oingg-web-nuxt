@@ -153,9 +153,6 @@ export interface Metric {
   missingOptionLabel?: string
   // 設定範圍的常用範圍（數據中台 7f8792e，2026-11-24；沒有是空陣列，見 RangePreset）
   rangePresets?: RangePreset[]
-  // 被合併的舊指標（2026-12-09，數據中台 dbff04cd：只差年數的 21 支合成 6 支，年數變成期別）：挑選器不列；存檔與連結裡的舊 id 由
-  // RENAMED_FIELD_IDS 換成新的，業務中台遷移帳號裡的。網站、業務中台都換完，數據中台才從型錄拿掉
-  replacedBy?: { metricCode: string, timeframe: string }
   // 一格的值可能是好幾個選項用「、」串起來（已經持有的帳戶名稱）：欄寬照全部選項串起來估
   joinedOptions?: boolean
 }

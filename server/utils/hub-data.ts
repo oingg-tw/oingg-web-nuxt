@@ -648,7 +648,7 @@ export const getFilterSchemaCatalog = defineCachedFunction(
             // 長文字也不帶（2026-11-13，PageSpeed 第二階段）：英文名、搜尋別名、說明、參考網址、期別的說明與別名占這份的 70 KB，每一頁的
             // payload 都有，卻只有挑指標的面板（打開時）和幾頁的定義段在讀——它們改讀 getMetricTexts（/api/hub/metric-texts）
             // rangePresets：設定範圍的常用範圍（2026-11-24，數據中台 7f8792e），每支幾個、字很短。空陣列不帶（ScreenerConditionPanel 當沒有）
-            ...pickKeys(metric, ['key', 'name', 'nameSuffix', 'unit', 'sort', 'sources', 'kind', 'options', 'conditionOnly', 'hasProvenance', 'replacedBy']),
+            ...pickKeys(metric, ['key', 'name', 'nameSuffix', 'unit', 'sort', 'sources', 'kind', 'options', 'conditionOnly', 'hasProvenance']),
             ...((metric.rangePresets as unknown[] | undefined)?.length ? { rangePresets: metric.rangePresets } : {}),
             fields: (metric.fields as LooseRecord[]).map(field => pickKeys(field, ['key', 'name', 'period', 'unit', 'sort'])),
             ...(badge
@@ -672,7 +672,7 @@ export const getFilterSchemaCatalog = defineCachedFunction(
   // -v4：同日跟著 hub-metrics-catalog-v3 換（v3 是從還沒有是／否欄位的目錄建的）；-v5：2026-11-13 長文字移到 getMetricTexts；
   // -v6：2026-11-27 徽章門檻多帶 warning.description；-v8：2026-12-07 跟著 hub-metrics-catalog-v4 換（常用範圍的新出處與 F 分數的選項）；
   // -v9：同日常用範圍的出處拿掉本站回測（網站暫時處理）；-v10：12-08 數據中台改好上游（1f213caf），暫時處理刪掉，跟著 hub-metrics-catalog-v5 換
-  // -v11：2026-12-09 多帶 replacedBy（只差年數的 21 支合成 6 支，挑選器藏舊的）
+  // -v11：2026-12-09 多帶 replacedBy（只差年數的 21 支合成 6 支，挑選器藏舊的；12-10 舊的 21 支與 replacedBy 都從型錄拿掉，不再帶）
   { name: 'hub-filter-schema-v11', ...swrCache(TTL_CATALOG, TTL_STATIC) }
 )
 
