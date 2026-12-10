@@ -59,8 +59,16 @@ check((await page.locator('.range-editor .hub-chip[aria-pressed="true"]').allInn
 check(await fields() === '上限=1.81', '只有上限的選項只留上限那一格', await fields())
 // 只有常用一排（2026-12-08，使用者：不能叫避開、也不能叫排除，「就常用就好」）
 check(await page.locator('.range-editor__label', { hasText: /避開|排除/ }).count() === 0, '設定範圍只有常用一排，沒有避開或排除')
-await page.keyboard.press('Escape')
-await page.waitForTimeout(500)
+// 打負的小數按「完成」要加得上去（2026-12-11，使用者：「Beneish M-Score 不給我輸入小數負數」）：原生框帶 step="1"，表單沒有 novalidate 時
+// 瀏覽器擋下送出，條件沒加、只跳「最接近的有效值」
+const upper = page.getByRole('spinbutton', { name: '上限' })
+await upper.click()
+await page.keyboard.press('Control+A')
+await page.keyboard.type('-1.25', { delay: 50 })
+await page.getByRole('button', { name: '完成' }).click()
+await page.waitForTimeout(1500)
+const pills = (await page.locator('.screener-shell__setup .condition-pill:visible').allInnerTexts()).map(text => text.replace(/\s+/g, ' '))
+check(pills.some(text => text.includes('Altman') && /[−-]1\.25/.test(text)), '打負的小數按「完成」，條件加得上去', pills.join(' ｜ '))
 check(await firstPill.innerText() === pillBefore, '範本原本的條件沒被動到', pillBefore)
 
 await browser.close()

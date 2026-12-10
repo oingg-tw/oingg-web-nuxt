@@ -104,7 +104,9 @@ const formId = useId()
       hide-period
       @select="(fieldId: string, fieldLabel: string) => emit('select', fieldId, fieldLabel)"
     />
-    <form v-else-if="slot" :id="formId" @submit.prevent="emit('done')">
+    <!-- novalidate（2026-12-11，使用者：「Beneish M-Score 不給我輸入小數負數」）：el-input-number 的原生框帶著它預設的 step="1"，
+         瀏覽器自己的驗證把每個不是整數的值（−2.22、1.5，連常用範圍填的 −1.78）都當無效、擋下「完成」與 Enter。這裡沒有要瀏覽器驗的欄位 -->
+    <form v-else-if="slot" :id="formId" novalidate @submit.prevent="emit('done')">
       <ScreenerRangeEditor
         ref="editor"
         v-model:min="slot.min"
