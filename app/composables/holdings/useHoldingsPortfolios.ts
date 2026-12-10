@@ -113,12 +113,13 @@ export function useHoldingsPortfolios() {
     const index = portfolios.value.findIndex(portfolio => portfolio.id === id)
     if (index < 0) return () => {}
     const portfolio = portfolios.value[index]!
+    const followers = portfolios.value.slice(index + 1)
     const wasSelected = selectedPortfolioId.value === id
     portfolios.value = portfolios.value.filter(item => item.id !== id)
     if (wasSelected) selectedPortfolioId.value = null
     return () => {
       if (portfolios.value.some(item => item.id === id)) return
-      portfolios.value = [...portfolios.value.slice(0, index), portfolio, ...portfolios.value.slice(index)]
+      portfolios.value = restoreBefore(portfolios.value, portfolio, followers, (a, b) => a.id === b.id)
       if (wasSelected) selectedPortfolioId.value = id
     }
   }

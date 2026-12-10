@@ -167,15 +167,14 @@ export function useStocks() {
     const targetId = listId ?? activeWatchlist.value?.id
     const item = itemIn(targetId, code)
     if (!item) return
-    const index = watchlistItems.value.indexOf(item)
+    const followers = watchlistItems.value.slice(watchlistItems.value.indexOf(item) + 1)
     watchlistItems.value = watchlistItems.value.filter(existing => existing !== item)
     const listName = watchlists.value.find(list => list.id === targetId)?.name ?? '觀察清單'
     let undone = false
     undoToast(`已從「${listName}」移除 ${nameOf(code, knownName)}`, () => {
       undone = true
-      const next = [...watchlistItems.value]
-      next.splice(Math.min(index, next.length), 0, item)
-      watchlistItems.value = next
+      // 同一組裡同一檔只有一筆；比代號不比物件，樂觀加入的那一筆拿到回應後換了物件
+      watchlistItems.value = restoreBefore(watchlistItems.value, item, followers, (a, b) => a.watchlistId === b.watchlistId && a.symbol === b.symbol)
     }, () => {
       if (undone || !currentUser.value || !item.id) return
       return removeFromWatchlist(item.id)
@@ -255,12 +254,13 @@ export function useStocks() {
     const index = watchlists.value.findIndex(list => list.id === id)
     if (index < 0) return () => {}
     const list = watchlists.value[index]!
+    const followers = watchlists.value.slice(index + 1)
     const items = watchlistItems.value.filter(item => item.watchlistId === id)
     watchlists.value = watchlists.value.filter(each => each.id !== id)
     watchlistItems.value = watchlistItems.value.filter(item => item.watchlistId !== id)
     return () => {
       if (watchlists.value.some(each => each.id === id)) return
-      watchlists.value = [...watchlists.value.slice(0, index), list, ...watchlists.value.slice(index)]
+      watchlists.value = restoreBefore(watchlists.value, list, followers, (a, b) => a.id === b.id)
       watchlistItems.value = [...watchlistItems.value, ...items]
     }
   }
