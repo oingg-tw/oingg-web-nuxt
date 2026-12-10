@@ -2,8 +2,8 @@
 import type { RadarBreakdown } from '~/utils/six-dimensions'
 
 // 六面向（2026-11-27，使用者：「設計一個個股 卡片 / 頁面 應用到雷達圖。跟數據中台核對計算方式。」；設計圖
-// https://claude.ai/artifact/FWP3mJfa44md4csrM31MAb）：一家公司在成長動能、價格趨勢、體質改善、財務安全、股東回饋五件事上（2026-12-04 拿掉
-// 價值比率），各排在上市櫃公司的哪個位置。第一段是雷達圖加五列的表，第二段把每個面向的組成指標攤開（這家公司的數字與它的百分位），
+// https://claude.ai/artifact/FWP3mJfa44md4csrM31MAb）：一家公司在成長動能、價格趨勢、體質改善、財務安全、股東回饋、估值倍數六件事上（2026-12-04 拿掉
+// 價值比率、12-10 加估值倍數），各排在上市櫃公司的哪個位置。第一段是雷達圖加六列的表，第二段把每個面向的組成指標攤開（這家公司的數字與它的百分位），
 // 讀者看得出數字怎麼來。
 // 合規（使用者同日）：畫這個不算評等，「因為我沒給買進賣出持有與價位建議」。所以文字只寫位置，不寫強弱好壞、不寫回測報酬；
 // 總分 2026-12-01 起有（使用者要的，見 six-dimensions.ts 的 profileTotal；之前「不出總分」是使用者在數據中台的決定），12-05 中午拿掉、同日晚上放回。
@@ -43,20 +43,22 @@ const answer = computed(() => {
 })
 
 // 第二段：每個面向的組成指標。名稱、單位、選項（均線排列）照型錄；有好幾種期別的才寫期別（只有一種的寫了也沒有資訊）。
-// 型錄還不認得的指標不畫那一列（明細比型錄早到的那段時間會這樣，2026-11-27 本機就是）：畫面不印欄位代號
+// 型錄還不認得的指標不畫那一列（明細比型錄早到的那段時間會這樣，2026-11-27 本機就是）：畫面不印欄位代號。
+// 改讀別支的（估值倍數，企業價值 ≤ 0 時，2026-12-10）數字是那一支的，名稱、單位與連結也照它
 const categories = computed(() => filterSchema.value?.categories ?? [])
 const groups = computed(() => axes.value.map(axis => ({
   axis,
   scope: sixDimensionScopeText(axis),
   rows: axis.components.flatMap((component) => {
-    const found = locateFieldInSchema(categories.value, component.fieldId)
+    const fieldId = component.substituteFieldId ?? component.fieldId
+    const found = locateFieldInSchema(categories.value, fieldId)
     if (!found) return []
     return [{
       key: component.fieldId,
       name: metricDisplayName(found.metric),
       period: found.metric.fields.length > 1 ? formatPeriodLabel(found.field.period) : null,
-      to: stockMetricPath(code.value, component.fieldId),
-      value: component.value === null ? nullReasonShortText(component.nullReason) : formatScreenerValue(component.value, found.metric.unit, component.fieldId, found.metric.options),
+      to: stockMetricPath(code.value, fieldId),
+      value: component.value === null ? nullReasonShortText(component.nullReason) : formatScreenerValue(component.value, found.metric.unit, fieldId, found.metric.options),
       // 整數，跟圖、答句、上面面向那張表一樣（2026-11-29 電腦版方案 1）。null 是沒用在排名
       percentile: component.percentile === null ? '－' : percentileLabel(component.percentile),
       lowerIsHigher: component.order === 'asc'
@@ -100,9 +102,11 @@ const footer = computed(() => ({
 }))
 const guide = computed(() => [
   `個股輪廓把一家公司放進全部上市櫃公司裡，看它在${PROFILE_AXES_TEXT}上各排在哪裡：${axisNames.value}。每個面向取幾個指標，各自換成百分位之後平均，再換成全體的百分位。`,
-  // 五個面向等權（2026-12-08，使用者：「個股輪廓已經可以按照個別指標去篩選了 所以可以把 個股輪廓總分改回為每軸權重鈞等了」；數據中台
-  // formulaVersion 3。12-04～12-07 是迴歸係數）
-  `百分位是位置：0 是最低、100 是最高，同分的公司排在同一個位置。整體百分位是${PROFILE_AXES_TEXT}平均（五個面向各占 1/5）之後，再換成在全體裡的百分位；${PROFILE_AXES_TEXT}都有值才算，所以金融保險業與用異業合併格式申報的公司沒有這一格。`,
+  // 估值倍數的方向跟名稱相反（2026-12-10，使用者選這個名稱時知道），句子照數據中台型錄說明的第一句；企業價值 ≤ 0 改讀的兩支同型錄
+  '估值倍數是倍數越低、百分位越高（百分位高代表倍數低，跟名稱的方向相反）。企業價值是 0 或負數的公司，企業價值對營業現金流比改用股價營業現金流比，企業價值營收比改用股價營收比。',
+  // 各面向等權（2026-12-08，使用者：「個股輪廓已經可以按照個別指標去篩選了 所以可以把 個股輪廓總分改回為每軸權重鈞等了」；數據中台
+  // formulaVersion 3。12-04～12-07 是迴歸係數）；12-10 加估值倍數後六個各占 1/6（formulaVersion 6）
+  `百分位是位置：0 是最低、100 是最高，同分的公司排在同一個位置。整體百分位是${PROFILE_AXES_TEXT}平均（各占 1/${SIX_DIMENSIONS.length}）之後，再換成在全體裡的百分位；${PROFILE_AXES_TEXT}都有值才算，所以金融保險業與用異業合併格式申報的公司沒有這一格。`,
   '一個面向的組成指標不到一半有值（剛掛牌、歷史資料還不夠長的也算）時，這個面向算不出來，圖上那一個軸不連線。金融保險業，以及用異業合併格式申報財報的公司，只看其中幾個面向：圖上只畫這幾個，其餘在表格寫「不適用」。興櫃公司不在比較範圍裡。',
   '百分位只跟同一天的上市櫃公司相比，不代表股價之後的漲跌。'
 ])
@@ -144,7 +148,7 @@ const guide = computed(() => [
                   <template v-else>{{ sixDimensionNullText(axis.nullReason) }}</template>
                 </td>
               </tr>
-              <!-- 整體（2026-12-01 起，12-08 前叫總分）：五個面向平均後再排一次的百分位。放在最後一列、字加粗，同全站表格的合計列 -->
+              <!-- 整體（2026-12-01 起，12-08 前叫總分）：各面向平均後再排一次的百分位。放在最後一列、字加粗，同全站表格的合計列 -->
               <tr v-if="hasTotal" class="stock-six-dimensions-page__total">
                 <th scope="row">整體</th>
                 <td class="seo-table__num">{{ percentileLabel(total.value, total.nullReason) }}</td>

@@ -1,5 +1,5 @@
 // 個股輪廓（原名六面向；/stock/{code}/six-dimensions 與指標速覽的小卡，2026-11-27 使用者設計；設計圖 https://claude.ai/artifact/FWP3mJfa44md4csrM31MAb）：
-// 一家公司在五件事上各排在上市櫃公司的哪個位置（2026-12-04 起五個，見 SIX_DIMENSIONS）。數字與每個組成指標的百分位都是數據中台算好的
+// 一家公司在六件事上各排在上市櫃公司的哪個位置（2026-12-04 起五個、12-10 起六個，見 SIX_DIMENSIONS）。數字與每個組成指標的百分位都是數據中台算好的
 //（GET /companies/radar-breakdown，經業務中台），這裡只排版：固定的軸序、雷達圖的座標、答句。算法在數據中台 crates/domain/src/market/radar.rs，
 // 2026-11-27 核對過：每支組成指標轉成越大越好、在上市櫃普通股裡排百分位（同分取中間，最低 0、最高 100），至少一半有值才平均，平均再排一次
 // 全體百分位。所以畫面寫「百分位 N」，不寫「高過 N% 的公司」（同分的是一大群），也不寫強弱好壞。
@@ -7,6 +7,9 @@
 
 export interface RadarComponent {
   fieldId: string
+  // 真的改讀別支時才有值（2026-12-10 數據中台，估值倍數：企業價值 ≤ 0 時營業現金流那支改讀 priceToOcf.TTM、營收那支改讀 psr.TTM）。
+  // 有值時 value、knowledgeDate、percentile、nullReason 都是它的，fieldId 照舊是原本那支；明細表的名稱、單位與連結照它
+  substituteFieldId?: string | null
   order: 'asc' | 'desc'
   negativeLast: boolean
   // sector：跟同產業比（原本是價值比率的指標，2026-12-04 那個面向拿掉後沒有了，契約還有）；market：跟全部上市櫃公司比
@@ -35,14 +38,18 @@ export interface RadarBreakdown {
 // 軸的順序與名稱固定（詞彙表「個股輪廓」那一列）：每家公司的形狀才比得起來。上游多給的不畫、少給的當沒有值。
 // 2026-12-04 拿掉價值比率（valuePercentile：股價淨值比與企業價值倍數在同產業裡的位置）：數據中台說是使用者同日依兩個完整景氣循環的回測定的。
 // 網站先停讀，數據中台同日上午從明細與型錄拿掉；舊快取裡還有的話也不畫（上游多給的）。名字照舊叫 SIX_DIMENSIONS，同網址 six-dimensions
+// 2026-12-10 加第六個「估值倍數」（valuationPercentile，代號不沿用 valuePercentile；數據中台說是使用者同日依回測第一百零六～一百一十輪在它那邊
+// 確認「改」）：evToOcf、priceToResearchRatio、evToSales 三支倍數在上市櫃全體的位置，倍數越低、百分位越高。名稱是使用者在這裡選的，選之前
+// 知道方向跟名稱相反（「估值倍數 90」是倍數低），所以頁面的定義寫明方向。放最後一軸（詞彙表的順序），六邊形的左上
 export const SIX_DIMENSIONS = [
   { code: 'growthMomentumPercentile', label: '成長動能' },
   { code: 'priceTrendPercentile', label: '價格趨勢' },
   { code: 'fundamentalImprovementPercentile', label: '體質改善' },
   { code: 'financialSafetyPercentile', label: '財務安全' },
-  { code: 'shareholderReturnPercentile', label: '股東回饋' }
+  { code: 'shareholderReturnPercentile', label: '股東回饋' },
+  { code: 'valuationPercentile', label: '估值倍數' }
 ] as const
-// 「五個面向」：問句、答句、表格名稱與頁面的定義共用，軸數改了跟著改（12-04 從六個改成五個時，這幾句各寫了一個「六」）
+// 「六個面向」：問句、答句、表格名稱與頁面的定義共用，軸數改了跟著改（12-04 從六個改成五個時，這幾句各寫了一個「六」）
 export const PROFILE_AXES_TEXT = `${'〇一二三四五六七八'[SIX_DIMENSIONS.length]}個面向`
 
 // 雷達圖上方那一列（全站圖表的畫法：單位在左、說明在右）：頁面與指標速覽的卡片共用。單位只寫「百分位」（2026-11-29，使用者：「六面向卡片手機版
@@ -63,13 +70,13 @@ export interface SixDimensionAxis {
 
 // 不適用的面向（2026-11-27 晚上起，數據中台說是使用者看過回測第二十四輪後定的；使用者 11-28 在這裡照這個前提要了三角形，見
 // sixDimensionChartAxes）：金融保險業與異業合併格式申報的公司（和泰車、新纖、中纖、三商）只看成長動能、價格趨勢、股東回饋，體質改善、
-// 財務安全整個面向是 not_applicable_industry。這種面向不列組成指標：上游還是會帶組成（例如金控的應計比率），但沒有排名，
+// 財務安全、估值倍數（2026-12-10 起）整個面向是 not_applicable_industry。這種面向不列組成指標：上游還是會帶組成（例如金控的應計比率），但沒有排名，
 // 列出來只是數字配一格「－」
 const NOT_APPLICABLE = 'not_applicable_industry'
 
 // 圖上畫哪幾個面向（2026-11-28 使用者：「雷達圖要是只有三個面向解釋就改成三角形吧」）：不適用的面向不畫，剩幾個就是幾邊形，一般公司是
-// 五邊形、那 44 家是三角形（答句與兩張表照舊列五個，其餘兩個寫「不適用」）。算不出來的照畫、那一個軸不連線：它只是現在沒有值，不適用是
-// 這家公司一直不看。適用的不到三個畫不成多邊形，五個軸都畫（現在沒有這種公司）
+// 六邊形、那 44 家是三角形（答句與兩張表照舊列六個，其餘三個寫「不適用」）。算不出來的照畫、那一個軸不連線：它只是現在沒有值，不適用是
+// 這家公司一直不看。適用的不到三個畫不成多邊形，六個軸都畫（現在沒有這種公司）
 export function sixDimensionChartAxes<T extends { value: number | null; nullReason?: string | null }>(axes: T[]): T[] {
   const applicable = axes.filter(axis => axis.value !== null || axis.nullReason !== NOT_APPLICABLE)
   return applicable.length >= 3 ? applicable : axes
@@ -116,12 +123,12 @@ const NULL_TEXTS = new Map([
 export const sixDimensionNullText = (nullReason: string | null | undefined): string => NULL_TEXTS.get(nullReason ?? '') ?? ''
 
 // 總分（2026-12-01，使用者：「希望六面向可以合成數字，放在篩選，也放在個股輪廓卡片標題右邊當作總分」；12-05 中午拿掉，同日晚上放回：「還是把
-// 個股輪廓的加權總分放回來。但是不要讓它是任何情況的預設值就好」，選了四個地方全部放回，個股輪廓卡片拿出指標速覽的預設）：數據中台把五個面向平均，再換成
+// 個股輪廓的加權總分放回來。但是不要讓它是任何情況的預設值就好」，選了四個地方全部放回，個股輪廓卡片拿出指標速覽的預設）：數據中台把各個面向平均，再換成
 // 上市櫃全體的百分位（radar-breakdown 的 total；篩選欄位 profileTotalPercentile.EOD）。所以它也是百分位、同分取中間，畫面寫「總分 N」、取整數。
-// 權重：2026-12-08 起五個面向各占 1/5（使用者：「個股輪廓已經可以按照個別指標去篩選了 所以可以把 個股輪廓總分改回為每軸權重鈞等了」，數據中台 formulaVersion 3）；
+// 權重：2026-12-10 起六個面向各占 1/6（加估值倍數，數據中台 formulaVersion 6）；2026-12-08 起五個面向各占 1/5（使用者：「個股輪廓已經可以按照個別指標去篩選了 所以可以把 個股輪廓總分改回為每軸權重鈞等了」，數據中台 formulaVersion 3）；
 // 12-04～12-07 是迴歸係數（a0cb752d），更早是六個面向等權。頁面的定義寫這一句。
-// 五個面向都有值才有：金融保險業與異業合併格式的公司是 not_applicable_industry（三個面向的平均跟五個的不是同一把尺）；
-// 其餘是缺了哪個面向，原因上面五列已經寫了，這一格只說有面向算不出來
+// 每個面向都有值才有：金融保險業與異業合併格式的公司是 not_applicable_industry（三個面向的平均跟六個的不是同一把尺）；
+// 其餘是缺了哪個面向，原因上面那幾列已經寫了，這一格只說有面向算不出來
 export function profileTotal(breakdown: Pick<RadarBreakdown, 'total'> | null | undefined): { value: number | null; nullReason: string | null } {
   const value = breakdown?.total?.value
   return typeof value === 'number' && Number.isFinite(value) ? { value, nullReason: null } : { value: null, nullReason: breakdown?.total?.nullReason ?? null }
@@ -143,15 +150,15 @@ function radarPoint(k: number, r: number, count: number): [number, number] {
 const pointsText = (points: [number, number][]) => points.map(point => point.join(',')).join(' ')
 
 // 第 k 個軸的名稱放在圖四周六個位置的哪一個（0 正上，順時針：1 右上、2 右下、3 正下、4 左下、5 左上）：離那個軸最近的位置。
-// 五個軸是 0、1、2、4、5（正下空著）；三個軸是 0、2、4（上、右下、左下）
+// 六個軸一個位置放一個；三個軸是 0、2、4（上、右下、左下）
 export const radarSlot = (k: number, count: number): number => Math.round(k * 6 / count)
 
 // 最外圈四周留給頂點圓點（半徑 5）的邊
 const RADAR_MARGIN = 6
 
 export interface RadarGeometry {
-  // SVG 的 viewBox（左、上、寬、高）：最外圈的範圍加四周的邊。五個軸是 -102 -106 204 193（右上、左上的角在 -30.9，下面兩個在 80.9）；
-  // 三個軸的底邊在 50，是 -93 -106 186 162；原本六個軸是 -93 -106 186 212（各種圖都放寬到這個高度，見 StockSixDimensionsRadar）
+  // SVG 的 viewBox（左、上、寬、高）：最外圈的範圍加四周的邊。六個軸是 -93 -106 186 212；三個軸的底邊在 50，是 -93 -106 186 162
+  //（放寬到六邊形的高度，見 StockSixDimensionsRadar）
   box: [number, number, number, number]
   // 25、50、75、100 四圈的多邊形頂點
   rings: { percent: number; points: string }[]
@@ -192,7 +199,7 @@ export function radarGeometry(values: (number | null)[], radius: number): RadarG
 export function sixDimensionsAnswer(axes: (Pick<SixDimensionAxis, 'label' | 'value'> & { nullReason?: string | null })[], asOf: string | null | undefined, total: number | null = null): string | null {
   const known = axes.filter((axis): axis is { label: string; value: number } => axis.value !== null)
   if (!known.length) return null
-  // 有整體百分位就先寫它（五個面向都有值才有，所以後面不會接「不適用／算不出來」）；不叫總分，理由在 profileTotalText
+  // 有整體百分位就先寫它（每個面向都有值才有，所以後面不會接「不適用／算不出來」）；不叫總分，理由在 profileTotalText
   if (total !== null) return `整體百分位 ${percentileLabel(total)}。${sixDimensionsAnswer(axes, asOf)}`
   const labelsOf = (notApplicable: boolean) => axes.filter(axis => axis.value === null && (axis.nullReason === NOT_APPLICABLE) === notApplicable).map(axis => axis.label)
   const [notApplicable, missing] = [labelsOf(true), labelsOf(false)]

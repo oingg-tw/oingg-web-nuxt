@@ -400,8 +400,9 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   ulcerIndex: 'ulcer-index', ulcerPerformanceIndex: 'ulcer-index',
   // 個股輪廓總分（2026-12-01 使用者要它進篩選；12-05 拿掉又放回）：個股輪廓頁的答句與表格最後一列寫的就是它
   profileTotalPercentile: 'six-dimensions',
-  // 五個面向（2026-12-07 放回篩選）：同一頁的雷達圖與表格
+  // 各個面向（2026-12-07 放回篩選；估值倍數 2026-12-10 加進來）：同一頁的雷達圖與表格
   growthMomentumPercentile: 'six-dimensions', priceTrendPercentile: 'six-dimensions', fundamentalImprovementPercentile: 'six-dimensions', financialSafetyPercentile: 'six-dimensions', shareholderReturnPercentile: 'six-dimensions',
+  valuationPercentile: 'six-dimensions',
   // 政府機構持股比例（2026-12-07，數據中台 b0ed4caa）：股東結構頁「哪一類股東持有X最多？」的表格列著政府機構那一類，就是這個比例
   governmentHoldingRatio: 'holders'
 }
