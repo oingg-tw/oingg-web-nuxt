@@ -388,9 +388,9 @@ export interface SectorDividendSummary {
   sectorName: string
   companyCount: number
   // 殖利率讀自算的那一軸（2026-10-25，analysis-ts 3abf17c0 新增；使用者選「全站改自算、沒配息算 0%」）：近 12 個月沒有配息紀錄的算 0，
-  // 14 天內沒成交的不算。交易所值的 dividendYield（詞彙表裡 dividendYield 專指交易所）網站沒讀過，業務中台 138bc66 起也不送
+  // 停止買賣、很久沒成交的照最後一次成交算（2026-12-10 起，原本 14 天內沒成交的不算）。交易所值的 dividendYield（詞彙表裡 dividendYield 專指交易所）網站沒讀過，業務中台 138bc66 起也不送
   liveCashDividendYield: SectorStatPair
-  // 持股股利 5 年成長率（2026-11-04，數據中台 89cc594；只收 14 天內的值）。上游另有 3 年那一支與成本殖利率，網站 2026-11-08 起不讀
+  // 持股股利 5 年成長率（2026-11-04，數據中台 89cc594；2026-12-10 起照最後一次有數字的值，原本只收 14 天內的）。上游另有 3 年那一支與成本殖利率，網站 2026-11-08 起不讀
   holdingDividendGrowthRate5y: SectorStatPair
   // 盈餘發放率的分布（2026-11-10，數據中台 ee8a825，年度口徑 v3）：單位 %，虧損的公司不算，有賺錢、過了隔年 6/30 還沒有分派公告的算 0%（v6，2026-12-02：股利決議有配現金卻缺分派列的沒有數值、不算）。
   // count 是 0 時三個數字都是 null；數據中台還沒送的時候整個是 null（業務中台照轉），頁面就不畫發放率

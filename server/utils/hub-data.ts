@@ -152,11 +152,9 @@ function sectorStat(values: (number | null)[]): SectorStat {
 }
 
 function sectorStats(rows: SectorCompanyRow[]): SectorStats {
-  // 殖利率只算 14 天內有成交的公司（2026-10-25，跟上游 sector-dividend-summary 同一條規則（2026-10-25 對齊當時的 analysis-ts），總覽頁與類股頁才是同一個數字）：
-  // 停牌、很久沒成交的公司，最後一筆殖利率不是現況（觀光的 4804 最後成交 4/13、5703 10/7）。截止日＝這個類股最新的資料日往前 14 天
-  const latest = maxIsoDate(rows.map(row => row.dividendYieldDate))
-  const cutoff = latest ? new Date(Date.parse(latest) - 14 * 86_400_000).toISOString().slice(0, 10) : null
-  const currentYields = rows.filter(row => cutoff !== null && row.dividendYieldDate !== null && row.dividendYieldDate >= cutoff)
+  // 殖利率算每一家算過殖利率的公司，停止買賣、很久沒成交的照最後一次成交算（2026-12-10，使用者：「其他指標比如本益比 可以用前一天有數字的去計算」，
+  // 原本只算 14 天內有成交的）。上游 sector-dividend-summary 同一天拿掉 14 天的條件，總覽頁與類股頁才是同一個數字。沒有日期的是從沒算過殖利率的公司
+  const currentYields = rows.filter(row => row.dividendYieldDate !== null)
   return {
     peRatio: sectorStat(rows.map(row => row.peRatio)),
     pbRatio: sectorStat(rows.map(row => row.pbRatio)),
