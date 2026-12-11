@@ -404,7 +404,10 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   growthMomentumPercentile: 'six-dimensions', priceTrendPercentile: 'six-dimensions', fundamentalImprovementPercentile: 'six-dimensions', financialSafetyPercentile: 'six-dimensions', shareholderReturnPercentile: 'six-dimensions',
   valuationPercentile: 'six-dimensions',
   // 政府機構持股比例（2026-12-07，數據中台 b0ed4caa）：股東結構頁「哪一類股東持有X最多？」的表格列著政府機構那一類，就是這個比例
-  governmentHoldingRatio: 'holders'
+  governmentHoldingRatio: 'holders',
+  // 數據中台 2026-12-11 的新指標：填權息天數連填權填息頁（逐次的除息與填息天數）；營收創新高比率、營收連續年增月數連月營收、月營收年增率頁，
+  // 算它們的那幾個月畫在那裡。現金再投資比率、現金流量比率、長期資金適合率、盈再率沒有對應的頁，點了是整列
+  exDividendFillDays: 'dividend-fill', revenueToRecordHigh: 'monthly-revenue', consecutiveRevenueGrowthMonths: 'monthly-revenue-growth'
 }
 
 // 併進母頁的頁：舊網址 301 到母頁（[slug].vue），釘在速覽的卡片換成母頁（useStockPinnedMetrics）。股東回饋組成、營業費用組成 2026-12-08

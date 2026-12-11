@@ -104,6 +104,8 @@ export function screenerNullText(field: string, nullReason: string | null | unde
   if (nullReason === 'not_listed') return '未上市櫃'
   // 觀察清單、篩選的漲跌（2026-11-24）：不寫「今日」，週末打開時那一天不是今天
   if (nullReason === 'no_trade') return '無成交'
+  // 填權息天數（數據中台 2026-12-11，讀者先行）：最近一次除權息還沒填回來，原因碼 ex_dividend_not_filled，格子照它建議的寫
+  if (nullReason === 'ex_dividend_not_filled') return '尚未填權息'
   // unlisted_period（2026-12-03）：持有版指標 N 年前那天公司還沒掛牌，原本也是 insufficient_history，格子照舊寫「未滿 N 年」
   if (nullReason !== 'insufficient_history' && nullReason !== 'unlisted_period') return null
   const [metric = '', period = ''] = field.split('.')

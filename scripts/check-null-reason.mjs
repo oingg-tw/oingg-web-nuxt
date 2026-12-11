@@ -65,6 +65,7 @@ assert.equal(screenerNullText('cyclicalityPercentile.EOD', 'insufficient_history
 assert.equal(screenerNullText('revenueMarketCorrelation.EOD', 'insufficient_history'), '未滿 8 年')
 assert.equal(screenerNullText('cyclicalityPercentile.EOD', 'not_applicable_industry'), null)
 assert.equal(screenerNullText('livePriceChangeRate.EOD', 'no_trade'), '無成交')
+assert.equal(screenerNullText('exDividendFillDays.EOD', 'ex_dividend_not_filled'), '尚未填權息')
 assert.equal(NULL_REASON_LABELS.no_trade, '當天沒有成交')
 assert.equal(screenerNullText('epsCagr.5Y_FY', 'zero_or_negative_denominator'), null)
 assert.equal(screenerNullText('roe.TTM', 'insufficient_history'), null)
