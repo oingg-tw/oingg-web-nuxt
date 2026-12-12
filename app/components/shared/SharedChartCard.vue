@@ -63,7 +63,7 @@ const labelAt = (index: number) => props.period?.labelOf(keys.value[index] ?? ''
     <div v-if="$slots.controls || period" class="shared-chart-card__controls">
       <slot name="controls" />
       <ClientOnly v-if="period">
-        <el-select :model-value="selected" class="shared-chart-card__window" popper-class="shared-chart-card__window-popper" size="default" aria-label="觀察期間" @update:model-value="select">
+        <el-select :model-value="selected" class="shared-chart-card__window" popper-class="shared-chart-card__window-popper" aria-label="觀察期間" @update:model-value="select">
           <el-option
             v-for="option in options"
             :key="option.value"

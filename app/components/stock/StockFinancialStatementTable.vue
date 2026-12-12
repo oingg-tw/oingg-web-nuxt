@@ -94,7 +94,7 @@ const tableId = useId()
 
 .statement-table__toggle {
   align-self: flex-start;
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin: 0;
 }
 </style>

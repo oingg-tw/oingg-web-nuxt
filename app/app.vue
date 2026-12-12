@@ -20,11 +20,7 @@ useAppTheme()
 // in main.css (`html[data-text-scale='...']`) actually apply everywhere, not just on the one
 // page with the control that changes it — the same "app.vue never unmounts" reason the sync
 // composables below live here.
-//
-// `elSize` (added 2026-09-16, see useTextScale.ts's own comment) is fed into <el-config-provider>
-// below so it cascades to every Element Plus component's own size prop app-wide, same "call once
-// at the root" reasoning as the rem cascade right above it.
-const { elSize } = useTextScale()
+useTextScale()
 
 // 所有彈窗垂直置中（2026-10-20，使用者：「記一筆交易希望可以垂直置中，貼底很像做錯」）。Element Plus 預設離頂 15vh，加上 main.css
 // 的 85vh 上限，高的彈窗剛好貼到畫面底；原本是一個個加 align-center，漏了七個。要自己定位的（篩選條件的手機底部面板）寫 :align-center="false"
@@ -73,7 +69,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <el-config-provider :size="elSize" :locale="elLocale" :dialog="elDialog">
+  <el-config-provider :locale="elLocale" :dialog="elDialog">
     <div>
       <!-- 換頁進度條（2026-10-23，使用者：「手機…點按頁面以後，仍是呈現上一個頁面，經過一段時間以後才切換」）：Nuxt 等新頁面的資料與畫面
            都好了才換掉舊頁，中階手機要 0.6～1.6 秒，期間畫面完全沒動、像沒點到。超過 200ms 才出現；主色純色（背景不用漸層的規則） -->

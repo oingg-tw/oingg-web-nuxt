@@ -325,7 +325,7 @@ const chartLabel = computed(() => {
 }
 
 .cctl__controls :deep(.el-button) {
-  min-height: 48px;
+  min-height: var(--app-control-height);
 }
 
 .cctl__progress {

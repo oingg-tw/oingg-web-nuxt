@@ -246,7 +246,7 @@ function rowClassName({ row }: { row: StatementLine }) {
 }
 
 .financial-statements-card__toggle {
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin: 8px 16px;
 }
 

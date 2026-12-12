@@ -202,7 +202,7 @@ const charts = computed(() => rows.value.flatMap(row => {
 // 高度不同，各記一份（n、w）；只留現在釘選的那幾張
 type HeightHints = { n?: Record<string, number>, w?: Record<string, number> }
 const heightHints = useCookie<HeightHints | null>('layout-hint-quick-view', { maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
-// 預設的內容區高度（含上下內距 24；窄、寬）：圖卡是控制列 32＋間距 12＋圖 320；基本資料 8 列各 2.75rem；六面向、近期新聞與景氣循環度是它們自己的
+// 預設的內容區高度（含上下內距 24；窄、寬）：圖卡是控制列（全站的控制項高度，--app-control-height，預設 44）＋間距 12＋圖 320；基本資料 8 列各 2.75rem；六面向、近期新聞與景氣循環度是它們自己的
 // 最小高度（.stock-quick-view-page__six、StockNewsCard 的 .news-card、StockCyclicalityCard 的 .cycle-card），重大訊息是它固定的高度（StockAnnouncementsCard）；現金殖利率的控制列下面少 4，窄卡片上圖例另外佔 80（兩個固定的圖例）。
 // 其他折線圖的圖例折幾行看指標名稱，預設猜不準，第一次來會動一次、之後照記下來的
 const BODY_DEFAULTS: Partial<Record<QuickViewChart['kind'], [string, string]>> = {
@@ -211,19 +211,20 @@ const BODY_DEFAULTS: Partial<Record<QuickViewChart['kind'], [string, string]>> =
   'cyclicality': ['396px', '384px'],
   'news': ['396px', '384px'],
   'announcements': ['396px', '384px'],
-  'dividend': ['464px', '384px'],
-  // 潰瘍指數（2026-12-08 甲：只畫潰瘍指數、控制列只有近N年）：2330 在 390 寬量到 476、1440 量到 384
-  'ulcer-index': ['476px', '384px']
+  'dividend': ['calc(var(--app-control-height) + 432px)', 'calc(var(--app-control-height) + 352px)'],
+  // 潰瘍指數（2026-12-08 甲：只畫潰瘍指數、控制列只有近N年）：2330 在 390 寬量到 476、1440 量到 384（控制列還是 32 的時候）
+  'ulcer-index': ['calc(var(--app-control-height) + 444px)', 'calc(var(--app-control-height) + 352px)']
 }
+const CHART_BODY = 'calc(var(--app-control-height) + 356px)'
 // cookie 是瀏覽器送來的：只收合理的數字，其餘當沒有
 function heightHint(key: 'n' | 'w', slug: string) {
   const value = heightHints.value?.[key]?.[slug]
   return typeof value === 'number' && value >= 24 && value <= 2000 ? `${Math.round(value)}px` : null
 }
 function bodyVars(item: { slug: string, spec: QuickViewChart }) {
-  // 有好幾種期別的指標圖：窄卡片上期別切換折到控制列的第二列（多 40）
+  // 有好幾種期別的指標圖：窄卡片上期別切換折到控制列的第二列（多一個控制項高度加間距 8）
   const twoControlRows = item.spec.kind === 'metric' && timeframesOf(item.spec.metricCode).length > 1
-  const [narrow, wide] = BODY_DEFAULTS[item.spec.kind] ?? [twoControlRows ? '428px' : '388px', '388px']
+  const [narrow, wide] = BODY_DEFAULTS[item.spec.kind] ?? [twoControlRows ? 'calc(2 * var(--app-control-height) + 364px)' : CHART_BODY, CHART_BODY]
   return { '--qv-body-narrow': heightHint('n', item.slug) ?? narrow, '--qv-body-wide': heightHint('w', item.slug) ?? wide }
 }
 // 畫好的卡片（內容區有東西、裡面沒有骨架）拿掉上面的高度，照自己的內容；全部畫好、靜下來半秒之後量一次記下來（還有卡片在讀的時候，
@@ -763,15 +764,15 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
   margin: 0;
 }
 
-/* 佔位填滿內容區：那一格給的高度扣掉卡片上下的內距（24）。沒給的時候（不在格子裡）是一般圖卡的 364＝控制列 32＋間距 12＋圖 320。
+/* 佔位填滿內容區：那一格給的高度扣掉卡片上下的內距（24）。沒給的時候（不在格子裡）是一般圖卡的控制列（控制項高度）＋間距 12＋圖 320。
    窄與寬用跟 SharedChartCard 同一個容器條件切換（它的 container-type 在 .shared-chart-card 上） */
 .stock-quick-view-page__placeholder {
-  height: calc(var(--qv-body-narrow, 388px) - 24px);
+  height: calc(var(--qv-body-narrow, var(--app-control-height) + 356px) - 24px);
 }
 
 @container (min-width: 520px) {
   .stock-quick-view-page__placeholder {
-    height: calc(var(--qv-body-wide, 388px) - 24px);
+    height: calc(var(--qv-body-wide, var(--app-control-height) + 356px) - 24px);
   }
 }
 
@@ -869,10 +870,6 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
 
 .stock-quick-view-page__picker-search :deep(.el-input__inner) {
   font-size: 1rem;
-}
-
-.stock-quick-view-page__picker-search :deep(.el-input__wrapper) {
-  min-height: 44px;
 }
 
 .stock-quick-view-page__picker-status {

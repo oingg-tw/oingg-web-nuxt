@@ -279,7 +279,7 @@ const counter = computed(() => (props.current === 'intro' ? `第 ${props.number}
 
 .learn-nav .el-button {
   height: auto;
-  min-height: 48px;
+  min-height: var(--app-control-height);
   margin: 0;
   font-size: 1rem;
 }

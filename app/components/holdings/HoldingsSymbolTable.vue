@@ -465,7 +465,7 @@ function toggle(symbol: string, event?: MouseEvent) {
 /* 卡片的頁尾：貼齊卡片左右與底邊（抵掉 .holdings-card 的 12px 16px 內距），上面一條線。線用內陰影畫：文字按鈕的框被 main.css
    的高對比模式規則（border: 1px solid transparent !important）蓋掉 */
 .symbol-table__card .symbol-table__toggle {
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin: 0 -16px -12px;
   border-radius: 0 0 var(--el-card-border-radius, 4px) var(--el-card-border-radius, 4px);
   box-shadow: inset 0 1px 0 var(--app-divider);

@@ -155,7 +155,7 @@ function priceText(transaction: Transaction): string {
 }
 
 .ledger__actions :deep(.el-button) {
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin: 0;
 }
 .ledger__list {

@@ -189,7 +189,7 @@ onMounted(() => {
 }
 
 .share-page__save {
-  min-height: 44px;
+  min-height: var(--app-control-height);
 }
 
 /* 手機：整份存起來是這一頁唯一的主要動作，換到標題下面、整行寬（同 HoldingsPageShell） */

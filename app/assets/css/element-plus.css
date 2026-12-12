@@ -1,4 +1,4 @@
-/* Element Plus 的修正（2026-10-21 從 main.css 拆出來）：16px 字級地板、small 尺寸、el-tag、el-alert、全站提示（ElMessage）、
+/* Element Plus 的修正（2026-10-21 從 main.css 拆出來）：16px 字級地板、全站控制項高度、el-tag、el-alert、全站提示（ElMessage）、
    觸控 44px 下限、v-loading 轉圈的位置。載入順序在 nuxt.config 的 css：main.css → theme.css → 本檔。@element-plus/nuxt 隨用隨載
    的元件 CSS 排在這些全部之後，下面幾條的 html 前綴與 !important 就是為了這個。 */
 
@@ -19,25 +19,39 @@ html .el-tag.el-tag--info {
   --el-tag-text-color: var(--el-text-color-regular);
 }
 
+/* 控制項只有一個高度（2026-12-13，使用者：「input元件高度不一致，請盤點全站設計，確保UIUX一致性，若能製作成共用元件一勞永逸或是抽出共用樣式
+   統一管理更好」）：輸入框、搜尋框、下拉、數字框、日期框，跟排在它們旁邊的按鈕、分段鈕、晶片，電腦與手機都讀 --app-control-height。原本滑鼠
+   是 Element 的 32px（字級 110／120% 時 40px）、觸控才補到 44px，各頁又自己寫 44、48、56px：電腦上量到輸入框 32／44／48／56、按鈕
+   28／32／40／44 各四種。2.75rem：預設字級是 44px，跟著外觀設定與瀏覽器的字級變大，字不會被框切到（同下面 el-select 改 rem 的理由）；
+   觸控不低於 44px。Element 的 small／default／large 只剩內距不同，高度都讀這一個（--el-component-size* 是輸入框與日期框的高度）。
+   頁面不寫控制項的高度，輸入元件不帶 size（scripts/check-component-library.mjs）。唯一的例外是頁首：整列固定 60px（--app-header-height），
+   裡面的按鈕與搜尋框固定 44px（AppHeaderMenu）。html:root 的權重高過 Element 的 :root */
+html:root {
+  --app-control-height: 2.75rem;
+  --el-component-size: var(--app-control-height);
+  --el-component-size-large: var(--app-control-height);
+  --el-component-size-small: var(--app-control-height);
+}
+
+@media (pointer: coarse) {
+  html:root {
+    --app-control-height: max(44px, 2.75rem);
+  }
+}
+
 /* Element Plus 的 size="small" 是 12px 字面值，低於 16px 地板、iOS Safari 聚焦還會自動縮放；el-input-number 也經由巢狀 .el-input--small。
    !important 是必要的：同特異性，@element-plus/nuxt 隨用隨載的元件 CSS 排在本檔之後會贏。下面幾條同理。 */
 .el-input--small {
   font-size: 1rem !important;
 }
 
-/* el-select 關閉時的顯示值是 select.css 寫死的 14px（下拉項目才讀 --el-font-size-base），「選單文字要超過 16px」；large 變體另一條
-   同樣字面值、特異性更高，要分開蓋。2026-09-16 在 200% 字型量到文字被截：line-height:24px／min-height:32px 也是 px 字面值，改成
-   無單位 1.5 與 2rem／2.5rem 跟著字級走。 */
+/* el-select 關閉時的顯示值是 select.css 寫死的 14px（下拉項目才讀 --el-font-size-base），「選單文字要超過 16px」。高度也是字面值
+   （default 32、large 40、small 24px，large 與 small 的選擇器還比這條重）：!important 讓三個尺寸都是控制項高度。2026-09-16 在 200% 字型
+   量到文字被截：line-height:24px 也是 px 字面值，改成無單位 1.5 跟著字級走。 */
 .el-select__wrapper {
   font-size: 1rem !important;
   line-height: 1.5 !important;
-  min-height: 2rem !important;
-}
-
-.el-select--large .el-select__wrapper {
-  font-size: 1rem !important;
-  line-height: 1.5 !important;
-  min-height: 2.5rem !important;
+  min-height: var(--app-control-height) !important;
 }
 
 /* .el-button--small 的 12px 與 height: 24px 都是字面值（2026-09-16「預設文字大小就太小」）。只放大字不放高會截字（16px 字＋上下 5px
@@ -47,11 +61,18 @@ html .el-tag.el-tag--info {
   height: auto !important;
 }
 
-/* 上面的 height: auto 把圓形按鈕壓成橢圓（2026-09-17「右上角兩顆按鈕小而且看起來像是橢圓形」）：.is-circle 只寫死 width: 32px，高度跟
-   著變體。兩邊都定 2rem 讓盒子保持正方。 */
-.el-button--small.is-circle {
-  width: 2rem !important;
-  height: 2rem !important;
+/* 有框的按鈕與分段鈕（el-radio-group、el-checkbox-group 的按鈕型）跟輸入框同高。沒有框的除外：連結樣式（link）與文字樣式（text）
+   的按鈕長得像文字，電腦上跟著字的高度，放在表格列與摘要卡片裡不把列撐高（觸控時下面 pointer: coarse 那段一樣補到控制項高度）。
+   圓形按鈕寬高都是控制項高度，保持正圓（Element 只寫死寬 24／32／40px） */
+html .el-button:not(.is-link):not(.is-text),
+html .el-radio-button__inner,
+html .el-checkbox-button__inner {
+  min-height: var(--app-control-height);
+}
+
+html .el-button.is-circle {
+  min-width: var(--app-control-height);
+  min-height: var(--app-control-height);
 }
 
 /* tag="a" 的按鈕（條件說明頁的「套用至篩選器」、選股策略頁的「用這組條件篩選」、財報期別旁的 MOPS）：瀏覽器給 <a> 的底線拿掉，
@@ -73,9 +94,9 @@ html .el-button--info { --el-button-hover-link-text-color: var(--el-color-info-d
    corner (which Element Plus's own close button still is; this is an addition, not a
    replacement). Global, not scoped, since it's reused verbatim across several unrelated dialog
    components (AppFeatureMenu.vue, AppMobileHeader.vue,
-   StockSummaryCard.vue's own QR dialog) rather than duplicating the same three rules in each. */
+   StockSummaryCard.vue's own QR dialog) rather than duplicating the same rules in each. Its height is
+   every button's, --app-control-height (top of this file). */
 .dialog-close-button {
-  min-height: 44px;
   min-width: 120px;
   font-size: 1rem;
 }
@@ -173,9 +194,11 @@ html .el-alert.el-alert .el-alert__description {
   font-size: 1rem !important;
 }
 
-/* 觸控裝置的 44px 下限（2026-10-08，取代原本只在 el-alert 與對話框裡補 44px 的兩條規則）：手指才需要 44px；滑鼠裝置回到 Element
-   Plus 的 32／40px（文字 100% 對 default、110／120% 對 large，見 useTextScale），仍高於 WCAG 2.5.8 的 24×24。
-   ElDialog 與 ElMessage 掛到 <body>，所以只能寫在全站樣式。 */
+/* 觸控裝置的 44px 下限（2026-10-08，取代原本只在 el-alert 與對話框裡補 44px 的兩條規則）：手指需要 44px。控制項本來就讀
+   --app-control-height（觸控時不低於 44px，見本檔開頭），這裡再寫一次是因為頁面或元件自己寫的高度可能比較低；其他可點的東西
+   （勾選框、對話框的關閉、原生按鈕）補到 44px。ElDialog 與 ElMessage 掛到 <body>，所以只能寫在全站樣式。
+   !important：Element Plus 自己的 .el-select__wrapper 也寫 min-height，且它的樣式表載在這個檔之後（2026-10-08 實測篩選器的類股下拉
+   停在 32px）；這是無障礙的下限，不能輸給元件預設 */
 @media (pointer: coarse) {
   .el-button,
   .el-input__wrapper,
@@ -187,22 +210,20 @@ html .el-alert.el-alert .el-alert__description {
   .el-input-number,
   .el-radio-button__inner,
   .el-checkbox-button__inner,
+  select,
+  input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not(.el-input__inner) {
+    /* 讀控制項高度，不寫死 44px：字級 110／120% 時輸入框變高，旁邊的按鈕要跟著（寫死的話 !important 會把它們壓回 44px） */
+    min-height: var(--app-control-height) !important;
+  }
+
   .el-checkbox,
   .el-radio,
   .el-dialog__headerbtn,
   button:not(.el-button),
-  select,
   /* 數字輸入框的「－」「＋」不算（2026-10-23，使用者：「Screener 設定範圍 彈出視窗 在手機有點跑版」）：它們貼在 44px 的框裡、上下各
      內縮 1px，被撐到 44px 就多出 1px 壓掉框的底線。可點範圍跟著框，本來就是框的高度 */
-  [role='button']:not(.el-input-number__decrease, .el-input-number__increase),
-  input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not(.el-input__inner) {
-    /* !important：Element Plus 自己的 .el-select__wrapper 也寫 min-height，且它的樣式表載在這個檔之後（2026-10-08 實測篩選器的
-       類股下拉停在 32px）；這是無障礙的下限，不能輸給元件預設 */
+  [role='button']:not(.el-input-number__decrease, .el-input-number__increase) {
     min-height: 44px !important;
-  }
-
-  .el-button.is-circle {
-    min-width: 44px !important;
   }
 
   /* 日期面板的標頭：箭頭被撐到 44px 高（還帶 Element 的上邊距 8px）、年月字還是 22px 一行，兩邊上下差 15px（同一天量到）。排成一列置中，

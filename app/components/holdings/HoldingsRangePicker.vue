@@ -60,8 +60,8 @@ const status = computed(() => (props.pending ? '' : `已顯示 ${range.value[0]}
       <el-option label="自訂區間…" :value="CUSTOM" />
     </el-select>
     <span v-if="selected === CUSTOM" class="holdings-range__dates">
-      <label class="holdings-range__field">從 <input v-model.lazy="from" type="date" class="holdings-range__input" :max="range[1]"></label>
-      <label class="holdings-range__field">到 <input v-model.lazy="to" type="date" class="holdings-range__input" :min="range[0]" :max="today"></label>
+      <label class="holdings-range__field">從 <input v-model.lazy="from" type="date" class="app-input" :max="range[1]"></label>
+      <label class="holdings-range__field">到 <input v-model.lazy="to" type="date" class="app-input" :min="range[0]" :max="today"></label>
     </span>
     <span v-else class="holdings-range__text">{{ slash(range[0]) }}～{{ slash(range[1]) }}</span>
     <span v-if="days != null" class="holdings-range__text">共 {{ days }} 個交易日</span>
@@ -102,23 +102,5 @@ const status = computed(() => (props.pending ? '' : `已顯示 ${range.value[0]}
   align-items: center;
   gap: 6px;
   color: var(--el-text-color-regular);
-}
-
-/* 高度跟旁邊的選單一樣：滑鼠 32px、觸控 44px（全站的 pointer: coarse 規則） */
-.holdings-range__input {
-  min-height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--el-border-color);
-  border-radius: var(--el-border-radius-base);
-  background: var(--el-fill-color-blank);
-  color: var(--el-text-color-primary);
-  font: inherit;
-  font-size: 1rem;
-}
-
-@media (pointer: coarse) {
-  .holdings-range__input {
-    min-height: 44px;
-  }
 }
 </style>

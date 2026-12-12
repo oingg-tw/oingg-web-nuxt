@@ -274,9 +274,7 @@ function handleSubmit() {
 }
 
 .landing-stock-search__submit {
-  height: 48px;
   padding: 0 20px;
-  font-size: 1rem;
 }
 
 .landing-stock-search__option {
@@ -302,22 +300,3 @@ function handleSubmit() {
 }
 </style>
 
-<style>
-/* 不加 scoped，同 AppHeaderMenu 的同一條規則：el-autocomplete 把 class 轉到內部的 el-input 根元素，而那個根元素沒有這個元件的
-   data-v-*，scoped 的 :deep() 會靜默不命中。16px 是全站輸入文字下限，不是 Element Plus 預設的 14px。 */
-.landing-stock-search__input .el-input__inner {
-  font-size: 1rem;
-}
-
-/* height on .landing-stock-search__input itself (the el-autocomplete/el-input ROOT) only sizes
-   that root element — the actual visible box is the nested .el-input__wrapper, which Element
-   Plus sizes to its own default (32px) regardless of the root's height. Confirmed live via
-   getBoundingClientRect(): root read 44px while the wrapper still measured 32px, next to a 44px
-   submit button. Setting it here instead is what actually changes the rendered height.
-   48px, not 44px — 首頁.md §4's touch-target floor (≥48×48px) for this page specifically;
-   44px was under that minimum. */
-.landing-stock-search__input .el-input__wrapper {
-  height: 48px;
-}
-
-</style>

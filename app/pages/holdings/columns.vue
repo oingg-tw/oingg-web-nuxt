@@ -603,13 +603,6 @@ watch([authResolved, holdingsScope], ([resolved, uid]) => {
   padding: 12px;
 }
 
-/* 觸控目標至少 44px（2026-10-07 a11y 盤點：輸入框與按鈕原本 32px） */
-.formula-bar :deep(.el-input__wrapper),
-.formula-bar :deep(.el-select__wrapper),
-.formula-bar :deep(.el-button) {
-  min-height: 44px;
-}
-
 .formula-bar__letter {
   min-width: 2em;
   font-weight: 700;
@@ -646,7 +639,7 @@ watch([authResolved, holdingsScope], ([resolved, uid]) => {
 }
 
 .formula-bar__actions :deep(.el-button) {
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin: 0;
 }
 
@@ -664,7 +657,7 @@ watch([authResolved, holdingsScope], ([resolved, uid]) => {
 /* 公式輸入框：字是透明的，看到的是後面那層同字型、同內距的彩色鏡像（參照上色）；游標與反白照常 */
 .formula-input {
   position: relative;
-  min-height: 44px;
+  min-height: var(--app-control-height);
   border: 1px solid var(--el-border-color);
   border-radius: var(--el-border-radius-base);
   background: var(--el-fill-color-blank);
@@ -698,7 +691,8 @@ watch([authResolved, holdingsScope], ([resolved, uid]) => {
 .formula-input__field {
   position: relative;
   width: 100%;
-  min-height: 42px;
+  /* 扣掉 .formula-input 外框的上下各 1px */
+  min-height: calc(var(--app-control-height) - 2px);
   border: 0;
   background: transparent;
   color: transparent;
@@ -745,7 +739,7 @@ watch([authResolved, holdingsScope], ([resolved, uid]) => {
 }
 
 .columns-toolbar :deep(.el-button) {
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin: 0;
 }
 

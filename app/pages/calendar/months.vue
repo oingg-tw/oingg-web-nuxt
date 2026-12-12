@@ -176,7 +176,7 @@ const stockText = (row: ExDividendRow) => (row.stockPerShare ? `每千股 ${Numb
       <div v-if="rows.length" class="ex-search">
         <label class="ex-search__field">
           <span class="visually-hidden">在 {{ monthNumber(selected.month) }} 月的除權息裡找代號或名稱</span>
-          <input v-model="query" type="search" class="ex-search__input" placeholder="找代號或名稱，例如 2330、台積" autocomplete="off" enterkeyhint="search">
+          <input v-model="query" type="search" class="app-input ex-search__input" placeholder="找代號或名稱，例如 2330、台積" autocomplete="off" enterkeyhint="search">
         </label>
         <button v-if="query" type="button" class="ex-search__clear" @click="query = ''">清除</button>
       </div>
@@ -364,7 +364,7 @@ html.dark .ex-bar {
   outline-offset: 0;
 }
 
-/* 搜尋框：跟 .app-select 同一個框（44px、內框線） */
+/* 搜尋框：全站原生輸入框的 .app-input（main.css），這裡只排版 */
 .ex-search {
   display: flex;
   gap: 8px;
@@ -379,41 +379,19 @@ html.dark .ex-bar {
 }
 
 .ex-search__input {
-  box-sizing: border-box;
   width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--el-border-radius-base);
-  background: var(--el-fill-color-blank);
-  box-shadow: 0 0 0 1px var(--el-border-color) inset;
-  color: var(--el-text-color-primary);
-  font: inherit;
 }
 
-.ex-search__input::placeholder {
-  color: var(--el-text-color-placeholder);
-}
-
-/* 瀏覽器自帶的 ×：旁邊已經有 44px 的「清除」 */
+/* 瀏覽器自帶的 ×：旁邊已經有「清除」 */
 .ex-search__input::-webkit-search-cancel-button {
   display: none;
 }
 
-.ex-search__input:hover {
-  box-shadow: 0 0 0 1px var(--el-border-color-hover) inset;
-}
-
-.ex-search__input:focus-visible,
-.ex-search__clear:focus-visible {
-  outline: 2px solid var(--el-color-primary);
-  outline-offset: 2px;
-}
-
+/* 跟搜尋框一樣高：撐滿這一列，列高就是輸入框的控制項高度 */
 .ex-search__clear {
   flex: none;
+  align-self: stretch;
   min-width: 44px;
-  min-height: 44px;
   padding: 0 8px;
   border: 0;
   background: transparent;

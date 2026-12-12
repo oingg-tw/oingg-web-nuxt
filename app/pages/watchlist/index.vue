@@ -324,7 +324,7 @@ async function submitNote() {
 }
 
 .watchlist-page__actions :deep(.el-button) {
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin: 0;
 }
 
@@ -349,10 +349,6 @@ async function submitNote() {
 
 .watchlist-page :deep(.watchlist-page__add .el-input) {
   width: 100%;
-}
-
-.watchlist-page :deep(.watchlist-page__add .el-input__wrapper) {
-  min-height: 44px;
 }
 
 .watchlist-page__add-name {
@@ -397,7 +393,7 @@ async function submitNote() {
   color: var(--el-text-color-regular);
 }
 
-/* 按鈕高照全站（滑鼠 32px、觸控 44px），跟同一列表格的「欄位設定」一樣高，同篩選的「顯示欄位」（2026-11-11 換成篩選的結果表） */
+/* 按鈕高照全站的控制項高度，跟同一列表格的「欄位設定」一樣高，同篩選的「顯示欄位」（2026-11-11 換成篩選的結果表） */
 .watchlist-note-dialog__label {
   display: block;
   margin-bottom: 8px;

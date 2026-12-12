@@ -186,7 +186,7 @@ async function add() {
 
 /* 觸控高度 44px（全站規則），el-button 相鄰時的 margin-left 由 gap 取代 */
 .collection-manager__actions .el-button {
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin: 0;
 }
 

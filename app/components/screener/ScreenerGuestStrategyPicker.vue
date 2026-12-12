@@ -174,7 +174,7 @@ function confirm() {
 
 .guest-picker__confirm,
 .guest-picker__register {
-  min-height: 48px;
+  min-height: var(--app-control-height);
   padding: 0 16px;
   font-size: 1rem;
 }

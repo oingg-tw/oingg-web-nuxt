@@ -160,7 +160,7 @@ const count = computed(() => (Array.isArray(props.entries) ? props.entries.lengt
 /* 文字鈕留 44px 高與 8px 內距可以按，字用負的 margin 貼齊左右緣 */
 .detail__record,
 .detail__remove {
-  min-height: 44px;
+  min-height: var(--app-control-height);
   padding-inline: 8px;
 }
 

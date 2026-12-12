@@ -355,7 +355,7 @@ const qrDialogVisible = ref(false)
 /* margin 歸零：Element Plus 的 `.el-button + .el-button { margin-left: 12px }` */
 .summary-card__mobile-actions .summary-card__action-btn {
   flex: 1;
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin: 0;
   padding: 0 8px;
   border-radius: 0;
@@ -391,7 +391,7 @@ const qrDialogVisible = ref(false)
 }
 
 .summary-card__favorite-btn {
-  min-height: 44px;
+  min-height: var(--app-control-height);
   padding: 0 12px;
   font-size: 1rem;
 }

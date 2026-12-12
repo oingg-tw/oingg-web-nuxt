@@ -83,7 +83,7 @@ function choose(value: AnalyticsConsent) {
 }
 
 .consent-banner__actions :deep(.el-button) {
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin: 0;
 }
 </style>

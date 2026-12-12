@@ -186,11 +186,13 @@ function focusSearch() {
 }
 
 
-/* 高度要設在裡面的 .el-input__wrapper（根元素的高度只管根元素；Element 的 small 尺寸約 27px，2026-09-20「高度怪怪」）。
-   44px，跟同一列的每個控制項一樣（2026-10-21 由 48 改；48 是首頁大搜尋框的高度，放在頁首就是唯一一個比別人高的） */
-.app-header-menu__input .el-input__wrapper {
-  height: 44px;
-  border-radius: 8px;
+/* 全站控制項唯一的例外（2026-12-13）：頁首整列固定 60px，每個控制項固定 44px（.app-bar-item），搜尋框也是，不跟
+   --app-control-height 一起隨字級變高（瀏覽器字級 24px 時它是 66px，會超出頁首）。兩個變數：--app-control-height 給觸控時的下限，
+   --el-component-size 給 el-input 的高度（el-autocomplete 的 class 在外層，裡面的 el-input 從它繼承）。
+   2026-10-21 由 48 改成 44：48 是首頁大搜尋框原本的高度，放在頁首就是唯一一個比別人高的 */
+html .app-header-menu__input {
+  --app-control-height: 44px;
+  --el-component-size: 44px;
 }
 
 /* Width, and it has to live in this unscoped block like the height above（2026-09-23,「這塊有點醜

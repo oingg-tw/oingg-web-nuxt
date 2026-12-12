@@ -332,7 +332,7 @@ async function resend() {
 }
 
 .newsletter-page__actions .el-button {
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin: 0;
 }
 
@@ -373,7 +373,7 @@ async function resend() {
 }
 
 .newsletter-page__sample {
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin-top: 8px;
 }
 

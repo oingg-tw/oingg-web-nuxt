@@ -222,7 +222,7 @@ async function commit() {
 
       <div class="import__file">
         <span class="import__file-label" aria-hidden="true">券商</span>
-        <el-select v-model="brokerCode" size="large" filterable class="import__broker" aria-label="券商" :disabled="busy || parsed">
+        <el-select v-model="brokerCode" filterable class="import__broker" aria-label="券商" :disabled="busy || parsed">
           <el-option
             v-for="item in brokerOptions"
             :key="item.code"
@@ -236,7 +236,7 @@ async function commit() {
 
       <div v-if="accounts.length > 1" class="import__file">
         <span class="import__file-label" aria-hidden="true">匯入到帳戶</span>
-        <el-select v-model="accountId" size="large" class="import__broker" aria-label="匯入到帳戶" :disabled="busy || parsed">
+        <el-select v-model="accountId" class="import__broker" aria-label="匯入到帳戶" :disabled="busy || parsed">
           <el-option v-for="account in accounts" :key="account.id" :value="account.id" :label="account.name" />
         </el-select>
       </div>
@@ -329,7 +329,7 @@ async function commit() {
 <style scoped>
 /* 觸控目標至少 44px（2026-10-07 a11y 盤點：size="large" 是 40px） */
 .import__footer :deep(.el-button) {
-  min-height: 44px;
+  min-height: var(--app-control-height);
 }
 
 .import {

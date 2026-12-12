@@ -734,7 +734,7 @@ watch(() => props.loading, (loading, wasLoading) => {
         <!-- 呼叫端放在同一列最前面的控制項（篩選頁的「顯示欄位」選單，2026-10-15 跟欄位設定併成一列，結果表往上移；觀察清單與持股
              在它前面再放類別標題，卡片版面時標題自己一排） -->
         <slot name="toolbar" />
-        <!-- el-button：跟同一列「顯示欄位」的＋新增同高（滑鼠 32px、觸控 44px） -->
+        <!-- el-button：跟同一列「顯示欄位」的＋新增同高（全站的控制項高度） -->
         <el-button v-if="editable" class="smt-toolbar__settings" @click="openColumnSettings(false)">欄位設定</el-button>
       </div>
       <el-button v-if="editable" class="smt-columns-open" aria-haspopup="dialog" @click="openColumnSettings(true)">
@@ -1014,7 +1014,7 @@ watch(() => props.loading, (loading, wasLoading) => {
 .smt-columns-open {
   justify-content: space-between;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin: 0;
 }
 
@@ -1512,7 +1512,7 @@ watch(() => props.loading, (loading, wasLoading) => {
 .smt-actions :deep(.el-button),
 .smt-card__actions :deep(.el-button) {
   min-width: 44px;
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin: 0;
 }
 

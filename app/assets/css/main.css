@@ -107,9 +107,9 @@ html {
 }
 
 /* html 前綴：Element 的 .el-button + .el-button（左邊 12px）載在這份之後、權重一樣，不加會變成 gap 8＋12＝20px（2026-11-24 搬過來時
-   check-screener-spacing 量到） */
+   check-screener-spacing 量到）。左邊的「重置」是文字按鈕，電腦上本來跟著字高；這一列的按鈕一樣高，它也讀控制項高度 */
 html .condition-panel__footer .el-button {
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin: 0;
 }
 
@@ -1171,12 +1171,12 @@ html .el-calendar-table td.is-selected {
 
 /* 原生下拉選單的外觀（2026-10-20，使用者截圖「symbol-table__select 這個元件樣式好像跑掉了」：黑色系統箭頭、6px 圓角、實線邊框，
    跟旁邊 el-select 長得不一樣）。用原生的是因為手機上會跳系統的選擇器、免 JS、SSR 不用佔位；外觀照 el-select：同一個框（內陰影
-   1px、4px 圓角）、灰色箭頭（Element 的 ArrowDown，#7f8690 對淺色／深色底都過 3:1）、hover 深一階、聚焦主色。高度 44px：三處都在
-   44px 的工具列裡（持股排序、觀察清單卡片排序、指標表排序）。新的原生選單一律用這個 class，不要各寫一份 */
+   1px、4px 圓角）、灰色箭頭（Element 的 ArrowDown，#7f8690 對淺色／深色底都過 3:1）、hover 深一階、聚焦主色。高度是全站控制項的
+   --app-control-height（element-plus.css 開頭）。新的原生選單一律用這個 class，不要各寫一份 */
 .app-select {
   appearance: none;
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: var(--app-control-height);
   padding: 0 36px 0 12px;
   border: 0;
   border-radius: var(--el-border-radius-base);
@@ -1189,22 +1189,43 @@ html .el-calendar-table td.is-selected {
   transition: box-shadow var(--el-transition-duration);
 }
 
-.app-select:hover {
+/* 原生輸入框（type="search"、"date"…）：跟 .app-select、el-input 同一個框與高度（2026-12-13 收成一個 class：/calendar/months 的搜尋框
+   與持股的自訂期間原本各寫一份，一個 44px 內框線、一個 32px 實線框）。新的原生輸入框一律用這個 class */
+.app-input {
+  box-sizing: border-box;
+  min-height: var(--app-control-height);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--el-border-radius-base);
+  background: var(--el-fill-color-blank);
+  box-shadow: 0 0 0 1px var(--el-border-color) inset;
+  color: var(--el-text-color-primary);
+  font: inherit;
+  transition: box-shadow var(--el-transition-duration);
+}
+
+.app-input::placeholder {
+  color: var(--el-text-color-placeholder);
+}
+
+.app-select:hover,
+.app-input:hover {
   box-shadow: 0 0 0 1px var(--el-border-color-hover) inset;
 }
 
-.app-select:focus-visible {
+.app-select:focus-visible,
+.app-input:focus-visible {
   box-shadow: 0 0 0 1px var(--el-color-primary) inset;
 }
 
-/* el-select（size="default"）接手前的佔位：同一個框（32px 高、1px 邊、左右 12px），寫著目前選的那一項。el-select 包在 <ClientOnly> 裡
+/* el-select 接手前的佔位：同一個框（控制項高度、1px 邊、左右 12px），寫著目前選的那一項。el-select 包在 <ClientOnly> 裡
   （Element 的 useId 在伺服器與瀏覽器順序不同、下拉的 teleport 也會跟頁首的 popper 撞 hydration），沒有佔位的話掛上去那一刻會推動版面。
    原本是 SharedChartCard 自己的樣式，2026-10-18 景氣時鐘的「時段」選單也要（全站量測手機 0.173），搬來共用 */
 .select-placeholder {
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
-  height: 32px;
+  height: var(--app-control-height);
   padding: 0 12px;
   border: 1px solid var(--el-border-color);
   border-radius: var(--el-border-radius-base);

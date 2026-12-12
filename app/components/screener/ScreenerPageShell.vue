@@ -320,7 +320,7 @@ function fromElOrder(order: 'ascending' | 'descending' | null): 'asc' | 'desc' |
 .screener-shell__conditions-open {
   justify-content: space-between;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin: 0;
 }
 

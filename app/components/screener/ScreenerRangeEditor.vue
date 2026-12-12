@@ -293,23 +293,12 @@ defineExpose({ reset })
   align-items: start;
   width: 100%;
   font-size: 1rem;
-  /* 輸入框（el-input 的高度跟著這個變數）44px，跟晶片、分段、按鈕一樣；rem 跟著外觀設定的字級（同 element-plus.css 的 2rem） */
-  --el-component-size: 2.75rem;
 }
 
-/* 標籤跟右邊第一列的控制項（44px）對齊在同一條中線 */
+/* 標籤跟右邊第一列的控制項對齊在同一條中線 */
 .range-editor__label {
-  line-height: 44px;
+  line-height: var(--app-control-height);
   color: var(--el-text-color-regular);
-}
-
-.range-editor__periods :deep(.el-radio-button__inner),
-.range-editor__include :deep(.el-radio-button__inner) {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1rem;
 }
 
 .range-editor__presets {
@@ -475,11 +464,5 @@ defineExpose({ reset })
    :deep()) selector rooted in this component can never reach it. */
 .range-editor__mode-dropdown .el-select-dropdown__item {
   font-size: 1rem;
-}
-
-/* 條件下拉 44px：全站把 .el-select__wrapper 定成 min-height: 2rem !important（element-plus.css，跟著字級），電腦上是 32px，原本這裡的
-   44px 一直沒套上（旁邊的輸入框、晶片、按鈕都是 44px）。要蓋過它也得 !important，選擇器多一層 */
-.range-editor .el-select__wrapper {
-  min-height: 2.75rem !important;
 }
 </style>

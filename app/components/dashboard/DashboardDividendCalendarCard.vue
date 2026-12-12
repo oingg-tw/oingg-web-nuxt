@@ -609,11 +609,6 @@ watch(view, current => {
   justify-content: space-between;
 }
 
-.dividend-calendar-agenda__nav .el-button {
-  width: 44px;
-  height: 44px;
-}
-
 .dividend-calendar-agenda__range {
   margin: 0;
   font-size: 1.125rem;
@@ -726,7 +721,7 @@ watch(view, current => {
 
 .dividend-calendar-agenda__pager .el-button,
 .dividend-calendar-agenda__today {
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin: 0;
 }
 

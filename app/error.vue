@@ -77,7 +77,7 @@ function goHome() {
 
 .error-page__button {
   align-self: flex-start;
-  min-height: 48px;
+  min-height: var(--app-control-height);
   font-size: 1rem;
 }
 </style>

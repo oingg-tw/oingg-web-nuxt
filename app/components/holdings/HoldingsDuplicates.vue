@@ -92,7 +92,7 @@ function removePicked() {
 }
 
 .holdings-duplicates__open {
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin-left: 8px;
 }
 

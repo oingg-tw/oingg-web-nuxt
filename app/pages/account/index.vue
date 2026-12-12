@@ -516,7 +516,7 @@ const dateText = (iso: string | null | undefined) => (iso ? new Date(iso).toLoca
 }
 
 .account-page__method .el-button {
-  min-height: 44px;
+  min-height: var(--app-control-height);
 }
 
 /* 還在問有沒有綁定：跟「綁定 LINE」按鈕差不多大的空位，答案回來時這一列不變高 */
@@ -554,7 +554,7 @@ const dateText = (iso: string | null | undefined) => (iso ? new Date(iso).toLoca
 
 .account-page__delete-button,
 .account-page__revoke {
-  min-height: 44px;
+  min-height: var(--app-control-height);
 }
 
 /* 登入方式那一段是直排：按鈕照自己的寬，不撐滿 */

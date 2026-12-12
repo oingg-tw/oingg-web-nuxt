@@ -373,26 +373,6 @@ const { breadcrumbs } = useStockPageSeo({
 </template>
 
 <style scoped>
-/* 56px：el-input 的預設是 32/40px，而本站的觸控底線是 48px——搜尋框是這一頁最先被碰到的控制項，
-   給它高於底線的高度。字級同步放大到 1.125rem，不然框變高、字還是原來的大小會顯得空。 */
-/* 跟上下的距離由段落的節奏決定（.stock-page-section），這裡不另外留 */
-.stock-metric-index-page__search {
-  --el-input-height: 56px;
-}
-
-.stock-metric-index-page__search :deep(.el-input__wrapper) {
-  padding: 0 16px;
-}
-
-.stock-metric-index-page__search :deep(.el-input__inner) {
-  height: 56px;
-  font-size: 1.125rem;
-}
-
-.stock-metric-index-page__search :deep(.el-input__prefix) {
-  font-size: 1.125rem;
-}
-
 /* 搜尋結果列裡的母項名。放在指標名後面而不是另開一欄：手機那個兩欄 grid 只有名稱與說明兩列，
    多一欄就得重排；而讀者要的是「它在哪一組」這個脈絡，不是一個可以排序的欄位。 */
 .stock-metric-index-page__match-group {

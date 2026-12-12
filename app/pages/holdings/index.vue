@@ -730,12 +730,12 @@ async function submit() {
           </el-form-item>
           <p v-else class="holdings-form__fixed">股票：{{ symbolLabel(dialogSymbol) }}</p>
           <el-form-item v-if="!editing && portfolios.length > 1" label="帳戶" prop="portfolioId">
-            <el-select v-model="form.portfolioId" size="large">
+            <el-select v-model="form.portfolioId">
               <el-option v-for="portfolio in portfolios" :key="portfolio.id" :label="portfolio.name" :value="portfolio.id" />
             </el-select>
           </el-form-item>
           <el-form-item label="買賣" prop="action">
-            <el-radio-group v-model="form.action" size="large">
+            <el-radio-group v-model="form.action">
               <el-radio-button value="BUY">買進</el-radio-button>
               <el-radio-button value="SELL">賣出</el-radio-button>
             </el-radio-group>
@@ -1007,7 +1007,7 @@ async function submit() {
 /* 寬螢幕有匯出：匯出與分享一組靠右，高度同分享（44px，觸控高度） */
 @media (min-width: 768px) {
   .holdings-page__export {
-    min-height: 44px;
+    min-height: var(--app-control-height);
     margin-left: auto;
   }
 
@@ -1110,7 +1110,7 @@ async function submit() {
 }
 
 .holdings-page__clear .el-button {
-  min-height: 44px;
+  min-height: var(--app-control-height);
 }
 
 .holding-actions--center {
@@ -1118,7 +1118,7 @@ async function submit() {
 }
 
 .holding-actions :deep(.el-button) {
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin: 0;
 }
 

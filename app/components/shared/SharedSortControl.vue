@@ -32,8 +32,8 @@ const emit = defineEmits<{ field: [value: string], toggle: [] }>()
 
 <style scoped>
 /* 排序與方向相隔 8px（2026-11-02，使用者：「排序與 大到小 中間的間距 要調整」；scripts/check-screener-spacing.mjs）。
-   高度跟著方向鈕（Element 的尺寸：滑鼠 32px、字級 110／120% 40px、觸控 44px）：原生選單（.app-select）本來固定 44px，
-   用滑鼠看手機版面時比旁邊的按鈕高一截（2026-10-22，使用者：「手機版 排序 小到大 高度不對」）。觸控時全站規則把 select 撐到 44px */
+   選單與方向鈕一樣高：兩個都是全站的控制項高度（2026-10-22 使用者「手機版 排序 小到大 高度不對」時，原生選單固定 44px、按鈕跟著
+   Element 的 32px，這裡把選單壓成跟按鈕同高；2026-12-13 起兩個都讀 --app-control-height） */
 .sort-control {
   display: flex;
   align-items: stretch;
@@ -61,7 +61,6 @@ const emit = defineEmits<{ field: [value: string], toggle: [] }>()
 .sort-control__select {
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 0;
   padding-left: calc(12px + 2em + 8px);
   text-overflow: ellipsis;
 }

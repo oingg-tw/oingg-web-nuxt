@@ -268,9 +268,8 @@ function closeLink() {
 </template>
 
 <style scoped>
-/* 跟工具列上其他按鈕同高（本站觸控下限 44px）；寬度固定：讀到「已分享」時字變長，不推動旁邊的按鈕。6.5rem 放得下 icon＋「已分享」 */
+/* 高度是全站的控制項高度，跟工具列上其他按鈕一樣；寬度固定：讀到「已分享」時字變長，不推動旁邊的按鈕。6.5rem 放得下 icon＋「已分享」 */
 .shared-share__button {
-  min-height: 44px;
   min-width: 6.5rem;
 }
 
@@ -278,7 +277,7 @@ function closeLink() {
 .shared-share__skeleton {
   display: inline-block;
   width: 6.5rem;
-  height: 44px;
+  height: var(--app-control-height);
   vertical-align: middle;
 }
 
@@ -301,12 +300,7 @@ function closeLink() {
   flex: 1 1 12rem;
 }
 
-.share-dialog__input :deep(.el-input__wrapper) {
-  min-height: 44px;
-}
-
 .share-dialog__link :deep(.el-button) {
-  min-height: 44px;
   margin: 0;
 }
 
@@ -327,7 +321,7 @@ function closeLink() {
 /* 返回鍵：觸控 44px，左邊對齊對話框的內容（往外推 12px，箭頭跟下面的字對齊） */
 .share-dialog__back {
   width: 44px;
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin: -10px 0 -10px -12px;
   font-size: 1.125rem;
 }
@@ -427,10 +421,6 @@ function closeLink() {
   margin-bottom: 4px;
 }
 
-.share-dialog__name :deep(.el-input__wrapper) {
-  min-height: 44px;
-}
-
 /* 「分享的持股」是標題的一部分：一般文字色（Element 附加格的 info 灰對比不到 4.5:1，axe 量到） */
 .share-dialog__name :deep(.el-input-group__append) {
   color: var(--el-text-color-regular);
@@ -443,7 +433,7 @@ function closeLink() {
 }
 
 .share-dialog__footer :deep(.el-button) {
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin: 0;
 }
 </style>

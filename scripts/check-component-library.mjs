@@ -4,6 +4,9 @@
 //   3. 分隔線不用控制項的 3:1 深灰：那是輸入框、按鈕的外框，分隔線是 --app-divider（theme.css）
 //   4. --el-bg-color 當底色只給外殼（SHELL）：卡片是 --app-card-bg，控制項是 --el-fill-color-blank（2026-11-06，使用者：「每個元件的背景顏色怎麼決定的?」）
 //   5. 深色模式的表頭、分組列與長條的底（--app-table-head-bg、--app-table-group-bg、--app-track-bg）比卡片亮：分組列比卡片暗就像表格破了洞（2026-11-30，個股輪廓）
+//   6. 控制項只有一個高度（2026-12-13，使用者：「input元件高度不一致，請盤點全站設計…抽出共用樣式統一管理更好」）：輸入框、下拉、數字框、
+//      日期框、有框的按鈕、分段鈕的高度只有 element-plus.css 開頭的 --app-control-height。頁面與元件不寫它們的 height／min-height（要寫就
+//      讀這個變數），不改 Element 的尺寸變數，輸入元件不帶 size（Element 的 large 輸入框字寫死 14px）。例外寫在 CONTROL_HEIGHT_EXCEPTIONS
 // 不開瀏覽器，跑在 pnpm selfcheck。
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative } from 'node:path'
@@ -17,6 +20,31 @@ const CONTROLS = {
   '.appearance-page__swatch': '外觀設定的選項鈕，是控制項，框要 3:1',
   '.learn-group__pager-link': '上一篇／下一篇，按鈕樣子的連結，是控制項',
   '.header-nav__panel': '頁首的下拉選單，是浮層（讀 --el-border-color-light，同 Element 的彈出層）'
+}
+
+// 控制項高度的例外：「檔案  選擇器」→ 理由
+const CONTROL_HEIGHT_EXCEPTIONS = {
+  'assets/css/element-plus.css  html:root': '全站控制項高度本身（觸控時不低於 44px）',
+  'components/app/AppHeaderMenu.vue  html .app-header-menu__input': '頁首整列固定 60px，裡面的控制項固定 44px，不跟字級變高'
+}
+// 控制項的 class：Element 的，加上本站原生控制項的
+const CONTROL_CLASSES = ['el-input', 'el-input__wrapper', 'el-input__inner', 'el-select', 'el-select__wrapper', 'el-input-number', 'el-date-editor', 'el-autocomplete', 'el-button', 'el-radio-button__inner', 'el-checkbox-button__inner', 'app-select', 'app-input', 'select-placeholder']
+const CONTROL_TAG = /<el-(input|select|input-number|date-picker|autocomplete|time-picker|time-select|select-v2|cascader|tree-select|input-tag|mention|button|radio-group|checkbox-group)\b([^>]*)>/g
+// 原生的輸入框與下拉也是控制項（勾選、單選、檔案、滑桿不是）：放在它們上的 class 一樣不寫高度
+const NATIVE_CONTROL_TAG = /<(input|select)\b(?![^>]*\stype="(?:checkbox|radio|hidden|file|range|color)")([^>]*)>/g
+// 只有按鈕與分段鈕可以帶 size：它們的高度一樣，size 只換內距
+const SIZED_TAGS = new Set(['button', 'radio-group', 'checkbox-group'])
+// 改 Element 控制項高度的變數
+const SIZE_VARIABLES = /^--(el-input-height|el-input-inner-height|el-component-size(-large|-small)?|el-button-size|app-control-height)$/
+// 讀全站的控制項高度、或交給內容（auto）的值可以
+const readsToken = value => value.includes('var(--app-control-height)') || /^auto\b/.test(value)
+const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+// 選擇器（逗號分開的任一段）最後一層是不是控制項；:not(...) 裡的不算（觸控規則的 button:not(.el-button)）
+function targetsControl(selector, classes) {
+  return selector.split(',').some((part) => {
+    const last = part.replace(/:not\([^)]*\)/g, '').trim().split(/\s+|>|\+|~/).filter(Boolean).at(-1) ?? ''
+    return classes.some(name => new RegExp(`\\.${escape(name)}(?![\\w-])`).test(last))
+  })
 }
 
 // 頁面外殼：讀 --el-bg-color 的只有這幾個
@@ -73,7 +101,22 @@ for (const file of walk(ROOT).filter(path => /\.(vue|css)$/.test(path))) {
   const rel = relative(ROOT, file).replaceAll('\\', '/')
   const source = readFileSync(file, 'utf8')
   const css = file.endsWith('.css') ? source : [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(match => match[1]).join('\n')
+  // 這個檔案裡放在控制項上的 class（<el-button class="x">）：選擇器寫 .x 也是在改控制項
+  const template = file.endsWith('.vue') ? source.replace(/<style[^>]*>[\s\S]*?<\/style>/g, '') : ''
+  const classes = [...CONTROL_CLASSES]
+  for (const [tag, kind, attributes] of template.matchAll(CONTROL_TAG)) {
+    classes.push(...(attributes.match(/\sclass="([^"]*)"/)?.[1].split(/\s+/).filter(Boolean) ?? []))
+    if (/\s:?size="/.test(attributes) && !SIZED_TAGS.has(kind)) problems.push(`${rel}  ${tag.slice(0, 50)}…：輸入元件不帶 size，高度是全站的控制項高度`)
+  }
+  for (const [, , attributes] of template.matchAll(NATIVE_CONTROL_TAG)) classes.push(...(attributes.match(/\sclass="([^"]*)"/)?.[1].split(/\s+/).filter(Boolean) ?? []))
+  if (/<el-config-provider\b[^>]*\s:?size=/.test(template)) problems.push(`${rel}  <el-config-provider>：不設全站的 Element 尺寸，控制項高度在 element-plus.css`)
   for (const { selector, declarations } of blocksOf(css)) {
+    if (!CONTROL_HEIGHT_EXCEPTIONS[`${rel}  ${selector}`]) {
+      for (const [name, value] of Object.entries(declarations)) {
+        const sized = SIZE_VARIABLES.test(name) || (['height', 'min-height'].includes(name) && targetsControl(selector, classes))
+        if (sized && !readsToken(value)) problems.push(`${rel}  ${selector}：${name}: ${value}，控制項的高度只讀 var(--app-control-height)`)
+      }
+    }
     const border = declarations.border ?? ''
     const radius = declarations['border-radius'] ?? ''
     const solid = /^[\d.]+px solid /.test(border) && !/transparent|--el-card-border-color/.test(border)

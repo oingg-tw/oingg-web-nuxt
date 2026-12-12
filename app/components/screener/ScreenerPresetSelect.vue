@@ -95,7 +95,7 @@ function optionLabel(item: PresetSelectItem) {
   color: var(--el-text-color-primary);
 }
 
-/* 手機：選單獨佔一行（名稱不會被按鈕擠掉），按鈕排在下一行。高度跟全站規則走：滑鼠 32px、觸控 44px（element-plus.css 的 pointer: coarse） */
+/* 手機：選單獨佔一行（名稱不會被按鈕擠掉），按鈕排在下一行。高度是全站的控制項高度（element-plus.css 的 --app-control-height） */
 /* 佔位（ClientOnly 接手前）跟選單同一套大小 */
 .screener-preset-select__select,
 .screener-preset-select__placeholder {
