@@ -301,6 +301,12 @@ const answerSkeleton = computed(() => (metricPending.value ? `${stockShortName.v
 // 整個產業不適用（金融保險業的危機預警模型；2026-11-25 數據中台起，金融業的合約負債占股本比）：跟組成頁、河流圖一樣說「X不適用於此產業」，
 // 不寫成「為 不適用、期別…」
 const notApplicableAnswer = computed(() => (latest.value?.point?.nullReason === 'not_applicable_industry' ? `${stockShortName.value}的${valueTopic.value}${NULL_REASON_SHORT_LABELS.not_applicable_industry}。` : null))
+// 最新一期沒有數字：說原因，不寫成「為 無法計算、期別…」（2026-12-03，nullValueAnswer）。meta description 也用這一句（2026-12-12：
+// 2528 的答句說了口徑轉換，描述還是「營業現金流利潤率：無法計算、期別 近四季、資料期間 2026 Q3」）
+const nullAnswer = computed(() => {
+  const point = latest.value?.point
+  return latest.value && point && point.value === null ? nullValueAnswer(stockShortName.value, `${periodLabel(latest.value, metricPage.timeframe)}（${timeframeLabel.value}）`, valueTopic.value, point.nullReason) : null
+})
 
 const valueAnswer = computed(() => {
   if (riverLead.value) return joinClauses([riverLead.value])
@@ -319,10 +325,7 @@ const valueAnswer = computed(() => {
       latest.value.point?.knowledgeDate ? `財報公告日 ${latest.value.point.knowledgeDate}` : null
     ])
   }
-  // 最新一期沒有數字：說原因，不寫成「為 無法計算、期別…」（2026-12-03，nullValueAnswer）
-  const point = latest.value.point
-  const nullAnswer = point && point.value === null ? nullValueAnswer(stockShortName.value, `${periodLabel(latest.value, metricPage.timeframe)}（${timeframeLabel.value}）`, valueTopic.value, point.nullReason) : null
-  if (nullAnswer) return nullAnswer
+  if (nullAnswer.value) return nullAnswer.value
   // No「目前」in front of the figure. It was there until 2026-09-21 and was accurate enough while
   // every metric page was a filed accounting figure, but the 市場估值 group added price-based
   // ratios and analysis-ts confirmed how those are built: peRatio/pbRatio divide by the close on
@@ -351,6 +354,8 @@ const description = computed(() => {
     ? notApplicableAnswer.value
     : quarterlyLead.value
     ? joinClauses([quarterlyLead.value, hasTrailingFigure.value ? `近四季${valueTopic.value}為 ${latestValueText.value}` : null])
+    : nullAnswer.value
+    ? nullAnswer.value
     : joinClauses([
       `${stockShortName.value}（${code.value}）${valueTopic.value}：${latestValueText.value}`,
       `期別 ${timeframeLabel.value}`,
