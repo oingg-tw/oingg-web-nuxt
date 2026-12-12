@@ -130,7 +130,7 @@ export function profilePageFacts(detail: CompanyProfileDetail, today: string): R
 }
 
 // 主要管理階層薪酬（2026-11-22，數據中台 B 批第 6 項；設計 https://claude.ai/artifact/BffXAybhLkibJSNAcRTDkz）：年報才有（FY，千元），
-// 新到舊。金控沒有這張附註（missing_input），整段不畫。答句寫最新有數字的那一年，占稅後淨利（虧損年度算不出來）、股份基礎給付有才寫。
+// 新到舊。金控沒有這張附註（missing_input，數據中台 2026-12-14～16 起改標 not_disclosed；只看有沒有值，兩個都一樣），整段不畫。答句寫最新有數字的那一年，占稅後淨利（虧損年度算不出來）、股份基礎給付有才寫。
 // formatMoney 是自動匯入（scripts/check-company-profile.mjs 在 globalThis 頂替）
 export interface KeyManagementYear {
   fiscalYear: number
