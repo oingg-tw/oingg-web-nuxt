@@ -387,6 +387,8 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   auditorWarning: 'profile',
   // 主要管理階層薪酬（同日，B 批第 6 項）：基本資料頁「經營團隊一年領多少？」那一段
   keyManagementCompensation: 'profile', keyManagementShareBasedPayment: 'profile', keyManagementCompensationToNetIncome: 'profile',
+  // 非主管全時員工薪資（2026-12-13）：同一頁的「員工一年領多少？」那一段
+  nonManagerialEmployeeCount: 'profile', nonManagerialEmployeeSalaryTotal: 'profile', nonManagerialEmployeeSalaryMean: 'profile', nonManagerialEmployeeSalaryMedian: 'profile',
   // 逾期占比（同日，B 批第 7 項）：應收帳款帳齡頁
   receivablesOverdueRatio: 'receivables-aging',
   // 金控集團資本適足率（同日）：金控的資本適足率頁畫的就是它（METRIC_PAGES 的 holdingMetricCode）

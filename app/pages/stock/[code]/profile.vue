@@ -68,6 +68,9 @@ const officersAnswer = computed(() => {
 // 經營團隊一年領多少（2026-11-22，數據中台 B 批第 6 項）：答句寫最新一年，表格列近 5 年；金控沒有這張附註，整段不畫
 const keyManagement = computed(() => keyManagementYears(series.value?.groups.FY_KEY_MGMT_5?.entries ?? []))
 const keyManagementText = computed(() => keyManagementAnswer(keyManagement.value))
+// 員工一年領多少（2026-12-13）：非主管全時員工薪資，答句寫最新一年與跟前一年比，表格列近 5 年；沒申報的公司整段不畫
+const staffPay = computed(() => staffPayYears(series.value?.groups.FY_STAFF_PAY_5?.entries ?? []))
+const staffPayText = computed(() => staffPayAnswer(staffPay.value))
 
 const capitalAnswer = computed(() => {
   const item = detail.value
@@ -119,7 +122,7 @@ const description = computed(() => {
     officersOf(item, 'chairman') ? `董事長${officersOf(item, 'chairman')}` : null,
     item.paidInCapitalNtd !== null ? `實收資本額 ${formatMoney(item.paidInCapitalNtd)}` : null
   ].filter(Boolean)
-  return clampDescription(`${stockShortName.value}（${code.value}）的基本資料：${parts.join('、')}，以及經營團隊、股本、簽證會計師與聯絡方式。`)
+  return clampDescription(`${stockShortName.value}（${code.value}）的基本資料：${parts.join('、')}，以及經營團隊、員工薪資、股本、簽證會計師與聯絡方式。`)
 })
 
 const { breadcrumbs } = useStockPageSeo({
@@ -141,6 +144,7 @@ const footer = computed(() => ({
   sources: [
     '公開資訊觀測站、櫃買中心：公司基本資料',
     ...(keyManagementText.value ? ['公開資訊觀測站：財務報告附註（主要管理階層薪酬）'] : []),
+    ...(staffPayText.value ? ['公開資訊觀測站：非擔任主管職務之全時員工薪資資訊'] : []),
     ...(businessGroup.value?.group ? ['公開資訊觀測站：財務報告附註（子公司、被投資公司與關係人；集團由本站串接）'] : []),
     ...(governmentNote.value ? ['公開資訊觀測站：股權分散表、財務報告附註（公股事業由本站逐家判斷）'] : []),
     ...(regulatoryText.value ? [`臺灣證券交易所（2026）${regulatoryDatasets('上市')}`, `證券櫃檯買賣中心（2026）${regulatoryDatasets('上櫃')}`] : [])
@@ -194,6 +198,25 @@ const footer = computed(() => ({
           </tbody>
         </SharedTable>
         <p class="hub-answer">主要管理階層是董事與公司認定的高階經理人（國際會計準則第 24 號）；財報沒有寫人數，所以不算每人平均。</p>
+      </StockQuestionSection>
+      <StockQuestionSection v-if="staffPayText" id="stock-profile-staff-pay" :question="`${stockShortName}的員工一年領多少？`" :answer="staffPayText">
+        <SharedTable :label="`${stockShortName}的非主管全時員工薪資`">
+          <thead>
+            <tr>
+              <th scope="col">年度</th>
+              <th scope="col" class="seo-table__num">人數</th>
+              <th scope="col" class="seo-table__num">平均數</th>
+              <th scope="col" class="seo-table__num">中位數</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="year in staffPay" :key="year.fiscalYear">
+              <th scope="row">{{ year.fiscalYear }}</th>
+              <td v-for="(cell, index) in [staffPayCell(year.count, false), staffPayCell(year.mean, true), staffPayCell(year.median, true)]" :key="index" class="seo-table__num" :title="cell.title">{{ cell.text }}</td>
+            </tr>
+          </tbody>
+        </SharedTable>
+        <p class="hub-answer">人數是全年平均，不含經理人與部分工時人員；一般公司只算自己在台灣的員工，金控、投控含國內子公司。這是公司另外申報的薪資資訊，跟財報的員工福利費用算法不同，不能直接比；每年 6 月底公布前一年度。</p>
       </StockQuestionSection>
       <StockQuestionSection id="stock-profile-capital" :question="`${stockShortName}的股本多大？誰簽證財報？`" :answer="capitalAnswer">
         <SharedChartCard><SharedFactList :items="facts.capital" :label="`${stockShortName}的股本與簽證會計師`" /></SharedChartCard>

@@ -1,10 +1,11 @@
 // 個股基本資料的寫法（app/utils/company-profile.ts）：上市櫃滿幾年、負責人一人一行怎麼寫、officers 與舊字串欄怎麼選
 // Run: node scripts/check-company-profile.mjs
 import assert from 'node:assert/strict'
-import { formatMoney } from '../shared/utils/number-format.ts'
-// keyManagementAnswer 用自動匯入的 formatMoney（同 check-http-error.mjs 頂替 Nitro 的自動匯入）
-Object.assign(globalThis, { formatMoney })
-const { fullYears, officerText, officersOf, websiteHref, keyManagementAnswer, keyManagementYears, meetingText, DIVIDEND_FREQUENCY_TEXT } = await import('../app/utils/company-profile.ts')
+import { formatMoney, groupThousands } from '../shared/utils/number-format.ts'
+import { nullReasonShortText, nullReasonTitle } from '../app/utils/metric-null-reason.ts'
+// keyManagementAnswer、staffPay* 用自動匯入的這幾支（同 check-http-error.mjs 頂替 Nitro 的自動匯入）
+Object.assign(globalThis, { formatMoney, groupThousands, nullReasonShortText, nullReasonTitle })
+const { fullYears, officerText, officersOf, websiteHref, keyManagementAnswer, keyManagementYears, staffPayYears, staffPayAnswer, staffPayCell, meetingText, DIVIDEND_FREQUENCY_TEXT } = await import('../app/utils/company-profile.ts')
 
 // 滿幾年：還沒到週年要少一年；日期在今天之後或讀不懂是 null
 assert.equal(fullYears('1994-09-05', '2026-11-08'), 32)
@@ -49,6 +50,24 @@ assert.deepEqual(kmYears.map(year => year.fiscalYear), [2025, 2024])
 assert.equal(keyManagementAnswer(kmYears), '2025 年主要管理階層薪酬 92.24億元，占稅後淨利 0.54%；其中股份基礎給付 38.89億元。')
 assert.equal(keyManagementAnswer(keyManagementYears([kmEntry(2025, 2669030, 0, null, 'zero_or_negative_denominator')])), '2025 年主要管理階層薪酬 26.69億元。')
 assert.equal(keyManagementAnswer(keyManagementYears([kmEntry(2025, null, null, null, 'missing_input')])), null)
+// 員工一年領多少（2026-12-13）：2330、2634 的 DEV 實測（元）。中位數 2018 年度起才有（not_in_filing_format 寫不適用）；跟前一年比只比相鄰的年度；
+// 頭尾沒申報的年度不列、中間缺的留著寫未申報（句子不是財報那一句）；沒申報的公司一筆都沒有就沒有這一段
+const payEntry = (fiscalYear, count, mean, median, reason = null) => ({ fiscalYear, fiscalQuarter: 4, values: {
+  nonManagerialEmployeeCount: count === null ? { value: null, nullReason: reason } : { value: count, nullReason: null },
+  nonManagerialEmployeeSalaryMean: mean === null ? { value: null, nullReason: reason } : { value: mean, nullReason: null },
+  nonManagerialEmployeeSalaryMedian: median === null ? { value: null, nullReason: reason ?? 'not_in_filing_format' } : { value: median, nullReason: null }
+} })
+const pay = staffPayYears([payEntry(2018, 42605, 2009000, null), payEntry(2024, 68647, 3391000, 2645000), payEntry(2025, 74988, 4072000, 3162000)])
+assert.deepEqual(pay.map(year => year.fiscalYear), [2025, 2024, 2018])
+assert.equal(staffPayAnswer(pay), '2025 年非主管全時員工 74,988 人，平均薪資 407.2萬元、中位數 316.2萬元；平均比前一年多 20.08%。')
+assert.equal(staffPayAnswer(staffPayYears([payEntry(2024, 5239, 1102000, 948000), payEntry(2025, 5122, 981000, 845000)])), '2025 年非主管全時員工 5,122 人，平均薪資 98.1萬元、中位數 84.5萬元；平均比前一年少 10.98%。')
+assert.deepEqual(staffPayCell(pay[2].median, true), { text: '不適用', title: '當時的申報格式沒有這一項，每家公司都一樣，所以沒有數字' })
+assert.deepEqual(staffPayCell(pay[0].count, false), { text: '74,988', title: undefined })
+const gappy = staffPayYears([payEntry(2018, null, null, null, 'unlisted_period'), payEntry(2019, 100, 500000, 450000), payEntry(2020, null, null, null, 'no_filing'), payEntry(2021, 120, 520000, 470000)])
+assert.deepEqual(gappy.map(year => year.fiscalYear), [2021, 2020, 2019])
+assert.deepEqual(staffPayCell(gappy[1].mean, true), { text: '未申報', title: '這一年沒有申報這份薪資資訊' })
+assert.equal(staffPayAnswer(gappy), '2021 年非主管全時員工 120 人，平均薪資 52萬元、中位數 47萬元。')
+assert.equal(staffPayAnswer(staffPayYears([])), null)
 // 配息頻率與股東會（2026-11-24）：代碼換中文，不認得的種類只寫日期，沒有是「－」
 assert.equal(DIVIDEND_FREQUENCY_TEXT.quarterly, '季配')
 assert.equal(DIVIDEND_FREQUENCY_TEXT.semiannual, '半年配')

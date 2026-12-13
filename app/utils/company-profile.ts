@@ -1,6 +1,6 @@
 import type { FactItem } from '~/components/shared/SharedFactList.vue'
 import type { CompanyOfficer, CompanyProfileDetail } from '~/composables/stock/useCompanyProfile'
-import type { MetricsHistoryEntry } from '#shared/types/metrics-history'
+import type { MetricsHistoryEntry, MetricsHistoryPoint } from '#shared/types/metrics-history'
 
 // 個股的基本資料怎麼寫（2026-11-08，指標速覽的基本資料卡與基本資料頁共用；設計頁 https://claude.ai/artifact/56HsmA1SowvPxnZ4vJzha4）。
 // 金額與股數用全站的有效位數（formatMoney、formatSignificantDigits），沒有值寫「－」。scripts/check-company-profile.mjs 用 node 跑
@@ -155,4 +155,45 @@ export function keyManagementAnswer(years: KeyManagementYear[]): string | null {
   if (!latest) return null
   const money = (thousands: number) => formatMoney(thousands * 1000)
   return `${latest.fiscalYear} 年主要管理階層薪酬 ${money(latest.compensation)}${latest.ratio !== null ? `，占稅後淨利 ${latest.ratio.toFixed(2)}%` : ''}${latest.shareBased ? `；其中股份基礎給付 ${money(latest.shareBased)}` : ''}。`
+}
+
+// 員工一年領多少（2026-12-13，使用者「按照建議執行」）：公開資訊觀測站的非擔任主管職務之全時員工薪資資訊，數據中台的四支 FY 指標（元、人）。
+// 每年 6 月底才公布前一年度，所以答句寫出年度。沒申報的公司（KY、興櫃、剛掛牌）一筆都沒有，整段不畫；中位數 2019 年度起才有（之前是
+// not_in_filing_format，格子寫「不適用」）。表格新到舊，頭尾沒有人數也沒有平均數的年度不列，中間缺的年度留著寫原因
+export interface StaffPayYear {
+  fiscalYear: number
+  count: MetricsHistoryPoint | null
+  mean: MetricsHistoryPoint | null
+  median: MetricsHistoryPoint | null
+}
+
+export function staffPayYears(entries: MetricsHistoryEntry[]): StaffPayYear[] {
+  const years = entries.map(entry => ({
+    fiscalYear: entry.fiscalYear,
+    count: entry.values.nonManagerialEmployeeCount ?? null,
+    mean: entry.values.nonManagerialEmployeeSalaryMean ?? null,
+    median: entry.values.nonManagerialEmployeeSalaryMedian ?? null
+  })).reverse()
+  const filed = (year: StaffPayYear) => year.count?.value != null || year.mean?.value != null
+  while (years.length && !filed(years[0]!)) years.shift()
+  while (years.length && !filed(years[years.length - 1]!)) years.pop()
+  return years
+}
+
+export function staffPayAnswer(years: StaffPayYear[]): string | null {
+  const [latest, before] = years
+  const count = latest?.count?.value
+  const mean = latest?.mean?.value
+  if (!latest || count == null || mean == null) return null
+  const median = latest.median?.value
+  const previous = before?.fiscalYear === latest.fiscalYear - 1 ? before.mean?.value : null
+  const change = previous ? ((mean - previous) / previous) * 100 : null
+  const changeText = change === null ? '' : Math.abs(change) < 0.005 ? '；平均跟前一年一樣' : `；平均比前一年${change > 0 ? '多' : '少'} ${Math.abs(change).toFixed(2)}%`
+  return `${latest.fiscalYear} 年非主管全時員工 ${groupThousands(Math.round(count))} 人，平均薪資 ${formatMoney(mean)}${median != null ? `、中位數 ${formatMoney(median)}` : ''}${changeText}。`
+}
+
+export function staffPayCell(point: MetricsHistoryPoint | null, money: boolean): { text: string; title: string | undefined } {
+  if (point?.value != null) return { text: money ? formatMoney(point.value) : groupThousands(Math.round(point.value)), title: undefined }
+  // no_filing 的長句講的是財報（沒有申報 XBRL），這份是公司另外申報的薪資資訊
+  return { text: nullReasonShortText(point?.nullReason), title: point?.nullReason === 'no_filing' ? '這一年沒有申報這份薪資資訊' : nullReasonTitle(point) }
 }
