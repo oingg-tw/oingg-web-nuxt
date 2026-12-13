@@ -90,23 +90,19 @@ for (const page of pages) {
 
   const pinned = pins.get(page.metricCode)
   if (!pinned) {
-    // No frontend copy yet — the page falls back to the backend's own three fields, so this is
-    // only a problem when those are missing too.
-    const missing = ['description', 'limitations', 'misreadings'].filter(field => !metric[field])
-    if (missing.length) holes.push(`${page.slug}（${page.metricCode}）前端沒文案，後端也缺 ${missing.join('、')}`)
+    // No frontend definition — the page falls back to the catalog's description, so this is only a
+    // problem when that is missing too (2026-12-13: the frontend keeps definitions only).
+    if (!metric.description) holes.push(`${page.slug}（${page.metricCode}）前端沒有定義，型錄也沒有 description`)
     continue
   }
 
   comparePin(`${page.slug}（${page.metricCode}）`, metric, pinned)
 }
 
-// 文案沒有專頁的也要對：/learn 讀同一份文案（本益成長比的專頁 2026-09-28 刪了，文案還在），公式改了一樣會過時
+// 沒有專頁的文案沒人讀（讀它的舊新手專區 2026-12-06 淘汰）：列出來刪掉，不是去對 pin
 const paged = new Set(pages.map(page => page.metricCode))
-for (const [code, pinned] of pins) {
-  if (paged.has(code)) continue
-  const metric = byCode.get(code)
-  if (metric) comparePin(code, metric, pinned)
-  else holes.push(`${code} 有文案，但不在 /metrics 目錄裡`)
+for (const code of pins.keys()) {
+  if (!paged.has(code)) holes.push(`${code} 有文案，但沒有指標專頁讀它`)
 }
 
 console.log(`指標專頁 ${pages.length} 頁，前端自有文案 ${pins.size} 支`)

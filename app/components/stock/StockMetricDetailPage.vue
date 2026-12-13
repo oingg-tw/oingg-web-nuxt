@@ -64,20 +64,9 @@ const holdingTopic = computed(() => {
 // 頁面本身（標題、麵包屑）仍是 topic；說明段與頁尾的新手專區連結講的是畫出來的那一支
 const guideTopic = computed(() => (drawsHolding.value && holdingTopic.value) || metricPage.topic)
 
-// 說明文案：前端優先，後端墊底（2026-09-22,「這個部分的文案我想改為放在前端」）.
-//
-// The three prose fields are the frontend's now (shared/utils/metric-copy.ts has the reasoning and
-// the measured examples of why); everything else about a metric — formula, unit, periods, sources,
-// reference links, badge thresholds — still comes from GET /metrics and always will.
-//
-// The fallback is what lets that file grow one metric at a time: a metric with no entry keeps
-// rendering analysis-ts's own strings, so no page can lose a section mid-migration. It also covers
-// the reverse case, a page added before its copy is written.
-//
-// limitations/misreadings are ARRAYS here and a single long string on the backend. That is the
-// point rather than a format accident — the backend's are semicolon-joined walls (deRatio's was one
-// sentence, four clauses, ~150 characters) and this audience gets bullets. A fallback string is
-// wrapped into a one-item array so the template has one shape to render either way.
+// 定義：前端優先，型錄墊底（2026-09-22,「這個部分的文案我想改為放在前端」）. Only the definition is the frontend's
+// (shared/utils/metric-copy.ts has the reasoning); everything else about a metric — formula, unit, periods, sources,
+// reference links — still comes from GET /metrics and always will. A metric with no entry renders the catalog's description.
 // 相關指標（2026-09-22,「分開總覺得哪裡怪怪的，資訊散落」）— set per entry in the registry, never
 // here, and resolved to the destination's own topic so a rename can't strand a stale label. Empty
 // for most pages on purpose: a page that links to everything adjacent links to nothing.
@@ -131,9 +120,8 @@ const rightMetric = computed(() => {
   return { code, name: metric.name, unit: metric.unit ?? '', timeframes: (['TTM', 'Q', 'FY'] as const).filter(tf => periods.includes(tf)), bar: metricPage.rightMetricBar }
 })
 
-// 通則區（StockMetricGuide）的內容：前端文案優先、型錄補空，/learn 與組成頁也用同一個解析（metricGuideFrom）
-const guide = computed(() => metricGuideFrom(copy.value, metricText.value))
-const definition = computed(() => guide.value.definition[0] ?? null)
+// 定義：前端改寫過的優先、型錄補空，組成頁也用同一個（metricDefinition）
+const definition = computed(() => metricDefinition(copy.value, metricText.value))
 // 歷年變化表一律單季口徑（2026-10-12）；沒有單季的指標退回頁面本身的口徑
 const historySeries = computed(() => pickQuarterlyHistory(metricData.value?.quarterly, metricData.value?.series, metricCode.value))
 
@@ -468,7 +456,7 @@ const { breadcrumbs } = useStockPageSeo({
          這裡開始是**任何公司都適用的通則**，最後是頁尾。
          分區的理由是讀者分得出哪句話是這家公司的、哪句是常識——混在一起就分不出來。
          2026-10-12 起通則只留一句定義（「把教學、說明與指標頁面分開」）：變大或變小、要跟誰比、什麼時候會看錯
-         搬到新手專區 /learn/{指標}，頁尾第一個連結就是它。
+         搬到新手專區 /learn/{指標}；那些頁 12-06 淘汰，文案 12-13 刪掉（使用者選）。頁尾第一個連結是教這個名詞的那一課。
 
          「是什麼」從最後搬到通則區的最前面。它原本擺最後不是「定義放最後」的決定：那一段掛著
          「X 是什麼？」的標題，但五行裡有四行是出處與導航（資料來源、看原始財報、公開說明、

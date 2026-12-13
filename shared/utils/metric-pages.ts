@@ -65,7 +65,7 @@ export interface MetricPageDefinition {
   // 「跟某個指標一起看」的策展預設（2026-09-29「希望模板頁都建立類似機制」）；讀者可在圖上自己換，這裡是打開時已選好的那一支。
   // 同單位同基準的候選實測 ROIC 有 33 支（% 67、元 34、倍 31），所以機制值得做、逐頁硬綁是錯的形狀。先有的三個：roic→roe、
   // equity-growth→bvpsGrowthRate、net-income-growth→epsGrowthRate（總額與每股成長率的差就是股數稀釋，21.5% 的期別差超過 1pp，
-  // 最大 117.5pp）。頁面只陳述算術差，解釋留在 METRIC_COPY 的 compare：只是相關的配對會暗示一個關於公司的主張。
+  // 最大 117.5pp）。頁面只陳述算術差、不解釋：只是相關的配對會暗示一個關於公司的主張（解釋原本在 METRIC_COPY 的 compare，2026-12-13 刪掉）。
   compareMetricCode?: string
   // 畫在右軸的第二支（單位跟主指標不同；ROE 頁的權益乘數）。rightMetricBar：它畫成柱子、主指標畫成折線，不需要
   // compareMetricCode（2026-11-19，使用者：「股本變化可以做成純量柱狀圖與年增折線圖合併嗎」：流通股數的柱子配股本變化年增率的線）

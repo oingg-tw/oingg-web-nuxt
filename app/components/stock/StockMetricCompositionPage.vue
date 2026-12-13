@@ -46,7 +46,7 @@ const availableTimeframes = computed<MetricsHistoryTimeframe[]>(() => {
   return (['TTM', 'Q', 'FY'] as const).filter(tf => periods.includes(tf))
 })
 
-const definition = computed(() => firstSentence(metricGuideFrom(findMetricCopy(metricPage.metricCode), metricText.value).definition[0] ?? null))
+const definition = computed(() => firstSentence(metricDefinition(findMetricCopy(metricPage.metricCode), metricText.value)))
 const dataSources = computed(() => collectMetricSources(categories.value, [metricPage.metricCode, ...partCodes]))
 // 成分自己有指標頁的才連（銀行業專用的幾支沒有）
 const partPages = computed(() => partCodes.flatMap((partCode) => {
