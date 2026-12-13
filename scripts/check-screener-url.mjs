@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict'
 import { decodeScreenerQuery, encodeScreenerQuery, sameFilters } from '../app/utils/screener-url.ts'
 import { EX_DIVIDEND_MONTH_OPTIONS, compareFieldValues, findScreenerOption, formatScreenerValue, isColumnOnly, wireFilters, wireValue } from '../app/utils/screener-value.ts'
+import { formatSignificantDigits, groupThousands, minusSign } from '../shared/utils/number-format.ts'
+
+Object.assign(globalThis, { formatSignificantDigits, groupThousands, minusSign }) // screener-value.ts 讀自動匯入
 
 // 來回一趟不變
 const state = {
@@ -63,6 +66,10 @@ assert.ok(compareFieldValues('b', 'a') > 0 && compareFieldValues(2, 10) < 0, '�
 // 日期型欄位（2026-12-09 下一次股利日期）：原樣顯示、照時間先後排、沒有值寫「－」，只能當欄位
 assert.equal(formatScreenerValue('2026-12-15', undefined, 'nextDividendEventDate.EOD'), '2026-12-15')
 assert.equal(formatScreenerValue(null, undefined, 'nextDividendEventDate.EOD'), '－')
+// 千元換成元再寫萬／億／兆（2026-12-13 國泰金的資產總額寫成「149.1億」，實際 14.91兆）；元的照原值
+assert.equal(formatScreenerValue(14906745192, '千元', 'bankAssets.Q'), '14.91兆')
+assert.equal(formatScreenerValue(5000, '千元', 'bankAssets.Q'), '500萬')
+assert.equal(formatScreenerValue(14906745192, '元', 'marketCap.Q'), '149.1億')
 assert.deepEqual(['2027-01-05', '2026-12-15', '2026-11-30'].sort(compareFieldValues), ['2026-11-30', '2026-12-15', '2027-01-05'])
 assert.ok(isColumnOnly({ kind: 'date' }) && isColumnOnly({ columnOnly: true }) && !isColumnOnly({ kind: 'numeric' }) && !isColumnOnly({ kind: 'categorical' }), '日期型與 columnOnly 不能當條件')
 assert.ok(isColumnOnly({ key: 'nextDividendEventKind', kind: 'categorical' }) && isColumnOnly({ key: 'nextDividendCashPerShare' }), '下一次股利的種類、每股現金第一版也只當欄位')

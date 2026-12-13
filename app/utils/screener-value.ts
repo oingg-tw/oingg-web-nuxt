@@ -47,8 +47,10 @@ export function formatScreenerValue(raw: string | number | null | undefined, uni
   // 貝他固定兩位小數（2026-11-16，使用者：「這個屬於前端顯示web 所以不是交給數據中台」）：富邦（MoneyDJ）、玩股網、Yahoo Finance 都寫
   // 1.14、0.99 這樣。數據中台給四位、尾巴的 0 會省掉（0.084），欄位對不齊、看起來比估計得出的還精確。只改顯示，排序與篩選照原值
   if (field?.startsWith('beta.')) return minusSign(raw.toFixed(2))
-  if (Math.abs(raw) >= 1e6) return formatSignificantDigits(raw, 4)
-  return groupThousands(raw)
+  // 千元先換成元再進位到萬／億／兆（2026-12-13：國泰金的資產總額 14,906,745,192 千元寫成「149.1億」，實際是 14.91兆）
+  const value = unit === '千元' ? Math.round(raw * 1000) : raw
+  if (Math.abs(value) >= 1e6) return formatSignificantDigits(value, 4)
+  return groupThousands(value)
 }
 
 // 只能當欄位、不能當條件：特別股的發行日（columnOnly）與型錄的日期型欄位（kind: 'date'，2026-12-09 數據中台的下一次股利日期；
