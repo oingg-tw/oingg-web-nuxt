@@ -1,7 +1,7 @@
 // 應收帳款帳齡（app/utils/receivables-aging.ts）：圖層名稱與順序、各層占比、答句，用 DEV 實測的三種口徑
 // Run: node scripts/check-receivables-aging.mjs
 import assert from 'node:assert/strict'
-import { agingAnswer, agingChartLayers, agingGap, agingLayerNames, agingOverdueShares, agingRowLabel, agingShares, hasOverdueRatio } from '../app/utils/receivables-aging.ts'
+import { agingAnswer, agingChartLayers, agingGap, agingLayerNames, agingOverdueAmounts, agingOverdueShares, agingRowLabel, agingShares, hasOverdueRatio } from '../app/utils/receivables-aging.ts'
 
 const money = thousand => `${(thousand / 100000).toFixed(2)}億元`
 const bucket = (label, kind, group, fromDays, toDays, amount) => ({ label, kind, group, fromDays, toDays, amount })
@@ -67,19 +67,30 @@ assert.equal(agingAnswer(yulon, money), '2026 Q3 應收帳款總額 1887.84億�
 // 2018 整年的申報格式沒有帳齡表（數據中台 not_in_filing_format，沒有分段）：兩種圖都是 null、留白，不畫成 0
 const formatGap = { fiscalYear: 2018, fiscalQuarter: 4, agingBasis: null, total: null, overdueRatio: null, overdueRatioNullReason: 'not_in_filing_format', allowance: null, buckets: [] }
 const overdueChart = agingChartLayers([foxconn, formatGap, overdueOnly])
-assert.equal(overdueChart.overdue, true)
+assert.equal(overdueChart.mode, 'overdue')
 assert.deepEqual(overdueChart.layers.map(layer => layer.name), ['逾期 90天內', '逾期 91～180 天', '逾期 181 天以上'])
 assert.deepEqual(overdueChart.layers.find(layer => layer.name === '逾期 181 天以上').values, [5, null, null])
 const distributionChart = agingChartLayers([tcc, formatGap])
-assert.equal(distributionChart.overdue, false)
+assert.equal(distributionChart.mode, 'distribution')
 assert.deepEqual(distributionChart.layers.map(layer => [layer.name, layer.values[1]]), [['帳齡 0～90天', null], ['帳齡 91～180天', null]])
 assert.equal(distributionChart.layers[0].values[0].toFixed(2), '71.95')
-assert.equal(agingGap(formatGap, false), true)
-assert.equal(agingGap(tcc, false), false)
-// 分布圖的只列逾期那一季（1101 的 2017 只列已逾期未減損）也留白：照列算是 100%，它的分段也不進圖例
-const distributionWithOverdueOnly = agingChartLayers([tcc, overdueOnly])
-assert.equal(distributionWithOverdueOnly.overdue, false)
-assert.deepEqual(distributionWithOverdueOnly.layers.map(layer => [layer.name, layer.values[1]]), [['帳齡 0～90天', null], ['帳齡 91～180天', null]])
-assert.equal(agingGap(overdueOnly, false), true)
+assert.equal(agingGap(formatGap, 'distribution'), true)
+assert.equal(agingGap(tcc, 'distribution'), false)
+// 分布圖的只列逾期那一季（1101 的 2017 只列已逾期未減損，之後照發票日）也留白：照列算是 100%，它的分段也不進圖例
+const distributionWithOverdueOnly = agingChartLayers([overdueOnly, tcc])
+assert.equal(distributionWithOverdueOnly.mode, 'distribution')
+assert.deepEqual(distributionWithOverdueOnly.layers.map(layer => [layer.name, layer.values[0]]), [['帳齡 0～90天', null], ['帳齡 91～180天', null]])
+assert.equal(agingGap(overdueOnly, 'distribution'), true)
+
+// 金額圖：區間裡沒有逾期占比、最新一季有分段的只列逾期（2324 全部是；9925 之前照發票日，2020Q3 起只列逾期）。值是千元，其他口徑的季留白
+assert.deepEqual(agingOverdueAmounts(compal), { '逾期1~180天': 1876201, '逾期 181 天以上': 2227 })
+const amountChart = agingChartLayers([formatGap, compal])
+assert.equal(amountChart.mode, 'amounts')
+assert.deepEqual(amountChart.layers.map(layer => [layer.name, layer.values]), [['逾期1~180天', [null, 1876201]], ['逾期 181 天以上', [null, 2227]]])
+const switchedChart = agingChartLayers([tcc, compal])
+assert.equal(switchedChart.mode, 'amounts')
+assert.deepEqual(switchedChart.layers.map(layer => layer.values[0]), [null, null])
+assert.equal(agingGap(tcc, 'amounts'), true)
+assert.equal(agingGap(compal, 'amounts'), false)
 
 console.log('check-receivables-aging: ok')

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ReceivablesAging } from '~/utils/receivables-aging'
+import type { AgingChartMode, ReceivablesAging } from '~/utils/receivables-aging'
 
 // 應收帳款帳齡（2026-11-22，數據中台 B 批第 7 項；使用者「按照建議執行」，設計 https://claude.ai/artifact/BffXAybhLkibJSNAcRTDkz 的 7）：
 // 每季一根 100% 堆疊長條（落在標準段的照五段，跨段的照申報的分段），表格照申報的分段列最新一季、總額扣掉備抵損失就是資產負債表上的
@@ -22,18 +22,34 @@ const ascending = computed(() => trimEmptyEnds([...(data.value?.periods ?? [])].
 // 近N年（全站同一組選項；47 季的資料，近 10 年都選得到）
 const { period, shown } = useChartPeriod({ all: ascending, keyOf: row => row.label, perYear: 4 })
 // 圖只畫逾期的部分（使用者選「只畫逾期部分」）：各逾期天數占未逾期加逾期，加起來就是逾期占比；整段都沒有逾期占比的（發票日、信用風險階段口徑）
-// 畫 100% 的分布。留白的季（agingGap）提示框寫原因
+// 畫 100% 的分布，最新一季只列逾期的畫逾期各段的金額（agingChartLayers）。留白的季（agingGap）提示框寫原因
 const chart = computed(() => agingChartLayers(shown.value.map(row => row.period)))
-const overdueChart = computed(() => chart.value.overdue)
+const chartMode = computed(() => chart.value.mode)
+// 金額圖的單位同資產組成圖：最高的一根到 1 億元就用億元
+const chartView = computed(() => {
+  const { mode, layers } = chart.value
+  if (mode !== 'amounts') return { layers, unit: '%', max: mode === 'distribution' ? 100 : undefined, totalName: mode === 'overdue' ? '逾期占比' : '應收帳款總額', format: (value: number) => `${value.toFixed(2)}%` }
+  const top = Math.max(0, ...shown.value.map((_, index) => layers.reduce((sum, layer) => sum + (layer.values[index] ?? 0), 0)))
+  const unit = top >= 1e5 ? { divisor: 1e5, label: '億元' } : { divisor: 10, label: '萬元' }
+  return {
+    layers: layers.map(layer => ({ ...layer, values: layer.values.map(value => (value === null ? null : value / unit.divisor)) })),
+    unit: unit.label,
+    max: undefined,
+    totalName: '逾期合計',
+    format: (value: number) => money(value * unit.divisor)
+  }
+})
+const GAP_TITLES: Record<AgingChartMode, string> = { overdue: '沒有逾期占比', distribution: '沒有帳齡分布', amounts: '看不到逾期金額' }
 const tooltipHeader = (index: number) => {
   const row = shown.value[index]
   if (!row) return ''
-  if (agingGap(row.period, overdueChart.value)) return `${row.label}　${overdueChart.value ? '沒有逾期占比' : '沒有帳齡分布'}`
-  return overdueChart.value ? `${row.label}　逾期占比 ${row.period.overdueRatio!.toFixed(2)}%` : `${row.label}　應收帳款總額 ${money(row.period.total ?? 0)}`
+  if (agingGap(row.period, chartMode.value)) return `${row.label}　${GAP_TITLES[chartMode.value]}`
+  if (chartMode.value === 'overdue') return `${row.label}　逾期占比 ${row.period.overdueRatio!.toFixed(2)}%`
+  return `${row.label}　${chartMode.value === 'amounts' ? '逾期合計' : '應收帳款總額'} ${money(row.period.total ?? 0)}`
 }
 const tooltipNote = (index: number) => {
   const period = shown.value[index]?.period
-  return period && agingGap(period, overdueChart.value) ? NULL_REASON_LABELS[period.overdueRatioNullReason ?? ''] ?? '' : ''
+  return period && agingGap(period, chartMode.value) ? NULL_REASON_LABELS[period.overdueRatioNullReason ?? ''] ?? '' : ''
 }
 
 const answer = computed(() => (latest.value ? agingAnswer(latest.value, money) : null))
@@ -65,7 +81,7 @@ const noRatioNote = computed(() => (latest.value && latest.value.overdueRatio ==
   : null))
 
 const description = computed(() => clampDescription(answer.value
-  ? `${stockShortName.value}（${code.value}）的應收帳款帳齡：${answer.value}${hasOverdueRatio(data.value?.periods ?? []) ? '每季未逾期與各逾期天數的占比' : '每季各分段占總額的比率'}，資料來自財報附註。`
+  ? `${stockShortName.value}（${code.value}）的應收帳款帳齡：${answer.value}${{ overdue: '每季未逾期與各逾期天數的占比', distribution: '每季各分段占總額的比率', amounts: '每季逾期各段的金額' }[chartMode.value]}，資料來自財報附註。`
   : emptyAnswer.value))
 const { breadcrumbs } = useStockPageSeo({
   code,
@@ -111,11 +127,11 @@ const GUIDE = [
         <SharedChartCard :period="period">
           <StockStackedBarChart
             :categories="shown.map(row => row.label)"
-            :layers="chart.layers"
-            unit="%"
-            :max="overdueChart ? undefined : 100"
-            :total-name="overdueChart ? '逾期占比' : '應收帳款總額'"
-            :value-formatter="value => `${value.toFixed(2)}%`"
+            :layers="chartView.layers"
+            :unit="chartView.unit"
+            :max="chartView.max"
+            :total-name="chartView.totalName"
+            :value-formatter="chartView.format"
             :tooltip-header="tooltipHeader"
             :tooltip-note="tooltipNote"
           />

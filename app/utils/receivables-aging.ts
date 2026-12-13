@@ -86,28 +86,43 @@ export function agingShares(period: AgingPeriod): Record<string, number> {
 // 看的是有沒有逾期占比、不是有沒有逾期的列（2026-11-24）：只列逾期、沒有未逾期的那幾季（overdue_only）照列算會畫成逾期 100%
 export const hasOverdueRatio = (periods: AgingPeriod[]) => periods.some(period => period.overdueRatio !== null)
 
-export function agingOverdueShares(period: AgingPeriod): Record<string, number> {
-  const base = period.buckets.filter(bucket => bucket.kind === 'not_overdue' || bucket.kind === 'overdue').reduce((sum, bucket) => sum + (bucket.amount ?? 0), 0)
-  const shares: Record<string, number> = {}
-  if (!base) return shares
+// 逾期各段的金額（千元），同一層的幾列加總
+export function agingOverdueAmounts(period: AgingPeriod): Record<string, number> {
+  const amounts: Record<string, number> = {}
   for (const bucket of period.buckets.filter(item => item.kind === 'overdue')) {
     const name = agingLayerName(bucket)
-    shares[name] = (shares[name] ?? 0) + (bucket.amount ?? 0) / base * 100
+    amounts[name] = (amounts[name] ?? 0) + (bucket.amount ?? 0)
   }
-  return shares
+  return amounts
 }
 
-// 圖上留白的那一季（null，不畫成 0，提示框寫原因）：逾期圖是沒有逾期占比的季（換過揭露方式的公司，2201 有四種），分布圖是沒有帳齡分段的季
-//（2018 整年的申報格式沒有帳齡表，數據中台 not_in_filing_format；沒擋的話分布圖畫成 0、提示框寫「應收帳款總額 0元」），以及只列逾期的季
-//（overdue_only：1101 的 2017 只列已逾期未減損，畫成 100%、總額 2,768萬元，2019 年是 358 億元；2026-12-13）
-export const agingGap = (period: AgingPeriod, overdue: boolean) => (overdue ? period.overdueRatio === null : !period.buckets.length || period.agingBasis === 'overdue_only')
+export function agingOverdueShares(period: AgingPeriod): Record<string, number> {
+  const base = period.buckets.filter(bucket => bucket.kind === 'not_overdue' || bucket.kind === 'overdue').reduce((sum, bucket) => sum + (bucket.amount ?? 0), 0)
+  if (!base) return {}
+  return Object.fromEntries(Object.entries(agingOverdueAmounts(period)).map(([name, amount]) => [name, amount / base * 100]))
+}
 
-// 圖的各層：區間裡有逾期占比就畫逾期的部分，整段都沒有才畫 100% 的分布；留白的季的分段不進圖例
+// 三種圖：逾期占比（overdue）、100% 的分布（distribution）、逾期各段的金額（amounts，2026-12-13：只列逾期的季算不出占比，
+// 仁寶 2324 的 47 季都是；數據中台 12-14～16 驗能不能用資產負債表的應收帳款當分母，驗得過的季之後就有占比）
+export type AgingChartMode = 'overdue' | 'distribution' | 'amounts'
+
+// 圖上留白的那一季（null，不畫成 0，提示框寫原因）：逾期圖是沒有逾期占比的季（換過揭露方式的公司，2201 有四種）；分布圖是沒有帳齡分段的季
+//（2018 整年的申報格式沒有帳齡表，數據中台 not_in_filing_format；沒擋的話分布圖畫成 0、提示框寫「應收帳款總額 0元」）與只列逾期的季
+//（overdue_only：1101 的 2017 只列已逾期未減損，畫成 100%、總額 2,768萬元，2019 年是 358 億元）；金額圖是只列逾期以外的季
+export function agingGap(period: AgingPeriod, mode: AgingChartMode): boolean {
+  if (mode === 'overdue') return period.overdueRatio === null
+  if (mode === 'amounts') return period.agingBasis !== 'overdue_only'
+  return !period.buckets.length || period.agingBasis === 'overdue_only'
+}
+
+// 區間裡有逾期占比就畫逾期的部分；整段都沒有時看區間裡最新一季有分段的：只列逾期就畫逾期各段的金額，跟答句說的那一季同一種，其他畫 100% 的分布。
+// 留白的季的分段不進圖例。金額圖的值是千元
 export function agingChartLayers(periods: AgingPeriod[]) {
-  const overdue = hasOverdueRatio(periods)
-  const names = agingLayerNames(periods.filter(period => !agingGap(period, overdue)), overdue ? ['overdue'] : undefined)
-  const shares = periods.map(period => (agingGap(period, overdue) ? null : overdue ? agingOverdueShares(period) : agingShares(period)))
-  return { overdue, layers: names.map(name => ({ name, values: shares.map(share => (share ? share[name] ?? 0 : null)) })) }
+  const newest = [...periods].reverse().find(period => period.buckets.length)
+  const mode: AgingChartMode = hasOverdueRatio(periods) ? 'overdue' : newest?.agingBasis === 'overdue_only' ? 'amounts' : 'distribution'
+  const names = agingLayerNames(periods.filter(period => !agingGap(period, mode)), mode === 'distribution' ? undefined : ['overdue'])
+  const parts = periods.map(period => (agingGap(period, mode) ? null : mode === 'overdue' ? agingOverdueShares(period) : mode === 'amounts' ? agingOverdueAmounts(period) : agingShares(period)))
+  return { mode, layers: names.map(name => ({ name, values: parts.map(part => (part ? part[name] ?? 0 : null)) })) }
 }
 
 export const agingPeriodLabel = (period: AgingPeriod) => `${period.fiscalYear} Q${period.fiscalQuarter}`
