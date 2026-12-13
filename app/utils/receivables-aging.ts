@@ -119,6 +119,8 @@ export function agingAnswer(period: AgingPeriod, money: (thousand: number) => st
     const allowance = period.allowance ? `；備抵損失 ${money(Math.abs(period.allowance))}` : ''
     return `${label} 應收帳款有 ${(100 - period.overdueRatio).toFixed(2)}% 還沒逾期，逾期占 ${period.overdueRatio.toFixed(2)}%${allowance}。`
   }
+  // 只列逾期的季（overdue_only；2026-12-13 有 19 家的最新一季是這樣，2324 仁寶 47 季都是）：total 只是逾期各列的加總，不是應收帳款總額
+  if (period.agingBasis === 'overdue_only') return `${label} 逾期的應收帳款合計 ${money(period.total ?? 0)}。`
   const youngest = period.agingBasis === 'invoice_age'
     ? [...period.buckets].filter(bucket => bucket.kind === 'invoice_age').sort((a, b) => (a.fromDays ?? 0) - (b.fromDays ?? 0))[0]
     : undefined

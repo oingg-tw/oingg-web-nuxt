@@ -37,6 +37,11 @@ assert.deepEqual(agingLayerNames([single], ['overdue']), ['逾期 90天內', '�
 const overdueOnly = { ...foxconn, agingBasis: 'overdue_only', overdueRatio: null, overdueRatioNullReason: 'no_not_overdue_row', buckets: foxconn.buckets.filter(item => item.kind === 'overdue') }
 assert.equal(Object.values(agingOverdueShares(overdueOnly)).reduce((a, b) => a + b, 0), 100)
 assert.equal(hasOverdueRatio([overdueOnly]), false)
+// 2324 2026 Q3：只列逾期，total 是逾期合計，答句不寫「應收帳款總額」
+const compal = { fiscalYear: 2026, fiscalQuarter: 3, agingBasis: 'overdue_only', total: 1878428, overdueRatio: null, overdueRatioNullReason: 'no_not_overdue_row', allowance: null, buckets: [
+  bucket('逾期1~180天', 'overdue', null, 1, 180, 1876201), bucket('逾期181~365天', 'overdue', 'overdue_181_plus', 181, 365, 2056), bucket('逾期365天以上', 'overdue', 'overdue_181_plus', 365, null, 171)
+] }
+assert.equal(agingAnswer(compal, money), '2026 Q3 逾期的應收帳款合計 18.78億元。')
 
 // 1101：發票日口徑，寫「帳齡」、不算逾期占比，答句寫帳齡最短那一段
 const tcc = { fiscalYear: 2026, fiscalQuarter: 3, agingBasis: 'invoice_age', total: 35699491, overdueRatio: null, overdueRatioNullReason: 'invoice_age_basis', allowance: null, buckets: [

@@ -44,16 +44,18 @@ const emptyAnswer = computed(() => (profile.value?.sectorCode === '17'
 
 // 照信用風險階段揭露的那一季，表頭與問句不寫「帳齡」
 const rowHeader = computed(() => (latest.value?.agingBasis === 'credit_stage' ? '信用風險階段' : '帳齡'))
+// 只列逾期的季（overdue_only）：加總只是逾期合計，寫「逾期合計」；備抵損失不知道對的是哪一塊，不算占比也不算淨額
+const overdueOnlyLatest = computed(() => latest.value?.agingBasis === 'overdue_only')
 const tableRows = computed(() => {
   const period = latest.value
   if (!period?.total) return []
   const pct = (thousand: number) => `${minusSign((thousand / period.total! * 100).toFixed(2))}%`
   return [
     ...period.buckets.map(bucket => ({ label: agingRowLabel(bucket), amount: bucket.amount === null ? '－' : money(bucket.amount), share: bucket.amount === null ? '－' : pct(bucket.amount), strong: false })),
-    { label: '總額', amount: money(period.total), share: '100.00%', strong: true },
+    { label: overdueOnlyLatest.value ? '逾期合計' : '總額', amount: money(period.total), share: '100.00%', strong: true },
     ...(period.allowance ? [
-      { label: '備抵損失', amount: money(period.allowance), share: pct(period.allowance), strong: false },
-      { label: '淨額', amount: money(period.total + period.allowance), share: '', strong: true }
+      { label: '備抵損失', amount: money(period.allowance), share: overdueOnlyLatest.value ? '－' : pct(period.allowance), strong: false },
+      ...(overdueOnlyLatest.value ? [] : [{ label: '淨額', amount: money(period.total + period.allowance), share: '', strong: true }])
     ] : [])
   ]
 })
@@ -125,7 +127,7 @@ const GUIDE = [
             <tr>
               <th scope="col">{{ rowHeader }}</th>
               <th scope="col" class="seo-table__num">金額</th>
-              <th scope="col" class="seo-table__num">占總額</th>
+              <th scope="col" class="seo-table__num">{{ overdueOnlyLatest ? '占逾期合計' : '占總額' }}</th>
             </tr>
           </thead>
           <tbody>
