@@ -71,5 +71,10 @@ assert.deepEqual(distributionChart.layers.map(layer => [layer.name, layer.values
 assert.equal(distributionChart.layers[0].values[0].toFixed(2), '71.95')
 assert.equal(agingGap(formatGap, false), true)
 assert.equal(agingGap(tcc, false), false)
+// 分布圖的只列逾期那一季（1101 的 2017 只列已逾期未減損）也留白：照列算是 100%，它的分段也不進圖例
+const distributionWithOverdueOnly = agingChartLayers([tcc, overdueOnly])
+assert.equal(distributionWithOverdueOnly.overdue, false)
+assert.deepEqual(distributionWithOverdueOnly.layers.map(layer => [layer.name, layer.values[1]]), [['帳齡 0～90天', null], ['帳齡 91～180天', null]])
+assert.equal(agingGap(overdueOnly, false), true)
 
 console.log('check-receivables-aging: ok')

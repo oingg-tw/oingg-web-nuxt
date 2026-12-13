@@ -28,7 +28,7 @@ const overdueChart = computed(() => chart.value.overdue)
 const tooltipHeader = (index: number) => {
   const row = shown.value[index]
   if (!row) return ''
-  if (agingGap(row.period, overdueChart.value)) return `${row.label}　${overdueChart.value ? '沒有逾期占比' : '沒有帳齡資料'}`
+  if (agingGap(row.period, overdueChart.value)) return `${row.label}　${overdueChart.value ? '沒有逾期占比' : '沒有帳齡分布'}`
   return overdueChart.value ? `${row.label}　逾期占比 ${row.period.overdueRatio!.toFixed(2)}%` : `${row.label}　應收帳款總額 ${money(row.period.total ?? 0)}`
 }
 const tooltipNote = (index: number) => {
