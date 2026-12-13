@@ -60,7 +60,7 @@ assert.equal(hasOverdueRatio([yulon]), false)
 assert.equal(agingAnswer(yulon, money), '2026 Q3 應收帳款總額 1887.84億元。')
 
 // 2018 整年的申報格式沒有帳齡表（數據中台 not_in_filing_format，沒有分段）：兩種圖都是 null、留白，不畫成 0
-const formatGap = { fiscalYear: 2018, fiscalQuarter: 4, agingBasis: 'unparsed', total: null, overdueRatio: null, overdueRatioNullReason: 'not_in_filing_format', allowance: null, buckets: [] }
+const formatGap = { fiscalYear: 2018, fiscalQuarter: 4, agingBasis: null, total: null, overdueRatio: null, overdueRatioNullReason: 'not_in_filing_format', allowance: null, buckets: [] }
 const overdueChart = agingChartLayers([foxconn, formatGap, overdueOnly])
 assert.equal(overdueChart.overdue, true)
 assert.deepEqual(overdueChart.layers.map(layer => layer.name), ['逾期 90天內', '逾期 91～180 天', '逾期 181 天以上'])

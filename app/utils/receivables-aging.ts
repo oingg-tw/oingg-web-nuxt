@@ -19,8 +19,8 @@ export interface AgingBucket {
 export interface AgingPeriod {
   fiscalYear: number
   fiscalQuarter: number | null
-  // overdue、overdue_only、invoice_age、credit_stage、unparsed
-  agingBasis: string
+  // overdue、overdue_only、invoice_age、credit_stage、unparsed；null＝那一季沒有帳齡表（2018 的空季，not_in_filing_format，業務中台 917b607 起可以是 null）
+  agingBasis: string | null
   total: number | null
   overdueRatio: number | null
   overdueRatioNullReason: string | null
