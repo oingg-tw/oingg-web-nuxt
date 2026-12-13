@@ -28,7 +28,6 @@ export const REPLACED_METRICS: Record<string, string> = {
   pbRatio: 'livePbRatio.EOD',
   exchangePbRatio: 'livePbRatio.EOD',
   marketCap: 'liveMarketCap.EOD',
-  grahamNumber: 'liveGrahamNumber.EOD',
   pegRatio: 'livePegRatio.EOD',
   dividendPerShare: 'liveDividendPerShare.EOD',
   cashDividendYield: 'liveCashDividendYield.EOD',
@@ -45,7 +44,7 @@ export const REPLACED_METRICS: Record<string, string> = {
 // 2026-11-24 官方篩選範本可以用分數了（使用者在業務中台：「開放分數型指標給新範本用」，新範本照數據中台回測第三輪）：套用後的條件照樣能看、
 // 能改範圍、能刪。挑選器：使用者同日改成「挑選器也可以，但是要請數據中臺研究是否有範圍選項可以選」，型錄裡帶 rangePresets 的那一支就放回挑選器
 //（ScreenerIndicatorPickerBody 的 hiddenInPicker），設定範圍那一步可以點選（ScreenerRangeEditor）。欄位範本照舊不能用（scripts/check-replaced-metrics.mjs）
-export const SCORE_METRICS = ['threeMarginsRising', 'piotroskiFScore', 'altmanZScore', 'altmanZDoublePrimeScore', 'ohlsonOScore', 'zmijewskiScore', 'beneishMScore', 'chowderNumber', 'sue', 'sus']
+export const SCORE_METRICS = ['threeMarginsRising', 'piotroskiFScore', 'altmanZScore', 'altmanZDoublePrimeScore', 'ohlsonOScore', 'zmijewskiScore', 'beneishMScore', 'sue', 'sus']
 // 2026-11-25 窗口全站統一成 1／3／5／10 年（數據中台加 1、10 年版），使用者選「成長率四個都列、成本殖利率不列」：持股股利 3 年成長率
 // 放回挑選器（1、10 年版加進型錄就會出現），成本殖利率每個窗口都藏（1、10 年版的代號數據中台 11-25 給了，上 DEV 前先列，一出現就藏住）
 // 個股輪廓的各個面向（原六面向；2026-11-27 使用者：「不要列進篩選器」，只給個股的雷達圖用）。2026-12-07 使用者問「輪廓面向我可以分開篩選嗎，

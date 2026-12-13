@@ -357,7 +357,7 @@ interface SeriesGroupPlan {
 
 const SERIES_GROUPS = {
   TTM_CORE_1: { timeframe: 'TTM', codes: ['eps', 'roe', 'roa', 'grossMargin', 'operatingMargin', 'netProfitMargin', 'ocfPerShare', 'fcfPerShare', 'dividendPerShare', 'dividendPayoutRatio'], limit: 1 },
-  FY_CORE_1: { timeframe: 'FY', codes: ['consecutiveDividendYears', 'consecutiveProfitYears', 'chowderNumber'], limit: 1 },
+  FY_CORE_1: { timeframe: 'FY', codes: ['consecutiveDividendYears', 'consecutiveProfitYears'], limit: 1 },
   // 股利、EPS、營收的 5 年成長率（2026-12-09 起是合成一支的新代碼＋5Y_FY，原本是 FY_CORE_1 裡的 dividendGrowthRate5y 等）
   FY5_CORE_1: { timeframe: '5Y_FY', codes: ['dividendGrowthRate', 'epsCagr', 'revenueCagr'], limit: 1 },
   TTM_PER_SHARE_1: { timeframe: 'TTM', codes: ['revenuePerShare', 'eps', 'ocfPerShare', 'fcfPerShare', 'dividendPerShare'], limit: 1 },

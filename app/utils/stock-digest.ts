@@ -279,7 +279,7 @@ function buildLead(input: StockDigestInput, facts: StockDigestFact[], percentile
     }
     case 'dividend': {
       push(list(['dividendPerShare', 'dividendPayoutRatio', 'dividendCoverageRatio', 'shareholderYield']))
-      push(list(['consecutiveDividendYears', 'dividendGrowthRate', 'chowderNumber']))
+      push(list(['consecutiveDividendYears', 'dividendGrowthRate']))
       // The cash chain behind the dividend (the 股息哪裡來 cards on this page since 2026-09-19).
       push(list(['fcfPerShare', 'ocfPerShare', 'eps']))
       const yieldText = yieldClause(input.summary)
