@@ -366,7 +366,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   livePegRatio: {
-    pin: '3fc8b11af082',
+    pin: '82a7083daf5f',
     definition:
       '把估值和成長速度放在一起看：本益比除以每股盈餘的五年年均成長率。每個交易日更新。',
     reading: {
@@ -386,7 +386,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   livePegyRatio: {
-    pin: 'd1297bf759ff',
+    pin: '566f62aa8ce4',
     definition:
       '把股利也算進去的本益成長比：本益比除以「每股盈餘的五年年均成長率加現金股利殖利率」。每個交易日更新。',
     reading: {
@@ -409,7 +409,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   liveGrahamNumber: {
-    pin: '71e7827a0506',
+    pin: '947a8602ee6c',
     definition:
       '把本益比和股價淨值比相乘，對照葛拉漢設的上限 22.5（15 倍 × 1.5 倍）。每個交易日更新。',
     reading: {
@@ -451,7 +451,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   interestCoverage: {
-    pin: '3214a9186658',
+    pin: '6a7501d7c86d',
     definition:
       // 2026-11-27 重讀：型錄有單季（Q＝本季的稅前淨利加利息費用 ÷ 本季利息費用），頁面右上角切得到（實測 2330 有單季值），
       // 原本寫「只有近四季一種算法，沒有單季版本」
@@ -511,7 +511,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   ocfToNetIncome: {
-    pin: 'a02262cd03f9',
+    pin: '7a3864792979',
     definition:
       '帳上賺的錢，有沒有真的變成現金流進來。算法是營業現金流除以淨利；預設用近四季，單季版本是同一季的兩個數字相除。1 倍代表賺多少就收到多少現金。',
     reading: {
@@ -616,22 +616,27 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   dividendCoverageRatio: {
-    pin: 'b5ecbcddb6f3',
+    pin: '5d1ea5b74326',
+    // 2026-12-13 重讀（數據中台 dbff04cd，2026-12-09 年數合成一支）：近 3／5／10 年併進這一支、頁面切得到，原本寫「有兩種算法」。
+    // 多年口徑的限制與誤讀取自型錄同日的敘述（4f9ea2be）；12-09 刪掉的近 3／5 年文案只有 reading，它們的「跟 1 比」併進這裡的限制。
+    // v5（2026-12-02）查得到配現金的決議卻缺分派列是缺資料、不當作不配，文案原本就沒寫成不配，不用改
     definition:
-      '公司發出去的股利，背後有幾倍的自由現金流在撐。有兩種算法：年度口徑是某一年的自由現金流，除以那一年盈餘配發的現金股利，個股頁預設看這一種；近四季口徑是近四季自由現金流除以近四季發出去的股利現金。',
+      '公司發出去的股利，背後有幾倍的自由現金流在撐。年度口徑是某一年的自由現金流，除以那一年盈餘配發的現金股利，個股頁預設看這一種；近四季口徑是近四季的自由現金流，除以近四季發出去的股利現金；近 3、5、10 年口徑把那幾年的自由現金流加起來，除以同期配發的現金股利加起來，先加總再相除，不是把每一年的倍數平均。',
     reading: {
-      up: '賺到的現金相對這次配息變寬裕。',
+      up: '賺到的現金相對發出去的股利變寬裕。',
       down: '配息增加而現金沒有同步增加。',
       compare: '跟自己過去比。它看的是現金而不是帳面獲利，所以會跟盈餘發放率給出不一樣的答案，兩個要一起看。'
     },
     limitations: [
-      '買設備支出起伏大的產業（半導體、航運、營建），單一年度的自由現金流可能大起大落，倍數跟著劇烈變動。',
+      '買設備支出起伏大的產業（半導體、航運、營建），單一年度的自由現金流可能大起大落，倍數跟著劇烈變動。這時切到近 3 年或近 5 年：大於 1，代表這幾年的自由現金流加起來付得起同期的股利。',
       '沒有配息的期間分母是零，所以沒有數值——那不是「無限大」的意思。',
-      '年度口徑要等那一年的股利分派公告出來才算得出來，最近一年常常還是空的。'
+      '年度與近幾年的口徑要等最近那一年的股利分派公告出來才算得出來，最近一年常常還是空的；近幾年的口徑也要那幾年的年報都齊全。',
+      '年度與近幾年口徑的股利，是宣告的每股現金股利乘上那一年年底的流通股數；年底到除息日之間有增資或減資時，跟實際發出去的金額會有落差。'
     ],
     misreadings: [
       '這跟盈餘發放率不是同一件事。那一支的分母是淨利，這一支的分母是股利，兩者可能一高一低。',
-      '倍數低於 1 只代表這一年的自由現金流不夠付股利。公司仍然可以動用手上的現金或借錢來發，不等於一定會減息。'
+      '倍數低於 1 只代表那段期間的自由現金流不夠付股利。差額可能來自手上的現金、借款或賣掉資產，不等於一定會減息。',
+      '近幾年的倍數高，也可能只是那幾年剛好少花了買設備的錢。'
     ]
   },
 
@@ -659,7 +664,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
 
   // 建材營造選股指南的三支（2026-11-15，數據中台 d56f541）：定義、限制、常見誤讀用型錄的，這裡只寫怎麼看
   contractLiabilitiesToShareCapital: {
-    pin: 'ab9602cfeb9a',
+    pin: 'fd2fa0422ed9',
     reading: {
       up: '預收款相對股本變多：已經賣出、還沒完工交屋或交貨的案子增加，之後會陸續認列成營收。',
       down: '預收款相對股本變少：可能是案子完工交屋、預收款轉成了營收，也可能是新簽的案子變少；對照同一段期間的營收，分得出是哪一種。',
@@ -669,7 +674,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   // 合約資產與合約負債占總資產比（2026-11-15）：兩頁互相畫對方那條線（metric-pages.ts 的 compareMetricCode），compare 講怎麼一起看；
   // 為什麼要一起看在型錄的定義裡，這裡不重複
   contractAssetsToAssets: {
-    pin: '8d48237cfbf4',
+    pin: '0d006effcc7e',
     reading: {
       up: '先墊出去的錢相對總資產變多：在做的工程或訂單增加，或是驗收、請款的進度慢了。接下來幾季看它有沒有轉成應收帳款、再收成現金。',
       down: '先墊的錢相對總資產變少：可能是工程驗收、轉成應收帳款可以請款了，也可能是在做的工程變少；對照同一段期間的營收，分得出是哪一種。',
@@ -677,7 +682,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
     }
   },
   contractLiabilitiesToAssets: {
-    pin: 'e3b9d8218e9d',
+    pin: '2b01016fb5b5',
     reading: {
       up: '客戶先付的錢相對總資產變多：已經收款、還沒交貨或完工交屋的訂單增加，之後會陸續認列成營收。',
       down: '客戶先付的錢相對總資產變少：可能是交貨或完工交屋、預收款轉成了營收，也可能是新接的訂單變少；對照同一段期間的營收，分得出是哪一種。',
@@ -776,7 +781,10 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   rdIntensity: {
-    pin: 'badba8e2408b',
+    pin: '48cdfce93584',
+    // 2026-12-13 重讀（數據中台 v4，2026-12-09）：營業費用沒有依功能別分拆的公司（運輸、觀光、營建等，例：2618）改成沒有數值、原因
+    // expenses_not_split_by_function，原本「沒列研發費用以 0 計」也套在它們身上。以 0 計本來就只限其他費用項目加起來等於營業費用的（v2）；
+    // 實測 2618 近四季沒有數值、2912 是 0
     definition:
       '每收到 100 元營收，公司拿多少去做研發。',
     reading: {
@@ -785,7 +793,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
       compare: '跟同業比。製藥、半導體的比例本來就遠高於傳統產業，跨行業比不出東西。'
     },
     limitations: [
-      '財報沒有列出研發費用時以 0 計：0 代表財報沒有揭露研發費用，不等於公司完全沒有研發。',
+      '財報沒有研發費用這一行、其他費用項目加起來又剛好等於營業費用時，以 0 計：0 代表財報沒有列出研發費用，不等於公司完全沒有研發。營業費用只申報合計、沒有拆成推銷、管理與研發的公司沒有數值。',
       '各產業的研發密度天生差距極大（半導體、製藥高，傳產、零售低），只能跟同業比。'
     ],
     misreadings: [
@@ -797,7 +805,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   // 只給 reading：定義、什麼時候不適用、容易誤讀三段由後端供（analysis-ts 1b7bcc8e，照本站規格寫的），
   // 不在這裡複製第二份。
   inventoryDays: {
-    pin: '8b5515b20f86',
+    pin: 'f42d20db856a',
     reading: {
       up: '貨在倉庫裡待得比較久才賣出去。可能是備料因應後面的訂單，也可能是出貨速度慢了下來。',
       down: '貨賣得比較快，或是刻意把庫存壓低。',
@@ -807,7 +815,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   // 只給 reading：定義、什麼時候不適用、容易誤讀三段由後端供（analysis-ts 1b7bcc8e，照本站規格寫的），
   // 不在這裡複製第二份。
   inventoryToRevenueRatio: {
-    pin: '67066515c7a4',
+    pin: 'd62e8b5c9f63',
     reading: {
       up: '倉庫裡的貨相對一年營收變多。',
       down: '庫存相對營收變少，可能是去化加快，也可能是營收成長得比備貨快。',
@@ -817,7 +825,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   // 只給 reading：定義、什麼時候不適用、容易誤讀三段由後端供（analysis-ts 1b7bcc8e，照本站規格寫的），
   // 不在這裡複製第二份。
   receivablesDays: {
-    pin: '7cc00b02a564',
+    pin: '5b4699ac875a',
     reading: {
       up: '東西賣出去之後要等比較久才收到錢。可能是給客戶的帳期放寬，也可能是收款變慢。',
       down: '收款變快，或是現金交易的比重提高。',
@@ -827,7 +835,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   // 只給 reading：定義、什麼時候不適用、容易誤讀三段由後端供（analysis-ts 1b7bcc8e，照本站規格寫的），
   // 不在這裡複製第二份。
   payablesDays: {
-    pin: 'c0659f5087fb',
+    pin: 'd73a409e3760',
     reading: {
       up: '比較晚才付錢給供應商，同一筆錢可以在自己手上多留幾天。可能是談到比較長的帳期，也可能是刻意放慢付款。',
       down: '付得比較快。可能是換到現金折扣，也可能是供應商要求縮短帳期。',
@@ -837,7 +845,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   // 只給 reading：定義、什麼時候不適用、容易誤讀三段由後端供（analysis-ts 1b7bcc8e，照本站規格寫的），
   // 不在這裡複製第二份。
   operatingCycle: {
-    pin: '77dd2cafdf5d',
+    pin: 'd65dccf3466b',
     reading: {
       up: '從把貨買進來、賣出去到收回貨款，整趟花的天數變長。可能是存貨待得久，也可能是收款變慢——拆開看存貨天數和收現天數就知道是哪一段。',
       down: '整趟變快，其中一段或兩段都縮短了。',
@@ -848,7 +856,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   // 不在這裡複製第二份。compare 原本附 2330 的驗算例子，2026-11-11 拿掉：數據中台 dc227db（v4）改用沒取位的天數，
   // 11/21 重算後那組數字會變，加減也可能差 0.01（現金循環頁容許 ±0.05 天，當場用那家公司的數字驗算）
   cashConversionCycle: {
-    pin: '0b44fb63747a',
+    pin: '40d774574ab6',
     reading: {
       up: '錢被卡在生意裡的天數變長。可能是營運週期拉長，也可能是付款付得比以前快——後者會讓這個數字變大，但那跟前者是完全不同的事。',
       down: '錢卡住的時間變短。可能是存貨或收款加快，也可能是付款拖得比較久。',
@@ -869,7 +877,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   // 2026-09-28 重量過：抽 220 檔、兩支都有值的 204 檔裡 134 檔成立＝66%，差額中位數 1.0pp、p90 15.7pp。
   // 仍然是「約七成」，所以句子不動——但它是量出來的，不是沿用的。
   roic: {
-    pin: '9ae5b67d4e53',
+    pin: '208bfb6d27c1',
     reading: {
       up: '真正投入營運的資金（扣掉閒置現金）繳完稅後賺回更多。',
       down: '稅後營業利益下滑，或是投入資本增加。本業在虧損的期間會是負的——那一季沒有稅可繳，稅後營業利益就等於息稅前盈餘。',
