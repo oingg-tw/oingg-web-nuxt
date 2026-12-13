@@ -259,6 +259,7 @@
   - Firebase Auth 的 Authorized domains
   - Firebase Browser API key 的網站限制（目前只收四個網站）
   - LINE Developers 的 callback URL：`https://<新網域>/auth/line`，並確認業務中台有沒有白名單 `redirectUri`
+  - LINE Login 頻道要是「Published」（已發布）：新頻道一開始是「Developing」，只有頻道管理員與測試人員的 LINE 帳號登得進去，別人被擋在 LINE 那一端、網站收不到回呼（2026-12-13，有用戶在 LINE 裡掃 QR 碼登入失敗；發布後不能改回）。改完先跑 `node scripts/check-line-inapp.mjs https://<新網域>`（網站這一端與回呼網址），再用一個不是管理員或測試人員的 LINE 帳號，在 LINE 裡掃個股頁的 QR 碼登入一次：頻道狀態只有這樣驗得到
   - GA4 資料串流
 - **canonical、og:url：** 這些都用 `useRequestURL().origin`（`useHubPageSeo.ts` 等）。`*.workers.dev` 的網址要關掉，不然會產生自己指向自己的重複頁面。
 - **使用者影響：**

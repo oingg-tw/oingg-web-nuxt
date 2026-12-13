@@ -23,10 +23,14 @@ export const isLineInAppBrowser = () => import.meta.client && / Line\//.test(nav
 // 就能進到對方帳號）。連到既有帳號只靠主動綁定
 export type LineIntent = 'login' | 'link'
 
+// state／nonce 不用 crypto.randomUUID（2026-12-13）：它要 iOS 15.4 起，LINE 內建瀏覽器用的是系統的 WebKit，更舊的 iPhone 按 LINE
+// 登入會丟錯、什麼都沒發生。16 bytes 寫成 32 個十六進位字（業務中台要 nonce 至少 16 字）
+const randomToken = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')
+
 // retry：回呼頁「接不上」之後的重試，關掉 LINE 的自動登入（見上）
 export function startLineLogin(returnTo: string, intent: LineIntent = 'login', retry = false) {
-  const state = crypto.randomUUID()
-  const nonce = crypto.randomUUID()
+  const state = randomToken()
+  const nonce = randomToken()
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, nonce, returnTo, intent }))
   const url = new URL('https://access.line.me/oauth2/v2.1/authorize')
   url.search = new URLSearchParams({

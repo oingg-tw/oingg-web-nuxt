@@ -1,6 +1,7 @@
 // The one runnable check for app/utils/line-login.ts. takeLineLogin: the state must match, it is single-use, a stale
 // callback doesn't clear a login in progress, and returnTo never leaves the site (open redirect). startLineLogin: the
-// retry after a callback that didn't match turns LINE's auto login off. Pure, no network, no browser.
+// retry after a callback that didn't match turns LINE's auto login off, and it works without crypto.randomUUID (iOS < 15.4).
+// Pure, no network, no browser.
 //
 // Run: node scripts/check-line-login.mjs
 const store = new Map()
@@ -46,6 +47,14 @@ const taken = takeLineLogin(first.searchParams.get('state'))
 assert(taken?.intent === 'link' && taken.returnTo === '/account' && taken.nonce === first.searchParams.get('nonce'), '回來的 state 對得上：intent、returnTo、nonce 原樣帶回')
 startLineLogin('/', 'login', true)
 assert(assigned.searchParams.get('disable_auto_login') === 'true', '重試帶 disable_auto_login=true')
+// 舊 iPhone（2026-12-13，有人在 LINE 裡掃 QR 碼登入失敗）：iOS 15.4 以前沒有 crypto.randomUUID，LINE 內建瀏覽器用的是系統的 WebKit
+const webcrypto = globalThis.crypto
+Object.defineProperty(globalThis, 'crypto', { configurable: true, value: { getRandomValues: array => webcrypto.getRandomValues(array) } })
+assigned = null
+let threw = null
+try { startLineLogin('/stock/2330') } catch (error) { threw = error }
+const [oldState, oldNonce] = ['state', 'nonce'].map(key => assigned?.searchParams.get(key) ?? '')
+assert(!threw && /^[0-9a-f]{32}$/.test(oldState) && /^[0-9a-f]{32}$/.test(oldNonce) && oldState !== oldNonce, `沒有 crypto.randomUUID 也跳得到 LINE：state、nonce 各 32 個十六進位字（業務中台要 nonce 至少 16 字）${threw ? `；丟錯 ${threw.message}` : ''}`)
 
 if (failures) {
   console.log(`\n${failures} 項失敗`)
