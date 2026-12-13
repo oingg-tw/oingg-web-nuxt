@@ -17,25 +17,23 @@ watchLoadFailure(() => `stock-receivables-aging:${code.value}`, () => (error.val
 
 const money = (thousand: number) => formatMoney(thousand * 1000)
 const latest = computed(() => data.value?.periods[0] ?? null)
-const ascending = computed(() => [...(data.value?.periods ?? [])].reverse().map(period => ({ label: agingPeriodLabel(period), period })))
-// 近N年（全站同一組選項；47 季的資料，近 8 年都選得到）
+// 頭尾沒有帳齡分段的季不畫，中間的留白（全站的規則，trimEmptyEnds）
+const ascending = computed(() => trimEmptyEnds([...(data.value?.periods ?? [])].reverse(), period => period.buckets.length > 0).map(period => ({ label: agingPeriodLabel(period), period })))
+// 近N年（全站同一組選項；47 季的資料，近 10 年都選得到）
 const { period, shown } = useChartPeriod({ all: ascending, keyOf: row => row.label, perYear: 4 })
 // 圖只畫逾期的部分（使用者選「只畫逾期部分」）：各逾期天數占未逾期加逾期，加起來就是逾期占比；整段都沒有逾期占比的（發票日、信用風險階段口徑）
-// 畫 100% 的分布。沒有逾期占比的那幾季（換過揭露方式的公司，2201 有四種）留白，提示框寫原因
-const overdueChart = computed(() => hasOverdueRatio(shown.value.map(row => row.period)))
-const layers = computed(() => (overdueChart.value
-  ? agingLayerNames(shown.value.map(row => row.period).filter(period => period.overdueRatio !== null), ['overdue'])
-      .map(name => ({ name, values: shown.value.map(row => (row.period.overdueRatio === null ? null : agingOverdueShares(row.period)[name] ?? 0)) }))
-  : agingLayerNames(shown.value.map(row => row.period)).map(name => ({ name, values: shown.value.map(row => agingShares(row.period)[name] ?? 0) }))))
+// 畫 100% 的分布。留白的季（agingGap）提示框寫原因
+const chart = computed(() => agingChartLayers(shown.value.map(row => row.period)))
+const overdueChart = computed(() => chart.value.overdue)
 const tooltipHeader = (index: number) => {
   const row = shown.value[index]
   if (!row) return ''
-  if (!overdueChart.value) return `${row.label}　應收帳款總額 ${money(row.period.total ?? 0)}`
-  return row.period.overdueRatio === null ? `${row.label}　沒有逾期占比` : `${row.label}　逾期占比 ${row.period.overdueRatio.toFixed(2)}%`
+  if (agingGap(row.period, overdueChart.value)) return `${row.label}　${overdueChart.value ? '沒有逾期占比' : '沒有帳齡資料'}`
+  return overdueChart.value ? `${row.label}　逾期占比 ${row.period.overdueRatio!.toFixed(2)}%` : `${row.label}　應收帳款總額 ${money(row.period.total ?? 0)}`
 }
 const tooltipNote = (index: number) => {
   const period = shown.value[index]?.period
-  return overdueChart.value && period?.overdueRatio === null ? NULL_REASON_LABELS[period.overdueRatioNullReason ?? ''] ?? '' : ''
+  return period && agingGap(period, overdueChart.value) ? NULL_REASON_LABELS[period.overdueRatioNullReason ?? ''] ?? '' : ''
 }
 
 const answer = computed(() => (latest.value ? agingAnswer(latest.value, money) : null))
@@ -91,7 +89,7 @@ const footer = computed(() => ({
 const GUIDE = [
   '應收帳款帳齡是財報附註裡，把應收帳款依「逾期多久」分段的金額。逾期占比是逾期的金額除以未逾期加逾期；「個別評估」那一段（交易對象已有違約跡象）不照天數分，兩邊都不算。總額扣掉備抵損失，就是資產負債表上的應收帳款。',
   '分段的寫法有幾十種，歸成五段：未逾期、逾期 1～30 天、31～90 天、91～180 天、181 天以上；公司分得比較粗的（例如只寫「逾期 31 天以上」），照它自己的分段畫。有些公司照發票日（立帳日）算帳齡、不分有沒有逾期，這一頁寫「帳齡 N 天」；少數公司照信用風險階段揭露（12 個月預期信用損失、信用風險已顯著增加、已信用減損），這兩種都沒有逾期占比。',
-  '圖畫的是逾期的部分：每一季各逾期天數占未逾期加逾期的比率，疊起來就是逾期占比；未逾期的比率寫在答句與表格裡。沒有逾期占比的那幾季留白，滑過去會寫原因；整段都沒有逾期占比的公司，圖改畫各分段占總額的比率。'
+  '圖畫的是逾期的部分：每一季各逾期天數占未逾期加逾期的比率，疊起來就是逾期占比；未逾期的比率寫在答句與表格裡。沒有逾期占比的那幾季留白，滑過去會寫原因；整段都沒有逾期占比的公司，圖改畫各分段占總額的比率，沒有帳齡分段的季一樣留白。'
 ]
 </script>
 
@@ -111,7 +109,7 @@ const GUIDE = [
         <SharedChartCard :period="period">
           <StockStackedBarChart
             :categories="shown.map(row => row.label)"
-            :layers="layers"
+            :layers="chart.layers"
             unit="%"
             :max="overdueChart ? undefined : 100"
             :total-name="overdueChart ? '逾期占比' : '應收帳款總額'"

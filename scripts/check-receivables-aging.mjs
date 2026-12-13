@@ -1,7 +1,7 @@
 // 應收帳款帳齡（app/utils/receivables-aging.ts）：圖層名稱與順序、各層占比、答句，用 DEV 實測的三種口徑
 // Run: node scripts/check-receivables-aging.mjs
 import assert from 'node:assert/strict'
-import { agingAnswer, agingLayerNames, agingOverdueShares, agingRowLabel, agingShares, hasOverdueRatio } from '../app/utils/receivables-aging.ts'
+import { agingAnswer, agingChartLayers, agingGap, agingLayerNames, agingOverdueShares, agingRowLabel, agingShares, hasOverdueRatio } from '../app/utils/receivables-aging.ts'
 
 const money = thousand => `${(thousand / 100000).toFixed(2)}億元`
 const bucket = (label, kind, group, fromDays, toDays, amount) => ({ label, kind, group, fromDays, toDays, amount })
@@ -58,5 +58,18 @@ const yulon = { fiscalYear: 2026, fiscalQuarter: 3, agingBasis: 'credit_stage', 
 assert.deepEqual(agingLayerNames([yulon]), ['12個月預期信用損失', '信用風險已顯著增加者', '已信用減損者', '簡化作法'])
 assert.equal(hasOverdueRatio([yulon]), false)
 assert.equal(agingAnswer(yulon, money), '2026 Q3 應收帳款總額 1887.84億元。')
+
+// 2018 整年的申報格式沒有帳齡表（數據中台 not_in_filing_format，沒有分段）：兩種圖都是 null、留白，不畫成 0
+const formatGap = { fiscalYear: 2018, fiscalQuarter: 4, agingBasis: 'unparsed', total: null, overdueRatio: null, overdueRatioNullReason: 'not_in_filing_format', allowance: null, buckets: [] }
+const overdueChart = agingChartLayers([foxconn, formatGap, overdueOnly])
+assert.equal(overdueChart.overdue, true)
+assert.deepEqual(overdueChart.layers.map(layer => layer.name), ['逾期 90天內', '逾期 91～180 天', '逾期 181 天以上'])
+assert.deepEqual(overdueChart.layers.find(layer => layer.name === '逾期 181 天以上').values, [5, null, null])
+const distributionChart = agingChartLayers([tcc, formatGap])
+assert.equal(distributionChart.overdue, false)
+assert.deepEqual(distributionChart.layers.map(layer => [layer.name, layer.values[1]]), [['帳齡 0～90天', null], ['帳齡 91～180天', null]])
+assert.equal(distributionChart.layers[0].values[0].toFixed(2), '71.95')
+assert.equal(agingGap(formatGap, false), true)
+assert.equal(agingGap(tcc, false), false)
 
 console.log('check-receivables-aging: ok')
