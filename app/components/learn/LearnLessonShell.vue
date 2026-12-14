@@ -134,6 +134,18 @@ const counter = computed(() => (props.current === 'intro' ? `第 ${props.number}
   background: var(--el-color-primary);
 }
 
+/* Windows 高對比：線是底色畫的，系統換掉以後整排步驟都不見（2026-12-15）。沒走到的畫 GrayText、走到的畫 Highlight */
+@media (forced-colors: active) {
+  .learn-lesson__segment::before {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+
+  .learn-lesson__segment.is-reached::before {
+    background: Highlight;
+  }
+}
+
 .learn-lesson__segment:focus-visible {
   outline: 2px solid var(--el-color-primary);
   outline-offset: 2px;

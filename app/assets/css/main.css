@@ -617,6 +617,23 @@ textarea {
   color: var(--el-bg-color);
 }
 
+/* Windows 高對比：實心主色被系統換掉以後，目前這一個跟其他晶片一模一樣（2026-12-15 實測），改畫系統的 Highlight（同 element-plus.css 的分段鈕）。
+   forced-color-adjust 會往下繼承，家數也要跟著換色 */
+@media (forced-colors: active) {
+  .hub-chip[aria-current='page'],
+  .hub-chip[aria-pressed='true'] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .hub-chip[aria-current='page'] .hub-chip__count,
+  .hub-chip[aria-pressed='true'] .hub-chip__count {
+    color: HighlightText;
+  }
+}
+
 .hub-chip:hover .hub-chip__count,
 .hub-chip:focus-visible .hub-chip__count {
   color: inherit;
@@ -1085,6 +1102,15 @@ html .el-calendar-table td.is-selected {
   background: var(--el-color-primary);
   color: var(--el-bg-color);
   font-weight: 700;
+}
+
+/* Windows 高對比：實心圓被系統換掉，手機又沒有「今天」兩個字，今天就認不出來（2026-12-15，同晶片） */
+@media (forced-colors: active) {
+  .app-calendar-day--today .app-calendar-day__num {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }
 
 .app-calendar-day__today {

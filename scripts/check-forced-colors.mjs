@@ -1,0 +1,70 @@
+// Windows 高對比（forced-colors: active）下，「選中」「目前」「今天」「走到哪」還分得出來（2026-12-15，使用者給的元件指南「強制色彩環境契約」）：
+// 系統把作者的底色換成 Canvas，只靠底色表示狀態的元件會跟旁邊一模一樣。每一種挑一頁，比選中的跟沒選中的底色（或開關的圓鈕跟軌道）：
+//   分段鈕（/rank 的卡片）、晶片（/rank/roe 手機的換指標）、開關（篩選的「顯示期別」）、月曆的今天（/calendar）、課程的步驟線（新手專區第 1 堂）
+// 樣式在 element-plus.css（Element 的元件）、main.css（晶片、月曆）、LearnLessonShell.vue（步驟線）
+//
+// Run: 本機 dev（:3000）開著，node scripts/check-forced-colors.mjs [網站網址]
+import { chromium } from 'playwright'
+const base = process.argv[2] ?? 'http://localhost:3000'
+let failures = 0
+const check = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
+
+const browser = await chromium.launch()
+async function open(path, width) {
+  const page = await browser.newPage({ viewport: { width, height: 900 } })
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.goto(`${base}${path}`, { waitUntil: 'networkidle', timeout: 180000 })
+  await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 60000 })
+  await page.waitForTimeout(500)
+  return page
+}
+const bg = (locator, pseudo) => locator.evaluate((el, pseudo) => getComputedStyle(el, pseudo).backgroundColor, pseudo)
+const canvas = page => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+
+{
+  const page = await open('/rank', 1440)
+  const group = page.locator('.el-radio-group:visible').first()
+  const on = await bg(group.locator('.el-radio-button.is-active .el-radio-button__inner'))
+  const off = await bg(group.locator('.el-radio-button:not(.is-active) .el-radio-button__inner').first())
+  check(on !== off, `分段鈕：選中 ${on}、沒選中 ${off}`)
+  await page.close()
+}
+{
+  const page = await open('/rank/roe', 390)
+  const on = await bg(page.locator('.hub-chip[aria-current="page"]:visible').first())
+  const off = await bg(page.locator('.hub-chip:not([aria-current]):visible').first())
+  check(on !== off, `晶片：目前 ${on}、其他 ${off}`)
+  await page.close()
+}
+{
+  const page = await open('/screener/common?template=low-pb-financial-strength', 1440)
+  const toggle = page.locator('.el-switch:visible').first()
+  const read = async () => ({ checked: await toggle.evaluate(el => el.classList.contains('is-checked')), core: await bg(toggle.locator('.el-switch__core')), knob: await bg(toggle.locator('.el-switch__action')) })
+  const first = await read()
+  await toggle.click(); await page.waitForTimeout(400)
+  const second = await read()
+  check(first.checked !== second.checked, '開關：點了會換狀態')
+  for (const state of [first, second]) check(state.knob !== state.core, `開關${state.checked ? '開' : '關'}：圓鈕 ${state.knob} 跟軌道 ${state.core} 不同`)
+  check(first.core !== second.core, `開關：開與關的軌道不同（${first.core}、${second.core}）`)
+  await page.close()
+}
+{
+  const page = await open('/calendar', 1440)
+  const today = page.locator('.app-calendar-day--today .app-calendar-day__num').first()
+  check(await today.count() === 1, '月曆：有今天那一格')
+  // 其他天的數字沒有底色（透明），比的是今天跟頁面底色：沒修的時候今天的圓被換成 Canvas，跟底色一樣
+  const ground = await canvas(page)
+  check(await bg(today) !== ground, `月曆的今天：${await bg(today)}、頁面底色 ${ground}`)
+  await page.close()
+}
+{
+  const page = await open('/learn/lessons/earnings/2', 1440)
+  const reached = await bg(page.locator('.learn-lesson__segment.is-reached').first(), '::before')
+  const ahead = await bg(page.locator('.learn-lesson__segment:not(.is-reached)').first(), '::before')
+  const ground = await canvas(page)
+  check(reached !== ahead && reached !== ground && ahead !== ground, `課程步驟線：走到的 ${reached}、還沒走到 ${ahead}、底色 ${ground}`)
+  await page.close()
+}
+await browser.close()
+if (failures) { console.log(`\n${failures} 項失敗`); process.exit(1) }
+console.log('\n全部通過')

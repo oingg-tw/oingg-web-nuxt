@@ -275,6 +275,33 @@ html .el-radio-button__inner {
   justify-content: center;
 }
 
+/* Windows 高對比（forced-colors）：系統把底色、框色換成自己的，只靠底色表示「選中」的元件就看不出選了哪一個（2026-12-15 實測：分段鈕
+   選中的那格、開關的開與關都跟旁邊一樣，開關的圓鈕白底畫在白底上整顆不見；使用者給的元件指南「強制色彩環境契約」）。選中的改畫系統的
+   Highlight／HighlightText，換哪一套高對比配色都跟著；forced-color-adjust: none 才不會被系統再換掉。main.css 的晶片、月曆的今天同一件事。
+   !important：Element Plus 的樣式表載在本檔之後，選中的選擇器又比較長（分段鈕是 .is-active .__original-radio:not(:disabled)+.__inner），
+   這段只在高對比模式生效，是無障礙的下限 */
+@media (forced-colors: active) {
+  .el-switch__action {
+    forced-color-adjust: none !important;
+    background: CanvasText !important;
+  }
+
+  .el-radio-button.is-active .el-radio-button__inner,
+  .el-checkbox-button.is-checked .el-checkbox-button__inner,
+  .el-radio__input.is-checked .el-radio__inner,
+  .el-switch.is-checked .el-switch__core {
+    forced-color-adjust: none !important;
+    border-color: Highlight !important;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+
+  .el-radio__input.is-checked .el-radio__inner::after,
+  .el-switch.is-checked .el-switch__action {
+    background: HighlightText !important;
+  }
+}
+
 /* 撐滿整列的分段鈕，折行後每一行也撐滿、右緣對齊（2026-11-04 收成一個 class，原本 /rank、/rank/[slug]、/industries 各寫一份）。
    左右 8px：預設 15px 在手機會把最後一個選項擠到第二行 */
 .app-radio-fill {
