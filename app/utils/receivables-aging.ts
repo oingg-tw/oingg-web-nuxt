@@ -103,7 +103,7 @@ export function agingOverdueShares(period: AgingPeriod): Record<string, number> 
 }
 
 // 三種圖：逾期占比（overdue）、100% 的分布（distribution）、逾期各段的金額（amounts，2026-12-13：只列逾期的季算不出占比，
-// 仁寶 2324 的 47 季都是；數據中台 12-14～16 驗能不能用資產負債表的應收帳款當分母，驗得過的季之後就有占比）
+// 仁寶 2324 的 47 季都是。12-14 數據中台驗過資產負債表的應收帳款不能當分母：附註的範圍每家不一樣，所以這種季一直畫金額）
 export type AgingChartMode = 'overdue' | 'distribution' | 'amounts'
 
 // 圖上留白的那一季（null，不畫成 0，提示框寫原因）：逾期圖是沒有逾期占比的季（換過揭露方式的公司，2201 有四種）；分布圖是沒有帳齡分段的季
