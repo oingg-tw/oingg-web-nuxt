@@ -1,11 +1,11 @@
 // 元件庫的規則（2026-11-06，使用者：「整理元件庫」「元件庫的元件風格統一，比如卡片，讓網站每個卡片的邊框樣式一樣」）。靜態掃描 app/：
 //   1. 元件都放在資料夾裡，檔名以資料夾名開頭：Nuxt 的標籤就是檔名（app/AppLogo.vue 是 <AppLogo>），看標籤就知道檔案在哪
 //   2. 卡片只有一種畫法（.app-card 或 <el-card>）：有實線框又有卡片圓角的規則，不是讀 --el-card-* 就要寫在 CONTROLS 並說明理由
-//   3. 分隔線不用控制項的 3:1 深灰：那是輸入框、按鈕的外框，分隔線是 --app-divider（theme.css）
+//   3. 分隔線不用控制項的 3:1 深灰：那是輸入框、下拉這些要填的東西的外框（按鈕 2026-12-15 起是淡底、沒有框），分隔線是 --app-divider（theme.css）
 //   4. --el-bg-color 當底色只給外殼（SHELL）：卡片是 --app-card-bg，控制項是 --el-fill-color-blank（2026-11-06，使用者：「每個元件的背景顏色怎麼決定的?」）
 //   5. 深色模式的表頭、分組列與長條的底（--app-table-head-bg、--app-table-group-bg、--app-track-bg）比卡片亮：分組列比卡片暗就像表格破了洞（2026-11-30，個股輪廓）
 //   6. 控制項只有一個高度（2026-12-13，使用者：「input元件高度不一致，請盤點全站設計…抽出共用樣式統一管理更好」）：輸入框、下拉、數字框、
-//      日期框、有框的按鈕、分段鈕的高度只有 element-plus.css 開頭的 --app-control-height。頁面與元件不寫它們的 height／min-height（要寫就
+//      日期框、按鈕（文字與連結按鈕除外）、分段鈕的高度只有 element-plus.css 開頭的 --app-control-height。頁面與元件不寫它們的 height／min-height（要寫就
 //      讀這個變數），不改 Element 的尺寸變數，輸入元件不帶 size（Element 的 large 輸入框字寫死 14px）。例外寫在 CONTROL_HEIGHT_EXCEPTIONS
 // 不開瀏覽器，跑在 pnpm selfcheck。
 import { readFileSync, readdirSync, statSync } from 'node:fs'
@@ -17,8 +17,6 @@ const COMPONENTS = join(ROOT, 'components')
 const CARD_RADIUS = { min: 8, max: 20 }
 // 有框、有圓角，但不是卡片
 const CONTROLS = {
-  '.appearance-page__swatch': '外觀設定的選項鈕，是控制項，框要 3:1',
-  '.learn-group__pager-link': '上一篇／下一篇，按鈕樣子的連結，是控制項',
   '.header-nav__panel': '頁首的下拉選單，是浮層（讀 --el-border-color-light，同 Element 的彈出層）'
 }
 

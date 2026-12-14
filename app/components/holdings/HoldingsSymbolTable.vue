@@ -125,15 +125,11 @@ function openMenu(key: string, event: MouseEvent) {
 }
 // 名稱欄依代號排，選單上寫表頭的字
 const menuLabel = computed(() => (menu.key === 'symbol' ? '名稱' : labelOf(menu.key ?? '')))
+// 持股一定照某一欄排（sort-required：選單沒有「不排序」，同卡片的排序列沒有「預設順序」）
 function onMenuAction(action: ColumnMenuAction) {
-  if (!menu.key) return
-  if (action === 'clear') {
-    pickSort(props.defaultSort)
-    menuStatus.value = '取消排序'
-  } else if (action === 'ascending' || action === 'descending') {
-    pickSort(menu.key, action)
-    menuStatus.value = `依「${menuLabel.value}」${action === 'ascending' ? '由小到大' : '由大到小'}排序`
-  }
+  if (!menu.key || (action !== 'ascending' && action !== 'descending')) return
+  pickSort(menu.key, action)
+  menuStatus.value = `依「${menuLabel.value}」${action === 'ascending' ? '由小到大' : '由大到小'}排序`
 }
 
 const summaryColumns = computed(() => props.columns.filter(column => column.card === 'summary'))
@@ -211,7 +207,7 @@ function toggle(symbol: string, event?: MouseEvent) {
         <el-table-column label="名稱" prop="symbol" :min-width="NAME_MIN_WIDTH">
           <!-- 點表頭打開排序選單（同指標檢視）；靠左的欄圖示在欄名後面 -->
           <template #header>
-            <button type="button" class="symbol-table__head" aria-haspopup="menu" :aria-expanded="menu.open && menu.key === 'symbol'" @click="openMenu('symbol', $event)">
+            <button type="button" class="symbol-table__head" aria-haspopup="dialog" :aria-expanded="menu.open && menu.key === 'symbol'" @click="openMenu('symbol', $event)">
               名稱<SharedSortIcon :state="sort.key === 'symbol' ? sort.order : null" /><span class="visually-hidden">{{ sortStateText('symbol') }}</span>
             </button>
           </template>
@@ -231,7 +227,7 @@ function toggle(symbol: string, event?: MouseEvent) {
           <!-- 靠右的欄圖示在前：欄名跟下面的數字對齊。併成兩行的格子，表頭也是兩顆按鈕，各排各的 -->
           <template #header>
             <span class="symbol-table__stack">
-              <button v-for="item in stackOf(column)" :key="item.key" type="button" class="symbol-table__head" aria-haspopup="menu" :aria-expanded="menu.open && menu.key === item.key" @click="openMenu(item.key, $event)">
+              <button v-for="item in stackOf(column)" :key="item.key" type="button" class="symbol-table__head" aria-haspopup="dialog" :aria-expanded="menu.open && menu.key === item.key" @click="openMenu(item.key, $event)">
                 {{ item.label }}<SharedSortIcon :state="sort.key === item.key ? sort.order : null" /><span class="visually-hidden">{{ sortStateText(item.key) }}</span>
               </button>
             </span>
@@ -254,7 +250,7 @@ function toggle(symbol: string, event?: MouseEvent) {
         </el-table-column>
       </el-table>
     </SharedTable>
-    <SharedColumnMenu v-model:open="menu.open" :anchor="menu.anchor" :label="menuLabel" :sort="sort.key === menu.key ? sort.order : null" @action="onMenuAction" />
+    <SharedColumnMenu v-model:open="menu.open" :anchor="menu.anchor" :label="menuLabel" :sort="sort.key === menu.key ? sort.order : null" sort-required @action="onMenuAction" />
     <p class="visually-hidden" role="status">{{ menuStatus }}</p>
 
     <!-- 手機卡片（2026-10-20 重新設計，使用者：「不展開還好，一展開看起來有夠髒」）：所有數字一種排法——名稱靠左、數字靠右，

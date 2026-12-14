@@ -581,21 +581,22 @@ textarea {
   list-style: none;
 }
 
-/* 全站的晶片（2026-11-06）：可點的短標籤，44px 高、膠囊形，框是控制項的 3:1。目前這一個（連結是 aria-current，切換鈕是 aria-pressed）實心主色，
-   同分段鈕選中的樣子。排行的換指標、更新紀錄的篩選、指標總覽的跳轉、大師徽章的段落、速覽的挑指標、觀察清單手機的最右欄都是它，各頁只補自己的版面 */
+/* 全站的晶片（2026-11-06）：可點的短標籤，膠囊形，高度是控制項的（電腦 36px、觸控 44px）。2026-12-15 起同一般按鈕的淡底、不畫框（設計待選頁
+   的丙；框是透明的，Windows 高對比畫得出來），原本白底加 3:1 的框。目前這一個（連結是 aria-current，切換鈕是 aria-pressed）實心主色，
+   同分段鈕選中的樣子。排行的換指標、指標總覽的跳轉、速覽的挑指標、外觀設定的選項、觀察清單手機的最右欄都是它，各頁只補自己的版面 */
 /* 名稱太長、放不下一行時（320 寬、外觀設定字級 120% 的「近 3 年 現金流量股利保障倍數」，2026-11-28）折成兩行：上下留 6px、
-   字靠左（按鈕預設置中，第二行會跑到中間）。一行的照舊 44px 高（min-height 比內容高） */
+   字靠左（按鈕預設置中，第二行會跑到中間）。一行的高度是 min-height（比一行字加上下 6px 高） */
 .hub-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
+  min-height: var(--app-control-height);
   padding: 6px 14px;
   text-align: start;
-  border: 1px solid var(--el-border-color);
+  border: 1px solid transparent;
   border-radius: 22px;
   color: var(--el-text-color-primary);
-  background: var(--el-fill-color-blank);
+  background: var(--app-tonal);
   text-decoration: none;
   /* 切換鈕是 <button>：瀏覽器給按鈕自己的字型，不繼承 */
   font: inherit;
@@ -605,8 +606,7 @@ textarea {
 
 .hub-chip:hover,
 .hub-chip:focus-visible {
-  border-color: var(--el-color-primary-dark-2);
-  color: var(--el-color-primary-dark-2);
+  background: var(--app-tonal-hover);
 }
 
 /* 膠囊裡的家數（2026-10-21，使用者：「tags 或是說膠囊 的樣式好像略微跑版」）：原本寫「水泥工業（7）」，全形括號自帶左右空白，數字
@@ -1206,7 +1206,7 @@ html .el-calendar-table td.is-selected {
 
 /* 原生下拉選單的外觀（2026-10-20，使用者截圖「symbol-table__select 這個元件樣式好像跑掉了」：黑色系統箭頭、6px 圓角、實線邊框，
    跟旁邊 el-select 長得不一樣）。用原生的是因為手機上會跳系統的選擇器、免 JS、SSR 不用佔位；外觀照 el-select：同一個框（內陰影
-   1px、4px 圓角）、灰色箭頭（Element 的 ArrowDown，#7f8690 對淺色／深色底都過 3:1）、hover 深一階、聚焦主色。高度是全站控制項的
+   1px、4px 圓角）、灰色箭頭（Element 的 ArrowDown，#857c6f，同淺色的框色，對淺色／深色底都過 3:1）、hover 深一階、聚焦主色。高度是全站控制項的
    --app-control-height（element-plus.css 開頭）。新的原生選單一律用這個 class，不要各寫一份 */
 .app-select {
   appearance: none;
@@ -1215,7 +1215,7 @@ html .el-calendar-table td.is-selected {
   padding: 0 36px 0 12px;
   border: 0;
   border-radius: var(--el-border-radius-base);
-  background: var(--el-fill-color-blank) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Cpath fill='%237f8690' d='M831.872 340.864 512 652.672 192.128 340.864a30.592 30.592 0 0 0-42.752 0 29.12 29.12 0 0 0 0 41.6L489.664 714.24a32 32 0 0 0 44.672 0l340.288-331.712a29.12 29.12 0 0 0 0-41.728 30.592 30.592 0 0 0-42.752 0z'/%3E%3C/svg%3E") no-repeat right 12px center / 14px 14px;
+  background: var(--el-fill-color-blank) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Cpath fill='%23857c6f' d='M831.872 340.864 512 652.672 192.128 340.864a30.592 30.592 0 0 0-42.752 0 29.12 29.12 0 0 0 0 41.6L489.664 714.24a32 32 0 0 0 44.672 0l340.288-331.712a29.12 29.12 0 0 0 0-41.728 30.592 30.592 0 0 0-42.752 0z'/%3E%3C/svg%3E") no-repeat right 12px center / 14px 14px;
   box-shadow: 0 0 0 1px var(--el-border-color) inset;
   color: var(--el-text-color-primary);
   font: inherit;

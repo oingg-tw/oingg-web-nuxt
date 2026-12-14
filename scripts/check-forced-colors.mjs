@@ -1,7 +1,8 @@
 // Windows 高對比（forced-colors: active）下，「選中」「目前」「今天」「走到哪」還分得出來（2026-12-15，使用者給的元件指南「強制色彩環境契約」）：
 // 系統把作者的底色換成 Canvas，只靠底色表示狀態的元件會跟旁邊一模一樣。每一種挑一頁，比選中的跟沒選中的底色（或開關的圓鈕跟軌道）：
-//   分段鈕（/rank 的卡片）、晶片（/rank/roe 手機的換指標）、開關（篩選的「顯示期別」）、月曆的今天（/calendar）、課程的步驟線（新手專區第 1 堂）
-// 樣式在 element-plus.css（Element 的元件）、main.css（晶片、月曆）、LearnLessonShell.vue（步驟線）
+//   分段鈕（/rank 的卡片）、晶片（/rank/roe 手機的換指標）、開關（篩選的「顯示期別」）、表頭選單的分段鈕（篩選結果表）、
+//   月曆的今天（/calendar）、課程的步驟線（新手專區第 1 堂）
+// 樣式在 element-plus.css（Element 的元件）、main.css（晶片、月曆）、SharedColumnMenu.vue（表頭選單）、LearnLessonShell.vue（步驟線）
 //
 // Run: 本機 dev（:3000）開著，node scripts/check-forced-colors.mjs [網站網址]
 import { chromium } from 'playwright'
@@ -46,6 +47,13 @@ const canvas = page => page.evaluate(() => getComputedStyle(document.body).backg
   check(first.checked !== second.checked, '開關：點了會換狀態')
   for (const state of [first, second]) check(state.knob !== state.core, `開關${state.checked ? '開' : '關'}：圓鈕 ${state.knob} 跟軌道 ${state.core} 不同`)
   check(first.core !== second.core, `開關：開與關的軌道不同（${first.core}、${second.core}）`)
+  // 表頭選單（手畫的分段鈕，2026-12-15）：按下的那格跟旁邊的不同
+  await page.locator('.screener-result-table__head:not(.screener-result-table__head--start):visible').first().click()
+  const menu = page.locator('.column-menu:visible')
+  await menu.waitFor({ timeout: 5000 })
+  const pressed = await bg(menu.locator('[aria-pressed="true"]').first())
+  const unpressed = await bg(menu.locator('[aria-pressed="false"]').first())
+  check(pressed !== unpressed, `表頭選單的分段鈕：按下 ${pressed}、沒按 ${unpressed}`)
   await page.close()
 }
 {

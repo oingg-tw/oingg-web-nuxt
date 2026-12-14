@@ -22,12 +22,14 @@ html .el-tag.el-tag--info {
 /* 控制項只有一個高度（2026-12-13，使用者：「input元件高度不一致，請盤點全站設計，確保UIUX一致性，若能製作成共用元件一勞永逸或是抽出共用樣式
    統一管理更好」）：輸入框、搜尋框、下拉、數字框、日期框，跟排在它們旁邊的按鈕、分段鈕、晶片，電腦與手機都讀 --app-control-height。原本滑鼠
    是 Element 的 32px（字級 110／120% 時 40px）、觸控才補到 44px，各頁又自己寫 44、48、56px：電腦上量到輸入框 32／44／48／56、按鈕
-   28／32／40／44 各四種。2.75rem：預設字級是 44px，跟著外觀設定與瀏覽器的字級變大，字不會被框切到（同下面 el-select 改 rem 的理由）；
-   觸控不低於 44px。Element 的 small／default／large 只剩內距不同，高度都讀這一個（--el-component-size* 是輸入框與日期框的高度）。
+   28／32／40／44 各四種。用 rem：跟著外觀設定與瀏覽器的字級變大，字不會被框切到（同下面 el-select 改 rem 的理由）。
+   滑鼠 2.25rem（預設字級 36px），觸控不低於 44px（2026-12-15，使用者：「按鈕太高，喧賓奪主」，設計待選頁 #button-height 選 36：WCAG 2.5.8
+   的下限是 24px，44px 是手指的；滑鼠用 36px 的輸入框放得下 16px 字、上下各 6px，分段鈕裡的選項 30px）。
+   Element 的 small／default／large 只剩內距不同，高度都讀這一個（--el-component-size* 是輸入框與日期框的高度）。
    頁面不寫控制項的高度，輸入元件不帶 size（scripts/check-component-library.mjs）。唯一的例外是頁首：整列固定 60px（--app-header-height），
    裡面的按鈕與搜尋框固定 44px（AppHeaderMenu）。html:root 的權重高過 Element 的 :root */
 html:root {
-  --app-control-height: 2.75rem;
+  --app-control-height: 2.25rem;
   --el-component-size: var(--app-control-height);
   --el-component-size-large: var(--app-control-height);
   --el-component-size-small: var(--app-control-height);
@@ -61,11 +63,10 @@ html:root {
   height: auto !important;
 }
 
-/* 有框的按鈕與分段鈕（el-radio-group、el-checkbox-group 的按鈕型）跟輸入框同高。沒有框的除外：連結樣式（link）與文字樣式（text）
-   的按鈕長得像文字，電腦上跟著字的高度，放在表格列與摘要卡片裡不把列撐高（觸控時下面 pointer: coarse 那段一樣補到控制項高度）。
-   圓形按鈕寬高都是控制項高度，保持正圓（Element 只寫死寬 24／32／40px） */
+/* 有底色的按鈕與勾選鈕（el-checkbox-group 的按鈕型）跟輸入框同高；分段鈕的高度在下面「分段鈕」那段（軌道加選項）。沒有底色的除外：
+   連結樣式（link）與文字樣式（text）的按鈕長得像文字，電腦上跟著字的高度，放在表格列與摘要卡片裡不把列撐高（觸控時下面 pointer: coarse
+   那段一樣補到控制項高度）。圓形按鈕寬高都是控制項高度，保持正圓（Element 只寫死寬 24／32／40px） */
 html .el-button:not(.is-link):not(.is-text),
-html .el-radio-button__inner,
 html .el-checkbox-button__inner {
   min-height: var(--app-control-height);
 }
@@ -73,6 +74,83 @@ html .el-checkbox-button__inner {
 html .el-button.is-circle {
   min-width: var(--app-control-height);
   min-height: var(--app-control-height);
+}
+
+/* large 按鈕的高度是 --el-button-size 寫死 40px，min-height 只撐得高、壓不低：控制項比 40px 矮時，對話框底部的 large 按鈕比旁邊的高 */
+html .el-button--large {
+  --el-button-size: var(--app-control-height);
+}
+
+/* 按鈕的樣子（2026-12-15，設計待選頁的丙；使用者：「我們的按鈕好醜」）：一般按鈕淡底（theme.css 的 --app-tonal）、主要文字色，滑過與按下深一階；
+   不畫框，框是透明的（Windows 高對比畫得出來）。原本是白底加 3:1 灰框、滑過變主色字與淡主色底，跟輸入框長得一樣，現在框只留給要填的東西。
+   主要按鈕照舊實心主色，字粗一級。有類型的（危險、警告…）、文字樣式、連結樣式照 Element（焦點環除外，見下面）。
+   :where() 讓權重只有 html .el-button：元件自己改按鈕變數的（持股手機版的「分享」是一行字）要贏得過它 */
+html .el-button:where(:not(.el-button--primary, .el-button--success, .el-button--warning, .el-button--danger, .el-button--info, .el-button--text, .is-text, .is-link)) {
+  --el-button-bg-color: var(--app-tonal);
+  --el-button-border-color: transparent;
+  --el-button-text-color: var(--el-text-color-primary);
+  --el-button-hover-bg-color: var(--app-tonal-hover);
+  --el-button-hover-border-color: transparent;
+  --el-button-hover-text-color: var(--el-text-color-primary);
+  --el-button-active-bg-color: var(--app-tonal-active);
+  --el-button-active-border-color: transparent;
+  --el-button-disabled-bg-color: var(--app-tonal-disabled);
+  --el-button-disabled-border-color: transparent;
+}
+
+html .el-button--primary:where(:not(.is-plain, .is-text, .is-link)) {
+  --el-button-font-weight: 600;
+}
+
+/* 焦點環每一種按鈕都用主色：Element 給每種類型自己的 light-5（主色、危險、警告…），對白底只有 2:1 上下，文字樣式的按鈕（表頭選單的
+   「移除這一欄」、清單的「刪除」）沒有框也沒有底，只剩它看得出焦點 */
+html .el-button {
+  --el-button-outline-color: var(--el-color-primary);
+}
+
+/* 分段鈕（el-radio-group 的按鈕型，同一個丙）：整組是一條淡底的軌道（每個選項的 label 鋪淡底、上下 3px，頭尾兩個再補左右 3px 與圓角，所以
+   折行的 .app-radio-fill 每一行也是軌道），選項本身透明、圓角 6px，滑過鋪一層淡底，選中的是實心主色（Element 自己的選中規則）。
+   原本每個選項白底、互相疊著 3:1 的外框，選中的那格實心主色。選項比控制項矮 6px，整組跟旁邊的輸入框一樣高。
+   Element 的 inner 用 outline 畫框、第一個還有 box-shadow，都要 !important 才蓋得掉；停用的選項 Element 給白底，改讀透明 */
+html .el-radio-button {
+  --el-button-bg-color: transparent;
+  --el-button-disabled-bg-color: transparent;
+  padding-block: 3px;
+  background: var(--app-tonal);
+}
+
+html .el-radio-button:first-child {
+  padding-left: 3px;
+  border-radius: var(--el-border-radius-base) 0 0 var(--el-border-radius-base);
+}
+
+html .el-radio-button:last-child {
+  padding-right: 3px;
+  border-radius: 0 var(--el-border-radius-base) var(--el-border-radius-base) 0;
+}
+
+html .el-radio-button:first-child:last-child {
+  border-radius: var(--el-border-radius-base);
+}
+
+html .el-radio-button .el-radio-button__inner {
+  min-height: calc(var(--app-control-height) - 6px);
+  padding-block: 0;
+  border: 1px solid transparent !important;
+  border-radius: 6px !important;
+  outline: none !important;
+  box-shadow: none !important;
+  color: var(--el-text-color-regular);
+}
+
+html .el-radio-button .el-radio-button__inner:hover {
+  background: var(--app-tonal);
+  color: var(--el-text-color-primary);
+}
+
+html .el-radio-button__original-radio:focus-visible + .el-radio-button__inner {
+  outline: 2px solid var(--el-color-primary) !important;
+  outline-offset: 1px;
 }
 
 /* tag="a" 的按鈕（條件說明頁的「套用至篩選器」、選股策略頁的「用這組條件篩選」、財報期別旁的 MOPS）：瀏覽器給 <a> 的底線拿掉，
@@ -208,12 +286,16 @@ html .el-alert.el-alert .el-alert__description {
   /* 選單接手前的佔位框要跟真的選單一樣高，不然掛上去那一刻長 12px（2026-10-18 全站量測） */
   .select-placeholder,
   .el-input-number,
-  .el-radio-button__inner,
   .el-checkbox-button__inner,
   select,
   input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not(.el-input__inner) {
     /* 讀控制項高度，不寫死 44px：字級 110／120% 時輸入框變高，旁邊的按鈕要跟著（寫死的話 !important 會把它們壓回 44px） */
     min-height: var(--app-control-height) !important;
+  }
+
+  /* 分段鈕的選項比控制項矮 6px，加上軌道上下各 3px，整組（可點的是整個 label）正好是控制項高度 */
+  .el-radio-button__inner {
+    min-height: calc(var(--app-control-height) - 6px) !important;
   }
 
   .el-checkbox,

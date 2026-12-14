@@ -512,12 +512,12 @@ const { breadcrumbs } = useStockPageSeo({
   }
 }
 
-/* height：沒有釘選鈕的列（填權填息、轉投資…）也留按鈕的高度，原本 43px 夾在 67px 之間，一張表高高低低。content-box：48px 是按鈕本身，
+/* height：沒有釘選鈕的列（填權填息、轉投資…）也留按鈕的高度，原本 43px 夾在 67px 之間，一張表高高低低。content-box：高度是按鈕本身，
    內距另外加，跟有按鈕的列一樣高 */
 .stock-metric-index-page__pin-cell {
   width: 1%;
   box-sizing: content-box;
-  height: 48px;
+  height: var(--app-control-height);
   white-space: nowrap;
   text-align: right;
 }
@@ -534,27 +534,24 @@ const { breadcrumbs } = useStockPageSeo({
   /* 不坐在文字基線上：基線下面那一截會讓有按鈕的列比沒按鈕的高 1px */
   vertical-align: middle;
   gap: 6px;
-  /* ≥48px 是本站的觸控底線，比 WCAG 的 24×24 高。 */
-  min-height: 48px;
+  /* 全站按鈕的高度與淡底（2026-12-15 的丙；原本 48px 白底加 3:1 框）。手機是下面的純圖示 44×44 */
+  min-height: var(--app-control-height);
   /* 104px 是「✓ 已釘選」量到的寬度（比「＋ 釘選」多一個字）。兩個狀態都用它，否則按下去按鈕會從
      88 長到 104、整欄跟著跳一下。手機是純圖示 48×48，下面的 media query 會蓋掉這個值。 */
   min-width: 104px;
   padding: 0 16px;
-  border: 1px solid var(--el-border-color);
+  border: 1px solid transparent;
   border-radius: var(--el-border-radius-base);
-  background: var(--el-fill-color-blank);
+  background: var(--app-tonal);
   color: var(--el-text-color-primary);
   font-size: 1rem;
   cursor: pointer;
 }
 
-/* hover 要排除已釘選的狀態。第一版只寫 `:hover:not(:disabled)`，特異性 0,3,0 蓋過 .is-pinned 的
-   0,1,0，於是把白字改成強調色——而底色仍然是 .is-pinned 的強調色，**金字印在金底上，對比 1.00**
-   （實測 rgb(138,104,35) on rgb(138,104,35)，文字整個消失）。
+/* hover 要排除已釘選的狀態：已釘選的底色是主色，hover 改的是底色，寫在一起會蓋掉它（第一版把字改成主色，金字印在金底上，對比 1.00）。
    已釘選的 hover 改成加深底色，字維持白的。 */
 .stock-metric-index-page__pin:hover:not(:disabled):not(.is-pinned) {
-  border-color: var(--el-color-primary);
-  color: var(--el-color-primary);
+  background: var(--app-tonal-hover);
 }
 
 .stock-metric-index-page__pin.is-pinned:hover:not(:disabled) {

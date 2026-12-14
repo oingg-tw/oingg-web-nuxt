@@ -384,12 +384,12 @@ for (const [label, group, addName] of [['我的篩選', savedGroup, '新增篩�
     [...document.querySelectorAll('.el-table__header th')].findIndex(th => th.querySelector('.cell')?.textContent?.trim().startsWith(text)), label)
   const sortable = page.locator('.el-table__header th.is-sortable')
   expect('排序', '表頭有可排序欄位', await sortable.count() >= 3, `${await sortable.count()} 欄`)
-  // 2026-10-22 起點表頭打開欄位選單（SharedColumnMenu），排序在選單裡選；點表頭本身不排序
+  // 2026-10-22 起點表頭打開欄位選單（SharedColumnMenu），排序在選單裡選；點表頭本身不排序。2026-12-15 起選單是三排分段鈕，排序那一排
   const sortVia = async (index, direction) => {
     await page.locator('.el-table__header th').nth(index).locator('.screener-result-table__head').click()
-    const menu = page.locator('.column-menu [role="menu"]')
+    const menu = page.locator('.column-menu:visible')
     await menu.waitFor({ timeout: 5000 })
-    await menu.getByRole('menuitem', { name: new RegExp(direction) }).click()
+    await menu.getByRole('toolbar', { name: '排序' }).getByRole('button', { name: direction }).click()
   }
 
   // 後端排序。el-table 的 sort 事件到查詢回來之間有 debounce，所以等的是「列變了」而不是固定秒數。
@@ -448,11 +448,12 @@ for (const [label, group, addName] of [['我的篩選', savedGroup, '新增篩�
   if (await head.count()) {
     const position = await page.locator('.screener-result-table__head').evaluateAll(els => els.map(el => el.dataset.field).indexOf('roe.TTM'))
     await head.click()
-    const menu = page.locator('.column-menu [role="menu"]')
+    const menu = page.locator('.column-menu:visible')
     await menu.waitFor({ timeout: 5000 })
-    const periods = await menu.locator('[role="menuitem"]', { hasText: '期別' }).count()
+    const periodBar = menu.getByRole('toolbar', { name: '期別' })
+    const periods = await periodBar.getByRole('button').count()
     const sent = sentBodies.length
-    await menu.locator('[role="menuitem"]', { hasText: '年度' }).click()
+    await periodBar.getByRole('button', { name: '年度' }).click()
     await page.waitForTimeout(3000)
     const fields = await page.locator('.screener-result-table__head').evaluateAll(els => els.map(el => el.dataset.field))
     const bodies = sentBodies.slice(sent)

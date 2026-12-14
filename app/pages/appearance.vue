@@ -154,8 +154,7 @@ const previewOption = computed(() => {
           v-for="option in TEXT_SCALE_OPTIONS"
           :key="option.key"
           type="button"
-          class="appearance-page__swatch"
-          :class="{ 'is-active': scale === option.key }"
+          class="hub-chip"
           :aria-pressed="scale === option.key"
           @click="setScale(option.key)"
         >
@@ -169,8 +168,7 @@ const previewOption = computed(() => {
       <div class="appearance-page__swatches" role="group" aria-label="外觀模式">
         <button
           type="button"
-          class="appearance-page__swatch"
-          :class="{ 'is-active': resolvedMode === 'LIGHT' }"
+          class="hub-chip"
           :aria-pressed="resolvedMode === 'LIGHT'"
           @click="setMode('LIGHT')"
         >
@@ -179,8 +177,7 @@ const previewOption = computed(() => {
         </button>
         <button
           type="button"
-          class="appearance-page__swatch"
-          :class="{ 'is-active': resolvedMode === 'DARK' }"
+          class="hub-chip"
           :aria-pressed="resolvedMode === 'DARK'"
           @click="setMode('DARK')"
         >
@@ -195,8 +192,7 @@ const previewOption = computed(() => {
       <div class="appearance-page__swatches" role="group" aria-label="版面寬度">
         <button
           type="button"
-          class="appearance-page__swatch"
-          :class="{ 'is-active': contentWidthMode === 'centered' }"
+          class="hub-chip"
           :aria-pressed="contentWidthMode === 'centered'"
           @click="contentWidthMode = 'centered'"
         >
@@ -204,8 +200,7 @@ const previewOption = computed(() => {
         </button>
         <button
           type="button"
-          class="appearance-page__swatch"
-          :class="{ 'is-active': contentWidthMode === 'full' }"
+          class="hub-chip"
           :aria-pressed="contentWidthMode === 'full'"
           @click="contentWidthMode = 'full'"
         >
@@ -221,8 +216,7 @@ const previewOption = computed(() => {
           v-for="option in THEME_COLOR_OPTIONS"
           :key="option.key"
           type="button"
-          class="appearance-page__swatch"
-          :class="{ 'is-active': color === option.key }"
+          class="hub-chip"
           :aria-pressed="color === option.key"
           @click="setColor(option.key)"
         >
@@ -239,8 +233,7 @@ const previewOption = computed(() => {
           v-for="option in MARKET_OPTIONS"
           :key="option.key"
           type="button"
-          class="appearance-page__swatch"
-          :class="{ 'is-active': market === option.key }"
+          class="hub-chip"
           :aria-pressed="market === option.key"
           @click="setMarket(option.key)"
         >
@@ -298,25 +291,11 @@ const previewOption = computed(() => {
   gap: 8px;
 }
 
-/* min-height 48px，不是舊 popover 的 24–32px 圓鈕——整頁有空間，值得花在觸控下限上。 */
-.appearance-page__swatch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 8px 16px;
-  border: 1px solid var(--el-border-color);
-  border-radius: 8px;
-  background: var(--el-fill-color-blank);
-  color: var(--el-text-color-primary);
-  font-size: 1rem;
-  cursor: pointer;
-}
-
-.appearance-page__swatch.is-active {
-  border-color: var(--el-color-primary);
-  color: var(--el-color-primary);
-  font-weight: 600;
+/* 選項是全站的晶片（2026-12-15，原本自己畫的白底加框按鈕，按下時主色框）。選中的晶片是實心主色，目前那個主題色的圓點跟底色同色，
+   圓點與漲跌的方塊都描一圈晶片的字色 */
+.hub-chip[aria-pressed='true'] .appearance-page__swatch-dot,
+.hub-chip[aria-pressed='true'] .appearance-page__swatch-split {
+  box-shadow: 0 0 0 2px var(--el-bg-color);
 }
 
 .appearance-page__swatch-icon {

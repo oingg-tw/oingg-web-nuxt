@@ -987,7 +987,7 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
   padding-top: 8px;
 }
 
-/* 三顆等寬、淺底無框：五列重複時比有框按鈕安靜 */
+/* 三顆等寬、全站按鈕的淡底（2026-12-15 的丙；框是透明的，Windows 高對比畫得出來）、高度是控制項的 */
 .stock-quick-view-page__order-buttons {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -999,18 +999,18 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 44px;
+  min-height: var(--app-control-height);
   padding: 0 8px;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: var(--el-border-radius-base);
-  background: var(--el-fill-color);
+  background: var(--app-tonal);
   color: var(--el-text-color-primary);
   font: inherit;
   cursor: pointer;
 }
 
 .stock-quick-view-page__move:not(:disabled):hover {
-  background: var(--el-fill-color-dark);
+  background: var(--app-tonal-hover);
 }
 
 .stock-quick-view-page__move:disabled {
@@ -1084,8 +1084,6 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
 
   .stock-quick-view-page__move {
     padding: 0 12px;
-    border: 1px solid var(--el-border-color);
-    background: var(--app-card-bg);
   }
 }
 

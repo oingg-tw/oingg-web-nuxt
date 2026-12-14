@@ -205,7 +205,7 @@ useHead({ bodyAttrs: { class: 'has-bottom-nav-bar' } })
   outline-offset: -2px;
 }
 
-/* 有框的「目錄」與前後頁：跟站上其他按鈕同一個高度與框（--app-control-height、3:1 的控制項框線） */
+/* 「目錄」與前後頁：跟站上其他按鈕同一個高度與淡底（--app-control-height、--app-tonal；框是透明的，Windows 高對比畫得出來） */
 .app-bottom-nav__menu,
 .app-bottom-nav__step {
   display: inline-flex;
@@ -213,9 +213,9 @@ useHead({ bodyAttrs: { class: 'has-bottom-nav-bar' } })
   align-items: center;
   justify-content: center;
   height: var(--app-control-height);
-  border: 1px solid var(--el-border-color);
+  border: 1px solid transparent;
   border-radius: var(--el-border-radius-base);
-  background: var(--el-fill-color-blank);
+  background: var(--app-tonal);
   color: var(--el-text-color-primary);
 }
 
@@ -306,13 +306,16 @@ button.app-bottom-nav__close:focus-visible {
 
 /* 走到頭：留著位置、畫淡，不能按（停用的元件不受 3:1 的限制） */
 .app-bottom-nav__step--end {
-  border-color: var(--el-border-color-lighter);
+  background: var(--app-tonal-disabled);
   color: var(--el-text-color-disabled);
 }
 
 @media (hover: hover) {
   .app-bottom-nav__bar:hover .app-bottom-nav__menu,
-  a.app-bottom-nav__step:hover,
+  a.app-bottom-nav__step:hover {
+    background: var(--app-tonal-hover);
+  }
+
   button.app-bottom-nav__close:hover {
     background: var(--el-fill-color-light);
   }
@@ -365,10 +368,11 @@ button.app-bottom-nav__close:focus-visible {
    卡片，跟浮動的側欄同一個樣子（AppNavRail 的 --centered）。卡片底邊離底部條 8px、左邊對齊目錄，最高到頁首下方 8px；標題列不動，
    清單在卡片裡捲。寬 20rem：放得下頁名和旁邊的小字，字放大時跟著變寬 */
 @media (min-width: 768px) {
+  /* 按下的樣子同按下的晶片、選中的分段：實心主色（2026-12-15 的丙） */
   .app-bottom-nav--open .app-bottom-nav__bar .app-bottom-nav__menu {
     border-color: var(--el-color-primary);
-    background: var(--el-color-primary-light-9);
-    color: var(--el-color-primary-dark-2);
+    background: var(--el-color-primary);
+    color: var(--app-on-primary);
   }
 
   .app-bottom-nav__bar-head {
@@ -398,6 +402,16 @@ button.app-bottom-nav__close:focus-visible {
     flex: 1;
     min-height: 0;
     max-height: none;
+  }
+}
+
+/* Windows 高對比：按下的實心主色被系統換掉，改畫系統的 Highlight（同 element-plus.css 的分段鈕、main.css 的晶片） */
+@media (min-width: 768px) and (forced-colors: active) {
+  .app-bottom-nav--open .app-bottom-nav__bar .app-bottom-nav__menu {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
   }
 }
 

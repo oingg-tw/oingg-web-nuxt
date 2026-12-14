@@ -29,7 +29,7 @@ await page.waitForTimeout(500)
 delay = 2500
 pages.length = 0
 await page.locator('.screener-result-table__head', { hasText: '淨值' }).first().click()
-await page.locator('.column-menu [role="menu"]').getByRole('menuitem', { name: /由大到小/ }).click()
+await page.locator('.column-menu:visible').getByRole('button', { name: '由大到小' }).click()
 await page.waitForTimeout(400)
 // 查詢還在跑，捲到底：哨兵進到畫面裡，這一次被擋掉
 await sentinel.first().scrollIntoViewIfNeeded()
@@ -70,7 +70,7 @@ for (let i = 0; i < 2; i++) {
 const loadedPages = Math.max(...sent.map(entry => entry.page))
 holdFirstPage = true
 await common.locator('.screener-result-table__head', { hasText: '本益比' }).first().click()
-await common.locator('.column-menu [role="menu"]').getByRole('menuitem', { name: /由大到小/ }).click()
+await common.locator('.column-menu:visible').getByRole('button', { name: '由大到小' }).click()
 await common.waitForTimeout(30500)
 for (let i = 0; i < 3; i++) {
   await common.mouse.wheel(0, 4000)

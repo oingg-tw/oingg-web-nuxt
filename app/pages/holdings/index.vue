@@ -1016,8 +1016,9 @@ async function submit() {
   }
 }
 
-/* 手機照設計圖方案 B（2026-11-14，使用者：「持股明細除了卡片以外的UI比照B方案」）：標題、切換、分享之間 8px；切換左右內距 10px、
-   分享 4px，375 寬不到 10 檔、390 寬兩位數檔數都排得進一行（量過：再寬 2px 就換行）。分享是一行主色字、沒有框，寬度固定成放得下
+/* 手機照設計圖方案 B（2026-11-14，使用者：「持股明細除了卡片以外的UI比照B方案」）：標題、切換、分享之間 8px；切換左右內距 7px、
+   分享 4px，375 寬不到 10 檔、390 寬兩位數檔數都排得進一行（量過：375 寬還有 4px，390 寬 12 檔還有 9px）。內距原本 10px，
+   2026-12-15 分段鈕改成淡底軌道、兩格內縮 3px，整組寬 6px 就換行了。分享是一行主色字、沒有框，寬度固定成放得下
   「已分享」、字靠右——讀到連結狀態之前的骨架同寬，分享前後這一行不會因此換行或不換行 */
 @media not all and (min-width: 768px) {
   .holdings-page__list-head,
@@ -1026,7 +1027,7 @@ async function submit() {
   }
 
   .holdings-page__view :deep(.el-radio-button__inner) {
-    padding-inline: 10px;
+    padding-inline: 7px;
   }
 
   .holdings-page__share :deep(.shared-share__button) {

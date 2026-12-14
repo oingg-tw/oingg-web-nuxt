@@ -9,7 +9,7 @@
 //   - 指標：每一類一段，表格同觀察清單（代號、名稱、那一類的欄位組合）；選單換組合＝那一類的預設；欄位設定有組合就改那一組，基本欄位就新增
 //     一組「顯示欄位 N」（同篩選，2026-12-08）並設成預設
 //   - 手機：損益是持股自己的卡片，指標是篩選的卡片；沒有橫向捲動。2026-11-14 的手機整理：總覽每一列左右（名稱左、金額右）、未計入收成一行、
-//     頁首兩顆並排；持股明細的標題列照方案 B（標題、切換、沒有框的分享同一行）；排序照方案 A：損益與指標都是一行字加方向、沒有框，
+//     頁首兩顆並排；持股明細的標題列照方案 B（標題、切換、沒有框的分享同一行）；排序照 C 方案（2026-11-15，同篩選）：有框的下拉加方向鈕，
 //     寬螢幕損益的表頭打開指標同一個選單（只有排序）
 //   - 損益的表頭：排序圖示在欄名後面，每一欄都是（2026-12-06）
 //   - 匯出 CSV（2026-12-08，使用者選「畫面是哪個就匯哪個」）：損益是持股表的欄、數字是原始值、有 BOM；指標每一類一段、段落前寫類別
@@ -197,11 +197,11 @@ console.log('損益（1440，預設）')
   // 方案 A（2026-11-14）：點表頭打開指標檢視同一個選單，只有排序；選了表格照著排（代號由大到小：2881A 在最前面）
   const nameHead = page.locator('.view-table .symbol-table__head', { hasText: '名稱' })
   await nameHead.click()
-  const menuItems = (await page.locator('[role="menu"] [role="menuitem"]:visible').allInnerTexts()).map(text => text.replace(/\s+/g, ''))
-  await page.locator('[role="menu"] [role="menuitem"]:visible', { hasText: '由大到小' }).click()
+  const menuItems = (await page.locator('.column-menu:visible [role="toolbar"] button').allInnerTexts()).map(text => text.replace(/\s+/g, ''))
+  await page.locator('.column-menu:visible [role="toolbar"] button', { hasText: '由大到小' }).click()
   await page.waitForTimeout(300)
   const firstRow = (await page.locator('.view-table .el-table__body tr.el-table__row').first().innerText()).replace(/\s+/g, ' ')
-  check(menuItems.join('、') === '↑由小到大、↓由大到小' && firstRow.includes('2881A') && (await nameHead.innerText()).includes('由大到小排序中'), `表頭選單只有排序，選了照著排（${menuItems.join('、')}；第一列 ${firstRow.slice(0, 20)}）`)
+  check(menuItems.join('、') === '由小到大、由大到小' && firstRow.includes('2881A') && (await nameHead.innerText()).includes('由大到小排序中'), `表頭選單只有排序，選了照著排（${menuItems.join('、')}；第一列 ${firstRow.slice(0, 20)}）`)
   const pnlGap = await stuckGap(page, '.view-table')
   check(pnlGap === 0, `損益：捲到表格中段，表頭黏在頁首下面（差 ${pnlGap}px）`)
   await page.evaluate(() => window.scrollTo(0, 0))
@@ -254,7 +254,7 @@ console.log('損益（1440，預設）')
 
   // 反過來：指標裡 ETF 改照代號由小到大，回到損益就照指標由上到下（普通股、ETF、特別股接起來），排序選單寫「沿用指標的順序」
   await sectionOf(page, 'ETF').locator('button.screener-result-table__head[data-field="symbol"]').click()
-  await page.locator('[role="menu"] [role="menuitem"]:visible', { hasText: '由小到大' }).click()
+  await page.locator('.column-menu:visible [role="toolbar"] button', { hasText: '由小到大' }).click()
   await page.waitForTimeout(300)
   await page.locator('.el-radio-button', { hasText: '損益' }).click()
   await settled(page)
@@ -345,7 +345,7 @@ console.log('手機（375）')
   check(await page.evaluate(() => document.scrollingElement.scrollWidth - window.innerWidth) <= 0, '損益：沒有橫向捲動')
   // 手機整理（2026-11-14）：總覽每一列左右（使用者：「可以跟電腦版一樣左右印刷嗎?」選了「每一列左右」）——名稱同一條左線、金額同一條右線、
   // 名稱跟它的金額同一行；未計入收成一行、頁首兩顆並排；持股明細的標題列照方案 B：375 寬不到 10 檔時標題、切換、分享同一行，
-  // 分享是沒有框的一行字、靠右；排序照方案 A 是一行字加方向
+  // 分享是沒有框的一行字、靠右；排序照 C 方案是有框的下拉加方向鈕
   const phone = await page.evaluate(() => {
     const box = el => el.getBoundingClientRect()
     const label = text => [...document.querySelectorAll('.holdings-overview__row dt, .holdings-overview__yield-label')].find(el => el.textContent.trim() === text)
@@ -368,7 +368,8 @@ console.log('手機（375）')
       shareRight: Math.round(box(head).right - box(share).right),
       shareFrame: getComputedStyle(share).borderTopColor,
       sortText: `${sort.querySelector('.sort-control__label').textContent.trim()} ${select.selectedOptions[0].textContent.trim()}`,
-      sortFrame: getComputedStyle(select).borderTopColor,
+      // 下拉的框是內陰影（.app-select），不是 border
+      sortFrame: getComputedStyle(select).boxShadow,
       direction: sort.querySelector('.sort-control__direction').textContent.replace('排序方向：', '').trim(),
       sortGap: Math.round(box(sort).top - box(head).bottom)
     }
@@ -380,7 +381,7 @@ console.log('手機（375）')
   check(/2330/.test(await page.locator('.holdings-page__excluded:visible p').innerText()), '打開未計入：列出是哪幾檔')
   check(phone.oneRow && phone.shareRight === 0 && phone.shareFrame === 'rgba(0, 0, 0, 0)', `標題、切換、分享同一行，分享靠右、沒有框（${phone.oneRow}／${phone.shareRight}px／${phone.shareFrame}）`)
   // C 方案（2026-11-15「比照現行篩選」）：有框的排序下拉加方向鈕（SharedSortControl，同篩選），離標題列 8px
-  check(phone.sortText === '排序 市值' && phone.direction === '大到小' && phone.sortGap === 8 && phone.sortFrame !== 'rgba(0, 0, 0, 0)', `排序是有框的下拉加方向鈕（${phone.sortText}・${phone.direction}，離標題列 ${phone.sortGap}px，框 ${phone.sortFrame}）`)
+  check(phone.sortText === '排序 市值' && phone.direction === '大到小' && phone.sortGap === 8 && /inset/.test(phone.sortFrame) && !phone.sortFrame.startsWith('rgba(0, 0, 0, 0)'), `排序是有框的下拉加方向鈕（${phone.sortText}・${phone.direction}，離標題列 ${phone.sortGap}px，框 ${phone.sortFrame}）`)
   // 換排序是原生選單；換欄時方向回到那一欄的預設（代號小到大），方向鍵再反過來
   await page.getByLabel('排序', { exact: true }).selectOption({ label: '代號' })
   const firstCard = () => page.locator('.symbol-table__card:visible').first().innerText()
@@ -392,7 +393,8 @@ console.log('手機（375）')
   await page.locator('.el-radio-button', { hasText: '指標' }).click()
   await settled(page)
   check(await page.locator('.holdings-kind .smt-card:visible').count() === 4 && await page.locator('.holdings-kind .smt-table-view:visible').count() === 0, '指標：篩選的卡片')
-  // C 方案：指標的工具列同篩選結果——類別標題自己一排，下面是欄位選單、整排有框的「欄位 N 個」、有框的排序下拉加方向鈕
+  // C 方案：指標的工具列同篩選結果——類別標題自己一排，下面是欄位選單、整排的「欄位 N 個」、排序下拉加方向鈕。
+  // 2026-12-15 起（按鈕的樣式丙）按鈕是淡底、沒有框，要填的下拉才有框
   const framed = await page.evaluate(() => {
     const section = document.querySelector('.holdings-kind')
     const box = el => el.getBoundingClientRect()
@@ -402,10 +404,12 @@ console.log('手機（375）')
     return {
       titleAlone: Boolean(title) && box(title).bottom <= box(columnSet).top,
       columnsFull: Math.round(box(columnsOpen).width) === Math.round(box(section.querySelector('.smt-toolbar')).width),
-      frames: [columnsOpen, select, direction].map(el => getComputedStyle(el).borderTopColor)
+      buttons: [columnsOpen, direction].map(el => { const style = getComputedStyle(el); return `底 ${style.backgroundColor} 框 ${style.borderTopColor}` }),
+      selectFrame: getComputedStyle(select).boxShadow
     }
   })
-  check(framed.titleAlone && framed.columnsFull && framed.frames.every(color => color !== 'rgba(0, 0, 0, 0)'), `指標的工具列同篩選：標題自己一排、「欄位 N 個」整排、都有框（${framed.titleAlone}／${framed.columnsFull}／${framed.frames.join('／')}）`)
+  const tonal = value => !value.startsWith('底 rgba(0, 0, 0, 0)') && value.endsWith('框 rgba(0, 0, 0, 0)')
+  check(framed.titleAlone && framed.columnsFull && framed.buttons.every(tonal) && /inset/.test(framed.selectFrame) && !framed.selectFrame.startsWith('rgba(0, 0, 0, 0)'), `指標的工具列同篩選：標題自己一排、「欄位 N 個」整排、按鈕淡底沒有框、下拉有框（${framed.titleAlone}／${framed.columnsFull}／${framed.buttons.join('／')}／下拉 ${framed.selectFrame}）`)
   check(await page.evaluate(() => document.scrollingElement.scrollWidth - window.innerWidth) <= 0, '指標：沒有橫向捲動')
   await shot(page, 'metrics-375')
   check(await axe(page, '.holdings-page__metrics') === '0', 'axe（指標卡片）')
