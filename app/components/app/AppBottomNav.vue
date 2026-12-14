@@ -12,6 +12,9 @@ import type { NavPage } from '~/utils/stock-page-nav'
 // 這一區的名字當標題（台積電的頁面），右上角是 ×；目前這頁排在最上面，個股頁沒釘的那一頁也在，旁邊寫它在哪裡（指標總覽・獲利），
 // 清單裡那一列不再畫一次。
 //
+// 768 寬以上（直拿的平板、橫拿的手機）照同一頁的甲（2026-12-14 使用者「都按照建議實作」）：打開時底部條不變、目錄畫成按下，清單是從
+// 目錄正上方長出來的卡片，自己有標題與 ×，前後頁鈕照樣能按。跟畫面一樣寬的清單在平板上，頁名和旁邊的小字隔了 700～900px，× 也離標題很遠。
+//
 // 為什麼是原生 <details>、不是 el-drawer：清單裡的連結是站內連結圖的一部分，必須在 SSR HTML 裡（收合的
 // <details> 內容照樣在 markup 裡，drawer 沒打開就不在）。這段理由最早寫在 StockPageNav 2026-09-23 的註解。前後頁兩個鈕在
 // <details> 外面：收合時 <details> 只畫 <summary>，鈕放在 summary 裡又會變成按鈕裡的連結
@@ -36,6 +39,7 @@ const props = defineProps<{
   steps?: { prev: NavPage | null, next: NavPage | null } | null
 }>()
 
+const navRef = ref<HTMLElement>()
 const detailsRef = ref<HTMLDetailsElement>()
 const summaryRef = ref<HTMLElement>()
 const open = ref(false)
@@ -57,10 +61,12 @@ function onToggle() {
   else consumeBackEntry()
 }
 
-// 鍵盤 Tab 出了清單就收起來，焦點不會落到遮罩後面看不清楚的地方。點遮罩時焦點到 body（relatedTarget 是 null），那一下由遮罩自己收
+// 鍵盤 Tab 出了這一條就收起來，焦點不會落到遮罩後面看不清楚的地方。點遮罩時焦點到 body（relatedTarget 是 null），那一下由遮罩自己收。
+// 看整條而不是只看清單：平板打開時前後頁鈕還在，Tab 到它們不收。滑鼠按下去時焦點也先到鈕上，這時也不收：換頁時返回用的那一筆由
+// plugins/back-entry 換掉，不必先退掉它再換頁（兩件事在瀏覽器裡誰先誰後說不準）
 function onFocusOut(event: FocusEvent) {
   const next = event.relatedTarget as Node | null
-  if (next && !detailsRef.value?.contains(next)) close(false)
+  if (next && !navRef.value?.contains(next)) close(false)
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -84,30 +90,39 @@ useHead({ bodyAttrs: { class: 'has-bottom-nav-bar' } })
        連結或圖表上（換頁、點開提示框）。現在後面整片（連頁首）由遮罩接住，點遮罩只收清單；收在 click 而不是 pointerdown，手指放開時遮罩
        還在，那一下不會穿到後面。在底部條前面、同一個 z-index：清單畫在遮罩上面 -->
   <div v-if="open" class="app-bottom-nav__overlay" aria-hidden="true" @click="close(false)" />
-  <div class="app-bottom-nav">
-    <details ref="detailsRef" class="app-bottom-nav__details" @toggle="onToggle" @focusout="onFocusOut" @click.capture="releaseBackEntryOnLink">
+  <!-- focusout 與連結的捕獲掛在整條：平板打開時前後頁鈕也算在裡面（onFocusOut） -->
+  <div ref="navRef" class="app-bottom-nav" :class="{ 'app-bottom-nav--open': open }" @focusout="onFocusOut" @click.capture="releaseBackEntryOnLink">
+    <details ref="detailsRef" class="app-bottom-nav__details" @toggle="onToggle">
       <summary ref="summaryRef" class="app-bottom-nav__bar">
+        <!-- 三條線：Element Plus 的 Menu 是四個方塊（頁首「選單」用的那一個），沒有三條線，所以內嵌 -->
+        <span class="app-bottom-nav__menu">
+          <el-icon aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg></el-icon>目錄
+        </span>
+        <span v-if="props.current" class="app-bottom-nav__current"><span class="visually-hidden">目前：</span>{{ props.current }}</span>
+        <!-- 手機打開時這一列換成清單的標題列（目錄與頁名由 CSS 藏起來）；平板打開時這一列不變，標題在卡片裡 -->
         <template v-if="open">
-          <span class="app-bottom-nav__title">{{ props.title }}</span>
-          <el-icon class="app-bottom-nav__close" aria-hidden="true"><Close /></el-icon>
-        </template>
-        <template v-else>
-          <!-- 三條線：Element Plus 的 Menu 是四個方塊（頁首「選單」用的那一個），沒有三條線，所以內嵌 -->
-          <span class="app-bottom-nav__menu">
-            <el-icon aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg></el-icon>目錄
-          </span>
-          <span v-if="props.current" class="app-bottom-nav__current"><span class="visually-hidden">目前：</span>{{ props.current }}</span>
+          <span class="app-bottom-nav__title app-bottom-nav__bar-head">{{ props.title }}</span>
+          <el-icon class="app-bottom-nav__close app-bottom-nav__bar-head" aria-hidden="true"><Close /></el-icon>
         </template>
       </summary>
-      <div class="app-bottom-nav__sheet" :class="{ 'app-bottom-nav__sheet--here': props.current }" tabindex="0">
-        <!-- 目前這頁：不是連結（點了也是同一頁），清單裡那一列由下面的 CSS 藏起來 -->
-        <p v-if="props.current" class="rail-item app-bottom-nav__here" aria-current="page">
-          <span class="app-bottom-nav__here-name">{{ props.current }}</span><span v-if="props.note" class="app-bottom-nav__note">{{ props.note }}</span>
-        </p>
-        <slot />
+      <div class="app-bottom-nav__panel">
+        <!-- 平板卡片的標題列。不跟著 open 才畫：<details> 一打開卡片就畫出來，open 要等 toggle 事件，標題列晚一格才出現 -->
+        <div class="app-bottom-nav__panel-head">
+          <span class="app-bottom-nav__title">{{ props.title }}</span>
+          <button type="button" class="app-bottom-nav__close" aria-label="關閉" @click="close(true)">
+            <el-icon aria-hidden="true"><Close /></el-icon>
+          </button>
+        </div>
+        <div class="app-bottom-nav__sheet" :class="{ 'app-bottom-nav__sheet--here': props.current }" tabindex="0">
+          <!-- 目前這頁：不是連結（點了也是同一頁），清單裡那一列由下面的 CSS 藏起來 -->
+          <p v-if="props.current" class="rail-item app-bottom-nav__here" aria-current="page">
+            <span class="app-bottom-nav__here-name">{{ props.current }}</span><span v-if="props.note" class="app-bottom-nav__note">{{ props.note }}</span>
+          </p>
+          <slot />
+        </div>
       </div>
     </details>
-    <div v-if="props.steps" v-show="!open" class="app-bottom-nav__steps">
+    <div v-if="props.steps" class="app-bottom-nav__steps">
       <NuxtLink v-if="props.steps.prev" :to="props.steps.prev.to" class="app-bottom-nav__step" :aria-label="`前一頁：${props.steps.prev.label}`">
         <el-icon aria-hidden="true"><ArrowLeft /></el-icon>
       </NuxtLink>
@@ -130,7 +145,8 @@ useHead({ bodyAttrs: { class: 'has-bottom-nav-bar' } })
   touch-action: none;
 }
 
-/* 收合時一列：目錄與頁名（<details> 的 summary）、前後頁兩個鈕。打開時鈕藏起來，<details> 佔滿寬、往上長 */
+/* 收合時一列：目錄與頁名（<details> 的 summary）、前後頁兩個鈕。手機打開時鈕藏起來，<details> 佔滿寬、往上長；768 寬以上這一列不變，
+   清單是上方的卡片（最後那一段） */
 .app-bottom-nav {
   position: fixed;
   left: 0;
@@ -169,9 +185,18 @@ useHead({ bodyAttrs: { class: 'has-bottom-nav-bar' } })
   display: none;
 }
 
-/* 打開時這一列是清單的標題列：標題跟清單每一列的字對齊（.rail-item 左邊 20px），× 靠右 */
-.app-bottom-nav__details[open] > .app-bottom-nav__bar {
-  padding: 0 4px 0 20px;
+/* 手機打開時這一列是清單的標題列：標題跟清單每一列的字對齊（.rail-item 左邊 20px），× 靠右；目錄、頁名與前後頁收起來。
+   跟著 open（toggle 事件之後）而不是 [open]：標題與 × 也是那時才畫，兩邊同一格換 */
+@media not all and (min-width: 768px) {
+  .app-bottom-nav--open .app-bottom-nav__bar {
+    padding: 0 4px 0 20px;
+  }
+
+  .app-bottom-nav--open .app-bottom-nav__menu,
+  .app-bottom-nav--open .app-bottom-nav__current,
+  .app-bottom-nav--open .app-bottom-nav__steps {
+    display: none;
+  }
 }
 
 .app-bottom-nav__bar:focus-visible,
@@ -226,9 +251,38 @@ useHead({ bodyAttrs: { class: 'has-bottom-nav-bar' } })
 }
 
 .app-bottom-nav__close {
+  flex: none;
   width: var(--app-control-height);
   height: var(--app-control-height);
   font-size: 1.25rem;
+}
+
+/* 平板卡片的 ×：手機的 × 是 summary 裡的圖示，整列就是開關 */
+button.app-bottom-nav__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--el-border-radius-base);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+button.app-bottom-nav__close:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: -2px;
+}
+
+/* 平板卡片的標題列，跟手機打開時的 summary 同一個樣子；手機不畫 */
+.app-bottom-nav__panel-head {
+  display: none;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: calc(var(--app-control-height) + 16px);
+  padding: 0 4px 0 20px;
 }
 
 .app-bottom-nav__steps {
@@ -258,7 +312,8 @@ useHead({ bodyAttrs: { class: 'has-bottom-nav-bar' } })
 
 @media (hover: hover) {
   .app-bottom-nav__bar:hover .app-bottom-nav__menu,
-  a.app-bottom-nav__step:hover {
+  a.app-bottom-nav__step:hover,
+  button.app-bottom-nav__close:hover {
     background: var(--el-fill-color-light);
   }
 }
@@ -304,6 +359,46 @@ useHead({ bodyAttrs: { class: 'has-bottom-nav-bar' } })
 
 .app-bottom-nav__sheet--here :deep(li:has(> a.rail-item[aria-current='page'])) {
   display: none;
+}
+
+/* 768 寬以上打開時（設計頁的甲）：底部條不變、目錄畫成按下（寫在滑鼠移上去的規則後面，同一個權重時這條贏），清單是從目錄正上方長出來的
+   卡片，跟浮動的側欄同一個樣子（AppNavRail 的 --centered）。卡片底邊離底部條 8px、左邊對齊目錄，最高到頁首下方 8px；標題列不動，
+   清單在卡片裡捲。寬 20rem：放得下頁名和旁邊的小字，字放大時跟著變寬 */
+@media (min-width: 768px) {
+  .app-bottom-nav--open .app-bottom-nav__bar .app-bottom-nav__menu {
+    border-color: var(--el-color-primary);
+    background: var(--el-color-primary-light-9);
+    color: var(--el-color-primary-dark-2);
+  }
+
+  .app-bottom-nav__bar-head {
+    display: none;
+  }
+
+  .app-bottom-nav__panel {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: calc(env(safe-area-inset-left, 0px) + 12px);
+    display: flex;
+    flex-direction: column;
+    width: 20rem;
+    max-height: min(40rem, calc(100dvh - var(--app-header-height) - var(--app-banner-height) - var(--app-bottom-nav-height) - 16px));
+    overflow: hidden;
+    border: 1px solid var(--el-card-border-color);
+    border-radius: var(--el-card-border-radius);
+    background: var(--el-card-bg-color);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 24%);
+  }
+
+  .app-bottom-nav__panel-head {
+    display: flex;
+  }
+
+  .app-bottom-nav__sheet {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
 }
 
 /* 寬螢幕交給 AppNavRail。斷點與站上其他七處一致（見 layouts/default.vue）。 */
