@@ -40,6 +40,11 @@ useHubPageSeo({
 const { facets, move } = useIndustryFacetOrder()
 const overviewNodes: StockNavNode[] = [{ label: '指標速覽', icon: Odometer, to: () => industryFacetPath(props.code, 'overview') }]
 const facetNodes = computed<StockNavNode[]>(() => facets.value.map(facet => ({ label: facet.label, to: () => industryFacetPath(props.code, facet.key) })))
+// 手機底部條的前一頁、後一頁照側欄的順序：指標速覽，再來是面向（這個瀏覽器排過的順序）
+const steps = computed(() => {
+  const pages = [...overviewNodes, ...facetNodes.value].map(node => ({ label: node.label, to: node.to!(props.code) }))
+  return pageNeighbours(pages, pages.findIndex(page => page.to === path))
+})
 
 const footer = {
   sources: ['證交所、櫃買中心（類股歸屬、股價與每日評價指標）', '公開資訊觀測站（月營收、財務報表）', '國發會（景氣指標）'],
@@ -54,7 +59,7 @@ const footer = {
 <template>
   <div class="app-page industry-page">
     <h1 class="app-page__title">{{ heading }}</h1>
-    <AppBottomNav :current="topic">
+    <AppBottomNav :title="`${sectorName}的頁面`" :current="topic" :steps="steps">
       <StockPageNavList :items="overviewNodes" :sortable-items="facetNodes" :label="sectorName" @reorder="move" />
     </AppBottomNav>
     <AppNavRail>

@@ -51,7 +51,7 @@ const footerProps = computed(() => (tradingStatusItems(props.stock?.tradingStatu
         </el-card>
         <h1 class="visually-hidden">{{ code }} {{ topic }}</h1>
         <slot name="nav">
-          <StockPageNav :code="code" />
+          <StockPageNav :code="code" :name="shortName" />
         </slot>
         <div class="stock-page-shell__crumb-skeleton" aria-hidden="true"><span class="app-skeleton app-skeleton--text" style="width: min(20em, 80%)" /></div>
       </div>
@@ -66,7 +66,7 @@ const footerProps = computed(() => (tradingStatusItems(props.stock?.tradingStatu
       <div class="stock-page-shell__head">
         <StockSummaryCard :stock="stock" :short-name="shortName" :topic="topic" />
         <slot name="nav">
-          <StockPageNav :code="code" />
+          <StockPageNav :code="code" :name="shortName" />
         </slot>
         <StockBreadcrumb :items="breadcrumbs" />
       </div>

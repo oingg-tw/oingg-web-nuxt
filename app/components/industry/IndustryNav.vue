@@ -6,6 +6,11 @@ const DIVIDEND_LABEL = '殖利率分析'
 const onIndex = computed(() => route.path === '/industries')
 const items = computed(() => (onIndex.value ? INDUSTRY_ZONE_ITEMS.map(item => (item.label === DIVIDEND_LABEL ? { ...item, current: true } : item)) : INDUSTRY_ZONE_ITEMS))
 const current = computed(() => (onIndex.value ? DIVIDEND_LABEL : activeLabelFor(INDUSTRY_ZONE_ITEMS, '', route.path)))
+// 手機底部條的前一頁、後一頁照清單的順序
+const steps = computed(() => {
+  const pages = INDUSTRY_ZONE_ITEMS.map(item => ({ label: item.label, to: item.to!('') }))
+  return pageNeighbours(pages, pages.findIndex(page => (onIndex.value ? page.label === DIVIDEND_LABEL : page.to === route.path)))
+})
 
 // 產業特區的導覽。**版面與樣式全部來自 StockPageNavList**（2026-10-01「請使用共用元件。不可重造
 // 車輪。」）——先前這裡自己刻了一份 el-menu 之外的膠囊列，跟個股頁面的側邊欄長得不一樣。
@@ -18,7 +23,7 @@ const current = computed(() => (onIndex.value ? DIVIDEND_LABEL : activeLabelFor(
 </script>
 
 <template>
-  <AppBottomNav :current="current">
+  <AppBottomNav title="產業特區" :current="current" :steps="steps">
     <StockPageNavList :items="items" label="產業特區" />
   </AppBottomNav>
 

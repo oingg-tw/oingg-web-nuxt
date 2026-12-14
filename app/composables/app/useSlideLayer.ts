@@ -54,7 +54,7 @@ export function useSlideLayer() {
   // The phone's back button / back gesture closes the layer instead of leaving the page — the
   // behaviour a reader coming from a broker app will expect, and the one they will otherwise try
   // first: a history entry with the same url, kept in app/utils/back-entry.ts (shared with the
-  // 其他頁面 sheet, and module-level so the instance that closes knows what the one that opened pushed).
+  // 目錄 sheet, and module-level so the instance that closes knows what the one that opened pushed).
   function open(id: SlideLayerId) {
     if (openLayer.value === id) return
     openLayer.value = id

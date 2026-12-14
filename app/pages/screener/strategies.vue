@@ -72,7 +72,7 @@ const GUIDE = [
   <div class="app-page strategies-page">
     <h1 class="app-page__title">選股策略</h1>
     <StockBreadcrumb :items="breadcrumbs" />
-    <ScreenerNav :active-to="SCREENER_PATHS.common" />
+    <ScreenerNav :active-to="SCREENER_PATHS.common" current-label="選股策略" />
     <p v-if="lead" class="hub-answer">{{ lead }}</p>
     <nav v-if="groups.length > 1" class="strategies-page__jump" aria-label="跳到">
       <span class="strategies-page__muted" aria-hidden="true">跳到</span>

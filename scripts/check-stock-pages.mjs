@@ -264,11 +264,11 @@ for (const route of ROUTES) {
     await phoneBar.focus()
     await page.keyboard.press('Enter')
     await page.locator('.app-bottom-nav nav[aria-label="個股頁面"]').waitFor({ state: 'visible', timeout: 90000 })
-    // Closed again so the sheet does not sit over the content axe is about to scan — the bar's own
-    // 48px is part of the page either way.
+    // Closed again so the sheet does not sit over the content axe is about to scan — the bar itself
+    // is part of the page either way.
     await phoneBar.focus()
     await page.keyboard.press('Enter')
-    await page.locator('.app-bottom-nav[open]').waitFor({ state: 'detached', timeout: 10000 })
+    await page.locator('.app-bottom-nav__details[open]').waitFor({ state: 'detached', timeout: 10000 })
   } else {
     await page.locator('nav[aria-label="個股頁面"]:visible').waitFor({ state: 'visible', timeout: 90000 })
   }

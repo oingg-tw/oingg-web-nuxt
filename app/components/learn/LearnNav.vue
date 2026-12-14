@@ -6,7 +6,7 @@ import { ArrowRight } from '@element-plus/icons-vue'
 // sidebar item 打開以後 無法收合回去呢 另外這邊的風格有做到全站一致嗎」）：每一堂是一列按鈕，點了在原地展開或收起它的開場、每一步與小結，
 // 正在上的那一堂自己展開；收起來的用 v-show，連結照樣在伺服器的 HTML 裡。列上只寫課名、不寫「第 N 堂」：加了箭頭，最長的「第 1 堂 賺多少、
 // 發多少？」一列放不下（側欄字寬 200px），第幾堂寫在麵包屑與手機底部列。真的公司同一天從側欄拿掉（使用者：「真的公司從新手專區的sidebar移除」），
-// 從小結的按鈕去。兩份 DOM（窄螢幕的「其他頁面」、寬螢幕的釘選側欄）的理由在 SharedSectionNav.vue；列、組標題、展開的樣子在 main.css 的 .rail-*
+// 從小結的按鈕去。兩份 DOM（窄螢幕的「目錄」面板、寬螢幕的釘選側欄）的理由在 SharedSectionNav.vue；列、組標題、展開的樣子在 main.css 的 .rail-*
 const route = useRoute()
 
 const lessons = LEARN_LESSONS.filter(lesson => lesson.steps?.length)
@@ -49,8 +49,9 @@ const current = computed(() => {
 </script>
 
 <template>
-  <!-- 窄螢幕：底部條打開的「其他頁面」。清單在下面再寫一次（兩份都要在 DOM 裡），id 加前綴分開 -->
-  <AppBottomNav :current="current">
+  <!-- 窄螢幕：底部條打開的目錄。清單在下面再寫一次（兩份都要在 DOM 裡），id 加前綴分開。沒有前後頁的鈕：網站版面裡只有 /learn 這一頁，
+       課程是自己的圖層，換步驟用課程上面那一條 -->
+  <AppBottomNav title="新手專區" :current="current">
     <nav aria-label="新手專區">
       <ul class="rail-list">
         <li><NuxtLink to="/learn" class="rail-item">新手專區</NuxtLink></li>

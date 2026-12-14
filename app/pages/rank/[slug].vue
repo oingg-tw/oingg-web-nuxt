@@ -32,7 +32,7 @@ const orderWord = definition.direction === 'desc' ? '由高到低' : '由低到�
 const label = definition.label
 // ETF 的排行（2026-10-21，使用者：「rank 希望 sidebar 區分 普通股與 etf」）：標題寫「台股 ETF 規模排行」，母體是 ETF，說明用 RANK_PAGES 的 note
 const isEtf = definition.universe === 'etf'
-// 手機的膠囊列是這一類的排行（2026-11-25，側欄方案 C：側欄展開的就是這一組，同總覽卡片的分段鈕）；整份目錄在「其他頁面」
+// 手機的膠囊列是這一類的排行（2026-11-25，側欄方案 C：側欄展開的就是這一組，同總覽卡片的分段鈕）；整份目錄在「目錄」面板
 const rankChips = RANK_PAGES.filter(page => page.category === definition.category)
 const categoryName = RANK_CATEGORIES.find(category => category.key === definition.category)?.title ?? ''
 const subject = isEtf ? ` ETF ${label}` : label

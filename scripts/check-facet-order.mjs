@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 const base = process.env.BASE ?? 'http://localhost:3000'
 // 連結是網址的代稱（composition 是 distribution-composition、premium 是 premium-discount）；cookie 存的是 key，下面用到的幾個 key 跟代稱一樣
 const facets = ['distributions', 'distribution-composition', 'expenses', 'returns', 'size', 'premium-discount', 'liquidity', 'holders']
-// 伺服器 HTML 裡每個面向連結第一次出現的位置：側欄（或手機的「其他頁面」）在速覽卡片之前，同一份順序
+// 伺服器 HTML 裡每個面向連結第一次出現的位置：側欄（或手機的「目錄」面板）在速覽卡片之前，同一份順序
 async function firstSeen(cookie) {
   const response = await fetch(`${base}/etf/0050`, { headers: cookie ? { cookie } : {} })
   assert.equal(response.status, 200, '/etf/0050 回 200')

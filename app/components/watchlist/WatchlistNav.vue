@@ -33,8 +33,16 @@ const fixedNodes = computed<StockNavNode[]>(() => [
   // 新增、改名、排序、刪除
   { label: '清單管理', to: () => '/watchlist/lists', trailing: true }
 ])
-// 手機底部條「目前：」：正在看的那一組，或清單管理
+// 手機底部條的頁名：正在看的那一組，或清單管理
 const currentLabel = computed(() => (route.path === '/watchlist/lists' ? '清單管理' : hasLists.value ? activeWatchlist.value?.name ?? null : '觀察清單'))
+// 前一頁、後一頁照側欄的順序：每一組清單，最後是清單管理。清單還在讀的時候兩個鈕先畫成停用，讀到了不會忽然多出來
+const steps = computed(() => {
+  if (loading.value) return { prev: null, next: null }
+  const lists = hasLists.value ? watchlists.value.map(list => ({ label: list.name, to: `/watchlist?list=${list.id}` })) : [{ label: '觀察清單', to: '/watchlist' }]
+  const pages = [...lists, { label: '清單管理', to: '/watchlist/lists' }]
+  const index = route.path === '/watchlist/lists' ? pages.length - 1 : hasLists.value ? watchlists.value.findIndex(list => list.id === activeWatchlist.value?.id) : 0
+  return pageNeighbours(pages, index)
+})
 
 function move(oldIndex: number, newIndex: number) {
   if (!hasLists.value) return
@@ -46,7 +54,7 @@ function move(oldIndex: number, newIndex: number) {
 </script>
 
 <template>
-  <AppBottomNav :current="currentLabel">
+  <AppBottomNav title="觀察清單" :current="currentLabel" :steps="steps">
     <StockPageNavList :items="fixedNodes" :sortable-items="listNodes" :sortable-heading="listNodes.length ? '清單' : ''" label="觀察清單" @reorder="move" />
   </AppBottomNav>
   <AppNavRail>

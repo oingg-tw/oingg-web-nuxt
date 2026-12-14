@@ -45,8 +45,12 @@ const props = defineProps<{
   items: { label: string; to: string; divided?: boolean; heading?: string }[]
   // 不在清單上的頁面（例如新手專區的指標頁）要標成哪一項底下：那一項加 aria-current="true"（2026-10-12）
   activeTo?: string
-  // 手機底部條「目前：」後面再接的狀態（2026-10-19，持股的帳戶：「目前：持股總覽・元大」）。手機看不到側欄，這是唯一看得到的地方
+  // 那種頁自己的名字（選股策略）：手機底部條與清單最上面寫它，不寫它掛的那一項
+  currentLabel?: string
+  // 手機底部條頁名後面再接的狀態（2026-10-19，持股的帳戶：「持股總覽・元大」）。手機看不到側欄，這是唯一看得到的地方
   currentDetail?: string | null
+  // 手機清單打開時的標題，預設同 label（特別股、REIT 寫「國泰特的頁面」，同個股頁）
+  title?: string
 }>()
 
 // 2026-10-07 手機改用全站共用的底部固定條（AppBottomNav），原本是頁首一排會被捲走的按鈕
@@ -61,16 +65,24 @@ const groups = computed(() => props.items.reduce<{ heading?: string; items: type
   return all
 }, []))
 const groupId = useId()
+const exactIndex = computed(() => props.items.findIndex(item => item.to === route.path))
+const parentIndex = computed(() => (exactIndex.value < 0 && props.activeTo ? props.items.findIndex(item => item.to === props.activeTo) : -1))
 const current = computed(() => {
-  const page = props.items.find(item => item.to === route.path || item.to === props.activeTo)?.label ?? null
+  const page = props.items[exactIndex.value]?.label ?? (parentIndex.value >= 0 ? props.currentLabel ?? props.items[parentIndex.value]!.label : null)
   return page && props.currentDetail ? `${page}・${props.currentDetail}` : page
+})
+// 手機底部條的前一頁、後一頁照清單的順序；掛在某一項底下的頁當作排在那一項後面，前一頁就回到那一項
+const steps = computed(() => {
+  const pages = props.items.map(({ label, to }) => ({ label, to }))
+  if (parentIndex.value < 0) return pageNeighbours(pages, exactIndex.value)
+  return { prev: pages[parentIndex.value]!, next: pages[parentIndex.value + 1] ?? null }
 })
 </script>
 
 <template>
   <!-- Narrow widths. The list markup is repeated below rather than extracted into a third
        component: it is five lines, and both copies must exist in the DOM simultaneously. -->
-  <AppBottomNav :current="current">
+  <AppBottomNav :title="title ?? label" :current="current" :steps="steps">
     <nav :aria-label="label">
       <ul class="rail-list">
         <template v-for="(group, index) in groups" :key="index">

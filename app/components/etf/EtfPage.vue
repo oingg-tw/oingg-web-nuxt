@@ -38,6 +38,12 @@ const { facets, move } = useEtfFacetOrder()
 const overviewNodes: StockNavNode[] = [{ label: '指標速覽', icon: Odometer, to: () => etfPath(code.value) }]
 const facetNodes = computed<StockNavNode[]>(() => facets.value.map(facet => ({ label: facet.label, to: () => etfFacetPath(code.value, facet.key) })))
 const navLabel = computed(() => `${shortName.value} ${code.value}`)
+// 手機底部條的前一頁、後一頁照側欄的順序：指標速覽，再來是面向（這個瀏覽器排過的順序）
+const route = useRoute()
+const steps = computed(() => {
+  const pages = [...overviewNodes, ...facetNodes.value].map(node => ({ label: node.label, to: node.to!(code.value) }))
+  return pageNeighbours(pages, pages.findIndex(page => page.to === route.path))
+})
 
 const reportMonth = computed(() => etf.value?.yearMonth ?? null)
 const footer = computed(() => ({
@@ -62,7 +68,7 @@ const footer = computed(() => ({
     :footer="footer"
   >
     <template #nav>
-      <AppBottomNav :current="topic">
+      <AppBottomNav :title="`${shortName}的頁面`" :current="topic" :steps="steps">
         <StockPageNavList :items="overviewNodes" :sortable-items="facetNodes" :label="navLabel" @reorder="move" />
       </AppBottomNav>
       <AppNavRail>

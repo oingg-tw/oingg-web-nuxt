@@ -135,7 +135,7 @@ const contentWidthMode = useContentWidthMode()
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  /* 捲到頭或底不帶動後面的整頁（同手機的「其他頁面」面板）；2026-12-06 對照側欄設計文件補上 */
+  /* 捲到頭或底不帶動後面的整頁（同手機的「目錄」面板）；2026-12-06 對照側欄設計文件補上 */
   overscroll-behavior: contain;
 }
 

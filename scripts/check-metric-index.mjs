@@ -1,9 +1,9 @@
 // 指標總覽（/stock/{code}/metrics，2026-11-29）：13 個母項收成 6 大類、不列這家公司沒有的指標。
 // 判斷不適用的 notApplicableSlugs（shared/utils/metric-pages.ts）用 DEV 量到的三種公司（金控、一般公司、金控集團資本適足率只有半年報），
-// 版面的 metricIndexSections 與上市櫃別的 marketHiddenSlugs（app/utils/stock-page-nav.ts）。Run: node scripts/check-metric-index.mjs（pnpm selfcheck 會跑）
+// 版面的 metricIndexSections、上市櫃別的 marketHiddenSlugs 與手機底部條照它走的前後頁 stockPageSequence（app/utils/stock-page-nav.ts）。Run: node scripts/check-metric-index.mjs（pnpm selfcheck 會跑）
 import assert from 'node:assert/strict'
 import { APPLICABILITY_PROBES, METRIC_PAGES, notApplicableSlugs } from '../shared/utils/metric-pages.ts'
-import { STOCK_METRIC_INDEX, marketHiddenSlugs, metricIndexSections } from '../app/utils/stock-page-nav.ts'
+import { STOCK_METRIC_INDEX, marketHiddenSlugs, metricIndexSections, pageNeighbours, stockPageSequence } from '../app/utils/stock-page-nav.ts'
 
 const slugOf = link => link.to('_').split('/').pop()
 const indexSlugs = new Set(STOCK_METRIC_INDEX.flatMap(group => group.children.map(slugOf)))
@@ -63,5 +63,26 @@ assert.deepEqual(marketHiddenSlugs('sii'), ['institutional-trades'])
 assert.deepEqual(marketHiddenSlugs('otc'), [])
 assert.deepEqual(marketHiddenSlugs(undefined), [])
 for (const slug of [...marketHiddenSlugs('rotc'), ...marketHiddenSlugs('sii')]) assert.ok(indexSlugs.has(slug), `${slug} 不在指標總覽`)
+
+// 手機底部條的前一頁、後一頁（stockPageSequence，2026-12-14）：照指標總覽的順序，指標速覽在最前、指標總覽在最後；這家公司用不到的頁跳過，
+// 直接開了用不到的那一頁，前後照樣從它算起
+const at = (path, hidden = new Set()) => stockPageSequence('2330', path, hidden)
+const gross = at('/stock/2330/gross-margin')
+assert.deepEqual([gross.prev?.label, gross.current?.label, gross.next?.label, gross.current?.section], ['財報三率', '毛利率', '營業利益率', '獲利'])
+const home = at('/stock/2330')
+assert.deepEqual([home.prev, home.current?.label, home.next?.label, home.current?.section], [null, '指標速覽', '基本資料', null])
+const overview = at('/stock/2330/metrics')
+assert.deepEqual([overview.current?.label, overview.next], ['指標總覽', null])
+assert.equal(overview.prev?.to, STOCK_METRIC_INDEX.at(-1).children.at(-1).to('2330'))
+const noGrossMargin = new Set(['gross-margin'])
+assert.equal(at('/stock/2330/margins', noGrossMargin).next?.label, '營業利益率')
+const onHidden = at('/stock/2330/gross-margin', noGrossMargin)
+assert.deepEqual([onHidden.prev?.label, onHidden.current?.label, onHidden.next?.label], ['財報三率', '毛利率', '營業利益率'])
+assert.deepEqual(at('/stock/2330/no-such-page'), { current: null, prev: null, next: null })
+// 目錄裡同一個網址出現兩次的話，findIndex 停在第一個，第二個位置的前後永遠走不到
+const indexPaths = STOCK_METRIC_INDEX.flatMap(group => group.children.map(link => link.to('2330')))
+assert.equal(new Set(indexPaths).size, indexPaths.length, '指標總覽有重複的網址')
+assert.deepEqual(pageNeighbours([{ label: '甲', to: '/a' }, { label: '乙', to: '/b' }], -1), { prev: null, next: null })
+assert.deepEqual(pageNeighbours([{ label: '甲', to: '/a' }, { label: '乙', to: '/b' }], 1), { prev: { label: '甲', to: '/a' }, next: null })
 
 console.log('check-metric-index: ok')

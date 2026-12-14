@@ -18,7 +18,7 @@
 const STORAGE_KEY = 'stock-pinned-metric-slugs'
 
 // 一次最多釘幾個：20（2026-12-10，使用者：「個股 加入指標 開放到 20 檔」）。業務中台那一欄的上限是 50。之前的 12 是為了側邊欄：
-// 固定三列再加 12 列，手機當時的 <details> 抽屜（60dvh ≈ 10 列）就裝不下。現在桌機的側邊欄（AppNavRail）與手機的「其他頁面」面板
+// 固定三列再加 12 列，手機當時的 <details> 抽屜（60dvh ≈ 10 列）就裝不下。現在桌機的側邊欄（AppNavRail）與手機的「目錄」面板
 //（AppBottomNav，60dvh）都會自己捲動，釘選也主要畫成指標速覽的卡片
 export const PINNED_METRIC_LIMIT = 20
 

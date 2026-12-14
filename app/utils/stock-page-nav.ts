@@ -400,7 +400,7 @@ export const METRIC_INDEX_BY_SLUG: ReadonlyMap<string, StockNavNode> = (() => {
 // The label of the leaf the reader is currently on — what the phone nav's collapsed bar shows so
 // the bar says where you ARE, not just that a menu exists（2026-09-23）. Returns null on a path
 // this nav doesn't list（/f-score while it's a pilot, or an unknown sub-page）, and the bar then
-// falls back to a plain「其他頁面」rather than inventing a location.
+// shows only its「目錄」button rather than inventing a location.
 export function activeLabelFor(nodes: StockNavNode[], code: string, path: string): string | null {
   for (const node of nodes) {
     if (node.children) {
@@ -411,6 +411,27 @@ export function activeLabelFor(nodes: StockNavNode[], code: string, path: string
     }
   }
   return null
+}
+
+// 手機底部條的前一頁、後一頁（AppBottomNav 的 steps，2026-12-14 使用者選乙）：目前那一頁在一區頁序裡的前後各一頁，走到頭是 null；
+// 不在頁序裡（index -1）兩個都是 null
+export interface NavPage { label: string, to: string }
+export function pageNeighbours(pages: NavPage[], index: number): { prev: NavPage | null, next: NavPage | null } {
+  return index < 0 ? { prev: null, next: null } : { prev: pages[index - 1] ?? null, next: pages[index + 1] ?? null }
+}
+
+// 個股頁的頁序：指標速覽、指標總覽裡的每一頁（照它的順序，毛利率的前後是財報三率與營業利益率）、指標總覽，頭尾同側欄。這家公司用不到的頁
+// 不走（hidden，同指標總覽不列的），目前這一頁就算用不到也留著，前後從它算起。section：目前這頁在指標總覽的哪一類（底部清單最上面寫
+// 「指標總覽・獲利」）；指標速覽與指標總覽沒有
+export function stockPageSequence(code: string, path: string, hidden: ReadonlySet<string>) {
+  const entry = (node: StockNavNode, section: string | null) => ({ label: node.label, to: node.to!(code), section })
+  const pages = [
+    ...STOCK_NAV_ITEMS.filter(item => !item.trailing).map(item => entry(item, null)),
+    ...STOCK_METRIC_INDEX.flatMap(group => (group.children ?? []).map(link => entry(link, group.section ?? group.label))),
+    ...STOCK_NAV_ITEMS.filter(item => item.trailing).map(item => entry(item, null))
+  ].filter(page => page.to === path || !hidden.has(page.to.split('/').pop()!))
+  const index = pages.findIndex(page => page.to === path)
+  return { current: pages[index] ?? null, ...pageNeighbours(pages, index) }
 }
 
 // 指標總覽的版面（2026-11-29）：藏掉這家公司用不到的（hidden），空掉的組與類整個不畫；相鄰、section 相同的母項併成一類。

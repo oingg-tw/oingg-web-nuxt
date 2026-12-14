@@ -51,7 +51,7 @@ const footer = {
     :footer="footer"
   >
     <template #nav>
-      <SharedSectionNav :label="`${shortName} ${code}`" :items="preferredFacetItems(code)" />
+      <SharedSectionNav :label="`${shortName} ${code}`" :title="`${shortName}的頁面`" :items="preferredFacetItems(code)" />
     </template>
     <slot />
   </StockPageShell>
