@@ -24,6 +24,8 @@ export interface EtfDetail {
   trackingIndex: string | null
   // 月報年月 "YYYY-MM"
   yearMonth: string
+  // 集保戶數與月增率的年月（集保結算所，2026-12-14 起；跟月報誰先出不一定，見 etfFieldMonth）
+  custodyYearMonth?: string | null
   // expenseRatioHistory、annualReturnHistory 是陣列，其他都是單一值
   values: Record<string, EtfValue | ExpenseRatioYear[] | AnnualReturnYear[]>
   // 集保（基金資訊觀測站）的基金基本資料（2026-11-21）；集保還沒收錄的新 ETF 是 null。asOfDate 也是 values.riskLevel 的日期
@@ -100,8 +102,9 @@ export interface EtfMonthlyPoint {
   // 受益權單位數（數據中台 236cd83，2026-11-23）：月報的 units_outstanding，加掛外幣的是整檔合計
   numberOfUnitsIssued?: number | null
   netFlow: number | null
-  // 公會獨有、先藏（SITCA_ONLY_ETF_FIELDS，2026-11-23）：伺服器拿掉，所以現在不會有
+  // 定期定額金額 11-23 當公會獨有藏過、11-24 恢復（SITCA_ONLY_ETF_FIELDS）；戶數同一份月報
   dcaAmount?: number | null
+  dcaAccountCount?: number | null
   marketShareRate: number | null
   nav: number | null
   statutoryAumThreshold: number | null

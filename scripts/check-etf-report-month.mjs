@@ -15,7 +15,8 @@ async function headsWith(months) {
     const response = await route.fetch()
     const json = await response.json()
     json.results = json.results.map((row) => {
-      const mocked = { ...row, ...months }
+      // 集保戶數給一個值：上游那個月還沒有時是 null，格子就不是連結
+      const mocked = { ...row, ...months, values: { ...row.values, custodyAccountCount: row.values.custodyAccountCount ?? 1000 } }
       if (!('custodyYearMonth' in months)) delete mocked.custodyYearMonth
       return mocked
     })
@@ -24,8 +25,10 @@ async function headsWith(months) {
   await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded', timeout: 90000 })
   await page.locator('.el-table__body tbody tr').first().waitFor({ timeout: 60000 })
   const heads = (await page.locator('.screener-result-table__column-label').allInnerTexts()).map(text => text.trim())
+  // 集保戶數的格子連到規模那一頁的集保戶數那一段（2026-12-14，原本連到頁首，那一頁沒有這個數字）
+  const custodyLinks = await page.locator('.el-table__body a[href$="/size#etf-custody"]').count()
   await context.close()
-  return heads
+  return { heads, custodyLinks }
 }
 
 const failures = []
@@ -33,8 +36,9 @@ for (const [name, months, custodyMonth] of [
   ['上游還沒給集保的月份', { yearMonth: '2026-09' }, '2026-09'],
   ['集保的月份比月報早一個月', { yearMonth: '2026-09', custodyYearMonth: '2026-08' }, '2026-08']
 ]) {
-  const heads = await headsWith(months)
-  console.log(`${name}：${heads.join('、')}`)
+  const { heads, custodyLinks } = await headsWith(months)
+  console.log(`${name}：${heads.join('、')}；集保戶數連到 #etf-custody 的格子 ${custodyLinks} 個`)
+  if (!custodyLinks) failures.push(`${name}：集保戶數的格子沒有連到 /size#etf-custody`)
   const custody = heads.filter(label => label.startsWith('集保戶數'))
   failures.push(
     ...['規模 2026-09', '近1年報酬率 2026-09'].filter(label => !heads.includes(label)).map(label => `${name}：表頭沒有「${label}」`),

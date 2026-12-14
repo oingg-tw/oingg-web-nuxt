@@ -307,8 +307,10 @@ export function useEtfSource(): UniverseSource {
     run,
     rowLink: etfPath,
     cellLink: (symbol: string, fieldId: string) => {
-      const facet = etfFieldFacet(snapshotField(fieldId))
-      return facet ? etfFacetPath(symbol, facet) : null
+      const field = snapshotField(fieldId)
+      const facet = etfFieldFacet(field)
+      // 集保戶數在規模那一頁是自己一段，在 35 個月的表格下面，直接跳過去（2026-12-14）
+      return facet ? `${etfFacetPath(symbol, facet)}${isEtfCustodyField(field) ? '#etf-custody' : ''}` : null
     },
     sortMode: 'server'
   }
