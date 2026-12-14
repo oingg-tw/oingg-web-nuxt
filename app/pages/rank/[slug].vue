@@ -47,6 +47,8 @@ const metric = computed(() => (definition.metricCode ? findMetricInSchema(catalo
 //
 // 承諾的數字跟表格列數不一致是最容易被讀者抓到的那種錯：他們會數。
 const shownCount = computed(() => rows.value.length)
+// 一列都沒有時不寫檔數（2026-12-14：集保的 11 月 ETF 統計比基金月報晚到，集保戶數月增排行的標題寫成「前 0 檔」、描述是「前 0 檔：。」）
+const empty = computed(() => !allRows.value.length)
 // 少於 50 列要說出原因，否則「取前 29 檔」看起來像隨便挑的。只有設了基期門檻的頁面才有這句。
 const floorNote = definition.growthBaseFloor
   ? '已排除基期數值過小的公司。'
@@ -72,6 +74,7 @@ const valueText = (value: number | null) => rankValueText(definition, value)
 // 上游的 ETF 篩選結果不帶逐列日期（資料月份寫在標題與答句），沒有日期就不畫那一欄
 const hasRowDates = computed(() => rows.value.some(row => row.knowledgeDate))
 const dateLabel = rankDateLabel(definition)
+const emptyText = computed(() => `${asOf.value ? `${dateLabel} ${asOf.value} ` : ''}目前沒有這個指標的排行資料。`)
 
 // Facts a reader should hold next to this particular field — descriptive, never evaluative.
 const FIELD_NOTES: Record<string, string> = {
@@ -88,8 +91,10 @@ const FIELD_NOTES: Record<string, string> = {
 const topThreeOf = (list: RankingRow[]) => list.slice(0, 3).map(row => `第 ${row.rank} 名 ${row.name}（${row.symbol}）${valueText(row.value)}${unit.value === '%' ? '%' : unit.value ? ` ${unit.value}` : ''}`).join('、')
 
 const { breadcrumbs } = useHubPageSeo({
-  title: () => `台股${subject}排行：${orderWord}前 ${allRows.value.length} 檔`,
-  description: () => clampDescription(`${asOf.value ? `${asOf.value} ` : ''}台股${subject}${orderWord}前 ${allRows.value.length} 檔：${topThreeOf(allRows.value)}。名次為數值排序位置，附${asOf.value ? `${dateLabel}與` : ''}指標說明。`),
+  title: () => (empty.value ? `台股${subject}排行` : `台股${subject}排行：${orderWord}前 ${allRows.value.length} 檔`),
+  description: () => clampDescription(empty.value
+    ? `台股${subject}排行，依${label}${orderWord}排序。${emptyText.value}`
+    : `${asOf.value ? `${asOf.value} ` : ''}台股${subject}${orderWord}前 ${allRows.value.length} 檔：${topThreeOf(allRows.value)}。名次為數值排序位置，附${asOf.value ? `${dateLabel}與` : ''}指標說明。`),
   path: rankPath(slug),
   breadcrumbs: [
     { label: '首頁', to: '/' },
@@ -102,7 +107,7 @@ const { breadcrumbs } = useHubPageSeo({
 
 <template>
   <div class="app-page rank-page">
-    <h1 class="app-page__title rank-page__title">台股{{ subject }}排行：{{ orderWord }}前 {{ allRows.length }} 檔<template v-if="asOf">（{{ asOf }}）</template></h1>
+    <h1 class="app-page__title rank-page__title">台股{{ subject }}排行<template v-if="!empty">：{{ orderWord }}前 {{ allRows.length }} 檔<template v-if="asOf">（{{ asOf }}）</template></template></h1>
     <StockBreadcrumb :items="breadcrumbs" />
     <RankNav />
 
@@ -135,7 +140,7 @@ const { breadcrumbs } = useHubPageSeo({
     </div>
 
     <section class="stock-page-section" aria-labelledby="rank-table-heading">
-      <h2 id="rank-table-heading" class="stock-page-section__title">{{ tableSubject.trim() }}{{ orderWord }}的前 {{ shownCount }} 檔是哪些？</h2>
+      <h2 id="rank-table-heading" class="stock-page-section__title">{{ tableSubject.trim() }}{{ orderWord }}<template v-if="empty">是哪幾檔？</template><template v-else>的前 {{ shownCount }} 檔是哪些？</template></h2>
       <div v-if="groups.length > 1" class="rank-page__filter rank-page__filter--wide">
         <span aria-hidden="true">基金類型</span>
         <el-radio-group v-model="fundType" aria-label="基金類型">
@@ -143,7 +148,8 @@ const { breadcrumbs } = useHubPageSeo({
           <el-radio-button v-for="group in groups" :key="group.name" :value="group.name">{{ group.name }}</el-radio-button>
         </el-radio-group>
       </div>
-      <p class="hub-answer">
+      <p v-if="empty" class="hub-answer">{{ emptyText }}</p>
+      <p v-else class="hub-answer">
 {{ universeText }}依數值{{ orderWord }}排序，取前 {{ shownCount }} 檔<template v-if="asOf">；{{ dateLabel }} {{ asOf }}</template>。<template v-if="populationNote">{{ populationNote }}</template><template v-if="floorNote">{{ floorNote }}</template>
       </p>
       <SharedTable v-if="rows.length" class="rank-page__table" :label="`${tableSubject.trim()}排行`" :caption="`台股${tableSubject}${orderWord}前 ${shownCount} 檔`">
@@ -166,7 +172,6 @@ const { breadcrumbs } = useHubPageSeo({
           </tr>
         </tbody>
       </SharedTable>
-      <p v-else class="hub-answer">目前沒有這個指標的排行資料。</p>
       <p class="hub-disclaimer">本頁面提供之客觀排行與指標統計僅供研究參考，非屬投顧法之推薦買賣建議，使用者應獨立審慎評估風險。</p>
     </section>
 
