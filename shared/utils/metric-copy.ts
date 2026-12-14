@@ -182,13 +182,13 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   dividendPayoutRatio: {
-    pin: 'a1f36b8d28ba',
+    pin: '946604e909be',
     definition:
       '公司把賺到的錢，拿多少比例出來發現金股利給股東。有兩種算法：年度口徑是某一年的盈餘配出去的股利除以該年的每股盈餘，分子分母落在同一年，個股頁預設看這一種；近四季口徑是近四季實際發出去的股利現金除以近四季淨利。'
   },
 
   dividendCoverageRatio: {
-    pin: '6f1d5e75d27b',
+    pin: '345f488a2be3',
     // 2026-12-13 重讀（數據中台 dbff04cd，2026-12-09 年數合成一支）：近 3／5／10 年併進這一支、頁面切得到，原本寫「有兩種算法」。
     // v5（2026-12-02）查得到配現金的決議卻缺分派列是缺資料、不當作不配，文案原本就沒寫成不配，不用改
     definition:
@@ -196,7 +196,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   shareholderYield: {
-    pin: '5630ee253592',
+    pin: '7512d4fbcdb1',
     definition:
       '公司一年回饋給股東的總金額，相當於市值的多少比例。它把兩種回饋方式加在一起：發現金股利，以及買回自家股票。'
   },
