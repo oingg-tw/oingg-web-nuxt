@@ -1,28 +1,50 @@
 // ETF 篩選的基金月報欄位，欄名寫月份（2026-11-07）：規模、報酬率是月底的數字，跟逐日的收盤價、淨值放在一起要看得出不是同一天。
-// 月份要等查詢回來，欄位物件早就建好了，這裡驗表頭真的跟著變。訪客，查詢是真的，只在回應補上 yearMonth（本機上游還沒有這個欄位時也驗得到）。
+// 集保戶數與月增率寫集保自己的月份（2026-12-14，數據中台 custodyYearMonth；上游還沒給時照舊寫 yearMonth）。
+// 月份要等查詢回來，欄位物件早就建好了，這裡驗表頭真的跟著變。訪客，查詢是真的，只在回應改月份（本機上游還沒有這些欄位時也驗得到）。
 // Run: 本機 dev（:3000）開著，node scripts/check-etf-report-month.mjs（BASE_URL 可換 DEV）
 import { chromium } from 'playwright'
 
 const base = process.env.BASE_URL ?? 'http://localhost:3000'
+const path = '/screener/etf?c=close,nav,aum,return1y,custodyAccountCount,custodyAccountCountMonthlyChangeRate'
 const browser = await chromium.launch()
-const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage()
-await page.route('**/api/core/etf-screener', async (route) => {
-  const response = await route.fetch()
-  const json = await response.json()
-  json.results = json.results.map(row => ({ ...row, yearMonth: '2026-09' }))
-  await route.fulfill({ response, json })
-})
 
-await page.goto(`${base}/screener/etf`, { waitUntil: 'domcontentloaded', timeout: 90000 })
-await page.locator('.el-table__body tbody tr').first().waitFor({ timeout: 60000 })
-const heads = (await page.locator('.screener-result-table__column-label').allInnerTexts()).map(text => text.trim())
+async function headsWith(months) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const page = await context.newPage()
+  await page.route('**/api/core/etf-screener', async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    json.results = json.results.map((row) => {
+      const mocked = { ...row, ...months }
+      if (!('custodyYearMonth' in months)) delete mocked.custodyYearMonth
+      return mocked
+    })
+    await route.fulfill({ response, json })
+  })
+  await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded', timeout: 90000 })
+  await page.locator('.el-table__body tbody tr').first().waitFor({ timeout: 60000 })
+  const heads = (await page.locator('.screener-result-table__column-label').allInnerTexts()).map(text => text.trim())
+  await context.close()
+  return heads
+}
+
+const failures = []
+for (const [name, months, custodyMonth] of [
+  ['上游還沒給集保的月份', { yearMonth: '2026-09' }, '2026-09'],
+  ['集保的月份比月報早一個月', { yearMonth: '2026-09', custodyYearMonth: '2026-08' }, '2026-08']
+]) {
+  const heads = await headsWith(months)
+  console.log(`${name}：${heads.join('、')}`)
+  const custody = heads.filter(label => label.startsWith('集保戶數'))
+  failures.push(
+    ...['規模 2026-09', '近1年報酬率 2026-09'].filter(label => !heads.includes(label)).map(label => `${name}：表頭沒有「${label}」`),
+    ...['收盤價', '淨值'].filter(label => !heads.includes(label)).map(label => `${name}：逐日的欄位「${label}」不該帶月份`),
+    ...(custody.length === 2 ? [] : [`${name}：集保戶數的欄位應該有 2 欄，量到 ${custody.length} 欄`]),
+    ...custody.filter(label => !label.endsWith(` ${custodyMonth}`)).map(label => `${name}：「${label}」應該寫 ${custodyMonth}`)
+  )
+}
 await browser.close()
 
-const failures = [
-  ...['規模 2026-09', '近1年報酬率 2026-09'].filter(label => !heads.includes(label)).map(label => `表頭沒有「${label}」`),
-  ...['收盤價', '淨值'].filter(label => !heads.includes(label)).map(label => `逐日的欄位「${label}」不該帶月份`)
-]
-console.log(`表頭：${heads.join('、')}`)
 if (failures.length) {
   for (const failure of failures) console.log(`FAIL: ${failure}`)
   process.exit(1)

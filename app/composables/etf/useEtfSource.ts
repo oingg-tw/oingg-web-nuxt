@@ -3,6 +3,7 @@ import type { ColumnPresetTemplate } from '~/composables/screener/useScreenerCol
 import type { SnapshotMetric, UniverseQuery, UniverseResult, UniverseSource, UniverseTemplate } from '~/composables/screener/useUniverseScreener'
 import type { ScreenerResultTableColumn } from '~/components/shared/SharedMetricTable.vue'
 import type { ExpenseRatioYear } from '#shared/types/screener-detail'
+import type { EtfMonths } from '#shared/utils/etf-month'
 
 // ETF 篩選的資料來源（2026-10-15 三組篩選重新設計）。型錄 GET /etf-screener/filters、查詢 POST /etf-screener，都是 業務中台。
 // 畫面與「我的篩選」的儲存跟另外兩組共用（ScreenerPageShell、useUniverseScreener），這裡只放 ETF 自己的部分。
@@ -42,8 +43,9 @@ interface EtfScreenerRow {
   companyName: string | null
   issuerName: string
   category: string | null
-  // 基金月報的月份（"2026-09"）；一次回應每列都是同一個月
+  // 基金月報的月份（"2026-09"）；一次回應每列都是同一個月。集保戶數與月增率的月份是 custodyYearMonth（etfFieldMonth）
   yearMonth?: string | null
+  custodyYearMonth?: string | null
   values: Record<string, EtfValue | ExpenseRatioYear[]>
 }
 
@@ -143,8 +145,8 @@ function formatValue(field: EtfFilterField | undefined, raw: string | number | n
 export function useEtfSource(): UniverseSource {
   const catalog = useState<EtfFilterCategory[] | null>('etf-screener-catalog', () => null)
   const catalogFailure = shallowRef<unknown>(null)
-  // 記在 cookie：欄寬照欄名估，月份晚到的話欄名先短後長，整排欄位左右移（/watchlist 重新整理時）
-  const reportMonth = useCookie<string | null>('etf-report-month', { maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
+  // 記在 cookie：欄寬照欄名估，月份晚到的話欄名先短後長，整排欄位左右移（/watchlist 重新整理時）。基金月報與集保各一個月份（2026-12-14 起）
+  const reportMonths = useCookie<EtfMonths | null>('etf-report-months', { maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
 
   async function loadCatalog() {
     try {
@@ -213,9 +215,10 @@ export function useEtfSource(): UniverseSource {
     return {
       field: fieldId,
       // 不用「（2025）」：表格在「顯示期別」關閉時會拿掉結尾的括號（那是普通股的期別）
-      // 基金月報的欄位（規模與資金、報酬率）寫上月份，才不會跟逐日的收盤價看成同一天。月份要等查詢回來，欄位物件早就建好了，所以用 getter
+      // 基金月報的欄位（規模與資金、報酬率）寫上月份，才不會跟逐日的收盤價看成同一天；集保戶數寫集保的月份。月份要等查詢回來，欄位物件早就建好了，所以用 getter
       get label() {
-        return reportMonth.value && (facet === 'size' || facet === 'returns') ? `${name} ${reportMonth.value}` : name
+        const month = facet === 'size' || facet === 'returns' ? etfFieldMonth(field, reportMonths.value) : null
+        return month ? `${name} ${month}` : name
       },
       format: raw => formatValue(meta ?? (year ? { field, label: '', kind: 'numeric', unit: '%' } : undefined), raw),
       sortable: year ? 'client' : 'server',
@@ -282,7 +285,9 @@ export function useEtfSource(): UniverseSource {
     body.sortField = sort.field
     body.order = sort.order
     const response = await (currentUser.value ? authedFetch : apiFetch)<EtfScreenerResponse>('/etf-screener', { method: 'POST', body })
-    reportMonth.value = response.results[0]?.yearMonth ?? reportMonth.value
+    // 有列才換：照這次回應的月份，不留上一次的（集保的月份上游還沒給時是 null，欄名改寫 yearMonth）
+    const first = response.results[0]
+    if (first) reportMonths.value = { yearMonth: first.yearMonth ?? null, custodyYearMonth: first.custodyYearMonth ?? null }
     return { rows: response.results.map(toRow), total: response.count, totalPages: response.totalPages }
   }
 

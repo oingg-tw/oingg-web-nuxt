@@ -500,7 +500,7 @@ const ETF_FUND_TYPE_ORDER = ['股票型', '債券型', '槓桿型／反向型', 
 
 async function runEtfRanking(definition: RankPageDefinition): Promise<RankingPageData> {
   // companyName 沒有值：原本 ""，業務中台第 3 批起 null，名稱改用代號
-  type EtfResult = { symbol: string; companyName: string | null; yearMonth: string | null; values: Record<string, string | number | boolean | null> }
+  type EtfResult = EtfMonths & { symbol: string; companyName: string | null; values: Record<string, string | number | boolean | null> }
   const results: EtfResult[] = []
   for (let page = 1, totalPages = 1; page <= totalPages; page += 1) {
     const response = await businessFetch<{ totalPages: number; results: EtfResult[] }>('/etf-screener', {
@@ -525,7 +525,8 @@ async function runEtfRanking(definition: RankPageDefinition): Promise<RankingPag
   const groups = [...new Set(ranked.map(entry => entry.result.values.fundType).filter((name): name is string => typeof name === 'string'))]
     .sort((a, b) => typeOrder(a) - typeOrder(b))
     .map(name => ({ name, rows: toRows(ranked.filter(entry => entry.result.values.fundType === name)) }))
-  const reportMonth = definition.monthlyReport ? results[0]?.yearMonth ?? null : null
+  // 集保戶數月增率寫集保的月份（custodyYearMonth，2026-12-14）
+  const reportMonth = definition.monthlyReport ? etfFieldMonth(definition.field, results[0]) : null
   // 全年數字（總費用率）是哪一年的：上游直接給 expenseRatioYear（數據中台 b7a196e，2026-11-04；原本在 expenseRatio{年} 裡找跟它
   // 一樣的那一年）。第一名沒有就不標，不猜
   // 直接打 /etfs/{代號}，不用 screener-data.ts 的 cachedEtf：那個檔案讀這裡的 TTL_STATIC，互相 import 時模組初始化順序會撞
