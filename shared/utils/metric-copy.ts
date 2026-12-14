@@ -92,19 +92,19 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   grossMargin: {
-    pin: 'bac4d7b1c40b',
+    pin: '29b3bfe0d165',
     definition:
       '每賣 100 元的東西，扣掉原料、人工、製造這些直接成本之後，還剩下多少。剩得多，通常代表產品賣得起價錢，或成本壓得住。'
   },
 
   operatingMargin: {
-    pin: '5f56c96f02a3',
+    pin: 'd95ce24552c3',
     definition:
       '每賣 100 元的東西，扣掉直接成本，再扣掉推銷、管理、研發這些營運費用之後，本業還剩下多少。它不含匯兌、賣資產這類跟本業無關的損益。'
   },
 
   netProfitMargin: {
-    pin: '302ccc7b6ac1',
+    pin: '1268a06bc76d',
     definition:
       '每賣 100 元的東西，把所有成本、費用、利息和稅都扣完之後，最後真正留下多少。淨利用整間公司的總額，包含子公司裡其他股東應得的那一份，跟券商看盤軟體和證交所的算法一樣；少數財報缺總額的期別，改用母公司股東應得的數字。'
   },
@@ -130,7 +130,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   psr: {
-    pin: 'd1b4bbbc540e',
+    pin: '71d95d393075',
     definition:
       '市場願意為公司每 1 元的營收付出多少倍的價格。算法是市值除以近四季營收。它常用在虧損或獲利極不穩定、本益比算不出來的公司。'
   },
@@ -162,7 +162,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   ocfMargin: {
-    pin: 'b95701d9bba1',
+    pin: 'c5089223aa98',
     definition:
       '每收到 100 元營收，實際變成多少營業現金流入。它跟損益表上的淨利率互為對照：一個看帳面獲利，一個看實際收到的現金。'
   },
@@ -170,7 +170,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   // 2026-10-23 開頁。上游的敘述是空的：定義的事實取自 analysis-ts 的計算（computeFcfMargin：營業現金流加上現金流量表原本就是負數的
   // 資本支出，近四季加總後相除；只有近四季）、同一個資本支出科目的 capexToRevenue 文案，以及實測的恆等式（metric-pages.ts）
   fcfMargin: {
-    pin: '155f88b1c6b4',
+    pin: 'b871c31a52cf',
     definition:
       '每收到 100 元營收，扣掉買設備、蓋廠房的錢之後，還剩多少現金可以自由運用。算法是近四季的自由現金流（營業現金流減掉購置不動產、廠房及設備的支出）除以近四季營收。'
   },
@@ -182,13 +182,13 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   dividendPayoutRatio: {
-    pin: 'b9fc873ffbe8',
+    pin: 'a1f36b8d28ba',
     definition:
       '公司把賺到的錢，拿多少比例出來發現金股利給股東。有兩種算法：年度口徑是某一年的盈餘配出去的股利除以該年的每股盈餘，分子分母落在同一年，個股頁預設看這一種；近四季口徑是近四季實際發出去的股利現金除以近四季淨利。'
   },
 
   dividendCoverageRatio: {
-    pin: '5d1ea5b74326',
+    pin: '6f1d5e75d27b',
     // 2026-12-13 重讀（數據中台 dbff04cd，2026-12-09 年數合成一支）：近 3／5／10 年併進這一支、頁面切得到，原本寫「有兩種算法」。
     // v5（2026-12-02）查得到配現金的決議卻缺分派列是缺資料、不當作不配，文案原本就沒寫成不配，不用改
     definition:
@@ -196,13 +196,13 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   shareholderYield: {
-    pin: '711ed2e7e9b9',
+    pin: '5630ee253592',
     definition:
       '公司一年回饋給股東的總金額，相當於市值的多少比例。它把兩種回饋方式加在一起：發現金股利，以及買回自家股票。'
   },
 
   revenueGrowthRate: {
-    pin: '6bf2ab07adde',
+    pin: 'b8714026a96a',
     definition:
       '營收比一年前同一段期間多了或少了多少：單季對去年同季、近四季對前一年的近四季、年度對前一年度。跟去年同期比而不是跟上一期比，是為了不受淡旺季造成的落差影響。'
   },
@@ -220,13 +220,13 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   capexToRevenue: {
-    pin: '2ddf4b4366b7',
+    pin: 'e00794c33a2b',
     definition:
       '每收到 100 元營收，公司拿多少去買設備、蓋廠房。金額取自現金流量表裡購置不動產、廠房及設備的支出。'
   },
 
   rdIntensity: {
-    pin: '48cdfce93584',
+    pin: '631f63139ff3',
     definition:
       '每收到 100 元營收，公司拿多少去做研發。'
   },
