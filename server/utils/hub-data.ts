@@ -488,7 +488,8 @@ async function runScreenerRanking(definition: RankPageDefinition): Promise<Ranki
 }
 
 // ETF 的排行（2026-10-21）：ETF 篩選同一支 POST /etf-screener，依一個欄位排序，去掉沒有值的取前 50。
-// 基金月報的欄位用每一列帶的月報月份 yearMonth（數據中台 e8d5cab，2026-11-07 上 DEV；一次回應每列都是同一個月），其他欄位不寫日期。
+// 基金月報的欄位用每一列帶的月報月份 yearMonth（數據中台 e8d5cab，2026-11-07 上 DEV；一次回應每列都是同一個月），集保戶數用集保自己的
+// 月份 custodyYearMonth（2026-12-14，一樣每列同一個月；etfFieldMonth），其他欄位不寫日期。
 // 基金類型的簡易篩選（同日，使用者：「總費用率 rank要給簡易篩選 因為債券明顯費用率比較低」；實測總費用率前 50 檔有 43 檔債券）：
 // groups 是每一類自己的前 50 檔、名次從 1 起算，所以全部 ETF 都要拿（約 340 檔，上游每頁最多 200）。類型照上游 fundType（投信投顧公會
 // 基金類型的第二層，analysis-ts 8dad5785、業務中台 6db5156，2026-10-21 上 DEV），跟 ETF 篩選的「基金類型」同一組。原本用 assetClass：
@@ -513,7 +514,7 @@ async function runEtfRanking(definition: RankPageDefinition): Promise<RankingPag
   const ranked = results
     .map(result => ({ result, value: numericValue(result.values[definition.field]) }))
     .filter((entry): entry is { result: EtfResult; value: number } => entry.value !== null)
-  // 逐列日期只有給了 dateField 的排行才有（折溢價率的 tradeDate）；基金月報的數字用月報月份，寫在 asOf
+  // 逐列日期只有給了 dateField 的排行才有（折溢價率的 tradeDate）；每月公布的數字用列上的月份（etfFieldMonth），寫在 asOf
   const dateOf = (result: EtfResult) => {
     const date = definition.dateField ? result.values[definition.dateField] : null
     return typeof date === 'string' ? date : null
