@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CircleClose, Search } from '@element-plus/icons-vue'
-import type { Component } from 'vue'
+import type { Component, Ref } from 'vue'
 import type { PeriodOption, RangePreset } from '~/composables/screener/useFilterSchema'
 
 // 方案 A（2026-11-29，使用者：「設定範圍 這個彈窗 看起來髒髒的 請出設計」，選「設定範圍採用方案A」；設計圖
@@ -25,6 +25,8 @@ const props = defineProps<{
   unit?: string
   // 常用範圍（2026-11-24，數據中台的 rangePresets，已照期別篩過）：點了填上下限，之後照樣能改
   presets?: RangePreset[]
+  // 金額總數（amountInputScale）：框裡寫原值 ÷ scale（億），寫回去乘回原值；網址與存檔照原值
+  scale?: number | null
 }>()
 
 const emit = defineEmits<{
@@ -139,12 +141,19 @@ watch(mode, next => {
   }
 })
 
+// 框裡的數字：金額總數是原值 ÷ scale（100 億元的原值 10000000000），其他照原值。清空時 el-input-number 給 null
+const shown = (model: Ref<number | null>) => computed<number | null>({
+  get: () => (model.value === null || !props.scale ? model.value : model.value / props.scale),
+  set: value => { model.value = value == null || !props.scale ? value ?? null : Math.round(value * props.scale) }
+})
+const shownMin = shown(min)
+const shownMax = shown(max)
 // 'equal' shows one input that writes the same value into both min and max at once.
 const equalValue = computed<number | null>({
-  get: () => min.value,
+  get: () => shownMin.value,
   set: value => {
-    min.value = value
-    max.value = value
+    shownMin.value = value
+    shownMax.value = value
   }
 })
 
@@ -267,12 +276,12 @@ defineExpose({ reset })
             <template v-if="unit" #suffix><span class="range-editor__unit">{{ unit }}</span></template>
           </el-input-number>
           <template v-else>
-            <el-input-number v-if="mode !== 'below'" v-model="min" class="range-editor__input" :controls="false" align="left" aria-label="下限">
+            <el-input-number v-if="mode !== 'below'" v-model="shownMin" class="range-editor__input" :controls="false" align="left" aria-label="下限">
               <template #prefix><span class="range-editor__label">下限</span></template>
               <template v-if="unit" #suffix><span class="range-editor__unit">{{ unit }}</span></template>
             </el-input-number>
             <span v-if="mode === 'between' || mode === 'outside'" class="range-editor__sep" aria-hidden="true">～</span>
-            <el-input-number v-if="mode !== 'above'" v-model="max" class="range-editor__input" :controls="false" align="left" aria-label="上限">
+            <el-input-number v-if="mode !== 'above'" v-model="shownMax" class="range-editor__input" :controls="false" align="left" aria-label="上限">
               <template #prefix><span class="range-editor__label">上限</span></template>
               <template v-if="unit" #suffix><span class="range-editor__unit">{{ unit }}</span></template>
             </el-input-number>

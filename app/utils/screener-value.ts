@@ -53,6 +53,15 @@ export function formatScreenerValue(raw: string | number | null | undefined, uni
   return groupThousands(value)
 }
 
+// 金額總數的條件用億填（設計待選的甲，2026-12-14 使用者「都按照建議實作」）：市值這類 11 位數的原值，手機上設定範圍的框只看得到「100000000(」，膠囊寫「≥ 10000000000」
+// 看不出是 100 億。網址、存檔與上游照原值（元、千元），只有畫面換算；常用範圍本來就寫「100 億元以上」。
+// 型錄沒標哪些是總額（元也用在每股數字、ETF 的淨值與員工薪資的平均數、中位數）：千元的都是總額，元的列在這裡（普通股四支、ETF 四支）。
+// shortcut: 元的總額是網站列的，型錄有標記時改讀型錄
+const YUAN_TOTALS = new Set(['marketCap', 'liveMarketCap', 'ncav', 'nonManagerialEmployeeSalaryTotal', 'aum', 'netFlow', 'dcaAmount', 'statutoryAumThreshold'])
+export const AMOUNT_INPUT_UNIT = '億'
+export const amountInputScale = (fieldId: string | null | undefined, unit: string | null | undefined): number | null =>
+  unit === '千元' ? 1e5 : unit === '元' && YUAN_TOTALS.has(fieldId?.split('.')[0] ?? '') ? 1e8 : null
+
 // 只能當欄位、不能當條件：特別股的發行日（columnOnly）與型錄的日期型欄位（kind: 'date'，2026-12-09 數據中台的下一次股利日期；
 // 使用者定第一版只排序和顯示）。日期原樣顯示 YYYY-MM-DD、照字串排（compareFieldValues），第一下從近到遠（SharedMetricTable 的 sortOrdersFor）。
 // 下一次股利的另外兩支（種類、每股現金）第一版也只當欄位（數據中台 12-09 照使用者的「第一版只能排序和顯示」三支一起讀；要開放哪一支，它先問使用者再通知）。

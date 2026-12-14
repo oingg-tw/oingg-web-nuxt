@@ -1,7 +1,7 @@
 // 篩選狀態放進網址的編碼與解析（app/utils/screener-url.ts，2026-10-22）。網址是任何人都能改的輸入：格式不對的要略過，不能讓頁面拿去查
 import assert from 'node:assert/strict'
 import { decodeScreenerQuery, encodeScreenerQuery, sameFilters } from '../app/utils/screener-url.ts'
-import { EX_DIVIDEND_MONTH_OPTIONS, compareFieldValues, findScreenerOption, formatScreenerValue, isColumnOnly, wireFilters, wireValue } from '../app/utils/screener-value.ts'
+import { EX_DIVIDEND_MONTH_OPTIONS, amountInputScale, compareFieldValues, findScreenerOption, formatScreenerValue, isColumnOnly, wireFilters, wireValue } from '../app/utils/screener-value.ts'
 import { formatSignificantDigits, groupThousands, minusSign } from '../shared/utils/number-format.ts'
 
 Object.assign(globalThis, { formatSignificantDigits, groupThousands, minusSign }) // screener-value.ts 讀自動匯入
@@ -68,6 +68,15 @@ assert.equal(formatScreenerValue('2026-12-15', undefined, 'nextDividendEventDate
 assert.equal(formatScreenerValue(null, undefined, 'nextDividendEventDate.EOD'), '－')
 // 千元換成元再寫萬／億／兆（2026-12-13 國泰金的資產總額寫成「149.1億」，實際 14.91兆）；元的照原值
 assert.equal(formatScreenerValue(14906745192, '千元', 'bankAssets.Q'), '14.91兆')
+// 金額總數的條件用億填（設計待選的甲，2026-12-14）：千元的都是總額（÷1e5），元的只有列出來的總額（÷1e8）；每股的元、員工薪資的平均數不換
+assert.equal(amountInputScale('bankAssets.Q', '千元'), 1e5)
+assert.equal(amountInputScale('marketCap.EOD', '元'), 1e8)
+assert.equal(amountInputScale('nonManagerialEmployeeSalaryTotal.FY', '元'), 1e8)
+assert.equal(amountInputScale('aum.snapshot', '元'), 1e8)
+assert.equal(amountInputScale('nonManagerialEmployeeSalaryMean.FY', '元'), null)
+assert.equal(amountInputScale('eps.TTM', '元'), null)
+assert.equal(amountInputScale('roe.TTM', '%'), null)
+assert.equal(amountInputScale(null, '元'), null)
 assert.equal(formatScreenerValue(5000, '千元', 'bankAssets.Q'), '500萬')
 assert.equal(formatScreenerValue(14906745192, '元', 'marketCap.Q'), '149.1億')
 assert.deepEqual(['2027-01-05', '2026-12-15', '2026-11-30'].sort(compareFieldValues), ['2026-11-30', '2026-12-15', '2027-01-05'])

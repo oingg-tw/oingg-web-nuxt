@@ -75,6 +75,8 @@ const presets = computed(() => {
 })
 // 輸入框後面的單位（元、%、倍、人…），三組型錄的單位都是看得懂的字；沒有單位是 null
 const unit = computed(() => (props.slot?.fieldId ? locateFieldInSchema(props.categories, props.slot.fieldId)?.field.unit : null) ?? '')
+// 金額總數用億填（amountInputScale）：框裡是原值 ÷ scale，單位寫「億」一個字（寫「億元」時，手機「之間」兩格切成「10」「50」）
+const amountScale = computed(() => amountInputScale(props.slot?.fieldId, unit.value))
 // 設定範圍是一個表單，「完成」是它的送出鈕：輸入框按 Enter 就是「完成」（2026-11-10，使用者：「設定範圍 輸入數值後按下enter 要 視同儲存」）。
 // 同「管理我的篩選」交給瀏覽器的隱式送出；條件的下拉選單自己吃掉 Enter，期別、重置是 type="button"，都不會送出
 const formId = useId()
@@ -115,7 +117,8 @@ const formId = useId()
         v-model:values="slot.values"
         :kind="categorical ? 'categorical' : 'numeric'"
         :options="metric?.options ?? []"
-        :unit="unit"
+        :unit="amountScale ? AMOUNT_INPUT_UNIT : unit"
+        :scale="amountScale"
         :presets="presets"
         :periods="periods"
         :current-field-id="slot.fieldId"

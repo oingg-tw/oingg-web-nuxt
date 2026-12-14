@@ -1,11 +1,11 @@
 // 選股策略頁的分段與出處說明（app/utils/screener-strategies.ts）。Run: node scripts/check-screener-strategies.mjs
 import assert from 'node:assert/strict'
 import { conditionText, rangeText, sharedConditions, strategyGroups, strategyIntro, strategyLead } from '../app/utils/screener-strategies.ts'
-import { findScreenerOption } from '../app/utils/screener-value.ts'
-import { minusSign } from '../shared/utils/number-format.ts'
+import { amountInputScale, findScreenerOption, formatScreenerValue } from '../app/utils/screener-value.ts'
+import { formatSignificantDigits, groupThousands, minusSign } from '../shared/utils/number-format.ts'
 
 // rangeText 在網站裡靠自動匯入
-Object.assign(globalThis, { findScreenerOption, minusSign })
+Object.assign(globalThis, { amountInputScale, findScreenerOption, formatScreenerValue, formatSignificantDigits, groupThousands, minusSign })
 
 // 業務中台的順序：成長突破、低淨值比、高殖利率（預設）、接近高點。預設那組的類別排最前面，其餘照第一次出現的順序
 const templates = [
@@ -49,6 +49,13 @@ assert.equal(rangeText({ field: 'distanceFrom52wHigh.1Y', min: -20, max: -5, exc
 assert.equal(rangeText({ field: 'roe.TTM', min: null, max: null, exclude: true, values: [] }, '%'), '排除：有值即可')
 // 兩個字以上的單位不會折成「百分／點」
 assert.equal(rangeText({ field: 'revenueYoyAcceleration3m.M', min: 5, max: null, exclude: false }, '百分點'), '≥\u00A05\u00A0百\u2060分\u2060點')
+// 金額總數寫「100億元」，同篩選頁的膠囊與格子（設計待選的甲，2026-12-14）：原值 10000000000 元、千元的 30000（3,000萬元）
+const g = text => [...text].join('\u2060')
+assert.equal(rangeText({ field: 'marketCap.EOD', min: 10000000000, max: null, exclude: false }, '元'), `≥\u00A0${g('100億元')}`)
+assert.equal(rangeText({ field: 'marketCap.EOD', min: 10000000000, max: 50000000000, exclude: false }, '元'), `${g('100億元')}～${g('500億元')}`)
+assert.equal(rangeText({ field: 'keyManagementCompensation.FY', min: 30000, max: null, exclude: false }, '千元'), `≥\u00A0${g('3,000萬元')}`)
+// 每股的元照舊
+assert.equal(rangeText({ field: 'eps.TTM', min: 5, max: null, exclude: false }, '元'), '≥\u00A05\u00A0元')
 
 // 名稱底下那一行：有期間寫在括號裡，只有每日的（期間是空字串）不寫。「（期間）」跟名稱最後一個字之間、括號裡每個字之間都是
 // 不斷行的連接字元（U+2060），一行不會從「（」開始，也不會斷在括號裡；看得到的字不變
