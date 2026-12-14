@@ -13,6 +13,13 @@ body {
   scrollbar-gutter: stable;
 }
 
+/* 彈窗鎖捲動時 Element 會把 body 縮掉一條捲軸寬（行內的 width: calc(100% - 15px)），可是上面的 gutter 已經把那條位置留著，等於縮兩次：
+   打開時整頁內容窄 15px、關閉 200ms 後再彈回來（2026-12-15，使用者：「彈窗打開關閉時 背景的畫面左右跳動」；只有會佔寬度的捲軸看得到，
+   Windows 的瀏覽器就是）。寬度交給 gutter；!important 才蓋得過行內樣式。scripts/check-dialog-center.mjs 量開關前後的位置 */
+body.el-popup-parent--hidden {
+  width: auto !important;
+}
+
 /* iPhone 橫拿時不自己放大文字（2026-11-07）。100% 而不是 none：none 會擋掉使用者自己的放大 */
 html {
   -webkit-text-size-adjust: 100%;
