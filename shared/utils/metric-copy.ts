@@ -136,7 +136,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   interestCoverage: {
-    pin: '6a7501d7c86d',
+    pin: '71f0acdb5135',
     definition:
       // 2026-11-27 重讀：型錄有單季（Q＝本季的稅前淨利加利息費用 ÷ 本季利息費用），頁面右上角切得到（實測 2330 有單季值），
       // 原本寫「只有近四季一種算法，沒有單季版本」
