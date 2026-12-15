@@ -13,7 +13,7 @@ import { Search, Setting } from '@element-plus/icons-vue'
 //   - 登入／帳號一樣寬（UserMenuButton 的 bar 版），登入狀態換掉時搜尋框不動
 //   - 桌機版面但不到 1280 寬（平板橫放）時搜尋框收成一個「搜尋」按鈕，開跟手機同一個搜尋滑層（AppSlideLayer 在這個寬度只開放搜尋那一層）
 // 搜尋紀錄（2026-11-20）：聚焦時下拉先列最近選過的股票，見 useStockSearchHistory
-const { keyword, fetchSuggestions, handleSelect, handleEnter, isCompanyEntry, history } = useStockSearch({ history: true })
+const { keyword, fetchSuggestions, handleSelect, handleEnter, history } = useStockSearch({ history: true })
 const { toggle: toggleSlideLayer } = useSlideLayer()
 
 const barRef = ref<HTMLElement>()
@@ -62,19 +62,7 @@ function focusSearch() {
           <template v-if="!keyword.trim() && history?.length" #header>
             <p class="app-search-popper__head">最近搜尋</p>
           </template>
-          <template #default="{ item }">
-            <p v-if="item.code === NO_MATCH_SENTINEL" class="app-header-menu__no-match">{{ item.name }}</p>
-            <p v-else-if="item.code === CLEAR_HISTORY_SENTINEL" class="app-search-popper__clear">{{ item.name }}</p>
-            <div v-else class="app-header-menu__option">
-              <span class="app-header-menu__option-name">
-                {{ item.name }}
-                <!-- ETF／特別股標出來：選了會到別的頁（useStockSearch 的 routeFor），不只是裝飾 -->
-                <el-tag v-if="isCompanyEntry(item) && item.kind === 'etf'" size="small" effect="plain">ETF</el-tag>
-                <el-tag v-else-if="isCompanyEntry(item) && item.kind === 'preferred'" size="small" effect="plain">特別股</el-tag>
-              </span>
-              <span class="app-header-menu__option-code">{{ item.code }}</span>
-            </div>
-          </template>
+          <template #default="{ item }"><StockSearchOption :item="item" /></template>
         </el-autocomplete>
         <template #fallback>
           <el-input class="app-header-menu__input" placeholder="搜尋股票代號或名稱，例如 2330 或 台積電" aria-label="搜尋股票代號或名稱" disabled>
@@ -146,29 +134,6 @@ function focusSearch() {
   .app-header-menu__search-button {
     display: inline-flex;
   }
-}
-
-.app-header-menu__option {
-  display: flex;
-  justify-content: space-between;
-}
-
-.app-header-menu__option-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.app-header-menu__option-code {
-  color: var(--el-text-color-secondary);
-}
-
-/* 「找不到」那一列（useStockSearch 的 NO_MATCH_SENTINEL）是一句說明，不是可選的選項 */
-.app-header-menu__no-match {
-  margin: 0;
-  text-align: center;
-  color: var(--el-text-color-secondary);
-  cursor: default;
 }
 </style>
 

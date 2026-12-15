@@ -131,7 +131,7 @@ useAutocompleteActiveDescendantFix(addInputRef)
 // 動作，塞進空狀態的話第一檔加完它就消失了。三種都收（2026-10-06 起；之前只收普通股）。
 function handleSelect(item: Record<string, unknown>) {
   const code = String(item.code ?? '')
-  if (!code || code === '__no_match__') return
+  if (!code || code === NO_MATCH_SENTINEL) return
   addStock(code)
   keyword.value = ''
 }
@@ -220,16 +220,14 @@ async function submitNote() {
       v-model="keyword"
       :fetch-suggestions="fetchSuggestions"
       class="watchlist-page__add"
+      popper-class="app-search-popper"
       placeholder="代號或名稱，加入股票、ETF"
       aria-label="加入到觀察清單"
       clearable
       @select="handleSelect"
       @keyup.enter="handleAddEnter"
     >
-      <template #default="{ item }">
-        <span>{{ item.code }}</span>
-        <span class="watchlist-page__add-name">{{ item.name }}</span>
-      </template>
+      <template #default="{ item }"><StockSearchOption :item="item" /></template>
     </el-autocomplete>
 
     <p v-if="watchlistFull" class="watchlist-page__quota" role="status">
@@ -349,11 +347,6 @@ async function submitNote() {
 
 .watchlist-page :deep(.watchlist-page__add .el-input) {
   width: 100%;
-}
-
-.watchlist-page__add-name {
-  margin-left: 8px;
-  color: var(--el-text-color-regular);
 }
 
 .watchlist-page__quota,

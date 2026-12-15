@@ -27,6 +27,7 @@ function pick(item: Record<string, unknown>) {
         ref="autocompleteRef"
         v-model="keyword"
         class="learn-company-picker__input"
+        popper-class="app-search-popper"
         :fetch-suggestions="commonOnly"
         placeholder="代號或名稱，例如 2317"
         aria-label="換一家公司：輸入股票代號或名稱"
@@ -36,10 +37,7 @@ function pick(item: Record<string, unknown>) {
         <template #prefix>
           <el-icon><Search /></el-icon>
         </template>
-        <template #default="{ item }">
-          <span v-if="item.code === NO_MATCH_SENTINEL">{{ item.name }}</span>
-          <span v-else>{{ item.name }} {{ item.code }}</span>
-        </template>
+        <template #default="{ item }"><StockSearchOption :item="item" /></template>
       </el-autocomplete>
       <template #fallback>
         <!-- 跟輸入框同寬同高的框（select-placeholder），接手時不推動下面的內容 -->

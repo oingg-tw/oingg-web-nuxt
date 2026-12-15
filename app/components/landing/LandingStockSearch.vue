@@ -74,12 +74,7 @@ function handleSubmit() {
       <ul v-if="keyword.trim()" class="landing-stock-search__results">
         <li v-for="item in results.slice(0, RESULT_LIMIT)" :key="item.code">
           <NuxtLink :to="routeFor(item)" class="landing-stock-search__result" @click="pick(item)">
-            <span class="landing-stock-search__option-name">
-              {{ item.name }}
-              <el-tag v-if="item.kind === 'etf'" size="small" effect="plain">ETF</el-tag>
-              <el-tag v-else-if="item.kind === 'preferred'" size="small" effect="plain">特別股</el-tag>
-            </span>
-            <span class="landing-stock-search__option-code">{{ item.code }}</span>
+            <StockSearchOption :item="item" />
           </NuxtLink>
         </li>
         <li v-if="!results.length" class="landing-stock-search__hint">找不到符合的股票代號或名稱</li>
@@ -94,12 +89,7 @@ function handleSubmit() {
         <ul class="landing-stock-search__results" aria-labelledby="layer-search-recent">
           <li v-for="item in history" :key="item.code">
             <NuxtLink :to="routeFor(item)" class="landing-stock-search__result" @click="pick(item)">
-              <span class="landing-stock-search__option-name">
-                {{ item.name }}
-                <el-tag v-if="item.kind === 'etf'" size="small" effect="plain">ETF</el-tag>
-                <el-tag v-else-if="item.kind === 'preferred'" size="small" effect="plain">特別股</el-tag>
-              </span>
-              <span class="landing-stock-search__option-code">{{ item.code }}</span>
+              <StockSearchOption :item="item" />
             </NuxtLink>
           </li>
         </ul>
@@ -130,19 +120,7 @@ function handleSubmit() {
         <template v-if="!keyword.trim() && history?.length" #header>
           <p class="app-search-popper__head">最近搜尋</p>
         </template>
-        <template #default="{ item }">
-          <p v-if="item.code === NO_MATCH_SENTINEL" class="landing-stock-search__no-match">{{ item.name }}</p>
-          <p v-else-if="item.code === CLEAR_HISTORY_SENTINEL" class="app-search-popper__clear">{{ item.name }}</p>
-          <div v-else class="landing-stock-search__option">
-            <span class="landing-stock-search__option-name">
-              {{ item.name }}
-              <!-- ETF／特別股導到的不是一般的 /stock/{code}，這個標籤兼作提示，不是裝飾（同 AppHeaderMenu）。 -->
-              <el-tag v-if="isCompanyEntry(item) && item.kind === 'etf'" size="small" effect="plain">ETF</el-tag>
-              <el-tag v-else-if="isCompanyEntry(item) && item.kind === 'preferred'" size="small" effect="plain">特別股</el-tag>
-            </span>
-            <span class="landing-stock-search__option-code">{{ item.code }}</span>
-          </div>
-        </template>
+        <template #default="{ item }"><StockSearchOption :item="item" /></template>
       </el-autocomplete>
 
       <template #fallback>
@@ -219,9 +197,6 @@ function handleSubmit() {
 
 .landing-stock-search__result {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
   min-height: 48px;
   padding: 8px 4px;
   border-bottom: 1px solid var(--app-divider);
@@ -234,7 +209,7 @@ function handleSubmit() {
   background: var(--el-fill-color-light);
 }
 
-.landing-stock-search__result .landing-stock-search__option-name {
+.landing-stock-search__result :deep(.stock-search-option__name) {
   font-weight: 600;
 }
 
@@ -275,28 +250,6 @@ function handleSubmit() {
 
 .landing-stock-search__submit {
   padding: 0 20px;
-}
-
-.landing-stock-search__option {
-  display: flex;
-  justify-content: space-between;
-}
-
-.landing-stock-search__option-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.landing-stock-search__option-code {
-  color: var(--el-text-color-secondary);
-}
-
-.landing-stock-search__no-match {
-  margin: 0;
-  text-align: center;
-  color: var(--el-text-color-placeholder);
-  cursor: default;
 }
 </style>
 

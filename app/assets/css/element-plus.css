@@ -479,10 +479,11 @@ html .el-calendar__title {
 html .el-calendar__button-group .el-button-group {
   display: inline-flex;
 }
-/* 搜尋框的下拉（頁首與首頁大搜尋框；2026-12-06 從兩個元件各自的一份收成這一份，使用者：「最近搜尋 搜尋紀錄 這個下拉似乎有點跑版 有點擠了」）。
-   兩個 el-autocomplete 的 popper-class 都帶 app-search-popper。Element 的樣式表載在這個檔之後，所以選擇器都多一層、比它的重
+/* 股票搜尋框的下拉（2026-12-06 頁首與首頁從各自的一份收成這一份，使用者：「最近搜尋 搜尋紀錄 這個下拉似乎有點跑版 有點擠了」；加入觀察清單、
+   記一筆交易、課程的換公司 2026-12-15 起也用）。五個 el-autocomplete 的 popper-class 都帶 app-search-popper，列的內容是 StockSearchOption。
+   Element 的樣式表載在這個檔之後，所以選擇器都多一層、比它的重
    - 死區：Element 預設 .el-autocomplete-suggestion__wrap 上下各 10px，下拉看起來開著、那一截卻點不到（「我剛誤以為我滑鼠壞掉」），歸零
-   - 列高 34 → 40：名稱、ETF／特別股標籤與代號原本擠成一團
+   - 列高 34 → 40，觸控時照控制項的 44：名稱、ETF／特別股標籤與代號原本擠成一團
    - 「最近搜尋」是這一串的標題，不是選項：小一號、灰字，上面 12px、下面 4px；不畫 Element 預設那條 3:1 的灰線
    - 「清除搜尋紀錄」是動作，留在最後一列（方向鍵走得到）：主題色，上面一條線跟股票分開。線畫在字那一層、左右伸到列的邊（列是 Element 畫的 li，左右內距 20px） */
 .app-search-popper .el-autocomplete-suggestion__wrap {
@@ -490,7 +491,7 @@ html .el-calendar__button-group .el-button-group {
 }
 
 .app-search-popper .el-autocomplete-suggestion li {
-  line-height: 40px;
+  line-height: max(40px, var(--app-control-height));
 }
 
 .app-search-popper .el-autocomplete-suggestion__header {

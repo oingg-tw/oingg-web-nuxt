@@ -715,16 +715,12 @@ async function submit() {
               v-model="keyword"
               :fetch-suggestions="fetchSuggestions"
               class="holdings-form__full"
+              popper-class="app-search-popper"
               placeholder="代號或名稱，例如 2330"
               clearable
               @select="selectStock"
             >
-              <template #default="{ item }">
-                <span>{{ item.code }}</span>
-                <span class="holdings-form__suggestion-name">{{ item.name }}</span>
-                <el-tag v-if="isCompanyEntry(item) && item.kind === 'etf'" size="small" effect="plain">ETF</el-tag>
-                <el-tag v-else-if="isCompanyEntry(item) && item.kind === 'preferred'" size="small" effect="plain">特別股</el-tag>
-              </template>
+              <template #default="{ item }"><StockSearchOption :item="item" /></template>
             </el-autocomplete>
             <p class="holdings-form__hint" role="status">{{ autoFilledLabel ? `已帶入：${autoFilledLabel}` : '' }}</p>
           </el-form-item>
@@ -1144,11 +1140,6 @@ async function submit() {
   margin: 4px 0 0;
   color: var(--el-text-color-regular);
   line-height: 1.5;
-}
-
-.holdings-form__suggestion-name {
-  margin: 0 8px;
-  color: var(--el-text-color-secondary);
 }
 
 .holdings-page__empty-hint {
