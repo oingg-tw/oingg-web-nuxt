@@ -193,7 +193,7 @@ export async function businessFetch<T>(path: string, options: BusinessFetchOptio
       onResponse: ({ response }) => {
         serverTiming = response.headers.get('server-timing')
       }
-    }))
+    }) as T)
   } finally {
     // 失敗、逾時也是在等
     noteBusinessCall(currentEvent(), serverTiming, startedAt, performance.now(), body)

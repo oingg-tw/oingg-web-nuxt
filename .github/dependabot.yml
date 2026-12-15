@@ -6,6 +6,7 @@
 #
 # - patch 與 minor 分成兩個群組：CI（.github/workflows/ci.yml）只自動合併 patch，而群組 PR 的等級是組內最大的那個——
 #   合成一組的話有一個 minor 就整組不能自動合。minor 群組與 major（各自一個 PR）留給人在本機跑瀏覽器檢查。
+# - @nuxtjs/robots 與 @nuxtjs/sitemap 另外一組：sitemap 會讀 robots 的內部模組，大版本只升一個時建置失敗（2026-12-14 的 #33、#37）。
 # - cooldown 7 天：新版上架滿 7 天才開版本更新 PR（預設 3 天），避開「發惡意 patch 版、幾天內被下架」的供應鏈攻擊。
 #   安全性更新不受 cooldown 與 schedule 限制。
 version: 2
@@ -21,6 +22,8 @@ updates:
     cooldown:
       default-days: 7
     groups:
+      nuxt-seo:
+        patterns: ["@nuxtjs/robots", "@nuxtjs/sitemap"]
       patch:
         update-types: [patch]
       minor:

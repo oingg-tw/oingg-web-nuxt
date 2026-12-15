@@ -1,8 +1,8 @@
 allowBuilds:
   '@firebase/util': true
   '@parcel/watcher': true
-  # Content 的 SQLite 改用 Node 內建的 node:sqlite（nuxt.config 的 content.experimental.sqliteConnector，2026-10-23），不再編譯它。
-  # 它是 @nuxt/content／db0 的選用 peer，pnpm 照樣會裝；不明寫 false 的話，沒核准的原生建置會讓整個 install 失敗（ERR_PNPM_IGNORED_BUILDS）
+  # 網站沒有用 SQLite，不編譯。它是 db0（nitropack 帶進來）的選用 peer，pnpm 照樣會裝；不明寫 false 的話，沒核准的原生建置會讓整個
+  # install 失敗（ERR_PNPM_IGNORED_BUILDS）
   better-sqlite3: false
   esbuild: true
   protobufjs: true
@@ -11,8 +11,6 @@ allowBuilds:
 # - undici／@grpc/grpc-js：firebase 10 帶進來（undici 鎖 6.19.7）。firebaseui 6 只支援 firebase 9／10，所以不升 firebase 大版本，
 #   改鎖修補版。上層升到不再需要時刪掉。2026-10-27 undici 再拉到 6.29.1（兩筆 DoS 警示）
 # - source-map-js：建置工具群鎖在 1.2.1。
-# - zod（GHSA-mrhx-c7xc-m3w5，2026-11-08）：@nuxt/content 3.16 還直接依賴 zod 3，修補版只在 4.x。它認得 zod 4 的 schema（另走 zod4 的
-#   轉換），@nuxtjs/robots／sitemap 的 zod 是 >=3 的選用 peer，所以只換它底下這份；content.config.ts 的 z 跟著是 zod 4。它改依賴 4 時刪掉（nuxt/content#3904）
 # - minimatch（GHSA-g3hv-75wg-m249，2026-11-27）：nitropack → archiver 8 → readdir-glob 3 鎖在 ^10.2.2，修補版從 11.0.1 起。這條路只有 Nitro 的
 #   azure preset 壓 zip 時會走，我們的建置（cloudflare_module）不走；樹裡本來就有 glob 14 帶的 11.x，所以只是併成那一份。readdir-glob 改依賴 11 時刪掉
 # - tar（2026-12-01～02 一次公告十幾筆 high，修補版只在 8.x）：nitropack → @vercel/nft → @mapbox/node-pre-gyp 2.0.3（目前最新版）鎖在 ^7.4.0，
@@ -26,7 +24,6 @@ overrides:
   'undici@>=6 <6.29.1': ^6.29.1
   '@grpc/grpc-js@<1.13.6': ^1.13.6
   'source-map-js@<1.2.2': ^1.2.2
-  '@nuxt/content>zod': ^4.6.6
   'minimatch@>=7 <11.0.1': ^11.0.1
   '@mapbox/node-pre-gyp>tar': ^8.0.2
 
