@@ -3,6 +3,7 @@
 //   - 挑指標：績效表現只有「累積報酬率」「年化報酬率」兩列，沒有「近1年報酬率」這種一個期間一列的；不帶屬性的欄位照舊一列
 //   - 設定範圍：累積報酬率的期別照期間排、預設 1年；年化報酬率 3年、5年、10年，預設 5年
 //   - 換成 3年、填下限、完成：送出的條件欄位照舊是上游欄位名 return3y（已存的條件、欄位組合不用換）
+//   - 下一次股利三欄（2026-12-15）：選條件時不列、新增欄位時列，格子寫日期、中文的種類與最多 4 位小數的金額；成立日兩邊都不列
 // Run: 本機 dev（:3000）開著，node scripts/check-etf-measures.mjs（BASE= 換伺服器）
 import { chromium } from 'playwright'
 
@@ -16,6 +17,16 @@ const annualized = measure('annualizedReturn', '年化報酬率')
 const CATALOG = {
   categories: [
     { categoryKey: 'size', categoryDisplayName: '規模與資金', fields: [{ field: 'aum', label: '規模', kind: 'numeric', unit: '億元' }] },
+    {
+      categoryKey: 'basic',
+      categoryDisplayName: '基本資料',
+      fields: [
+        { field: 'establishedYears', label: '成立年數', kind: 'numeric', unit: '年' }, { field: 'establishedDate', label: '成立日', kind: 'date' },
+        { field: 'nextDividendEventDate', label: '下一次股利事件日', kind: 'date' },
+        { field: 'nextDividendEventKind', label: '下一次股利事件', kind: 'categorical', values: ['exDividend', 'cashPayment'] },
+        { field: 'nextDividendCashPerShare', label: '下一次股利每股現金', kind: 'numeric', unit: '元' }
+      ]
+    },
     {
       categoryKey: 'performance',
       categoryDisplayName: '績效表現',
@@ -37,23 +48,24 @@ await page.route('**/api/cached/etf-screener/filters*', route => route.fulfill({
 await page.route('**/api/core/etf-screener', async (route) => {
   if (route.request().method() !== 'POST') return route.continue()
   queries.push(JSON.parse(route.request().postData() ?? '{}'))
-  return route.fulfill({ json: { count: 0, page: 1, pageSize: 20, totalPages: 0, results: [] } })
+  const row = { symbol: '00936', fundName: null, companyName: '範例', issuerName: '', category: null, values: { aum: 100, nextDividendEventDate: '2026-12-15', nextDividendEventKind: 'exDividend', nextDividendCashPerShare: 0.1200001 } }
+  return route.fulfill({ json: { count: 1, page: 1, pageSize: 20, totalPages: 1, results: [row] } })
 })
 
 await page.goto(`${base}/screener/etf`, { waitUntil: 'networkidle', timeout: 180000 })
 await page.waitForTimeout(1500)
 
-async function openPerformance() {
+async function openCategory(name) {
   await page.locator('.screener-shell__setup .screener-filters__add-slot:visible').first().click()
   await page.waitForTimeout(600)
-  await page.locator('.indicator-dialog__category', { hasText: '績效表現' }).click()
+  await page.locator('.indicator-dialog__category', { hasText: name }).click()
   await page.waitForTimeout(300)
 }
 const metricLabels = () => page.locator('.indicator-dialog__metric .indicator-dialog__metric-label').allInnerTexts()
 const periodOptions = () => page.locator('.range-editor__periods .el-radio-button').allInnerTexts()
 const pressedPeriod = async () => (await page.locator('.range-editor__periods .el-radio-button.is-active').allInnerTexts()).join()
 
-await openPerformance()
+await openCategory('績效表現')
 const labels = (await metricLabels()).map(text => text.trim())
 check(labels.filter(text => text === '累積報酬率').length === 1 && labels.filter(text => text === '年化報酬率').length === 1, '績效表現有「累積報酬率」「年化報酬率」各一列', labels.join('、'))
 check(!labels.some(text => /^(近\d+[月年]|今年以來)(年化)?報酬率$/.test(text)), '沒有一個期間一列的報酬率', labels.join('、'))
@@ -72,12 +84,28 @@ const filters = queries.at(-1)?.filters ?? []
 check(filters.some(filter => filter.field === 'return3y' && filter.min === 5), '選 3年送出的是上游欄位名 return3y', JSON.stringify(filters))
 check(await page.locator('.screener-shell__setup .condition-pill', { hasText: '累積報酬率' }).count() === 1, '條件膠囊寫「累積報酬率」')
 
-await openPerformance()
+await openCategory('績效表現')
 await page.locator('.indicator-dialog__metric', { hasText: '年化報酬率' }).click()
 await page.waitForTimeout(800)
 check((await periodOptions()).join('、') === '3年、5年、10年', '年化報酬率的期別', (await periodOptions()).join('、'))
 check(await pressedPeriod() === '5年', '年化報酬率預設 5年', await pressedPeriod())
 await page.keyboard.press('Escape')
+await page.waitForTimeout(600)
+
+await openCategory('基本資料')
+check((await metricLabels()).join('、') === '成立年數', '選條件時不列日期與下一次股利', (await metricLabels()).join('、'))
+await page.keyboard.press('Escape')
+await page.goto(`${base}/screener/etf?c=nextDividendEventDate,nextDividendEventKind,nextDividendCashPerShare`, { waitUntil: 'networkidle', timeout: 180000 })
+await page.waitForTimeout(1500)
+const cells = (await page.locator('.el-table__body tr').first().locator('td').allInnerTexts()).map(text => text.trim())
+check(cells.slice(2).join('、') === '2026-12-15、除息、0.12', '格子寫日期、中文的種類、最多 4 位小數', cells.join('、'))
+await page.getByRole('button', { name: '欄位設定' }).click()
+await page.waitForTimeout(600)
+await page.getByRole('button', { name: '＋ 新增欄位' }).click()
+await page.waitForTimeout(600)
+await page.locator('.indicator-dialog__category', { hasText: '基本資料' }).click()
+await page.waitForTimeout(300)
+check((await metricLabels()).join('、') === '成立年數、下一次股利事件日、下一次股利事件、下一次股利每股現金', '新增欄位時列下一次股利三欄，不列成立日', (await metricLabels()).join('、'))
 
 await browser.close()
 console.log(failures ? `\nFAIL ${failures}` : '\nALL PASS')

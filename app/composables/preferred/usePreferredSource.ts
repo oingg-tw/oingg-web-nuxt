@@ -31,6 +31,10 @@ const CATEGORIES = [
     { field: 'ytwPct', name: '最差殖利率 YTW', unit: '%' },
     // 還沒到的月份看去年同月（同普通股、ETF 的上游定義，跟除權息月覽一致）
     { field: 'exDividendMonths', name: '除權息月份', kind: 'categorical', options: EX_DIVIDEND_MONTH_OPTIONS },
+    // 下一次股利（2026-12-15，數據中台；名稱同普通股、ETF 的型錄）：三支第一版都只當欄位（isColumnOnly）
+    { field: 'nextDividendEventDate', name: '下一次股利事件日', kind: 'date' },
+    { field: 'nextDividendEventKind', name: '下一次股利事件', kind: 'categorical', options: NEXT_DIVIDEND_KIND_OPTIONS },
+    { field: 'nextDividendCashPerShare', name: '下一次股利每股現金', unit: '元' },
     // 不配息是特別股的主要風險（2026-10-31，使用者選了不算期望值、只陳述事實）：配息年數（4/6（2020 起））只當欄位，篩停發用「曾經停發」。
     // 兩欄都是 withDerivedFields 從數據中台的 cashDividend* 組出來的
     { field: 'cashDividendYears', name: '配息年數', columnOnly: true, description: '完整年度裡有配現金股息的年數 ÷ 觀察的年數（配息紀錄 2020 年起才完整）' },
@@ -68,8 +72,8 @@ const METRICS = new Map(CATEGORIES.flatMap(category => category.metrics).map(met
 
 // 型錄外、只當欄位顯示的（日期這一版的條件面板還不能設）
 
-// 第一下由小到大：溢價率越低、離被收回的虧損越遠（舊表格的「負凸性」提示說的就是這件事）
-const ASCENDING_FIRST = new Set(['premiumRatePct'])
+// 第一下由小到大：溢價率越低、離被收回的虧損越遠（舊表格的「負凸性」提示說的就是這件事）；下一次股利從近到遠
+const ASCENDING_FIRST = new Set(['premiumRatePct', 'nextDividendEventDate'])
 
 const FILTER_TEMPLATES: UniverseTemplate[] = [
   { id: 'cumulative', name: '累積型', category: '股息', description: '當期未發的股息會累積，之後補發', status: 'AVAILABLE', pendingReason: null, filters: [{ field: 'cumulativeDividend', min: null, max: null, exclude: false, values: ['true'] }] },
@@ -92,6 +96,7 @@ function formatValue(field: string, raw: string | number | null | undefined): st
   const metric = METRICS.get(field)
   if (metric?.kind === 'categorical') return labelEachValue(raw, value => findScreenerOption(metric.options, value)?.label)
   if (!metric || typeof raw !== 'number') return String(raw)
+  if (field === 'nextDividendCashPerShare') return perShareText(raw)
   return metric.unit === '%' ? minusSign(`${raw.toFixed(2)}%`) : groupThousands(raw.toFixed(2))
 }
 

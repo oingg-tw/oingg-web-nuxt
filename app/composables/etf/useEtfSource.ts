@@ -14,7 +14,7 @@ import type { EtfMonths } from '#shared/utils/etf-month'
 interface EtfFilterField {
   field: string
   label: string
-  // date（成立日）這一版的條件面板還不能設，不放進型錄；「成立年數」數字欄位涵蓋同樣的需求（業務中台 045159d）
+  // date：條件面板不能設，只列下一次股利事件日（DATE_COLUMN）當欄位；成立日有「成立年數」涵蓋（業務中台 045159d），收盤價交易日、淨值日是資料日期
   // history：一串逐年的值（expenseRatioHistory、annualReturnHistory），只能當欄位、不能排序，不放進挑選面板
   kind: 'numeric' | 'categorical' | 'date' | 'history'
   // 類別欄位的選項：原本全是字串（"true"、"7"），數據中台 2026-11-03 起照型別給（布林、整數）
@@ -62,8 +62,10 @@ const VALUE_LABELS: Record<string, Record<string, string>> = {
   market: { sii: '上市', otc: '上櫃' },
   isActive: { true: '主動式', false: '被動式（追蹤指數）' },
   belowStatutoryThreshold: { true: '是', false: '否' },
-  exDividendMonths: Object.fromEntries(EX_DIVIDEND_MONTH_OPTIONS.map(option => [option.value, option.label]))
+  exDividendMonths: Object.fromEntries(EX_DIVIDEND_MONTH_OPTIONS.map(option => [option.value, option.label])),
+  nextDividendEventKind: Object.fromEntries(NEXT_DIVIDEND_KIND_OPTIONS.map(option => [option.value, option.label]))
 }
+const DATE_COLUMN = 'nextDividendEventDate'
 
 // 畫面上的名稱（欄位名照上游，不改）：「主動式ETF：包含 被動式」讀不通。近 12 個月總費用率是估算（analysis-ts 803f6cd9：分母用
 // 月底淨資產平均，官方用每日平均；2025 年 254 檔驗收，131 檔等於官方全年值、98 檔差 0.01、25 檔差 0.02～0.06），上游要求標「估算」
@@ -73,8 +75,8 @@ const LABEL_OVERRIDES: Record<string, string> = {
   trailing12MonthExpenseRatioMonths: '費用率涵蓋月數'
 }
 
-// 第一下由小到大：費用類，越低越是多數人要找的（同普通股的本益比）
-const ASCENDING_FIRST = /^(expenseRatio\d*|trailing12MonthExpenseRatioPct|managementFeeRate|custodianFeeRate|guaranteeFeeRate|otherFeeRate|commissionRate|transactionTaxRate|etfTradingFeeRate)$/
+// 第一下由小到大：費用類，越低越是多數人要找的（同普通股的本益比）；下一次股利從近到遠
+const ASCENDING_FIRST = /^(expenseRatio\d*|trailing12MonthExpenseRatioPct|managementFeeRate|custodianFeeRate|guaranteeFeeRate|otherFeeRate|commissionRate|transactionTaxRate|etfTradingFeeRate|nextDividendEventDate)$/
 
 // 歷年總費用率不放進挑選面板（二十幾個同名欄位會淹掉其他），只用在「費用歷史」欄位組合，一年一欄（expenseRatio2025…，畫面自己的
 // 欄位 id，存檔與網址照舊）。2026-11-04 起上游只給一整串 expenseRatioHistory（[{ year, expenseRatio }]，只列有值的完整年度）：送出時
@@ -132,6 +134,7 @@ function formatValue(field: EtfFilterField | undefined, raw: string | number | n
   if (typeof raw !== 'number') return raw
   // 風險等級寫成 RR1～RR5（2026-11-21）
   if (field?.field === 'riskLevel') return etfRiskText(raw)
+  if (field?.field === 'nextDividendCashPerShare') return perShareText(raw)
   // 淨值、收盤價是每單位的價格（兩位小數），其他「元」是金額（規模、淨申購）
   if (field?.unit === '元') return field.field === 'nav' || field.field === 'close' ? groupThousands(raw.toFixed(2)) : formatMoney(raw)
   // 百分比固定兩位（2026-11-24）：債券 ETF 的報酬率上游給四位（00679B 近1年 0.6827），同一欄有「66.75%」「75.3%」「0.6827%」對不齊；
@@ -172,7 +175,7 @@ export function useEtfSource(): UniverseSource {
     category.categoryDisplayName,
     index,
     withMeasures(category.fields
-      .filter(field => field.kind !== 'date' && field.kind !== 'history' && !EXPENSE_RATIO_YEAR.test(field.field) && field.field !== 'expenseRatioHistory' && !SITCA_ONLY_ETF_FIELDS.has(field.field)))
+      .filter(field => (field.kind !== 'date' || field.field === DATE_COLUMN) && field.kind !== 'history' && !EXPENSE_RATIO_YEAR.test(field.field) && field.field !== 'expenseRatioHistory' && !SITCA_ONLY_ETF_FIELDS.has(field.field)))
   )))
   const categories = computed(() => (currentUser.value ? withHeldCondition(catalogCategories.value, heldPortfolios.value, snapshotFieldId(HELD_FIELD_ID)) : catalogCategories.value))
 
@@ -198,7 +201,7 @@ export function useEtfSource(): UniverseSource {
       field: field.field,
       name: displayLabel(field),
       unit: field.unit,
-      kind: field.kind === 'categorical' ? 'categorical' : 'numeric',
+      kind: field.kind === 'history' ? 'numeric' : field.kind,
       // 布林選項寫成 "true"／"false"：Element Plus 的勾選框群組不收布林，範本與存檔也是字串；業務中台送上游前換回布林（2026-11-03）
       options: field.values?.map(value => ({ value: typeof value === 'boolean' ? String(value) : value, label: valueLabel(field.field, String(value)) }))
     }

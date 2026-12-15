@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict'
 import { decodeScreenerQuery, encodeScreenerQuery, sameFilters } from '../app/utils/screener-url.ts'
 import { EX_DIVIDEND_MONTH_OPTIONS, amountInputScale, compareFieldValues, findScreenerOption, formatScreenerValue, isColumnOnly, wireFilters, wireValue } from '../app/utils/screener-value.ts'
+import { perShareText } from '../app/utils/dividend-event.ts'
 import { formatSignificantDigits, groupThousands, minusSign } from '../shared/utils/number-format.ts'
 
-Object.assign(globalThis, { formatSignificantDigits, groupThousands, minusSign }) // screener-value.ts 讀自動匯入
+Object.assign(globalThis, { formatSignificantDigits, groupThousands, minusSign, perShareText }) // screener-value.ts 讀自動匯入
 
 // 來回一趟不變
 const state = {
@@ -66,6 +67,9 @@ assert.ok(compareFieldValues('b', 'a') > 0 && compareFieldValues(2, 10) < 0, '�
 // 日期型欄位（2026-12-09 下一次股利日期）：原樣顯示、照時間先後排、沒有值寫「－」，只能當欄位
 assert.equal(formatScreenerValue('2026-12-15', undefined, 'nextDividendEventDate.EOD'), '2026-12-15')
 assert.equal(formatScreenerValue(null, undefined, 'nextDividendEventDate.EOD'), '－')
+// 下一次股利每股現金（2026-12-15）：2330 申報的是 7.00000137；除權那一次沒有現金，上游給 0
+assert.equal(formatScreenerValue(7.00000137, '元', 'nextDividendCashPerShare.EOD'), '7')
+assert.equal(formatScreenerValue(0, '元', 'nextDividendCashPerShare.EOD'), '－')
 // 千元換成元再寫萬／億／兆（2026-12-13 國泰金的資產總額寫成「149.1億」，實際 14.91兆）；元的照原值
 assert.equal(formatScreenerValue(14906745192, '千元', 'bankAssets.Q'), '14.91兆')
 // 金額總數的條件用億填（設計待選的甲，2026-12-14）：千元的都是總額（÷1e5），元的只有列出來的總額（÷1e8）；每股的元、員工薪資的平均數不換

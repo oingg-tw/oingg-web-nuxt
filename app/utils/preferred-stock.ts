@@ -18,6 +18,7 @@ export type PreferredFacetLabel = typeof PREFERRED_FACETS[number]['label']
 const FIELD_FACETS: Record<string, typeof PREFERRED_FACETS[number]['suffix']> = {
   ytwPct: '/redemption', issuePrice: '/redemption', premiumRatePct: '/redemption',
   exDividendMonths: '/dividends', cashDividendYears: '/dividends', cashDividendSkipped: '/dividends',
+  nextDividendEventDate: '/dividends', nextDividendEventKind: '/dividends', nextDividendCashPerShare: '/dividends',
   issuerCreditRatingText: '/terms', hasIssuerCreditRating: '/terms',
   cumulativeDividend: '/terms', participatingExcessDividend: '/terms', liquidationPreference: '/terms', votingRights: '/terms', convertible: '/terms',
   redeemable: '/terms', issueDate: '/terms', market: '/terms'

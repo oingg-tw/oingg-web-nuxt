@@ -23,6 +23,15 @@ export const cellPeriodText = (cell: { knowledgeDate: string | null; fiscalYear?
 // 除權息月份的選項（特別股自己列；值是整數，同普通股、ETF 型錄給的選項，名稱同樣是「1 月」）
 export const EX_DIVIDEND_MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => ({ value: index + 1, label: `${index + 1} 月` }))
 
+// 下一次股利是哪一種（2026-12-15，名稱照詞彙表）：普通股的型錄自己帶名稱；ETF 的型錄只有代碼，特別股的型錄是網站寫的，兩邊讀這一份
+export const NEXT_DIVIDEND_KIND_OPTIONS = [
+  { value: 'exDividend', label: '除息' },
+  { value: 'exRights', label: '除權' },
+  { value: 'exRightsDividend', label: '除權息' },
+  { value: 'cashPayment', label: '現金股利發放' },
+  { value: 'stockDistribution', label: '股票股利發放' }
+]
+
 // 類別選項（2026-10-23，analysis-ts 54e0699e）：最新財報季別的選項是相對值——value 是 latest、latest-1…latest-7、older，label 照樣
 // 「26Q3」，fiscalYear＋fiscalQuarter 是實際季別（older 是 null）。格子的值 2026-11-04 起也是相對值；存檔與網址裡 10-23 以前的實際季別
 // （"2026Q2"）靠這兩欄對回選項、換成相對值（不換的話業務中台回 400，見 useScreenerTabs 的 buildSlots）
@@ -43,6 +52,8 @@ export function formatScreenerValue(raw: string | number | null | undefined, uni
   if (options?.length) return labelEachValue(raw, value => findScreenerOption(options, value)?.label)
   if (typeof raw !== 'number') return raw
   if (field === 'dividendYield.EOD' && raw === 0) return NO_DIVIDEND_TEXT
+  // 同股東月曆：最多 4 位小數（2330 申報的是 7.00000137），0 是「－」（除權、發股票的那一次沒有現金）
+  if (field?.startsWith('nextDividendCashPerShare.')) return perShareText(raw)
   if (unit === '%') return minusSign(`${raw}%`)
   // 貝他固定兩位小數（2026-11-16，使用者：「這個屬於前端顯示web 所以不是交給數據中台」）：富邦（MoneyDJ）、玩股網、Yahoo Finance 都寫
   // 1.14、0.99 這樣。數據中台給四位、尾巴的 0 會省掉（0.084），欄位對不齊、看起來比估計得出的還精確。只改顯示，排序與篩選照原值

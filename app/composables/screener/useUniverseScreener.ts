@@ -34,7 +34,7 @@ export interface SnapshotMetric {
   field: string
   name: string
   unit?: string
-  kind?: 'numeric' | 'categorical'
+  kind?: 'numeric' | 'categorical' | 'date'
   options?: { value: string | number; label: string }[]
   description?: string
   columnOnly?: boolean

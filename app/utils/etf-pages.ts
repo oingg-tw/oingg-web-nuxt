@@ -37,7 +37,7 @@ const FIELD_FACETS: [RegExp, EtfFacetKey][] = [
   // 風險等級（2026-11-21）連到基本資料，日期與其他集保欄位都在那一頁
   [/^riskLevel$/, 'profile'],
   [/^(return|annualizedReturn)/, 'returns'],
-  [/^(trailing12MonthDistributionYieldPct|distributionFrequency|exDividendMonths)$/, 'distributions'],
+  [/^(trailing12MonthDistributionYieldPct|distributionFrequency|exDividendMonths)$|^nextDividend/, 'distributions'],
   [/^(expenseRatio|trailing12MonthExpenseRatio)|FeeRate$|^(commissionRate|transactionTaxRate)$/, 'expenses']
 ]
 export const etfFieldFacet = (field: string): EtfFacetKey | null => FIELD_FACETS.find(([pattern]) => pattern.test(field))?.[1] ?? null
