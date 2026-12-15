@@ -259,7 +259,7 @@
   - Firebase Auth 的 Authorized domains
   - Firebase Browser API key 的網站限制（目前只收四個網站）
   - LINE Developers 的 callback URL：`https://<新網域>/auth/line`，並確認業務中台有沒有白名單 `redirectUri`
-  - LINE Login 頻道要是「Published」（已發布）：新頻道一開始是「Developing」，只有頻道管理員與測試人員的 LINE 帳號登得進去，別人被擋在 LINE 那一端、網站收不到回呼（2026-12-13，有用戶在 LINE 裡掃 QR 碼登入失敗；發布後不能改回）。改完先跑 `node scripts/check-line-inapp.mjs https://<新網域>`（網站這一端與回呼網址），再用一個不是管理員或測試人員的 LINE 帳號，在 LINE 裡掃個股頁的 QR 碼登入一次：頻道狀態只有這樣驗得到
+  - LINE Login 另外建一個正式環境用的頻道，並改成「Published」（已發布）；現在這個「安盈選股Dev」是開發用的，留在「Developing」（2026-12-16，使用者）。新頻道要建在同一個 provider 底下：同一個人的 LINE userId 只有在同一個 provider 裡才相同，頻道建好後也不能搬（LINE 官方文件）。新頻道一開始是「Developing」，只有頻道管理員與測試人員的 LINE 帳號登得進去，別人被擋在 LINE 那一端、網站收不到回呼（2026-12-13，有用戶在 LINE 裡掃 QR 碼登入失敗；發布後不能改回）。改完先跑 `BASE=https://<新網域> node scripts/check-line-inapp.mjs`（網站這一端與回呼網址），再用一個不是管理員或測試人員的 LINE 帳號，在 LINE 裡掃個股頁的 QR 碼登入一次：頻道狀態只有這樣驗得到
   - GA4 資料串流
 - **canonical、og:url：** 這些都用 `useRequestURL().origin`（`useHubPageSeo.ts` 等）。`*.workers.dev` 的網址要關掉，不然會產生自己指向自己的重複頁面。
 - **使用者影響：**
@@ -319,7 +319,7 @@
 - 第 2 階段，對 Workers DEV 跑：
   - `check-hydration.mjs`（全站 83 種頁面）、`check-hub-pages.mjs`、`check-stock-pages.mjs`（完整版要先問使用者）、`check-layout-shift.mjs`、`check-reload-flash.mjs`、`check-tables.mjs`。
   - a11y 檢查（axe）。
-  - 登入：`pnpm login:check [網址]`（Google、LINE 走到輸入帳密為止；Email 用臨時帳號走完再刪）。
+  - 登入：`pnpm login:check`（`BASE=` 換網站，預設 Workers DEV；Google、LINE 走到輸入帳密為止；Email 用臨時帳號走完再刪）。
   - 分享頁、會員頁不被快取：看回應標頭。
 - 第 3 階段：
   - 同一頁 `/stock/2002/dividend` 做冷啟動測試，跟 App Hosting 的 12.9 秒（2026-10-26 15:21Z）比較。
