@@ -31,11 +31,9 @@ interface ManifestImage {
   ext?: string
   width?: number | null
   height?: number | null
-  // Mean Rec.709 luminance over pixels with alpha ≥ 128, 0–255. null when the format could not be
-  // decoded — 29 files as of 2026-09-23, down from 206 once mops wrote its own ICO decoder.
-  meanLuminance?: number | null
-  // Share of pixels that are not transparent, 0–1.
-  opaqueRatio?: number | null
+  // 畫在白底上會不見的像素占不透明像素的比例，0–1（公開觀測站 2026-12-15）：幾乎白、四周又幾乎都是透明的才算，白字包在色塊裡、
+  // 整張白底的都不算
+  lostOnWhiteRatio?: number | null
   // Content hash — appended to the URL so a replaced file gets a new one. See getCompanyLogo.
   sha256?: string | null
   // 有效高度（px，公開觀測站 2026-11-29，webp 才有）：照邊緣過渡的寬度折算，銳利的圖等於 height，小圖放大的（6753 標稱 160、實際 44）
@@ -75,26 +73,8 @@ export interface CompanyLogo {
   // 最高畫多高（px）：圖的有效高度，再高就是把細節不夠的圖放大、會糊（2026-11-29，6753）。桌機的摘要卡片把 logo 撐滿卡片高（約 118px），
   // 照這個值限高。向量圖沒有上限（null）
   maxHeight: number | null
-  // True when the artwork is near-white on transparency — it would be invisible on this app's own
-  // light card. Artwork drawn for a site's dark footer, in other words: 4585 達明, 1736 喬山 and
-  // 4968 立積 all come back at luminance ≈ 255 with opaqueRatio ≈ 0.2–0.5.
-  //
-  // BOTH conditions matter, and both thresholds were set by LOOKING at the flagged files on a
-  // white background beside a dark one, not by reading the numbers（2026-09-23）:
-  //
-  //   * the opacity condition: 211 companies are equally bright but nearly fully opaque — they
-  //     carry their own light background and are correct as they are. Luminance alone flags all
-  //     of them too.
-  //   * the luminance cut is 240, not the 200 first written. At 200 a 12-file sample had FOUR
-  //     false positives（1449 佳和 203, 6144 得利影 201, 8403 盛弘 207, 6861 睿生光電 229 — all
-  //     plainly readable on white, and a dark chip behind them looks like a mistake）, while every
-  //     file that genuinely vanished sat at 242 or above. Raising the cut removes all four and
-  //     takes the flagged set from 108 companies to 69.
-  //
-  // One known miss at 240: 2524 京城（206）loses its wordmark on white but keeps its gold seal, so
-  // it degrades to partly visible rather than blank. Two numbers cannot separate it from the false
-  // positives above — 6144 at 201/0.44 and 8403 at 207/0.45 are nearly the same pair — and a
-  // needless dark box on four companies is worse than a faint wordmark on one.
+  // 圖案或字是白的、去背，白底上會不見（給深色頁尾用的版本）。門檻 0.1 是公開觀測站把 ≤ 4:3 的逐張在白底、深底各看一遍定的；2026-12-15
+  // 以前看平均亮度與不透明比例，白字配彩色圖案的 26 家（中信金、永豐金、華城…）抓不到，只剩圖案看得見
   needsDarkBackdrop: boolean
   // Set only when the file's licence obliges us to credit it — see attributionOf. null means the
   // card renders nothing extra, which is the case for a company's own site and for public domain.
@@ -231,17 +211,12 @@ export async function getCompanyLogo(symbol: string, section: 'logos' | 'issuerL
   // and it makes the long cache safe rather than dangerous: same bytes, same URL, still cached.
   // The filename comes from the manifest, never assembled from the symbol: extensions vary, and
   // a guessed one is a broken image rather than a missing one.
-  const measured = entry.origin
   return {
     url: `${BUCKET}/${base}${image.name}${image.sha256 ? `?v=${image.sha256.slice(0, 12)}` : ''}`,
     width: image.width ?? null,
     height: image.height ?? null,
     maxHeight: image.ext === 'svg' ? null : (effectiveSize(image)?.height ?? null),
-    needsDarkBackdrop:
-      measured.meanLuminance != null &&
-      measured.opaqueRatio != null &&
-      measured.meanLuminance > 240 &&
-      measured.opaqueRatio < 0.9,
+    needsDarkBackdrop: (entry.origin.lostOnWhiteRatio ?? 0) >= 0.1,
     attribution: attributionOf(entry)
   }
 }

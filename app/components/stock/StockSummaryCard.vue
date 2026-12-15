@@ -429,10 +429,9 @@ const qrDialogVisible = ref(false)
   object-position: left center;
 }
 
-/* The backdrop for near-white artwork, which the white one above would hide: the app's own
-   inverse surface, not a new hex. Unpadded like the white one, so both line up with the text. */
+/* 白色的圖案或字墊深底，跟白底一樣兩種主題都不換色（原本的變數在深色主題是淺灰，白字只剩 2.3:1，2026-12-15）。不加內距，同白底 */
 .summary-card__logo--needs-dark {
-  background: var(--el-color-info-dark-2, #303133);
+  background: #303133;
 }
 
 /* `grid-column: 1 / -1` below spans the one column it now has — kept rather than deleted because
@@ -752,7 +751,7 @@ const qrDialogVisible = ref(false)
 }
 
 .summary-qr__logo--needs-dark {
-  background: var(--el-color-info-dark-2, #303133);
+  background: #303133;
 }
 
 .summary-qr__name {
