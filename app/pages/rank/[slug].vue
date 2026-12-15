@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { RankingPageData, RankingRow } from '#shared/types/hub'
-import type { MetricCatalog } from '~/composables/screener/useFilterSchema'
+import type { Metric } from '~/composables/screener/useFilterSchema'
 // /rank/{slug} — one objective screener field, the market's top 50 by that field alone
 // (2026-09-19, the SEO build; variant A of the ranking pages the user chose). Data from
 // /api/hub/rank/:slug（GET /screener/ranking, cached 6h）. The compliance disclaimer sits directly
@@ -18,7 +18,7 @@ if (!definition) throw createError({ statusCode: 404, statusMessage: '找不到�
 const { data, error } = await useFetch<RankingPageData>(`/api/hub/rank/${slug}`, { key: `hub-rank-${slug}` })
 if (error.value?.statusCode === 404) throw createError({ statusCode: 404, statusMessage: '找不到這個排行', fatal: true })
 if (error.value || !data.value) throw createError({ statusCode: 503, statusMessage: '排行資料暫時無法取得', fatal: true })
-const { data: catalog } = await useFetch<MetricCatalog>('/api/hub/metrics', { key: 'hub-metrics', default: () => ({ categories: [] }) })
+const { data: metrics } = await useFetch<Metric[]>('/api/hub/metrics', { key: `hub-rank-metric-${slug}`, query: { codes: definition.metricCode }, immediate: !!definition.metricCode, default: () => [] })
 
 // 基金類型的簡易篩選（ETF 排行，2026-10-21，使用者：「總費用率 rank要給簡易篩選 因為債券明顯費用率比較低」）：'' 是全部。標題、
 // description 與 h1 照全部；問句、答句與表格跟著篩選——答句寫「前 17 檔」，表格就是 17 列。頁內狀態、不進網址（見最上面：一個欄位一個網址）。
@@ -38,7 +38,7 @@ const categoryName = RANK_CATEGORIES.find(category => category.key === definitio
 const subject = isEtf ? ` ETF ${label}` : label
 // 篩過的表寫「債券型 ETF 總費用率」
 const tableSubject = computed(() => (fundType.value ? `${fundType.value} ETF ${label}` : subject))
-const metric = computed(() => (definition.metricCode ? findMetricInSchema(catalog.value?.categories ?? [], definition.metricCode)?.metric ?? null : null))
+const metric = computed(() => metrics.value[0] ?? null)
 // 教這個名詞的那一課（2026-12-06 起；原本連舊版新手專區的指標教學頁）
 
 // 「前 50 檔」原本是寫死的字面值，出現在標題、description、h1、答句與 caption 五處。

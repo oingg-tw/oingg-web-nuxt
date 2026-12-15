@@ -1,8 +1,6 @@
 import type { BusinessCycleIndicatorPoint, BusinessCycleSensitivity, BusinessCyclePeriod, BusinessCycleReferenceCycle, DirectoryCompany, DirectorySector, ExDividendKind, ExDividendMonthCell, ExDividendRow, HubSector, MarketDirectory, RankingPageData, RankingRow, ScreenerTemplateSummary, ScreenerTemplateWithSlug, SectorCompanies, SectorCompanyRow, SectorCycleRow, SectorCycleSummary, SectorGrowthSummary, SectorMetricHistory, SectorMonthlyRevenue, SectorStat, SectorStats, SectorDividendSummaryPageData } from '#shared/types/hub'
-import katex from 'katex'
 
-// Market-wide datasets behind the hub pages（/stock 個股總表, /industry/…, /rank/…, /screener/…,
-// /metrics）— 2026-09-19, the SEO build. 總經特區的資料在 macro-data.ts（2026-10-08 拆出）。 Same defineCachedFunction rules as stock-data.ts:
+// Market-wide datasets behind the hub pages（/stock 個股總表, /industry/…, /rank/…, /screener/…）— 2026-09-19, the SEO build. 總經特區的資料在 macro-data.ts（2026-10-08 拆出）。 Same defineCachedFunction rules as stock-data.ts:
 // businessFetch throws → nothing cached; explicit names; stale-while-revalidate. These are the
 // single source for BOTH the /api/hub/* routes and the sitemap handler, so a page and the
 // sitemap can never disagree about which sectors/rank pages exist.
@@ -628,14 +626,12 @@ export const getMetricsCatalog = defineCachedFunction(
 )
 
 // useFilterSchema 讀的精簡目錄（2026-10-16，/api/hub/filter-schema）。整份目錄序列化進頁面 payload 有 271 KB（個股頁 payload 的 92%），
-// 帶它的頁面卻只讀到其中一部分：limitations／misreadings 這類長文字只有 /learn、/rank 會畫，它們讀完整的（/api/hub/metrics）。
+// 帶它的頁面卻只讀到其中一部分：limitations／misreadings 這類長文字只有排行頁會畫，它讀自己那一支（getCatalogMetrics）。
 // 白名單不是黑名單：上游之後加的欄位不會悄悄把每一頁撐大；值是 null 的鍵也不帶（devalue 每個物件的每個鍵都寫一次）。
 // 這裡留的每個欄位都有呼叫端在讀，要用新的欄位先加進這張清單。同一份上游資料：上游一小時只抓一次
 type LooseRecord = Record<string, unknown>
 const pickKeys = (source: LooseRecord, keys: readonly string[]) =>
   Object.fromEntries(keys.filter(key => source[key] != null).map(key => [key, source[key]]))
-
-
 
 export const getFilterSchemaCatalog = defineCachedFunction(
   async () => {
@@ -646,25 +642,17 @@ export const getFilterSchemaCatalog = defineCachedFunction(
         metrics: (category.metrics as LooseRecord[]).map((metric) => {
           const badge = metric.badge as LooseRecord | null | undefined
           return {
-            // formulaLatex 不帶：公式改由 getFormulaHtml 在伺服器排好（/api/hub/formula/[key]），瀏覽器用不到原始 LaTeX。
-            // 長文字也不帶（2026-11-13，PageSpeed 第二階段）：英文名、搜尋別名、說明、參考網址、期別的說明與別名占這份的 70 KB，每一頁的
+            // 長文字不帶（2026-11-13，PageSpeed 第二階段）：英文名、搜尋別名、說明、參考網址、期別的說明與別名占這份的 70 KB，每一頁的
             // payload 都有，卻只有挑指標的面板（打開時）和幾頁的定義段在讀——它們改讀 getMetricTexts（/api/hub/metric-texts）
-            // rangePresets：設定範圍的常用範圍（2026-11-24，數據中台 7f8792e），每支幾個、字很短。空陣列不帶（ScreenerConditionPanel 當沒有）
-            ...pickKeys(metric, ['key', 'name', 'nameSuffix', 'unit', 'sort', 'sources', 'kind', 'options', 'conditionOnly', 'hasProvenance']),
-            ...((metric.rangePresets as unknown[] | undefined)?.length ? { rangePresets: metric.rangePresets } : {}),
+            ...pickKeys(metric, ['key', 'name', 'nameSuffix', 'unit', 'sort', 'sources', 'kind', 'options']),
+            // 設定範圍的常用範圍（2026-11-24，數據中台 7f8792e）。空陣列不帶（ScreenerConditionPanel 當沒有）；出處與補充（source、note）
+            // 2026-12-09 起不顯示，留在上游的型錄，不帶：44 KB，占這份的兩成（2026-12-15）
+            ...((metric.rangePresets as LooseRecord[] | undefined)?.length
+              ? { rangePresets: (metric.rangePresets as LooseRecord[]).map(({ label, min, max, timeframes, isDefault }) => ({ label, min, max, timeframes, ...(isDefault ? { isDefault } : {}) })) }
+              : {}),
             fields: (metric.fields as LooseRecord[]).map(field => pickKeys(field, ['key', 'name', 'period', 'unit', 'sort'])),
-            ...(badge
-              ? {
-                  badge: {
-                    ...pickKeys(badge, ['name', 'nameEn', 'nameSuffix', 'author', 'summary', 'timeframe', 'detail', 'sourceUrl']),
-                    // 只有警示的徽章沒有 description（pickKeys 本來就略過）；warning 只留它的 description（2026-11-27 徽章彈窗開始畫警示條件）
-                    threshold: {
-                      ...pickKeys(badge.threshold as LooseRecord, ['description', 'denominator', 'percentileRank', 'allPositiveFieldIds']),
-                      ...((badge.threshold as LooseRecord).warning ? { warning: pickKeys((badge.threshold as LooseRecord).warning as LooseRecord, ['description']) } : {})
-                    }
-                  }
-                }
-              : {})
+            // 徽章只帶三率三升那一段（/stock/{code}/margins）讀的兩欄；逐一列徽章的大師徽章頁 2026-12-05 拿掉了
+            ...(badge ? { badge: { ...pickKeys(badge, ['summary']), threshold: pickKeys(badge.threshold as LooseRecord, ['denominator']) } } : {})
           }
         })
       }))
@@ -699,28 +687,15 @@ export const getMetricTexts = defineCachedFunction(
   { name: 'hub-metric-texts-v2', ...swrCache(TTL_CATALOG, TTL_STATIC) }
 )
 
-// 一個指標的公式，在伺服器用 KaTeX 排好的 HTML（2026-10-16，/api/hub/formula/[key]）：瀏覽器不必載入 KaTeX。顯示模式，
-// 跟原本三個呼叫端（新手專區、兩種徽章對話框）一樣。呼叫端先驗過 metricKey 的字元，任意字串不會變成快取鍵。
-// throwOnError: false：壞掉的字串（analysis-ts 管公式，理論上不會有，但仍是外來的顯示內容）畫成 KaTeX 自己的行內錯誤標示，不讓
-// 整個請求失敗。排好的字串只拿來顯示，不要拿它（或原始 LaTeX）回算數值：analysis-ts 的真值是 bigint 精度，KaTeX 是浮點。
-export const getFormulaHtml = defineCachedFunction(
-  async (metricKey: string): Promise<string | null> => {
-    const catalog = await getMetricsCatalog()
-    for (const category of catalog.categories as LooseRecord[]) {
-      const metric = (category.metrics as LooseRecord[]).find(item => item.key === metricKey)
-      if (!metric) continue
-      const latex = metric.formulaLatex as string | null
-      if (!latex) return null
-      try {
-        return katex.renderToString(latex, { throwOnError: false, displayMode: true })
-      } catch {
-        return null
-      }
-    }
-    return null
-  },
-  { name: 'hub-formula', getKey: (metricKey: string) => metricKey, ...swrCache(TTL_CATALOG, TTL_STATIC) }
-)
+// 型錄裡的幾支，含限制與常見誤讀（精簡版沒有）：/api/hub/metrics?codes=，排行頁與文章的圖表用。只回要的那幾支：原本回整份，
+// 每一個排行頁為了一支的說明，payload 裡帶著 530 KB 的型錄（2026-12-15）
+export async function getCatalogMetrics(codes: string[]) {
+  const catalog = await getMetricsCatalog()
+  return (catalog.categories as { metrics: LooseRecord[] }[])
+    .flatMap(category => category.metrics)
+    .filter(metric => codes.includes(metric.key as string))
+    .map(metric => pickKeys(metric, ['key', 'name', 'nameSuffix', 'nameEn', 'unit', 'sources', 'description', 'limitations', 'misreadings']))
+}
 
 // GET /screener/templates（public）with this app's URL slug attached by template NAME.
 export const getScreenerTemplates = defineCachedFunction(

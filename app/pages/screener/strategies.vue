@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { ScreenerTemplateWithSlug } from '#shared/types/hub'
-import type { MetricCatalog } from '~/composables/screener/useFilterSchema'
 
 // 選股策略（2026-11-26，使用者「有沒有畫面是可以集中看到所有選股策略介紹的？」）：官方篩選範本一頁看完。方案 C（每一組攤開成一整段）上了
 // DEV 之後使用者覺得「看起來還是髒髒的」，同日看過設計圖（https://claude.ai/artifact/VRVKmE64K6vRiLdeuBKJKE 第二版）→「改成方案D」：
@@ -12,7 +11,7 @@ watchLoadFailure('hub-screener-templates', () => error.value, refresh)
 // 有代稱的才列（#代稱 是舊網址轉過來的落點）：已上架、名稱在 SCREENER_TEMPLATE_SLUGS 裡
 const available = computed(() => templates.value.filter(item => item.slug && item.status === 'AVAILABLE' && screenerTemplateNameBySlug(item.slug)))
 
-const { data: catalog } = await useFetch<MetricCatalog>('/api/hub/metrics', { key: 'hub-metrics', default: () => ({ categories: [] }) })
+const { data: catalog } = await useFilterSchema()
 const conditionsOf = (item: ScreenerTemplateWithSlug) => templateConditions(item.filters, catalog.value?.categories ?? [])
 // 每一組都有的條件（業務中台 0039 起的「市場別 包含 上市、上櫃」）在頁首的一句寫一次，列裡不重複
 const shared = computed(() => sharedConditions(available.value.map(item => conditionsOf(item).map(conditionText))))

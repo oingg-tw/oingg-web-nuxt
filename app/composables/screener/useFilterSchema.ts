@@ -31,14 +31,12 @@ export interface MetricField {
 
 // 常用範圍（2026-11-24，使用者：「挑選器也可以，但是要請數據中臺研究是否有範圍選項可以選。比如毛利大於六成 淨利大於兩成這個區間」，
 // 再補「分位選項不需要每天重算，能找到一個合理的固定數值就好」）：固定的上下限，含等號、單位同指標，null 是不設那一邊；只用在 timeframes
-// 列的期別（單季 ROE 沒有年化，17% 只給近四季與年度）。source 是出處，或「依 2026-11-24 全市場分布取整數」；note 是補充（當時的占比等）
+// 列的期別（單季 ROE 沒有年化，17% 只給近四季與年度）。上游還有出處與補充（source、note），2026-12-09 起不顯示、精簡版不帶
 export interface RangePreset {
   label: string
   min: number | null
   max: number | null
   timeframes: string[]
-  source: string
-  note: string | null
   // 預設值（2026-11-25，使用者要的三種選法之一）：同一支指標、同一個期別最多一個 true，新增條件時先按下它（ScreenerRangeEditor）。舊型錄沒有這個鍵
   isDefault?: boolean
 }
@@ -54,65 +52,29 @@ export interface Metric {
   // that doesn't need one — `name` alone is still the correct complete label in that case.
   // Never read `name` alone assuming it's the full original string; use metricDisplayName()
   // below, which reconstructs it.
-  //
-  // Field itself RENAMED from `displayNameSuffix` to `nameSuffix` by analysis-ts 2026-09-12 —
-  // this metric-level "human-readable name" trio (name/nameSuffix/nameEn below) got unified onto
-  // the same shared NamedEntity field names MetricBadge already uses (badge.name/nameEn/
-  // nameSuffix), across all 94 metrics, not just the ~15 with a badge.
   nameSuffix?: string
-  // Optional English name, added by analysis-ts 2026-09-12 alongside the nameSuffix rename above
-  // — first only on the ~15 metrics that already had a guru badge (badge.nameEn existed first);
-  // every metric carries one now (295 of 295 on 2026-12-06).
+  // Optional English name; every metric carries one (295 of 295 on 2026-12-06).
   nameEn?: string
   // 只給搜尋比對、畫面不顯示的別名：英文縮寫（PBR、P/B）、其他英文寫法、台灣俗稱（淨值比）。analysis-ts 9236756d（2026-10-22，
   // 使用者：「要建立別名表也是可以的喔 跟上游提需求」），每支都有，沒有是 []
   searchAliases?: string[]
   // 只能當欄位、不能當條件（2026-10-31，特別股的發行日：日期還不能設範圍）：「新增條件」的挑選器不列，新增欄位、欄位設定照常列
   columnOnly?: boolean
-  // 精簡版目錄（/api/hub/filter-schema）不帶：沒有呼叫端在讀
-  path?: string
   // 指標層級的單位（實測 GET /metrics 與各 field 的 `unit` 相同，如 "%"／"元"）；2026-09-10 加，一個指標一個單位。沒有單位同上
   unit?: string | null
   fields: MetricField[]
   // Same semantics as MetricField.sort, scoped to sibling metrics under the same category.
   sort: number
-  // LaTeX string for this metric's own formula, added by analysis-ts 2026-09-10 (confirmed
-  // live via 業務中台, commit f843118) so the frontend never has to maintain its own copy of a
-  // formula that could drift from the real calculation. `null` (not merely absent) on every
-  // metric that hasn't been backfilled yet — currently only roe/peRatio/sue/chowderNumber have
-  // a real value, everything else is null; analysis-ts said they'll fill in the remaining ~85
-  // over time, so callers must treat null as "no formula to show yet," not an error. Display-
-  // only — analysis-ts's own explicit caution: their real values are bigint-precise, the
-  // compute-engine family (KaTeX/mathlive) these formulas are written for evaluates in floating
-  // point, so never use this to recompute a number, only to render the formula's shape.
-  formulaLatex?: string | null
   // Real, checkable link to the methodology's own primary/secondary source — wired in by 業務中台
-  // 2026-09-10 (commit 71572ca), same treatment as formulaLatex (relayed cross-session per
+  // 2026-09-10 (commit 71572ca; relayed cross-session per
   // direct request: "後端有給 referenceUrl，你前端忠實呈現就好。不然這樣我管理起來要兩邊跑" —
   // don't maintain this twice). `null`/absent on any metric 數據中台 hasn't documented a
   // reference for yet; most of the 84 metrics already have a real value (mostly Wikipedia, a
   // few practitioner sources like Seeking Alpha for chowderNumber) on 2026-09-10 (154 of 295 on 2026-12-06). Replaces
   // the former guru-badges.ts's hardcoded `sourceUrl` field (git history; the file went with the 大師徽章 page on 2026-12-05).
   referenceUrl?: string | null
-  // A direct link to the ORIGINAL academic paper (author/year/journal), distinct from
-  // referenceUrl above (a general-reader explanation, often Wikipedia) — analysis-ts's own
-  // distinction, confirmed by reading their metricDefinitionSpec.ts directly: "referenceUrl 給
-  // 一般讀者看的白話解釋，academicSourceUrl 給想找原始論文的人". Only ever set on the curated
-  // "guru badge" methodologies (13 of them per their own commit history), never on a plain
-  // indicator — a badge can have neither, either, or both; when both exist, the badge dialog
-  // should prefer this one (per direct request 2026-09-10: "徽章彈窗 有 academicSourceUrl 就用
-  // 沒有的話 referenceUrl 才當備案"). Built ahead of 業務中台 forwarding it (0/86 metrics carried
-  // it on 2026-09-10); it does now (33 of 295 metrics on 2026-12-06).
-  academicSourceUrl?: string | null
-  // Curated "guru badge" data — wired in by 業務中台 2026-09-10 (commit a128d28), migrated from
-  // app/utils/guru-badges.ts's own former hardcoded GURU_BADGES array per direct request
-  // ("畫面不變動，只把資料設定搬去後端"). Only present on the ~11 metrics that actually have a
-  // real, literature-sourced badge (everything else is undefined); 三率三升 and the /learn pages
-  // read it (the 大師徽章 page that drew every badge went on 2026-12-05). `badge.timeframe` is
-  // missing (not just empty) on the one badge whose criterion spans two fields instead of one
-  // (S&P 500 earnings eligibility, via allPositiveFieldIds) — 業務中台 confirmed this is
-  // deliberate, not a bug, so callers must treat it as optional.
-  badge?: MetricBadge | null
+  // 官方徽章（GET /metrics 的 badge）：只有三率三升那一段（/stock/{code}/margins）在讀，精簡版只帶它要的兩欄
+  badge?: { summary: string, threshold: { denominator: number } } | null
   // Data-provenance category labels (資產負債表/損益表/現金流量表/股本變動申報/證交所每日收盤價/
   // etc. — a fixed 9-label vocabulary), wired in by 業務中台 2026-09-10 (commit a1876eb), same
   // day it was requested — confirmed live, all 86 metrics carry a real, non-empty array now
@@ -125,14 +87,6 @@ export interface Metric {
   // response — that one's a free-text tooltip 數據中台 has never populated (always null, still on 2026-12-06) and
   // isn't modeled in this interface at all. Don't conflate the two if extending this later.
   sources?: string[]
-  // Whether GET /stocks/:symbol/metric-provenance supports this metricCode — added by analysis-ts
-  // 2026-09-14 per direct request, replacing what used to be a hand-maintained frontend allowlist
-  // (guru-badges.ts's own PROVENANCE_PILOT_METRIC_CODES, now removed) that a real user report
-  // showed had gone stale the moment a non-badge metric (payablesTurnover) got provenance support
-  // but wasn't a badge, so nothing in this app ever noticed. Read this field directly instead of
-  // maintaining a second list — analysis-ts's own words: "之後我們每次擴大範圍，這個欄位會自動
-  // 反映，你們不用再改". Optional because 業務中台 may omit it; read it as `hasProvenance ?? false`.
-  hasProvenance?: boolean
   // Plain-language explanation trio added by analysis-ts 2026-09-19 (commit cf2d409a) on this
   // app's request for the /metrics/{code} explanation pages: one-sentence definition, the
   // metric's applicability limits / industry differences, and its common misreadings. Present
@@ -155,87 +109,6 @@ export interface Metric {
   rangePresets?: RangePreset[]
   // 一格的值可能是好幾個選項用「、」串起來（已經持有的帳戶名稱）：欄寬照全部選項串起來估
   joinedOptions?: boolean
-}
-
-export interface MetricBadgeThreshold {
-  // 通過那一端的條件。只有警示的徽章沒有這個鍵（2026-11-27 數據中台：Beneish M、Zmijewski、外資持股三個月變化）
-  description?: string | null
-  // 警示那一端的條件（Piotroski 的 ≤ 2 從 2026-09-20 就有，2026-11-27 徽章換成「正向 5 個、警示 5 個」後才畫出來）。
-  // 精簡版型錄只留 description；note、comparator、thresholdLatex 沒有人讀
-  warning?: { description: string } | null
-  denominator: number
-  // Present on the eight badges whose threshold is a market position（「前 20%」「最低十分位」）rather
-  // than a value. Typed 2026-09-22 the same way `note` was the day before: the field was already in
-  // every live response（confirmed on rdIntensity / sue / beta）and simply undeclared here. Only the
-  // presence was read, by the 大師徽章 page; nothing reads it since that page went (2026-12-05).
-  // direction → order：上游 2026-10-24 拿掉 direction，業務中台照原樣轉送、不加別名
-  percentileRank?: { scope: string; order: 'asc' | 'desc'; topPct: number } | null
-  // Prose explaining HOW the threshold is applied, distinct from `description` (which is just the
-  // comparison, e.g. "3 / 3"). Typed 2026-09-21 when /stock/:code/margins began rendering it for
-  // the 三率三升 badge — the field was already being sent（confirmed live）and simply had no
-  // declaration here, which is why that page's first build failed typecheck on `threshold.note`
-  // rather than on anything the backend was missing. Optional because most badges omit it.
-  note?: string | null
-  // 'in_range' added 2026-09-10 (analysis-ts commit dcb1f17) — a real correction, not a new
-  // feature request: the Fidelity payout-ratio badge's own original "< 60%" reading turned out
-  // to be wrong. The user directly compared the source PDF and found its actual conclusion is a
-  // 40–60% RANGE (too low wastes capital-allocation leverage, too high raises sustainability
-  // doubt), not a one-sided "below 60% is safe" floor — the single-sided comparator vocabulary
-  // literally couldn't express the paper's real point. Uses valueMin/valueMax (both required
-  // together when this comparator is used), not a second `value` field.
-  comparator?: 'gt' | 'lt' | 'gte' | 'abs_lt' | 'in_range'
-  value?: number
-  valueMin?: number
-  valueMax?: number
-  // Compares against ANOTHER field's own value instead of a fixed constant (e.g. Graham Number/
-  // NCAV compare the stock's own price against the metric's value) — direction is always
-  // `(value at this fieldId) <comparator> (this metric's own value)`.
-  compareAgainstFieldId?: string
-  // Compound "every one of these fields must be positive" case (S&P 500 earnings eligibility) —
-  // when present, `comparator`/`value` are absent; the first fieldId here is this badge's own
-  // metric field, the rest are extra fields to check alongside it.
-  allPositiveFieldIds?: string[]
-}
-
-export interface MetricBadge {
-  // `id` was removed by analysis-ts 2026-09-12 (duplicated the parent Metric's own `key`,
-  // e.g. ncavBadge.id === 'ncav' === metric.key) — use the parent metric's `key` to identify a
-  // badge instead.
-  name: string
-  nameEn: string
-  // Reserved for future use by 數據中台 — undefined on every badge (still so on 2026-12-06).
-  nameSuffix?: string
-  author: string
-  summary: string
-  detail: string
-  // The timeframe/period this badge's threshold reads from (e.g. "TTM"/"Q"/"FY"/"EOD") — absent when
-  // the threshold spans multiple fields with no single one to name (see allPositiveFieldIds
-  // above). Named `token` here until 2026-09-14, when a real bug was found live (reported: "不管
-  // 怎麼重新整理都顯示資料不足") — 業務中台's actual field is `timeframe`, confirmed by curling
-  // GET /metrics directly (e.g. liveGrahamNumber's badge carries `"timeframe":"EOD"`, no `token`
-  // key at all); this file's own type had never been updated to match, so every badge whose
-  // fieldId depended on this field (nearly all of them — only the allPositiveFieldIds/
-  // compareAgainstFieldId shapes and the hardcoded Piotroski trio don't) silently built a fieldId
-  // like "sue.undefined", which the backend correctly 400'd as an unknown filter field. Renamed
-  // to match reality.
-  timeframe?: string
-  threshold: MetricBadgeThreshold
-  // The BADGE's own source link, added by analysis-ts 2026-09-20 (commit 2fc57f6b) to fix a
-  // structural problem, not a batch of wrong URLs: badges had no source field of their own, so
-  // every badge UI fell back to the parent METRIC's referenceUrl/academicSourceUrl — and those
-  // answer「這支指標是什麼、公式怎麼算」(a Wikipedia article on gross margin), never「為什麼門檻
-  // 是 40%」. A user reported exactly that:「徽章連結點過去根本沒看到公式或門檻」.
-  //
-  // The contract here is stricter than referenceUrl's: analysis-ts opened every URL and confirmed
-  // the page states that threshold number verbatim (their per-badge file comments record the
-  // quote). 21 of 23 badges have one; grossMargin/netProfitMargin are deliberately EMPTY because
-  // their threshold comes from a print book (Mary Buffett & David Clark, 2008) with no legal free
-  // full text.
-  //
-  // When it's absent, render NO link — never fall back to the metric's own referenceUrl, which is
-  // the exact bug this field exists to fix. An empty sourceUrl does NOT mean the threshold is this
-  // app's own invention: the attribution is still real and nameable, in `author`.
-  sourceUrl?: string | null
 }
 
 export interface MetricCategory {
@@ -437,7 +310,7 @@ export function useFilterSchema() {
     async () => {
       try {
         // 精簡版目錄（2026-10-16，server/api/hub/filter-schema.get.ts）：同一份伺服器快取一小時的 GET /metrics，只留這個 app 讀得到的
-        // 欄位。整份序列化進 payload 是 271 KB（個股頁 payload 的 92%），長文字只有 /learn、/rank 會畫，它們讀完整的 /api/hub/metrics。
+        // 欄位。整份序列化進 payload 是 271 KB（個股頁 payload 的 92%），長文字只有排行頁會畫，它讀自己那一支（/api/hub/metrics?codes=）。
         // 要用目錄裡新的欄位，先加進 getFilterSchemaCatalog 的白名單
         const catalog = await apiFetch<MetricCatalog>('/filter-schema', { baseURL: '/api/hub' })
         // 是／否欄位（2026-11-04 起：交易方法、注意股票、處置狀態、停止買賣狀態）的選項是布林：畫面裡寫成 "true"／"false"，同 ETF

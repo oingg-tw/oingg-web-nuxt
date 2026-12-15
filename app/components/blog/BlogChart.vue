@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { LineSeriesSpec } from '~/components/stock/StockMultiSeriesLineChart.vue'
-import type { MetricCatalog } from '~/composables/screener/useFilterSchema'
+import type { Metric } from '~/composables/screener/useFilterSchema'
 import type { BlogChartSpec } from '~/utils/blog-chart'
 
 // 部落格文章裡的一張圖（2026-12-07，資料形狀與規則在 app/utils/blog-chart.ts）：用個股頁同一套圖表元件畫業務中台凍結的數字，
@@ -10,16 +10,15 @@ const props = defineProps<{ spec: BlogChartSpec | null; caption: string }>()
 const model = computed(() => blogChartModel(props.spec))
 
 // 指標走勢：端點只給代號，名稱與單位讀型錄（同排行頁，伺服器有快取）。單位最多兩種，第二種放右軸；型錄沒有的代號整張不畫
-const isMetrics = model.value?.kind === 'metrics'
-const { data: catalog, pending: catalogPending } = await useFetch<MetricCatalog>('/api/hub/metrics', { key: 'hub-metrics', default: () => ({ categories: [] }), immediate: isMetrics })
+const codes = (model.value?.kind === 'metrics' ? model.value.codes : []).join(',')
+const { data: metrics, pending: metricsPending } = await useFetch<Metric[]>('/api/hub/metrics', { key: `hub-blog-metrics-${codes}`, query: { codes }, immediate: !!codes, default: () => [] })
 const LINE_TYPES = ['solid', 'dashed', 'dotted'] as const
 const SYMBOLS = ['circle', 'triangle', 'rect'] as const
 const valueText = (unit: string | null) => (value: number | null) => (value === null ? '－' : minusSign(unit === '%' ? `${value.toFixed(2)}%` : `${value.toFixed(2)}${unit ? ` ${unit}` : ''}`))
 const metricChart = computed(() => {
   const current = model.value
   if (current?.kind !== 'metrics') return null
-  const metrics = catalog.value.categories.flatMap(category => category.metrics)
-  const found = current.codes.map(code => metrics.find(metric => metric.key === code))
+  const found = current.codes.map(code => metrics.value.find(metric => metric.key === code))
   if (found.some(metric => !metric)) return null
   const units = [...new Set(found.map(metric => metric!.unit ?? ''))]
   if (units.length > 2) return null
@@ -34,7 +33,7 @@ const metricChart = computed(() => {
   return { series, unit: units[0] ?? '', unitRight: units[1], format: valueText(units[0] || null) }
 })
 
-const drawable = computed(() => !!model.value && (model.value.kind !== 'metrics' || catalogPending.value || !!metricChart.value))
+const drawable = computed(() => !!model.value && (model.value.kind !== 'metrics' || metricsPending.value || !!metricChart.value))
 const latest = computed(() => (model.value ? blogChartLatestPath(model.value) : null))
 </script>
 
