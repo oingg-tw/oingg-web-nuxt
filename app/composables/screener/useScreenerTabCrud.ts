@@ -148,9 +148,11 @@ export function useScreenerTabCrud(ctx: {
       else showErrorMessage(lastErrorMessage.value ?? '儲存失敗，請稍後再試')
       return
     }
-    // 欄位組合一起記：/run 才會記，而這裡不再查一次，重新整理就變回預設的那一組
-    const updated = await update(created.id, { name, ...scopeFor(tab), ...sortPatchOf(tab), lastColumnPresetId: tab.columnPresetId })
+    const updated = await update(created.id, { name, ...scopeFor(tab), ...sortPatchOf(tab) })
     if (!updated) showErrorMessage(lastErrorMessage.value ?? `已儲存，但名稱或範圍（類股、已經持有）沒有一起存進去`)
+    // 欄位組合也記：/run 才會記，而這裡不再查一次，重新整理就變回預設的那一組。分開送：那一組剛在別處被刪掉時業務中台把整個 PATCH 回 404，
+    // 一起送的話名稱與排序也沒存到
+    if (tab.columnPresetId) void update(created.id, { lastColumnPresetId: tab.columnPresetId })
     const saved = ctx.presetToTab(updated ?? created)
     if (tab.columnPresetId) Object.assign(saved, {
       columnPresetId: tab.columnPresetId,

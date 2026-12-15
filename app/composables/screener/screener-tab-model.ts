@@ -54,6 +54,12 @@ export function rejectedFieldOf(error: unknown): string | null {
   return /^Unknown filter field "([^"]+)"$/.exec(detail)?.[1] ?? /^"([^"]+)" 不是 GET [/]etf-screener[/]filters 列出的欄位/.exec(detail)?.[1] ?? null
 }
 
+// 在別的分頁或裝置刪掉的，/run 整個回 404：是這組篩選（screen）還是查詢用的欄位組合（columns），看 detail（限制同上）
+export function deletedElsewhere(error: unknown): 'screen' | 'columns' | null {
+  const kind = /^(Screener|Column) preset .+ not found$/.exec(businessErrorDetail(error) ?? '')?.[1]
+  return kind === 'Screener' ? 'screen' : kind === 'Column' ? 'columns' : null
+}
+
 // 條件編輯（useScreenerConditionEditor）只碰頁籤的這三個欄位——普通股、特別股、ETF 三組的頁籤都滿足它，共用同一套條件流程
 export interface ConditionTab {
   slots: TabFilterSlot[]

@@ -208,6 +208,7 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
     columnPresetTemplatesLoading,
     applyColumnPresetTemplate,
     removeColumnPresetOption,
+    recoverDeleted,
     renameColumnPreset,
     reorderColumnPresets,
     copyColumnPreset,
@@ -474,6 +475,11 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
           const pagination = { page: targetPage, pageSize: tab.pageSize }
           let result = await run(tab.id, tab.columnPresetId ?? undefined, pagination, sort)
           if (isStale()) return
+          const gone = !result && deletedElsewhere(lastError.value)
+          if (gone) {
+            clearRunResult(tab)
+            return recoverDeleted(tab, tab.columnPresetId, gone)
+          }
           // 條件用到上游拿掉的欄位（rejectField）：不必再不帶排序試一次，結果區會說明
           let goneCondition = !result && !append && rejectField(tab, lastError.value) === 'condition'
           // 存下來的排序那一欄已不在這組欄位裡（同一組欄位在別的篩選拿掉了那一欄）：業務中台只收代號或這次的欄位，回 400。不帶排序
@@ -498,7 +504,7 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
           if (result) {
             applyRunResult(tab, result, requestedFields, append)
             // 回應的 columnPresetId 是 null 代表這組沒有欄位可顯示（空白，或全被上游拿掉），業務中台退回官方總覽，但選的還是這一組：
-            // 跟著清掉，顯示欄位一重新整理就變「請選擇」。不存在的組合是 404，走不到這裡
+            // 跟著清掉，顯示欄位一重新整理就變「請選擇」。不存在的組合是 404（recoverDeleted），走不到這裡
             cacheCurrentColumnView(tab)
             if (searchFailure.value?.tab.id === tab.id) searchFailure.value = null
           } else if (!append) {

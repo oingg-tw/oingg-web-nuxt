@@ -45,7 +45,7 @@ export function useScreenerTabColumnPresets(ctx: {
   const { data: schema } = useFilterSchema()
   const currentUser = useCurrentUser()
   const { open: openLogin } = useLoginDialog()
-  const { run } = useScreenerPresets()
+  const { run, lastError } = useScreenerPresets()
   const {
     create: createColumnPreset,
     update: updateColumnPreset,
@@ -124,7 +124,9 @@ export function useScreenerTabColumnPresets(ctx: {
       const result = await run(tab.id, columnPresetId ?? undefined, { page: 1, pageSize: tab.pageSize })
       if (isStale()) return
       if (!result) {
-        showErrorMessage('切換欄位組合失敗，請稍後再試')
+        const gone = deletedElsewhere(lastError.value)
+        if (gone) await recoverDeleted(tab, columnPresetId, gone)
+        else showErrorMessage('切換欄位組合失敗，請稍後再試')
         return
       }
       tab.columnPresetId = columnPresetId
@@ -367,6 +369,25 @@ export function useScreenerTabColumnPresets(ctx: {
       showErrorMessage(columnLastErrorMessage.value ?? '刪除欄位組合失敗')
       return
     }
+    await dropColumnPresetOption(tab, id)
+  }
+
+  // 查詢時才知道在別的分頁或裝置刪掉了（deletedElsewhere；核心的 handleSearch 也走這裡）。原本每次都查不出結果，要重新整理才好。
+  // 刪的是欄位組合：選單跟著拿掉，用著的換旁邊那一組。刪的是這組篩選：條件留在畫面上、改成未儲存的再查，要不要存由讀者決定
+  async function recoverDeleted(tab: ScreenerTab, columnPresetId: string | null, gone: 'screen' | 'columns') {
+    if (gone === 'columns') {
+      ElMessage.info('這一組欄位已經在別處刪除')
+      if (columnPresetId) await dropColumnPresetOption(tab, columnPresetId)
+      return
+    }
+    ElMessage.info('這組篩選已經在別處刪除，條件還留在畫面上')
+    tab.unsaved = true
+    if (columnPresetId !== tab.columnPresetId) return switchColumnPreset(tab, columnPresetId)
+    if (!tab.columns.length) tab.columns = pendingColumns(schema.value?.categories, (columnPresetId && columnFieldsOf(columnPresetId)) || [])
+    await ctx.runSearch(tab)
+  }
+
+  async function dropColumnPresetOption(tab: ScreenerTab, id: string) {
     // Position in the strip at the moment of deletion decides the fallback — "切到後一個
     // tab，如果刪掉的是最後一個 tab，就切到前一個": the tab immediately after the removed
     // one, or immediately before it if it was the last. columnPresetOptions is one shared
@@ -441,6 +462,7 @@ export function useScreenerTabColumnPresets(ctx: {
     columnPresetTemplatesLoading,
     applyColumnPresetTemplate,
     removeColumnPresetOption,
+    recoverDeleted,
     renameColumnPreset,
     reorderColumnPresets,
     copyColumnPreset,
