@@ -174,6 +174,8 @@ export function useMetricsHistory(symbol: Ref<string | undefined>, metricCodes: 
     const targetTimeframe = timeframe.value
     const targetLimit = limit.value
     const key = keyFor(targetSymbol, codes, targetTimeframe, targetLimit)
+    // "Latest wins"：讀者已經換了期別，慢回來的舊請求不論成功或失敗都不蓋掉現在這一份
+    const isCurrent = () => !!symbol.value && keyFor(symbol.value, metricCodes.value, timeframe.value, limit.value) === key
     let cached: CachedHistory
     const projected = key in cache.value ? undefined : projectFromSuperset(targetSymbol, codes, targetTimeframe, targetLimit, key)
     if (key in cache.value) {
@@ -195,7 +197,7 @@ export function useMetricsHistory(symbol: Ref<string | undefined>, metricCodes: 
       try {
         cached = await request
       } catch (error) {
-        if (symbol.value === targetSymbol) {
+        if (isCurrent()) {
           failure.value = error
           pending.value = false
           data.value = null
@@ -205,11 +207,8 @@ export function useMetricsHistory(symbol: Ref<string | undefined>, metricCodes: 
       }
       cache.value[key] = cached
     }
+    if (!isCurrent()) return
     failure.value = null
-    // "Latest wins" — a slower response for a
-    // key the caller has since moved on from (fast tab click) must not overwrite newer state.
-    const currentKey = symbol.value ? keyFor(symbol.value, metricCodes.value, timeframe.value, limit.value) : null
-    if (currentKey !== key) return
     pending.value = false
     data.value = cached?.entries ?? null
     total.value = cached?.total ?? null
@@ -217,5 +216,6 @@ export function useMetricsHistory(symbol: Ref<string | undefined>, metricCodes: 
 
   watch([symbol, metricCodes, timeframe, limit], load, { immediate: true })
 
-  return { data, pending, total }
+  // failed：讀不到，不是沒有資料（畫面留著位置，說明與重試由全站的讀取失敗彈窗負責）
+  return { data, pending, total, failed: computed(() => failure.value !== null) }
 }

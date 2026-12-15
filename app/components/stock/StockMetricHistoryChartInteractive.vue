@@ -100,7 +100,7 @@ const codesRef = computed(() => [
 // without a refetch; and holding every period means a custom range is a slice, not a request.
 const FULL_HISTORY_LIMIT = 40
 const limit = computed(() => FULL_HISTORY_LIMIT)
-const { data, total, pending } = useMetricsHistory(symbolRef, codesRef, timeframe, limit)
+const { data, total, pending, failed } = useMetricsHistory(symbolRef, codesRef, timeframe, limit)
 const metricCode = computed(() => drawnMetricCode(props.metricCode, props.holdingMetricCode, data.value ?? []))
 const drawnTopic = computed(() => (metricCode.value === props.metricCode ? props.topic : props.holdingTopic ?? props.topic))
 
@@ -196,7 +196,7 @@ watch(allPoints, () => {
 // 讀取中不判斷（2026-10-21）：換期別時 data 還是上一個期別的，近四季全空的 6741 現金轉換循環自動換成單季那一刻，會先跳出
 //「這家公司沒有現金轉換循環的單季數字」，單季到了才換成圖
 const shortfall = computed(() => {
-  if (pending.value) return null
+  if (pending.value || failed.value) return null
   // 這個期別一期都沒有值（請求成功、entries 回來了、但值全是 null）。興櫃公司的單季就是這種：
   // 他們依法只申報半年報與年報，所以單季**永久**是空的，不是還沒回填。期別切換鈕是從型錄長出來的，
   // 而型錄說的是「這支指標有哪些期別」不是「這家公司有哪些期別」，所以按鈕擋不掉——改在這裡說明白。
@@ -274,7 +274,7 @@ const comparePoints = computed(() =>
 // 空圖回報給管理站（2026-11-12，shared/utils/chart-empty.ts）：照模板分支的順序判斷畫的是哪一種空圖
 const emptyReason = computed(() => {
   if (shortfall.value) return 'shortfall'
-  if (pending.value || comparePoints.value.length > 1 || stacked.value || points.value.length > 1) return null
+  if (pending.value || failed.value || comparePoints.value.length > 1 || stacked.value || points.value.length > 1) return null
   return 'no_points'
 })
 watchChartEmpty(() => (emptyReason.value ? { symbol: props.symbol, chart: 'metric-history', metric: metricCode.value, timeframe: timeframe.value, lookbackYears: null, reason: emptyReason.value } : null))
@@ -333,7 +333,7 @@ const { chartOption, capNote } = useMetricHistoryChartOption(
     </template>
     <!-- Needs ≥2 bars to read as a trend at all; a single-period window (or a fetch that hasn't
          resolved yet) renders nothing rather than a one-bar chart.
-         讀取中（最後的 v-else）先佔一張圖的高度：資料在瀏覽器才抓，原本這段時間什麼都不畫，圖到了把下面整段推下 320px（2026-10-18 全站
+         讀取中與讀取失敗（最後的 v-else）先佔一張圖的高度、不出文字（同河流圖，讀不到不是沒有資料）：資料在瀏覽器才抓，原本這段時間什麼都不畫，圖到了把下面整段推下 320px（2026-10-18 全站
          量測 /stock/2330/roe、eps 等 1440 寬 0.077）。這段註解不能放在 v-else-if 與 v-else 中間（2026-10-21）：開發模式的瀏覽器編譯會把夾在
          分支間的註解併進 v-else 變成 Fragment，伺服器編譯卻丟掉它，只要畫的是佔位就 hydration 不一致 -->
     <div v-if="shortfall" class="stock-metric-history-chart-interactive__empty"><SharedEmptyState :description="shortfall" /></div>
@@ -366,8 +366,8 @@ const { chartOption, capNote } = useMetricHistoryChartOption(
       <SharedChartLegend v-if="capNote" :groups="capLegend" />
       <SharedChart class="stock-metric-history-chart-interactive__plot" :option="chartOption" autoresize />
     </div>
-    <div v-else-if="!pending" class="stock-metric-history-chart-interactive__empty"><SharedEmptyState description="這個期間沒有足夠的資料可以畫圖" /></div>
-    <div v-else class="stock-metric-history-chart-interactive__chart app-skeleton" aria-hidden="true" />
+    <div v-else-if="!pending && !failed" class="stock-metric-history-chart-interactive__empty"><SharedEmptyState description="這個期間沒有足夠的資料可以畫圖" /></div>
+    <div v-else class="stock-metric-history-chart-interactive__chart" :class="{ 'app-skeleton': pending }" aria-hidden="true" />
 
   </SharedChartCard>
 </template>

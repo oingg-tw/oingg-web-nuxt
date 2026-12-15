@@ -22,9 +22,10 @@ export async function useMonthlyRevenuePage(code: Ref<string>) {
   const descending = computed(() => [...ascending.value].reverse())
   const latest = computed(() => descending.value[0] ?? null)
   const hasData = computed(() => ascending.value.length > 0)
-  const readFailed = computed(() => data.value?.entries === null)
+  // 伺服器層說讀不到（entries null），或整支請求失敗（瀏覽器裡換頁時；2026-12-15 前沒算，頁面寫「目前沒有月營收申報資料」、也沒有跳提示）
+  const readFailed = computed(() => page.status.value !== 'pending' && (!!page.error.value || data.value?.entries === null))
   // 讀不到時交給全站的讀取失敗彈窗（2026-10-08），畫面上不再各自出訊息
-  watchLoadFailure(() => `stock-monthly-revenue:${code.value}`, () => readFailed.value, page.refresh)
+  watchLoadFailure(() => `stock-monthly-revenue:${code.value}`, () => page.error.value ?? readFailed.value, page.refresh)
   // 頁尾的資料來源：型錄裡月營收指標的來源（證交所／櫃買中心的月營收彙總表）
   const dataSources = computed(() => collectMetricSources(schema.data.value?.categories ?? [], ['revenueYoy3m']))
 

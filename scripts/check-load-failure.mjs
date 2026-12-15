@@ -198,6 +198,23 @@ await scenario('景氣循環度讀不到：卡片留空、頁面不說「不在�
   await dialog.waitFor({ state: 'visible', timeout: GRACE_MS + 6_000 })
 })
 
+// 2026-12-15：指標圖在 metrics-history 讀不到時寫「這個期間沒有足夠的資料可以畫圖」；月營收兩頁在整支請求失敗時寫「這檔股票目前沒有月營收申報資料」、
+// 彈窗也不開
+await scenario('指標歷史與月營收讀不到：不說沒有資料，寬限期後開彈窗', async ({ page, dialog }) => {
+  await page.route('**/api/core/stocks/2330/metrics-history**', fail502)
+  await openStock(page)
+  await wait(2_500)
+  const cards = await page.locator('main').innerText()
+  expect(!cards.includes('沒有足夠的資料'), '指標速覽的圖在讀不到的時候說了「沒有足夠的資料」')
+  await page.route('**/api/stock/2330/monthly-revenue', fail502)
+  await clientNavigate(page, '/stock/2330/monthly-revenue')
+  await page.waitForURL('**/monthly-revenue', { timeout: 30_000 })
+  await wait(2_000)
+  const main = await page.locator('main').innerText()
+  expect(!main.includes('目前沒有'), '月營收頁在讀不到的時候說了「目前沒有」')
+  await dialog.waitFor({ state: 'visible', timeout: GRACE_MS + 6_000 })
+})
+
 const setHidden = (page, hidden) => page.evaluate((isHidden) => {
   if (isHidden) {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
