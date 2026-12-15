@@ -93,20 +93,16 @@ export function useEntitlement() {
 // 2026-10-06 之前從沒呼叫過它（只打 /users/me/* 子路徑），業務中台 實測新帳號因此一直是免費版，等於沒有人
 // 拿得到試用。這支同時修好那件事。
 //
-// 跟其他同步一樣必須從 app.vue 呼叫（watcher 綁在註冊它的元件上，頁面離開就被停掉）。
+// 跟其他同步一樣從 app.vue 呼叫，watcher 不綁在元件上（useAppOnce）。
 export function useEntitlementSync() {
-  const { entitlement, entitlementFailure, refresh } = useEntitlement()
-  watchLoadFailure('billing-entitlement', () => entitlementFailure.value, refresh, { scope: 'section' })
-  const authedFetch = useAuthedFetch()
-  const currentUser = useCurrentUser()
-  const authResolved = useAuthResolved()
-  const applying = useState('entitlement-sync-applying-started', () => false)
-  const pending = useState('entitlement-sync-pending', () => false)
-  const inboxUnseen = useInboxUnseen()
-
-  onMounted(() => {
-    if (applying.value) return
-    applying.value = true
+  useAppOnce('entitlement-sync', () => {
+    const { entitlement, entitlementFailure, refresh } = useEntitlement()
+    watchLoadFailure('billing-entitlement', () => entitlementFailure.value, refresh, { scope: 'section' })
+    const authedFetch = useAuthedFetch()
+    const currentUser = useCurrentUser()
+    const authResolved = useAuthResolved()
+    const pending = useState('entitlement-sync-pending', () => false)
+    const inboxUnseen = useInboxUnseen()
     usePostLoginLoader().registerPending(pending)
 
     watch(

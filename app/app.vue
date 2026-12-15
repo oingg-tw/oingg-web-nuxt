@@ -8,6 +8,7 @@ import zhTw from 'element-plus/es/locale/lang/zh-tw'
 // Mounted once, app-wide, so the mode/color → <html> sync (see useAppTheme.ts) is live from
 // the very first page regardless of which one that happens to be.
 useAppTheme()
+useAppThemeSync()
 
 // Same reasoning as useAppTheme() immediately above — real bug found live 2026-09-16 while
 // verifying 字型大小 on a page other than /appearance: useTextScale()'s own useHead() call only
@@ -49,13 +50,10 @@ useHead({
   titleTemplate: (title?: string) => (title && title !== '安盈選股' ? `${title}｜安盈選股` : '安盈選股')
 })
 
-// 後端同步的 watcher 一律在這裡註冊（2026-09-09 的真實 bug：註冊在頁面元件上的 watcher 會在離開該頁時被 Vue
-// 停掉，存檔因此默默失效；app.vue 不會卸載）。觀察清單 2026-09-28，見 useWatchlistSync.ts。
+// 登入後跟帳號同步的三份：觀察清單、方案與額度（登入時先 GET /users/me 建立帳號，14 天試用從這裡起算）、自選指標。在這裡登記，每一頁都有；
+// watcher 綁在 app 上，不跟著元件停掉（useAppOnce）
 useWatchlistSync()
-// 方案與額度（2026-10-06）。登入時先 GET /users/me 建立帳號（14 天試用從這裡起算），再讀 entitlement。
-// 同一條規則：必須在 app.vue。見 useEntitlement.ts。
 useEntitlementSync()
-// 側邊欄釘選的指標（2026-10-08，/users/me/pinned-metrics）。同一條規則。見 useStockPinnedMetricsSync.ts。
 useStockPinnedMetricsSync()
 
 // Flips exactly once per browser session, right after the initial SSR hydration finishes —
@@ -73,9 +71,12 @@ onMounted(() => {
            都好了才換掉舊頁，中階手機要 0.6～1.6 秒，期間畫面完全沒動、像沒點到。超過 200ms 才出現；主色純色（背景不用漸層的規則） -->
       <NuxtLoadingIndicator color="var(--el-color-primary)" :height="3" />
       <NuxtRouteAnnouncer />
-      <NuxtLayout>
-        <NuxtPage />
-      </NuxtLayout>
+      <!-- 錯誤頁從這個 slot 放進來（error.vue，2026-12-15）：Nuxt 顯示錯誤頁時不掛 app.vue，這一支做的事會全部落空 -->
+      <slot>
+        <NuxtLayout>
+          <NuxtPage />
+        </NuxtLayout>
+      </slot>
       <UserLoginDialog />
       <AppPostLoginLoader />
       <AppLoadFailureDialog />

@@ -2,27 +2,22 @@
 // GET/PUT /users/me/pinned-metrics，`{ slugs: string[] | null }`，整份取代、保序不去重、上限 50）。前身是卡片偏好那條同步鏈裡的
 // pinnedMetricSlugs，那條鏈刪掉時把釘選的持久化一起帶走了，使用者決定開一支只放釘選的端點補回來。
 //
-// **必須從 app.vue 呼叫，不能從頁面元件**：watcher 綁在註冊它的元件上，頁面一卸載就停（2026-09-09 在前身上踩過，症狀是
-// 「儲存功能並未生效」）。
+// 從 app.vue 呼叫，每一頁都會登記；watcher 不綁在元件上（useAppOnce），停掉的話症狀是「儲存功能並未生效」（2026-09-09 在前身上踩過）。
 //
 // GET 回 null＝這個帳號從沒存過：保留本地預設，而且**不主動 PUT**——維持 null 代表「還在用預設」，之後改了預設他們會拿到新的。
 // 登出時換回預設，同一個分頁換人登入才不會先看到上一個人的釘選。
 // 載下來與存成功的那一份記在 cookie（remember，2026-10-23）：重新整理時伺服器直接畫它，側邊欄不會從預設的 5 列跳成 12 列。
 // 沒登入、但清單是 cookie 來的（登入過期）也換回預設並清掉
 export function useStockPinnedMetricsSync() {
-  const { pinnedSlugs, remember, hasRemembered } = useStockPinnedMetrics()
-  const authedFetch = useAuthedFetch()
-  const currentUser = useCurrentUser()
-  const authResolved = useAuthResolved()
-  const applying = useState('pinned-metrics-sync-applying-started', () => false)
-  const synced = useState('pinned-metrics-synced-from-server', () => false)
-  const pending = useState('pinned-metrics-sync-pending', () => false)
-  // 剛從帳號載下來（或剛存成功）的那一份；跟它相同的變動不 PUT，免得把載入的值原樣回寫一次
-  let lastSaved = JSON.stringify(pinnedSlugs.value)
-
-  onMounted(() => {
-    if (applying.value) return
-    applying.value = true
+  useAppOnce('pinned-metrics-sync', () => {
+    const { pinnedSlugs, remember, hasRemembered } = useStockPinnedMetrics()
+    const authedFetch = useAuthedFetch()
+    const currentUser = useCurrentUser()
+    const authResolved = useAuthResolved()
+    const synced = useState('pinned-metrics-synced-from-server', () => false)
+    const pending = useState('pinned-metrics-sync-pending', () => false)
+    // 剛從帳號載下來（或剛存成功）的那一份；跟它相同的變動不 PUT，免得把載入的值原樣回寫一次
+    let lastSaved = JSON.stringify(pinnedSlugs.value)
     usePostLoginLoader().registerPending(pending)
 
     watch(

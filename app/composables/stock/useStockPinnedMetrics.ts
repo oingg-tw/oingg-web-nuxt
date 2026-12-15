@@ -7,8 +7,8 @@
 // 按鈕上，最後一列是唯一不用找就看得到的位置。業務中台 那一欄原樣保留順序、不排序不去重，就是為了這件事。
 //
 // 持久化在 /users/me/pinned-metrics（業務中台 e9c0786，2026-10-08；之前是 stock-detail-preferences 的 pinnedMetricSlugs，隨卡片
-// 偏好鏈一起刪了，使用者決定開一支只放釘選的端點補回來）。同步寫在 useStockPinnedMetricsSync，而**那支必須從 app.vue 呼叫**——
-// watcher 註冊在哪個元件就跟著哪個元件卸載，寫在頁面裡的話離開個股頁就被停掉，存檔會靜默失效（2026-09-09 真的發生過）。
+// 偏好鏈一起刪了，使用者決定開一支只放釘選的端點補回來）。同步寫在 useStockPinnedMetricsSync，從 app.vue
+// 登記、不綁在元件上（useAppOnce）：綁在元件上的話卸載就被停掉，存檔會靜默失效（2026-09-09 真的發生過）。
 //
 // 未登入也能釘，只是留在記憶體裡、重新整理就沒了；登入後由 useStockPinnedMetricsSync 存進帳號。
 //

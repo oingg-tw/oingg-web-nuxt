@@ -93,7 +93,7 @@ export default defineEventHandler(async (event) => {
     event.context.httpErrorReason = reason
     event.context.httpErrorDetail = failureDetail(error)
     return reason === 'upstream_timeout'
-      ? problem(event, 504, 'Gateway Timeout', 'UPSTREAM_TIMEOUT', '伺服器回應逾時，請稍後再試')
-      : problem(event, 502, 'Bad Gateway', 'UPSTREAM_UNAVAILABLE', '暫時連不上伺服器，請稍後再試')
+      ? problem(event, 504, 'Gateway Timeout', 'UPSTREAM_TIMEOUT', '很抱歉，我們的系統暫時沒有回應，請稍後再試')
+      : problem(event, 502, 'Bad Gateway', 'UPSTREAM_UNAVAILABLE', '很抱歉，我們的系統暫時有狀況，請稍後再試')
   }
 })

@@ -26,7 +26,9 @@ const NAME_RULES = new Set(['button-name', 'link-name', 'label', 'role-img-alt',
 // 公開路由：全站每一種頁面（site-routes.mjs），扣掉別支已經掃的——排行、新手專區、總經（check-hub-pages）與個股的文件頁（check-stock-pages）。
 // 2026-12-15 以前這裡自己抄一份，市場頁、集團股、REIT、重大訊息這些後來加的頁都沒掃到。/account 訪客會被帶回首頁，在登入輪
 const documents = new Set(STOCK_DOCUMENTS.map(path => `/stock/2330${path}`))
-const PUBLIC_ROUTES = ALL_ROUTES.filter(route => !/^\/(rank|learn|macro|account)(\/|\?|$)/.test(route) && !documents.has(route))
+// 錯誤頁也是一種頁面，用一個不存在的網址打開，該回 404（2026-12-15：它跟版面各有一個 <main>，以前沒有哪一支檢查打開過它）
+const ERROR_ROUTE = '/this-page-does-not-exist'
+const PUBLIC_ROUTES = [...ALL_ROUTES.filter(route => !/^\/(rank|learn|macro|account)(\/|\?|$)/.test(route) && !documents.has(route)), ERROR_ROUTE]
 // 登入輪（A11Y_LOGIN=1）：持股、今日摘要、觀察清單、帳號、外觀、月曆、篩選器與兩個個股頁。帳密只從 .env 讀（node --env-file=.env），永不印出。
 const login = process.env.A11Y_LOGIN === '1'
 if (login && !(process.env.A11Y_TEST_EMAIL && process.env.A11Y_TEST_PASSWORD)) {
@@ -151,7 +153,7 @@ for (const mode of modes) {
       const record = newRecord(route, mode, width)
       const fail = failOn(record)
       const status = (await fetch(`${baseUrl}${route}`).catch(() => ({ status: 0 }))).status
-      if (status !== 200) {
+      if (status !== (route === ERROR_ROUTE ? 404 : 200)) {
         record.status = 'fail'
         record.skipReason = `HTTP ${status}`
         console.log(`${label}: ${summaryLine(record)}`)

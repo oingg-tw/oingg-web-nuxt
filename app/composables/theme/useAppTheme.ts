@@ -62,7 +62,7 @@ const COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 // bug — the flash was especially bad on slow networks/devices, looked broken). A cookie set
 // once (on sign-in sync, or on every local change) makes every subsequent request — including
 // a hard refresh — start correct with no round-trip and no flash.
-export function useAppTheme() {
+function themeCookies() {
   const mode = useCookie<ThemeMode>('theme-mode', { default: () => DEFAULT_MODE, maxAge: COOKIE_MAX_AGE, sameSite: 'lax' })
   const color = useCookie<ThemeColor>('theme-color', { default: () => DEFAULT_COLOR, maxAge: COOKIE_MAX_AGE, sameSite: 'lax' })
   const market = useCookie<MarketConvention>('theme-market', { default: () => DEFAULT_MARKET, maxAge: COOKIE_MAX_AGE, sameSite: 'lax' })
@@ -84,25 +84,17 @@ export function useAppTheme() {
   const fullWidth = useCookie<boolean>('layout-full-width', { default: () => false, maxAge: COOKIE_MAX_AGE, sameSite: 'lax' })
   // 系統是不是深色（只有 mode 是 SYSTEM 時用得到）。從 cookie 起算（2026-10-20，使用者：「重新整理的時候會閃動，好像其他畫面也有」）：
   // 原本伺服器與 hydration 一律當成深色、onMounted 才讀 matchMedia——「跟隨系統」又是淺色系統的帳號，每一頁重新整理都先黑一下再變白
-  // （dev 量到 1.6 秒）。onMounted 讀到的值寫回 cookie，伺服器下次就畫對；只剩「這台瀏覽器第一次、而且是跟隨系統」會猜一次。
+  // （dev 量到 1.6 秒）。useAppThemeSync 讀到的值寫回 cookie，伺服器下次就畫對；只剩「這台瀏覽器第一次、而且是跟隨系統」會猜一次。
   // useState 才是畫面用的那一份：它跟著 SSR payload 傳到瀏覽器，hydration 跟伺服器看到同一個值，不會 mismatch
-  const systemDarkCookie = useCookie<boolean>('theme-system-dark', { default: () => true, maxAge: COOKIE_MAX_AGE, sameSite: 'lax' })
-  const prefersDark = useState('app-theme-prefers-dark', () => systemDarkCookie.value !== false)
-  // Guards the matchMedia listener + currentUser watcher so they start once per app — first
-  // component to mount this, not once per every component that calls useAppTheme() — same
-  // pattern as useSystemHealth's own polling-interval guard.
-  const applying = useState('app-theme-applying-started', () => false)
-  // Guards the server-preference fetch below the same way — once per session, not once per
-  // component, and never re-fetched just because currentUser happens to re-emit.
-  const syncedFromServer = useState('app-theme-synced-from-server', () => false)
+  const systemDark = useCookie<boolean>('theme-system-dark', { default: () => true, maxAge: COOKIE_MAX_AGE, sameSite: 'lax' })
+  return { mode, color, market, fullWidth, systemDark }
+}
 
+export function useAppTheme() {
+  const { mode, color, market, fullWidth, systemDark } = themeCookies()
+  const prefersDark = useState('app-theme-prefers-dark', () => systemDark.value !== false)
   const currentUser = useCurrentUser()
-  const { fetchTheme, putTheme } = useUserTheme()
-
-  // 登入後的 loader 登記（usePostLoginLoader）放在下面有 applying 守門的 onMounted 裡，不放這裡：useAppTheme() 有很多呼叫端
-  // （app.vue、appearance.vue…），registerPending() 每次呼叫都建自己的 watcher／計數，在這裡登記會把同一個 GET 算
-  // 好幾次。這一次往返真的等 currentUser 解析（見 usePostLoginLoader 的註解，固定計時器不是解法）。
-  const themeSyncPending = useState('app-theme-sync-pending', () => false)
+  const { putTheme } = useUserTheme()
 
   // Windows 的對比佈景主題（forced-colors，2026-12-15）：底色與字由系統畫，網站的深淺只剩 canvas 圖表與 SVG 在用。照網站的設定走，系統選深色
   // 配色時座標軸是黑底深灰字（#66686d 對黑 3.8:1），所以這時一律跟系統那組配色的深淺（prefers-color-scheme 由它決定）。讀者選的那一個
@@ -111,77 +103,16 @@ export function useAppTheme() {
   const chosenMode = computed(() => resolveMode(mode.value, prefersDark.value))
   const resolvedMode = computed(() => (forcedColors.value ? resolveMode('SYSTEM', prefersDark.value) : chosenMode.value))
 
-  // Runs on both server and client (unlike the onMounted block below) — this is what actually
-  // renders the right theme into the SSR HTML from the cookie, no client JS required for
-  // first paint to be correct. Safe to call from every useAppTheme() consumer: every call
-  // reads the same cookie-backed refs, so redundant registrations just resolve to the same
-  // values rather than fighting each other.
+  // Runs on both server and client — this is what actually renders the right theme into the
+  // SSR HTML from the cookie, no client JS required for first paint to be correct. Safe to
+  // call from every useAppTheme() consumer: every call reads the same cookies, so redundant
+  // registrations just resolve to the same values rather than fighting each other.
   useHead({
     htmlAttrs: {
       class: computed(() => (resolvedMode.value === 'DARK' ? 'dark' : '')),
       'data-theme-color': color,
       'data-market': market
     }
-  })
-
-  onMounted(() => {
-    if (applying.value) return
-    applying.value = true
-
-    // Registered here, once per app lifetime (guarded by the same applying flag as the
-    // currentUser watcher below), not at the top of useAppTheme() — see themeSyncPending's own
-    // comment for why registering on every call site would multiply-count the same fetch.
-    usePostLoginLoader().registerPending(themeSyncPending)
-
-    const mql = window.matchMedia('(prefers-color-scheme: dark)')
-    prefersDark.value = systemDarkCookie.value = mql.matches
-    mql.addEventListener('change', event => {
-      prefersDark.value = systemDarkCookie.value = event.matches
-    })
-    const contrast = window.matchMedia('(forced-colors: active)')
-    forcedColors.value = contrast.matches
-    contrast.addEventListener('change', event => {
-      forcedColors.value = event.matches
-    })
-
-    // Once, the first time a signed-in user is known — not on every auth-state change, and
-    // never for a guest (fetchTheme itself no-ops without a token, but checking here first
-    // avoids the pointless call). An account's saved preference intentionally overrides
-    // whatever this device was showing pre-login (matches how the rest of this app treats
-    // signed-in state as the source of truth over local/guest state).
-    watch(
-      currentUser,
-      async user => {
-        if (import.meta.dev) {
-          console.log(`[app-theme] currentUser watcher fired: ${user ? `signed in (${user.uid})` : 'signed out'}, syncedFromServer=${syncedFromServer.value}`)
-        }
-        if (!user || syncedFromServer.value) return
-        syncedFromServer.value = true
-        themeSyncPending.value = true
-        const remote = await fetchTheme()
-        themeSyncPending.value = false
-        if (import.meta.dev) console.log('[app-theme] GET /users/me/theme returned:', remote)
-        if (!remote) return
-        // A field can come back null/undefined if the account never set it (e.g.
-        // marketColorConvention before this control existed) — never let that stomp the
-        // local default with an invalid value.
-        // 列舉值：業務中台 2026-11-24 起輸出小寫（詞彙統一），網站裡一律用大寫（佈景的 cookie、比對都是大寫），在這裡換；送出照舊大寫，上游兩種都收
-        if (remote.mode) mode.value = remote.mode.toUpperCase() as ThemeMode
-        if (remote.accentColor) color.value = remote.accentColor.toUpperCase() as ThemeColor
-        if (remote.marketColorConvention) market.value = remote.marketColorConvention.toUpperCase() as MarketConvention
-        // Boolean, not string-enum like the three above — a bare truthy check would wrongly
-        // skip a legitimate `false`, so this checks the field actually came back as a
-        // boolean instead (業務中台 guarantees it always does, never null/undefined, but this
-        // stays defensive the same way the others guard against a field that predates them).
-        if (typeof remote.isFullWidth === 'boolean') fullWidth.value = remote.isFullWidth
-        if (import.meta.dev) {
-          console.log(
-            `[app-theme] applied from server: mode=${mode.value} color=${color.value} market=${market.value} fullWidth=${fullWidth.value}`
-          )
-        }
-      },
-      { immediate: true }
-    )
   })
 
   // Applies locally first (synchronous, so the UI never waits on the network for its own
@@ -210,4 +141,59 @@ export function useAppTheme() {
   }
 
   return { mode, color, market, fullWidth, chosenMode, resolvedMode, setMode, setColor, setMarket, setFullWidth }
+}
+
+// 佈景跟著外面變的部分：系統的深淺色與對比佈景主題、登入後帳號裡存的那一份。從 app.vue 呼叫，整個網站登記一次（useAppOnce）
+export function useAppThemeSync() {
+  useAppOnce('app-theme', () => {
+    const { mode, color, market, fullWidth, systemDark } = themeCookies()
+    const prefersDark = useState<boolean>('app-theme-prefers-dark')
+    const forcedColors = useState<boolean>('app-theme-forced-colors')
+    const currentUser = useCurrentUser()
+    const { fetchTheme } = useUserTheme()
+    const themeSyncPending = ref(false)
+    usePostLoginLoader().registerPending(themeSyncPending)
+
+    const mql = window.matchMedia('(prefers-color-scheme: dark)')
+    prefersDark.value = systemDark.value = mql.matches
+    mql.addEventListener('change', event => {
+      prefersDark.value = systemDark.value = event.matches
+    })
+    const contrast = window.matchMedia('(forced-colors: active)')
+    forcedColors.value = contrast.matches
+    contrast.addEventListener('change', event => {
+      forcedColors.value = event.matches
+    })
+
+    // Once, the first time a signed-in user is known — not on every auth-state change, and
+    // never for a guest (fetchTheme itself no-ops without a token, but checking here first
+    // avoids the pointless call). An account's saved preference intentionally overrides
+    // whatever this device was showing pre-login (matches how the rest of this app treats
+    // signed-in state as the source of truth over local/guest state).
+    let synced = false
+    watch(
+      currentUser,
+      async user => {
+        if (!user || synced) return
+        synced = true
+        themeSyncPending.value = true
+        const remote = await fetchTheme()
+        themeSyncPending.value = false
+        if (!remote) return
+        // A field can come back null/undefined if the account never set it (e.g.
+        // marketColorConvention before this control existed) — never let that stomp the
+        // local default with an invalid value.
+        // 列舉值：業務中台 2026-11-24 起輸出小寫（詞彙統一），網站裡一律用大寫（佈景的 cookie、比對都是大寫），在這裡換；送出照舊大寫，上游兩種都收
+        if (remote.mode) mode.value = remote.mode.toUpperCase() as ThemeMode
+        if (remote.accentColor) color.value = remote.accentColor.toUpperCase() as ThemeColor
+        if (remote.marketColorConvention) market.value = remote.marketColorConvention.toUpperCase() as MarketConvention
+        // Boolean, not string-enum like the three above — a bare truthy check would wrongly
+        // skip a legitimate `false`, so this checks the field actually came back as a
+        // boolean instead (業務中台 guarantees it always does, never null/undefined, but this
+        // stays defensive the same way the others guard against a field that predates them).
+        if (typeof remote.isFullWidth === 'boolean') fullWidth.value = remote.isFullWidth
+      },
+      { immediate: true }
+    )
+  })
 }

@@ -2,8 +2,7 @@
 // becoming ready (see AppPostLoginLoader.vue for the actual overlay). UserLoginDialog.vue calls
 // arm() the moment sign-in succeeds; a fetch actually gated on currentUser resolving calls
 // registerPending() with its own pending ref — currently useAppTheme's /users/me/theme sync, useWatchlistSync,
-// useStockPinnedMetricsSync, useEntitlementSync and the holdings overview (each registered once, inside its own
-// applying-guarded onMounted, not at every call site — see their own comments).
+// useStockPinnedMetricsSync, useEntitlementSync (each registered once, through useAppOnce) and the holdings overview.
 //
 // arm() alone doesn't know yet whether anything will actually go pending — a composable's own
 // `watch(currentUser, ...)` fires asynchronously (Firebase's onAuthStateChanged callback, a
@@ -65,7 +64,7 @@ export function usePostLoginLoader() {
         armed.value = false
       }
     })
-    onUnmounted(() => {
+    onScopeDispose(() => {
       stop()
       if (was) count.value--
     })
