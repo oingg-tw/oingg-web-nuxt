@@ -1,6 +1,6 @@
 # Accessibility Conformance Statement — 安盈選股
 
-This is the English text of the statement published at `/accessibility`. The Chinese page is the authoritative version; keep the two in step (the page carries the same sections in the same order).
+This is the full statement, for the AA mark application and for anyone who wants to check the claim. The page `/accessibility` carries a shorter version for readers since 2026-12-15 (the user's「無障礙聲名保留給用戶看的內容就好，程式技術細節不需要揭露」): the technologies relied upon, the check scripts and the manual checklist are written only here. The standards, the limitations and the dates must match the page.
 
 **Statement date:** 2026-12-15
 **Last review:** 2026-10-08 (the date of the evidence in `docs/a11y/evidence/`)

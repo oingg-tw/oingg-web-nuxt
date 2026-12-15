@@ -29,7 +29,7 @@
 2. 訪客：預設矩陣一次、`A11Y_PAGES_WIDTHS=320` 一次、`A11Y_PAGES_TEXT_SCALE=120` 一次。
 3. 登入：同樣三次加 `A11Y_LOGIN=1`。
 4. 個股頁與 hub 頁各跑兩個寬度。
-5. 把 `summary.md`／`report.json` 複製到 `docs/a11y/evidence/<日期>/`，更新 `docs/a11y/conformance.md` 的狀態與 `/accessibility` 頁的檢測日期。
+5. 把 `summary.md`／`report.json` 複製到 `docs/a11y/evidence/<日期>/`，更新 `docs/a11y/conformance.md` 的狀態，以及 `/accessibility` 頁與 `docs/a11y/statement-en.md` 的檢測日期。
 6. 部署後對正式網址跑 Freego 2.0，結果 PDF 也放進 evidence。
 
 ## 測試帳號與種子資料
