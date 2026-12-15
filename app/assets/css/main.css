@@ -439,7 +439,7 @@ textarea {
 
 /* 在原地展開的一組：排行的分類、新手專區的每一堂（2026-12-06 從 RankNav 搬來，使用者：「新手專區sidebar item 打開以後 無法收合回去呢
    另外這邊的風格有做到全站一致嗎」）。整列是按鈕（.rail-item.rail-toggle，aria-expanded），前面一個往右的箭頭（.rail-chevron），打開時轉向下、
-   名稱變粗；名稱包在 .rail-toggle__name。展開的連結（.rail-nested）跟名稱的字對齊：箭頭 16px＋間距 8px＋列的左邊 20px */
+   名稱變粗；名稱包在 .rail-toggle__name。展開的連結跟名稱的字對齊：箭頭 16px＋間距 8px＋列的左邊 20px */
 .rail-chevron {
   flex: none;
   color: var(--el-text-color-secondary);
@@ -454,7 +454,7 @@ textarea {
   transform: rotate(90deg);
 }
 
-/* 目前這一頁在這一組裡、卻沒有自己那一列可標（收起來了，或像新手專區的真的公司本來就不列）：這一組標成目前位置（aria-current="true"）。
+/* 目前這一頁在這一組裡、這一組收起來了，沒有自己那一列可標：這一組標成目前位置（aria-current="true"）。
    底線只畫在名稱下，整列畫的話靠右的數字也會被畫到 */
 .rail-toggle[aria-current] {
   text-decoration: none;
@@ -473,7 +473,7 @@ textarea {
   color: var(--el-text-color-secondary);
 }
 
-.rail-nested {
+.rail-toggle + .rail-sublist .rail-item {
   padding-left: 44px;
 }
 

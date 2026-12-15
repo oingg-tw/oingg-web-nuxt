@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { NavNode } from '~/components/shared/SharedNavList.vue'
+
 // 一個區塊的導覽（2026-10-05 從 MacroNav.vue 一般化出來，持股管理是第二個使用者）：同一份清單在 DOM
 // 裡有兩份，窄螢幕是換行的膠囊列、寬螢幕是釘選的側欄，純 CSS 決定顯示哪一份。下面是當初在
 // MacroNav.vue 寫下的設計理由，原封搬過來——它們講的是這個元件的形狀，不是總經的內容。
@@ -55,16 +57,13 @@ const props = defineProps<{
 
 // 2026-10-07 手機改用全站共用的底部固定條（AppBottomNav），原本是頁首一排會被捲走的按鈕
 const route = useRoute()
-// 物件綁定而不是 :aria-current="… : undefined"：undefined 也會蓋掉 router 在完全符合那一項設的 aria-current="page"
-const parentMark = (to: string) => (to === props.activeTo && to !== route.path ? { 'aria-current': 'true' as const } : {})
-// 組標題開始新的一組：一組是一個 <li>，裡面是組標題與它自己的清單（aria-labelledby），讀屏器念得出「現在持有的，清單，6 項」
-// （2026-12-06，使用者選「讀屏器不念兩次」那一項也含這個：原本組標題是清單裡的一列，跟連結一起算項數）。第一個組標題之前的項目直接放在外層清單
-const groups = computed(() => props.items.reduce<{ heading?: string; items: typeof props.items }[]>((all, item) => {
-  if (item.heading || !all.length) all.push({ heading: item.heading, items: [] })
-  all.at(-1)!.items.push(item)
+// 組標題開始新的一組，那一組的清單在它底下；第一個組標題之前的項目直接放在外層清單。不在清單上的頁面標它掛的那一項（activeTo）
+const nodes = computed(() => props.items.reduce<NavNode[]>((all, { heading, label, to, divided }) => {
+  if (heading) all.push({ label: heading, items: [] })
+  const siblings = all.at(-1)?.items ?? all
+  siblings.push({ label, to, divided, current: to === props.activeTo && to !== route.path })
   return all
 }, []))
-const groupId = useId()
 const exactIndex = computed(() => props.items.findIndex(item => item.to === route.path))
 const parentIndex = computed(() => (exactIndex.value < 0 && props.activeTo ? props.items.findIndex(item => item.to === props.activeTo) : -1))
 const current = computed(() => {
@@ -80,52 +79,14 @@ const steps = computed(() => {
 </script>
 
 <template>
-  <!-- Narrow widths. The list markup is repeated below rather than extracted into a third
-       component: it is five lines, and both copies must exist in the DOM simultaneously. -->
   <AppBottomNav :title="title ?? label" :current="current" :steps="steps">
-    <nav :aria-label="label">
-      <ul class="rail-list">
-        <template v-for="(group, index) in groups" :key="index">
-          <li v-if="group.heading">
-            <p :id="`${groupId}-sheet-${index}`" class="rail-heading">{{ group.heading }}</p>
-            <ul class="rail-sublist" :aria-labelledby="`${groupId}-sheet-${index}`">
-              <li v-for="item in group.items" :key="item.to" :class="{ 'rail-divided': item.divided }">
-                <NuxtLink :to="item.to" class="rail-item" v-bind="parentMark(item.to)">{{ item.label }}</NuxtLink>
-              </li>
-            </ul>
-          </li>
-          <template v-else>
-            <li v-for="item in group.items" :key="item.to" :class="{ 'rail-divided': item.divided }">
-              <NuxtLink :to="item.to" class="rail-item" v-bind="parentMark(item.to)">{{ item.label }}</NuxtLink>
-            </li>
-          </template>
-        </template>
-      </ul>
-    </nav>
+    <nav :aria-label="label"><SharedNavList :nodes="nodes" /></nav>
     <!-- 清單之後的區塊（持股的帳戶切換）：放在頁面連結下面，晚一步出現時不會把連結往下推 -->
     <slot name="after" />
   </AppBottomNav>
 
   <AppNavRail>
-    <nav :aria-label="label">
-      <ul class="rail-list">
-        <template v-for="(group, index) in groups" :key="index">
-          <li v-if="group.heading">
-            <p :id="`${groupId}-rail-${index}`" class="rail-heading">{{ group.heading }}</p>
-            <ul class="rail-sublist" :aria-labelledby="`${groupId}-rail-${index}`">
-              <li v-for="item in group.items" :key="item.to" :class="{ 'rail-divided': item.divided }">
-                <NuxtLink :to="item.to" class="rail-item" v-bind="parentMark(item.to)">{{ item.label }}</NuxtLink>
-              </li>
-            </ul>
-          </li>
-          <template v-else>
-            <li v-for="item in group.items" :key="item.to" :class="{ 'rail-divided': item.divided }">
-              <NuxtLink :to="item.to" class="rail-item" v-bind="parentMark(item.to)">{{ item.label }}</NuxtLink>
-            </li>
-          </template>
-        </template>
-      </ul>
-    </nav>
+    <nav :aria-label="label"><SharedNavList :nodes="nodes" /></nav>
     <slot name="after" />
   </AppNavRail>
 </template>
