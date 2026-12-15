@@ -1,8 +1,8 @@
 // 公開頁的無障礙與手機檢查（2026-10-08，認證用）。每個 路由 × 模式 × 寬度 用真瀏覽器載入，驗：<title> 以「｜安盈選股」結尾且恰好
 // 一個可見 h1；html.dark 跟 theme-mode cookie 一致；沒有橫向捲動；axe（wcag2a／wcag2aa／wcag21a／wcag21aa／wcag22aa／best-practice，
 // 排除 disabled 的控制項——WCAG 1.4.3 豁免）；手機寬度在 (pointer: coarse) 下每個可見互動元素任一邊 <24px 是 FAIL（2.5.8）、<44 是
-// WARN；缺名稱的控制項另列；page error 要是 0，hydration 警告列出不算失敗。個股頁／hub 頁／總經頁有各自的腳本，同一組 axe 標籤，
-// 這裡不重複。結果寫成 report.json＋summary.md，讓第三方重跑：`node --env-file=.env scripts/check-a11y-pages.mjs`。
+// WARN；缺名稱的控制項另列；page error 要是 0，hydration 警告列出不算失敗。個股的文件頁、排行、新手專區、總經頁有各自的腳本，
+// 同一組 axe 標籤，這裡不重複。結果寫成 report.json＋summary.md，讓第三方重跑：`node --env-file=.env scripts/check-a11y-pages.mjs`。
 //
 // 環境變數：A11Y_PAGES_URL；A11Y_PAGES_ROUTES（逗號分隔子集，Git Bash 下寫不帶斜線的 `calendar`，`index` 指首頁）；
 // A11Y_PAGES_MODES=light,dark；A11Y_PAGES_WIDTHS=375,1440（驗 1.4.10 另跑 320）；A11Y_PAGES_TEXT_SCALE=100|110|120；
@@ -11,6 +11,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
+import { signInWithEmail } from './sign-in.mjs'
+import { ALL_ROUTES, STOCK_DOCUMENTS } from './site-routes.mjs'
 
 const baseUrl = process.env.A11Y_PAGES_URL ?? 'http://localhost:3000'
 const modes = (process.env.A11Y_PAGES_MODES ?? 'light,dark').split(',').map(entry => entry.trim()).filter(Boolean)
@@ -21,30 +23,18 @@ const cookieDomain = new URL(baseUrl).hostname
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
 const NAME_RULES = new Set(['button-name', 'link-name', 'label', 'role-img-alt', 'select-name', 'input-image-alt', 'aria-command-name', 'aria-input-field-name', 'aria-toggle-field-name', 'svg-img-alt', 'image-alt', 'frame-title'])
 
-// 公開路由。/blog/<slug> 從列表頁的 SSR 連結取第一個。
-// 特別股與 ETF 的個別頁寫死一檔（2026-10-15）：篩選頁的結果在瀏覽器端才讀，伺服器輸出裡沒有連結可以找
-const STATIC_ROUTES = ['/', '/calendar', '/calendar/capital-increases', '/screener/strategies', '/watchlist', '/holdings', '/appearance', '/sitemap', '/accessibility', '/screener/preferred', '/screener/etf', '/screener/reits',
-  '/blog', '/screener/common?template=low-pb-financial-strength', '/preferred/2881a', '/etf/0050', '/etf/0050/distribution-composition', '/etf/0050/expenses', '/etf/0050/liquidity', '/etf/0050/size', '/etf/0050/premium-discount', '/etf/0050/holders',
-  '/preferred/2881a/redemption', '/preferred/2881a/dividends', '/preferred/2881a/terms', '/stock/2330', '/stock/2330/profile', '/stock/2330/holders', '/stock/2330/news', '/stock/2330/guarantees', '/stock/2330/investments', '/reit/01001t/profile', '/reit/01001t/liquidity', '/reit/01001t/holders']
-// 不存在時記為 skip 而不是 fail 的路由（目前沒有）
-const OPTIONAL_ROUTES = []
-
-async function firstLink(listPath, pattern) {
-  const html = await (await fetch(`${baseUrl}${listPath}`)).text().catch(() => '')
-  return html.match(pattern)?.[1] ?? null
-}
-
-const discovered = [
-  await firstLink('/blog', /href="(\/blog\/[a-z0-9-]+)"/)
-]
-// 登入輪（A11Y_LOGIN=1）：持股 8 頁、觀察清單、個人資料、外觀、月曆、篩選器與三個個股頁。帳密只從 .env 讀（node --env-file=.env），永不印出。
+// 公開路由：全站每一種頁面（site-routes.mjs），扣掉別支已經掃的——排行、新手專區、總經（check-hub-pages）與個股的文件頁（check-stock-pages）。
+// 2026-12-15 以前這裡自己抄一份，市場頁、集團股、REIT、重大訊息這些後來加的頁都沒掃到。/account 訪客會被帶回首頁，在登入輪
+const documents = new Set(STOCK_DOCUMENTS.map(path => `/stock/2330${path}`))
+const PUBLIC_ROUTES = ALL_ROUTES.filter(route => !/^\/(rank|learn|macro|account)(\/|\?|$)/.test(route) && !documents.has(route))
+// 登入輪（A11Y_LOGIN=1）：持股、今日摘要、觀察清單、帳號、外觀、月曆、篩選器與兩個個股頁。帳密只從 .env 讀（node --env-file=.env），永不印出。
 const login = process.env.A11Y_LOGIN === '1'
 if (login && !(process.env.A11Y_TEST_EMAIL && process.env.A11Y_TEST_PASSWORD)) {
   console.error('A11Y_LOGIN=1 需要 .env 裡的 A11Y_TEST_EMAIL 與 A11Y_TEST_PASSWORD（用 node --env-file=.env 執行）')
   process.exit(2)
 }
 const LOGIN_ROUTES = ['/holdings', '/today', '/holdings/dividends', '/holdings/performance', '/holdings/risk', '/holdings/realized', '/holdings/statistics', '/holdings/analysis',
-  /* '/holdings/columns'（2026-11-01 先隱藏）, */ '/holdings/accounts', '/watchlist', '/watchlist/lists', '/profile', '/appearance', '/calendar', '/screener/common', '/stock/2330', '/stock/2330/metrics']
+  /* '/holdings/columns'（2026-11-01 先隱藏）, */ '/holdings/accounts', '/watchlist', '/watchlist/lists', '/account', '/account/plan', '/account/newsletter', '/account/notices', '/appearance', '/calendar', '/screener/common', '/stock/2330', '/stock/2330/metrics']
 // 打開 → axe → Esc 的對話框，用看得見的按鈕名稱找；找不到就記 skip（頁面狀態不同時按鈕可能不在）。其餘對話框列在 docs/a11y/README.md 的人工清單。
 const DIALOGS = {
   '/screener/common': [
@@ -52,7 +42,7 @@ const DIALOGS = {
     { name: '新增篩選', open: page => page.getByRole('button', { name: '新增篩選' }).first().click() }
   ]
 }
-const allRoutes = login ? LOGIN_ROUTES : [...STATIC_ROUTES, ...discovered.filter(Boolean), ...OPTIONAL_ROUTES]
+const allRoutes = login ? LOGIN_ROUTES : PUBLIC_ROUTES
 const routeFilter = (process.env.A11Y_PAGES_ROUTES ?? '').split(',').map(entry => entry.trim()).filter(Boolean)
   .map(entry => (entry === 'index' ? '/' : entry.startsWith('/') ? entry : `/${entry}`))
 const routes = routeFilter.length ? allRoutes.filter(route => routeFilter.includes(route)) : allRoutes
@@ -104,8 +94,7 @@ function measureTargets() {
   return { coarse: matchMedia('(pointer: coarse)').matches, targets }
 }
 
-// 登入：桌機點頁首的「登入」，手機先開功能選單再點圖層裡的「登入」；FirebaseUI 的 email 流程兩步（email → 密碼）。Firebase 的登入狀態在
-// IndexedDB，storageState 帶不走，所以每個 context 登入一次。
+// 登入：桌機點頁首的「登入」，手機先開功能選單再點圖層裡的「登入」。每個 context 各登入一次，兩種入口都走到。
 async function signIn(page, width) {
   // 要等 hydration 完：SSR 的「登入」按鈕在那之前點了沒反應（2026-10-08 第一次實跑卡在這裡）
   await page.goto(`${baseUrl}/calendar`, { waitUntil: 'networkidle', timeout: 180000 })
@@ -118,15 +107,7 @@ async function signIn(page, width) {
   } else {
     await page.locator('button[title="登入"]').first().click()
   }
-  const ui = page.locator('#firebaseui-auth-container')
-  await ui.locator('.firebaseui-idp-password').click({ timeout: 30000 })
-  await ui.locator('input[name="email"]').fill(process.env.A11Y_TEST_EMAIL)
-  await ui.locator('.firebaseui-id-submit').click()
-  await ui.locator('input[name="password"]').fill(process.env.A11Y_TEST_PASSWORD)
-  await ui.locator('.firebaseui-id-submit').click()
-  // attached 不是 visible：手機上頭像連結收在功能選單裡，平常不顯示
-  await page.locator('.user-menu-button__trigger').first().waitFor({ state: 'attached', timeout: 60000 })
-  await page.locator('.post-login-loader').waitFor({ state: 'hidden', timeout: 60000 }).catch(() => {})
+  await signInWithEmail(page)
 }
 
 async function runAxe(page) {
@@ -171,7 +152,7 @@ for (const mode of modes) {
       const fail = failOn(record)
       const status = (await fetch(`${baseUrl}${route}`).catch(() => ({ status: 0 }))).status
       if (status !== 200) {
-        record.status = OPTIONAL_ROUTES.includes(route) ? 'skip' : 'fail'
+        record.status = 'fail'
         record.skipReason = `HTTP ${status}`
         console.log(`${label}: ${summaryLine(record)}`)
         continue

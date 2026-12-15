@@ -11,6 +11,7 @@
 //     位移只列出來不判定
 // 寫入一律擋下。Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-reload-flash.mjs（BASE= 換伺服器）
 import { chromium } from 'playwright'
+import { signedInState } from './sign-in.mjs'
 
 const base = process.env.BASE ?? 'http://localhost:3000'
 const isDev = (await (await fetch(base)).text()).includes('/@vite/client')
@@ -78,24 +79,7 @@ let failures = 0
 const check = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
 
 const browser = await chromium.launch()
-const loginContext = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-await stub(loginContext)
-const login = await loginContext.newPage()
-await login.goto(`${base}/calendar`, { waitUntil: 'networkidle', timeout: 180000 })
-await login.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 60000 }).catch(() => {})
-await login.waitForTimeout(500)
-await login.locator('button[title="登入"]').first().click()
-const ui = login.locator('#firebaseui-auth-container')
-await ui.locator('.firebaseui-idp-password').click({ timeout: 30000 })
-await ui.locator('input[name="email"]').fill(process.env.A11Y_TEST_EMAIL)
-await ui.locator('.firebaseui-id-submit').click()
-await ui.locator('input[name="password"]').fill(process.env.A11Y_TEST_PASSWORD)
-await ui.locator('.firebaseui-id-submit').click()
-await login.locator('.user-menu-button__trigger').first().waitFor({ state: 'attached', timeout: 60000 })
-// 已經回答過 Cookie 同意的會員（重新整理的人都回答過了）：新的瀏覽器都會跳底部的同意橫幅，它換行變高時頂邊移動也算位移，量到的是橫幅不是頁面
-await loginContext.addCookies([{ name: 'analytics-consent', value: 'denied', url: base }])
-const storageState = await loginContext.storageState({ indexedDB: true })
-await loginContext.close()
+const storageState = await signedInState(browser, base, stub)
 
 // 手機寬度另跑一次：答句換行、表格變卡片，骨架跟內容最容易對不齊的地方
 for (const width of [1440, 375]) for (const [route, { first, marker }] of Object.entries(ROUTES)) {

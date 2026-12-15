@@ -4,6 +4,7 @@
 //
 // Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-inbox.mjs（要 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD）
 import { chromium } from 'playwright'
+import { signedInState } from './sign-in.mjs'
 const base = 'http://localhost:3000'
 let failures = 0
 const check = (ok, label) => { console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${label}`); if (!ok) failures++ }
@@ -25,19 +26,7 @@ const ready = async (page, path) => {
   await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 60000 })
 }
 const browser = await chromium.launch()
-const login = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-await routeWith(login, {})
-const lp = await login.newPage()
-await ready(lp, '/calendar')
-await lp.waitForTimeout(500)
-await lp.locator('button[title="登入"]:visible').first().click()
-const ui = lp.locator('#firebaseui-auth-container')
-await ui.locator('.firebaseui-idp-password').click({ timeout: 30000 })
-await ui.locator('input[name="email"]').fill(process.env.A11Y_TEST_EMAIL); await ui.locator('.firebaseui-id-submit').click()
-await ui.locator('input[name="password"]').fill(process.env.A11Y_TEST_PASSWORD); await ui.locator('.firebaseui-id-submit').click()
-await lp.locator('.user-menu-button__trigger').first().waitFor({ state: 'attached', timeout: 60000 })
-await login.addCookies([{ name: 'analytics-consent', value: 'denied', url: base }])
-const storageState = await login.storageState({ indexedDB: true }); await login.close()
+const storageState = await signedInState(browser, base, context => routeWith(context, {}))
 
 const withUnseen = (count, seenCalls) => ({
   'GET /api/core/users/me': route => route.fulfill({ json: { user: { id: 'row-1', email: 'a@example.com', lineLinked: false, unseenInboxCount: count } } }),

@@ -3,16 +3,16 @@
 // import { INDUSTRY_FACETS } from '../shared/utils/hub-slugs.ts'
 import { LEARN_LESSONS, learnLessonPath, learnLessonPaths, learnRealPath } from '../shared/utils/learn-lessons.ts'
 
-const STOCK_FIXED = ['/profile', '/six-dimensions', '/cyclicality', '/ulcer-index', '/holders', '/insider-transfers', '/investments', '/guarantees', '/news', '/announcements', '/margin-trading', '/institutional-trades', '/dividend', '/dividend-fill', '/margins', '/solvency', '/dupont', '/cash-cycle', '/receivables-aging', '/non-operating-composition', '/equity-source', '/equity-composition',
-  '/cash-flow-composition', '/current-asset-composition',
-  '/non-current-asset-composition', '/intangible-assets', '/debt-composition', '/monthly-revenue', '/monthly-revenue-growth', '/metrics', '/financial-statements', '/balance-sheet',
-  '/income-statement', '/cash-flow-statement']
+// 個股頁的固定子頁分兩群（指標頁在 METRIC_PAGES）：走「問句 → 答案 → 表」形狀的，結構與 axe 都由 check-stock-pages 驗；其餘的 axe 由 check-a11y-pages 掃
+export const STOCK_DOCUMENTS = ['/six-dimensions', '/cyclicality', '/ulcer-index', '/dividend', '/dividend-fill', '/margins', '/solvency', '/dupont', '/cash-cycle', '/guarantees', '/investments', '/equity-source', '/equity-composition', '/cash-flow-composition',
+  '/current-asset-composition', '/non-current-asset-composition', '/intangible-assets', '/debt-composition', '/monthly-revenue', '/monthly-revenue-growth', '/metrics', '/financial-statements', '/balance-sheet', '/income-statement', '/cash-flow-statement']
+const STOCK_OTHERS = ['/profile', '/holders', '/insider-transfers', '/news', '/announcements', '/margin-trading', '/institutional-trades', '/receivables-aging', '/non-operating-composition']
 const ETF_FACETS = ['', '/distributions', '/distribution-composition', '/distribution-fill', '/expenses', '/returns', '/size', '/premium-discount', '/liquidity', '/holders', '/profile']
 export const ALL_ROUTES = [
   '/', '/stock/2330', '/stock/2330/roe', '/stock/2330/pe-ratio', '/stock/2330/eps', '/stock/7711/shareholder-yield',
   // 銀行與金控的版本（2026-11-20）：財報三率只畫純益率，淨收益組成只有它們有
   '/stock/2881/margins', '/stock/2881/net-revenue-composition', '/stock/2881/asset-composition', '/stock/2881/debt-composition',
-  ...STOCK_FIXED.map(path => `/stock/2330${path}`),
+  ...[...STOCK_DOCUMENTS, ...STOCK_OTHERS].map(path => `/stock/2330${path}`),
   ...ETF_FACETS.map(path => `/etf/0050${path}`), '/etf/00400a',
   '/preferred/2881a', '/preferred/2881a/redemption', '/preferred/2881a/dividends', '/preferred/2881a/terms',
   '/reit/01001t', '/reit/01001t/nav', '/reit/01001t/liquidity', '/reit/01001t/holders', '/reit/01001t/distributions', '/reit/01001t/properties', '/reit/01001t/profile',

@@ -1,7 +1,7 @@
 // 全站載入時的版面位移（2026-10-18，使用者：「全面檢查頁面的加載彈跳行為」）。每一種頁面模板至少一頁，1440／375 兩種寬度各載一次，
 // 加總不是使用者操作造成的 layout-shift（CLS 的原始值，不切 session window：任何一段彈跳都要看到），並列出是哪個元素、從哪裡移到哪裡。
 //
-// 只對打包過的伺服器有意義：pnpm dev 不內嵌元件樣式，會量到正式建置沒有的位移（記憶 project_lighthouse_dev_baseline），遇到 dev 直接停。
+// 只對打包過的伺服器有意義：pnpm dev 不內嵌元件樣式，會量到正式建置沒有的位移，遇到 dev 直接停。
 // CPU 放慢 4 倍（同 PSI 的機器），不然頁首這種小位移在第一次繪製前就結束、量不到。每頁先用 HTTP 暖機一次（Nitro 快取），量的是熱的伺服器。
 //
 // 用法：
@@ -13,6 +13,7 @@
 import { writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { ALL_ROUTES } from './site-routes.mjs'
+import { signedInState } from './sign-in.mjs'
 
 const baseUrl = process.env.LAYOUT_SHIFT_URL ?? 'http://localhost:3100'
 const widths = (process.env.LAYOUT_SHIFT_WIDTHS ?? '1440,375').split(',').map(Number).filter(Boolean)
@@ -24,7 +25,7 @@ const CLS_LIMIT = 0.005
 // 全程擋寫入：除了登入本身與公開的查詢 POST，非 GET 一律攔下，不寫進測試帳號
 const login = process.env.LAYOUT_SHIFT_LOGIN === '1'
 const MEMBER_ROUTES = ['/holdings', '/today', '/holdings/realized', '/holdings/dividends', /* '/holdings/columns'（2026-11-01 先隱藏）, */ '/holdings/accounts', '/holdings/analysis', '/holdings/performance',
-  '/holdings/statistics', '/holdings/risk', '/watchlist', '/watchlist/lists', '/profile', '/calendar', '/stock/2330', '/etf/0050', '/screener/common', '/screener/etf']
+  '/holdings/statistics', '/holdings/risk', '/watchlist', '/watchlist/lists', '/account', '/account/plan', '/account/newsletter', '/account/notices', '/calendar', '/stock/2330', '/etf/0050', '/screener/common', '/screener/etf']
 const READ_ONLY_POST = /identitytoolkit|securetoken|\/screener\/values|\/screener$|\/etf-screener$/
 const filter = (process.env.LAYOUT_SHIFT_ROUTES ?? '').split(',').map(entry => entry.trim()).filter(Boolean)
 const pool = login ? MEMBER_ROUTES : ALL_ROUTES
@@ -54,26 +55,7 @@ if (login) {
     console.error('登入模式要 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD：node --env-file=.env scripts/check-layout-shift.mjs')
     process.exit(2)
   }
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-  await blockWrites(context)
-  const page = await context.newPage()
-  // 要等 hydration 完：SSR 的「登入」按鈕在那之前點了沒反應（同 check-a11y-pages 的 signIn）
-  await page.goto(`${baseUrl}/calendar`, { waitUntil: 'networkidle', timeout: 180000 })
-  await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 30000 }).catch(() => {})
-  await page.waitForTimeout(500)
-  await page.locator('button[title="登入"]').first().click()
-  const ui = page.locator('#firebaseui-auth-container')
-  await ui.locator('.firebaseui-idp-password').click({ timeout: 30000 })
-  await ui.locator('input[name="email"]').fill(process.env.A11Y_TEST_EMAIL)
-  await ui.locator('.firebaseui-id-submit').click()
-  await ui.locator('input[name="password"]').fill(process.env.A11Y_TEST_PASSWORD)
-  await ui.locator('.firebaseui-id-submit').click()
-  await page.locator('.user-menu-button__trigger').first().waitFor({ state: 'attached', timeout: 60000 })
-  await page.locator('.post-login-loader').waitFor({ state: 'hidden', timeout: 60000 }).catch(() => {})
-  // 已經回答過 Cookie 同意的會員：底部的同意橫幅換行變高時頂邊移動也算位移，量到的是橫幅不是頁面
-  await context.addCookies([{ name: 'analytics-consent', value: 'denied', url: baseUrl }])
-  storageState = await context.storageState({ indexedDB: true })
-  await context.close()
+  storageState = await signedInState(browser, baseUrl, blockWrites)
 }
 
 const results = []

@@ -13,6 +13,7 @@
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
 import { formatSignificantDigits } from '../shared/utils/number-format.ts'
+import { signInWithEmail, signedInState } from './sign-in.mjs'
 const base = process.env.BASE ?? 'http://localhost:3000'
 const dir = process.env.DIR
 const shot = async (page, name, fullPage = false) => { if (dir) await page.screenshot({ path: `${dir}/${name}.png`, fullPage }) }
@@ -115,19 +116,7 @@ const mock = async (ctx, { withNote = false, holdingsPayload = 'ratios' } = {}) 
 const axe = async page => (await new AxeBuilder({ page }).exclude('#nuxt-devtools-container').analyze()).violations.map(v => `${v.id}(${v.nodes.length})`).join(',') || '0'
 
 // ---- 擁有者 ----
-const loginCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-await mock(loginCtx)
-const lp = await loginCtx.newPage()
-await lp.goto(`${base}/calendar`, { waitUntil: 'networkidle', timeout: 180000 })
-await lp.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 60000 }); await lp.waitForTimeout(500)
-await lp.locator('button[title="登入"]:visible').first().click()
-const ui = lp.locator('#firebaseui-auth-container')
-await ui.locator('.firebaseui-idp-password').click({ timeout: 30000 })
-await ui.locator('input[name="email"]').fill(process.env.A11Y_TEST_EMAIL); await ui.locator('.firebaseui-id-submit').click()
-await ui.locator('input[name="password"]').fill(process.env.A11Y_TEST_PASSWORD); await ui.locator('.firebaseui-id-submit').click()
-await lp.locator('.user-menu-button__trigger').first().waitFor({ state: 'attached', timeout: 60000 })
-const storageState = await loginCtx.storageState({ indexedDB: true })
-await loginCtx.close()
+const storageState = await signedInState(browser, base, mock)
 
 console.log('擁有者（1440）')
 {
@@ -588,9 +577,7 @@ const posts = () => calls.filter(call => call.startsWith('POST /watchlist'))
   const dialogViolations = await axe(page)
   check(dialogViolations === '0', `登入對話框 axe 0（${dialogViolations}；FirebaseUI 的字放到 16px、電子郵件那顆底色調深）`)
   // 在同一個對話框裡登入：回來不用再按，自動存好（清單名「存股名單」撞了，加編號）
-  await dialog.locator('.firebaseui-idp-password').click({ timeout: 30000 })
-  await dialog.locator('input[name="email"]').fill(process.env.A11Y_TEST_EMAIL); await dialog.locator('.firebaseui-id-submit').click()
-  await dialog.locator('input[name="password"]').fill(process.env.A11Y_TEST_PASSWORD); await dialog.locator('.firebaseui-id-submit').click()
+  await signInWithEmail(page)
   const saved = page.locator('.share-page__saved')
   await saved.waitFor({ timeout: 60000 })
   const created = posts().slice(before)

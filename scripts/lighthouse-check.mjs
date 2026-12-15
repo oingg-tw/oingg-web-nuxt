@@ -1,6 +1,6 @@
 // 前端 Lighthouse 分數留存（2026-10-18，使用者透過管理站提出：把歷次 Lighthouse 分數存下來、在管理站看，比照業務中台的資安測試留存）。
 // 使用者選定：PageSpeed Insights（Google 的機器）量 DEV、手動跑、兩組頁面任選（基準／全站）、每頁手機與桌機各 3 次取中位數。
-// 本機 Lighthouse 不準的理由見記憶 project_lighthouse_dev_baseline（這台電腦忙時手機分數兩極，同頁差 25 分）。
+// 不在本機量：這台電腦忙時手機分數兩極，同一頁差 25 分。
 //
 // 用法：
 //   pnpm lighthouse:check                 基準組（9 頁）
@@ -10,7 +10,7 @@
 //   pnpm lighthouse:check -- --send=lighthouse-report/<資料夾>/run.json   補送（量完時業務中台沒開、或送出失敗）
 // 需要 .env 的 PSI_API_KEY（只限 PageSpeed Insights API 的金鑰）；送業務中台要 LIGHTHOUSE_INGEST_KEY（從業務中台的 .env 複製）。兩把都永不印出。
 //
-// 量法（同記憶裡的經驗）：每頁先打兩次暖機（DEV 的 minInstances 是 0，冷啟動會算進第一次）；PSI 會回同一網址的快取結果，所以網址帶
+// 量法：每頁先打兩次暖機（DEV 的 minInstances 是 0，冷啟動會算進第一次）；PSI 會回同一網址的快取結果，所以網址帶
 // 不重複的 psi 參數，每一次才是獨立樣本。分數與每項指標各自取中位數；沒通過的稽核取「效能分數是中位數的那一次」，屬於同一次真實的量測。
 // 完整報告只存中位數那一次、拿掉截圖（每份從約 1.5 MB 降到幾百 KB），放在 lighthouse-report/（不進版控、不進資料庫）。
 import { execSync } from 'node:child_process'

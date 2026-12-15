@@ -6,6 +6,7 @@
 //
 // Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-holdings-refresh.mjs（要 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD；BASE= 換伺服器）
 import { chromium } from 'playwright'
+import { signedInState } from './sign-in.mjs'
 
 const base = process.env.BASE ?? 'http://localhost:3000'
 let failures = 0
@@ -61,22 +62,7 @@ const stub = (ctx, state) => ctx.route('**/*', async (route) => {
 })
 
 const browser = await chromium.launch()
-const loginContext = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-await stub(loginContext, newState())
-const login = await loginContext.newPage()
-await login.goto(`${base}/calendar`, { waitUntil: 'networkidle', timeout: 180000 })
-await login.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 60000 })
-await login.waitForTimeout(500)
-await login.locator('button[title="登入"]:visible').first().click()
-const ui = login.locator('#firebaseui-auth-container')
-await ui.locator('.firebaseui-idp-password').click({ timeout: 30000 })
-await ui.locator('input[name="email"]').fill(process.env.A11Y_TEST_EMAIL)
-await ui.locator('.firebaseui-id-submit').click()
-await ui.locator('input[name="password"]').fill(process.env.A11Y_TEST_PASSWORD)
-await ui.locator('.firebaseui-id-submit').click()
-await login.locator('.user-menu-button__trigger').first().waitFor({ state: 'attached', timeout: 60000 })
-const storageState = await loginContext.storageState({ indexedDB: true })
-await loginContext.close()
+const storageState = await signedInState(browser, base, context => stub(context, newState()))
 
 const open = async (state) => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState })

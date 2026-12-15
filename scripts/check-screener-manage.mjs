@@ -11,6 +11,7 @@
 // Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-screener-manage.mjs（要 A11Y_TEST_EMAIL／PASSWORD；DIR＝截圖目錄，可省略）
 import AxeBuilder from '@axe-core/playwright'
 import { chromium } from 'playwright'
+import { signedInState } from './sign-in.mjs'
 
 const base = process.env.BASE_URL ?? 'http://localhost:3000'
 const browser = await chromium.launch()
@@ -84,20 +85,7 @@ const mock = async (ctx) => {
   })
 }
 
-// ---- 登入（同 check-share-links） ----
-const loginCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-await mock(loginCtx)
-const lp = await loginCtx.newPage()
-await lp.goto(`${base}/calendar`, { waitUntil: 'networkidle', timeout: 180000 })
-await lp.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 60000 }); await lp.waitForTimeout(500)
-await lp.locator('button[title="登入"]:visible').first().click()
-const ui = lp.locator('#firebaseui-auth-container')
-await ui.locator('.firebaseui-idp-password').click({ timeout: 30000 })
-await ui.locator('input[name="email"]').fill(process.env.A11Y_TEST_EMAIL); await ui.locator('.firebaseui-id-submit').click()
-await ui.locator('input[name="password"]').fill(process.env.A11Y_TEST_PASSWORD); await ui.locator('.firebaseui-id-submit').click()
-await lp.locator('.user-menu-button__trigger').first().waitFor({ state: 'attached', timeout: 60000 })
-const storageState = await loginCtx.storageState({ indexedDB: true })
-await loginCtx.close()
+const storageState = await signedInState(browser, base, mock)
 
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState })
 await mock(ctx)

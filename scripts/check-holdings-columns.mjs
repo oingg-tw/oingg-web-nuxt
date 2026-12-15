@@ -21,6 +21,7 @@
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
 import { readFileSync } from 'node:fs'
+import { signedInState } from './sign-in.mjs'
 
 const base = process.env.BASE ?? 'http://localhost:3000'
 const dir = process.env.DIR
@@ -80,22 +81,7 @@ const mock = (ctx, state) => ctx.route('**/*', async (route) => {
 })
 
 const browser = await chromium.launch()
-const loginContext = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-await mock(loginContext, newState(['2330']))
-const login = await loginContext.newPage()
-await login.goto(`${base}/calendar`, { waitUntil: 'networkidle', timeout: 180000 })
-await login.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 60000 })
-await login.waitForTimeout(500)
-await login.locator('button[title="登入"]:visible').first().click()
-const ui = login.locator('#firebaseui-auth-container')
-await ui.locator('.firebaseui-idp-password').click({ timeout: 30000 })
-await ui.locator('input[name="email"]').fill(process.env.A11Y_TEST_EMAIL)
-await ui.locator('.firebaseui-id-submit').click()
-await ui.locator('input[name="password"]').fill(process.env.A11Y_TEST_PASSWORD)
-await ui.locator('.firebaseui-id-submit').click()
-await login.locator('.user-menu-button__trigger').first().waitFor({ state: 'attached', timeout: 60000 })
-const storageState = await loginContext.storageState({ indexedDB: true })
-await loginContext.close()
+const storageState = await signedInState(browser, base, context => mock(context, newState(['2330'])))
 
 const newContext = async (width, state, { view, dark } = {}) => {
   const ctx = await browser.newContext({ viewport: { width, height: 900 }, storageState, isMobile: width < 768, hasTouch: width < 768 })

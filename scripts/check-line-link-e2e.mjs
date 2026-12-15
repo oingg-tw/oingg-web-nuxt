@@ -127,7 +127,7 @@ try {
   const pageB = await newPage()
   await signInWithEmail(pageB, B)
   await bindLine(pageB, SUB)
-  check((await pageB.getByRole('alert').innerText().catch(() => '')).includes('已經綁在另一個帳號上'), 'B 被擋：這個 LINE 已經綁在另一個帳號上')
+  check((await pageB.locator('main').getByRole('alert').innerText().catch(() => '')).includes('已經綁在另一個帳號上'), 'B 被擋：這個 LINE 已經綁在另一個帳號上')
   await pageB.context().close()
 
   console.log('4. 新的 LINE 第一次登入（LINE 優先的人）')
@@ -150,7 +150,7 @@ try {
   const pageB2 = await newPage()
   await signInWithEmail(pageB2, B)
   await bindLine(pageB2, SUB2)
-  check((await pageB2.getByRole('alert').innerText().catch(() => '')).includes('沒辦法合併'), 'B 被擋：這個 LINE 帳號已經有自己的資料')
+  check((await pageB2.locator('main').getByRole('alert').innerText().catch(() => '')).includes('沒辦法合併'), 'B 被擋：這個 LINE 帳號已經有自己的資料')
   await pageB2.context().close()
 } finally {
   console.log('6. 清理（刪掉臨時帳號）')

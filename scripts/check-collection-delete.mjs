@@ -7,6 +7,7 @@
 // 假資料（同 check-reload-flash）：兩個帳戶、兩份清單；刪除與新增在瀏覽器裡就回應（新增照額度數伺服器上還有幾檔），報價讀本機業務中台，
 // 其他寫入一律擋下，不碰測試帳號的資料
 import { chromium } from 'playwright'
+import { signedInState } from './sign-in.mjs'
 
 // Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-collection-delete.mjs（要 A11Y_TEST_EMAIL／PASSWORD）
 const base = process.env.COLLECTION_DELETE_URL ?? 'http://localhost:3000'
@@ -60,22 +61,7 @@ let failures = 0
 const check = (ok, label, detail = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${label}${detail ? `（${detail}）` : ''}`); if (!ok) failures++ }
 
 const browser = await chromium.launch()
-const loginContext = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-await stub(loginContext)
-const login = await loginContext.newPage()
-await login.goto(`${base}/calendar`, { waitUntil: 'networkidle', timeout: 180000 })
-await login.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 60000 })
-await login.locator('button[title="登入"]:visible').first().click()
-const ui = login.locator('#firebaseui-auth-container')
-await ui.locator('.firebaseui-idp-password').click({ timeout: 30000 })
-await ui.locator('input[name="email"]').fill(process.env.A11Y_TEST_EMAIL)
-await ui.locator('.firebaseui-id-submit').click()
-await ui.locator('input[name="password"]').fill(process.env.A11Y_TEST_PASSWORD)
-await ui.locator('.firebaseui-id-submit').click()
-await login.locator('.user-menu-button__trigger').first().waitFor({ state: 'attached', timeout: 60000 })
-await loginContext.addCookies([{ name: 'analytics-consent', value: 'denied', url: base }])
-const storageState = await loginContext.storageState({ indexedDB: true })
-await loginContext.close()
+const storageState = await signedInState(browser, base, stub)
 
 async function scenario(path, name, sidebarHas) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState })

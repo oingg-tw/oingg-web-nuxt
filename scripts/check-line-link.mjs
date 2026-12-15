@@ -8,6 +8,7 @@
 // Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-line-link.mjs（要 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD；DIR=資料夾 會存截圖）
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
+import { signedInState } from './sign-in.mjs'
 const base = 'http://localhost:3000'
 const dir = process.env.DIR
 let failures = 0
@@ -41,19 +42,7 @@ const mock = async (ctx, { lineLinked = false, linkResponse = { status: 200, jso
 }
 
 const browser = await chromium.launch()
-const loginCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-await mock(loginCtx)
-const lp = await loginCtx.newPage()
-await lp.goto(`${base}/calendar`, { waitUntil: 'networkidle', timeout: 180000 })
-await lp.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 60000 }); await lp.waitForTimeout(500)
-await lp.locator('button[title="登入"]:visible').first().click()
-const ui = lp.locator('#firebaseui-auth-container')
-await ui.locator('.firebaseui-idp-password').click({ timeout: 30000 })
-await ui.locator('input[name="email"]').fill(process.env.A11Y_TEST_EMAIL); await ui.locator('.firebaseui-id-submit').click()
-await ui.locator('input[name="password"]').fill(process.env.A11Y_TEST_PASSWORD); await ui.locator('.firebaseui-id-submit').click()
-await lp.locator('.user-menu-button__trigger').first().waitFor({ state: 'attached', timeout: 60000 })
-const storageState = await loginCtx.storageState({ indexedDB: true })
-await loginCtx.close()
+const storageState = await signedInState(browser, base, mock)
 
 const open = async (ctx, path) => {
   const page = await ctx.newPage()
@@ -120,7 +109,8 @@ for (const [response, expected] of [
   const page = await open(ctx, '/calendar')
   await page.evaluate(() => localStorage.setItem('line-login', JSON.stringify({ state: 's1', nonce: 'n'.repeat(36), returnTo: '/account', intent: 'link' })))
   await page.goto(`${base}/auth/line?code=fake&state=s1`, { waitUntil: 'networkidle', timeout: 180000 }); await page.waitForTimeout(1500)
-  const alert = await page.getByRole('alert').innerText().catch(() => '')
+  // 只看主內容：右上角的提示（例如剛好連不上業務中台）也是 alert
+  const alert = await page.locator('main').getByRole('alert').innerText().catch(() => '')
   check((await page.locator('h1').innerText()).includes('沒有綁定 LINE') && alert.includes(expected) && await page.getByRole('button', { name: '回到帳號' }).isVisible(), `${response.json.code}：「${alert}」，可以回到個人資料`)
   if (dir && response.json.code === 'line_account_has_data') await page.screenshot({ path: `${dir}/link-failure.png` })
   await ctx.close()

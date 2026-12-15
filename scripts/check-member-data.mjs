@@ -6,6 +6,7 @@
 // 寫入一律擋下。Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-member-data.mjs（BASE= 換伺服器）
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
+import { signedInState } from './sign-in.mjs'
 
 const base = process.env.BASE ?? 'http://localhost:3000'
 if (!process.env.A11Y_TEST_EMAIL || !process.env.A11Y_TEST_PASSWORD) throw new Error('要用 node --env-file=.env 跑（測試帳號的帳密在 .env）')
@@ -44,23 +45,7 @@ const stub = context => context.route('**/*', (route) => {
 let failures = 0
 const browser = await chromium.launch()
 
-// 登入一次（同 check-reload-flash），之後每頁帶著登入狀態開新分頁
-const loginContext = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-await stub(loginContext)
-const login = await loginContext.newPage()
-await login.goto(`${base}/calendar`, { waitUntil: 'networkidle', timeout: 180000 })
-await login.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 60000 }).catch(() => {})
-await login.locator('button[title="登入"]').first().click()
-const ui = login.locator('#firebaseui-auth-container')
-await ui.locator('.firebaseui-idp-password').click({ timeout: 30000 })
-await ui.locator('input[name="email"]').fill(process.env.A11Y_TEST_EMAIL)
-await ui.locator('.firebaseui-id-submit').click()
-await ui.locator('input[name="password"]').fill(process.env.A11Y_TEST_PASSWORD)
-await ui.locator('.firebaseui-id-submit').click()
-await login.locator('.user-menu-button__trigger').first().waitFor({ state: 'attached', timeout: 60000 })
-await loginContext.addCookies([{ name: 'analytics-consent', value: 'denied', url: base }])
-const storageState = await loginContext.storageState({ indexedDB: true })
-await loginContext.close()
+const storageState = await signedInState(browser, base, stub)
 
 // 頁面文字（含收合的 <details>）出現那幾段字才算過；{ cell } 要有一格表格的內容剛好是它
 async function expectTexts(page, label, texts) {

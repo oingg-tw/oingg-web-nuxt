@@ -9,6 +9,7 @@
 //
 // Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-dialog-center.mjs [網站網址]（登入用 .env 的 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD，永不印出）
 import { chromium } from 'playwright'
+import { signInWithEmail } from './sign-in.mjs'
 const base = process.argv[2] ?? 'http://localhost:3000'
 let failures = 0
 const check = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
@@ -47,14 +48,7 @@ await page.goto(`${base}/calendar`, { waitUntil: 'networkidle', timeout: 180000 
 await open(page.locator('.dividend-calendar-card__cell--events').first(), '股東月曆某一天的彈窗')
 await close()
 await open(page.locator('button[title="登入"]').first(), '登入彈窗')
-const ui = page.locator('#firebaseui-auth-container')
-await ui.locator('.firebaseui-idp-password').click({ timeout: 30000 })
-await ui.locator('input[name="email"]').fill(process.env.A11Y_TEST_EMAIL)
-await ui.locator('.firebaseui-id-submit').click()
-await ui.locator('input[name="password"]').fill(process.env.A11Y_TEST_PASSWORD)
-await ui.locator('.firebaseui-id-submit').click()
-await page.locator('.user-menu-button__trigger').first().waitFor({ state: 'attached', timeout: 60000 })
-await page.locator('.post-login-loader').waitFor({ state: 'hidden', timeout: 60000 }).catch(() => {})
+await signInWithEmail(page)
 
 console.log('登入後')
 await page.goto(`${base}/screener/common`, { waitUntil: 'networkidle', timeout: 180000 }); await hydrated(); await page.waitForTimeout(1500)
