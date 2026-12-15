@@ -19,7 +19,7 @@ defineProps<{ trend: CyclicalityTrend, label: string }>()
       <span
         v-for="dot in trend.dots"
         :key="dot.year"
-        class="cycle-trend__dot"
+        class="cycle-trend__dot app-keep-colors"
         :class="dot.capped && `cycle-trend__dot--${dot.capped}`"
         :style="{ left: `${dot.x}%`, top: `${dot.y}%` }"
       />

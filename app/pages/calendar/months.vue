@@ -135,7 +135,7 @@ const stockText = (row: ExDividendRow) => (row.stockPerShare ? `每千股 ${Numb
           <NuxtLink v-slot="{ href, navigate }" :to="{ query: { month: cell.month } }" custom>
             <a :href="href ?? undefined" class="ex-heat__link" :aria-current="cell.month === data!.month ? 'true' : undefined" @click="navigate">
               <span class="ex-heat__month">{{ monthNumber(cell.month) }}月</span>
-              <span class="ex-heat__cell" :class="[`ex-heat__cell--${step(countOf(cell))}`, { 'is-estimated': cell.estimated }]">
+              <span class="ex-heat__cell" :class="[`ex-heat__cell--${step(countOf(cell))}`, cell.estimated ? 'is-estimated app-keep-colors' : 'app-data-mark']">
                 {{ countOf(cell) }}<span v-if="cell.estimated" aria-hidden="true">估</span>
               </span>
               <span class="visually-hidden"> 檔{{ cell.estimated ? `，還沒到，用 ${cell.source.slice(0, 4)} 年同月試算` : '' }}</span>
@@ -145,7 +145,7 @@ const stockText = (row: ExDividendRow) => (row.stockPerShare ? `每千股 ${Numb
       </ol>
       <p class="ex-heat__legend">
         <span>單位：檔</span>
-        <span class="ex-heat__scale" aria-hidden="true">少<i v-for="n in 5" :key="n" :class="`ex-heat__cell--${n}`" />多</span>
+        <span class="ex-heat__scale" aria-hidden="true">少<i v-for="n in 5" :key="n" class="app-data-mark" :class="`ex-heat__cell--${n}`" />多</span>
         <span v-if="estimatedMonths.length"><i class="ex-heat__swatch is-estimated" aria-hidden="true" />估：還沒到，用去年同月試算</span>
       </p>
     </StockQuestionSection>
@@ -161,7 +161,7 @@ const stockText = (row: ExDividendRow) => (row.stockPerShare ? `每千股 ${Numb
       <nav ref="monthStrip" class="ex-bar__months" aria-label="月份">
         <template v-for="cell in cells" :key="cell.month">
           <NuxtLink v-slot="{ href, navigate }" :to="{ query: { month: cell.month }, hash: '#ex-months-list' }" custom>
-            <a :href="href ?? undefined" class="ex-bar__month" :class="[`ex-heat__cell--${step(countOf(cell))}`, { 'is-estimated': cell.estimated }]" :aria-current="cell.month === data!.month ? 'true' : undefined" @click="navigate">
+            <a :href="href ?? undefined" class="ex-bar__month" :class="[`ex-heat__cell--${step(countOf(cell))}`, cell.estimated ? 'is-estimated app-keep-colors' : 'app-data-mark']" :aria-current="cell.month === data!.month ? 'true' : undefined" @click="navigate">
               {{ monthNumber(cell.month) }}月 {{ countOf(cell) }}<span v-if="cell.estimated" aria-hidden="true">估</span><span class="visually-hidden"> 檔{{ cell.estimated ? '，用去年同月試算' : '' }}</span>
             </a>
           </NuxtLink>

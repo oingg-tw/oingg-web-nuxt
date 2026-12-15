@@ -135,11 +135,11 @@ const chartLabel = computed(() => {
       <div class="cctl__viewport" role="img" :aria-label="chartLabel">
         <!-- 上軌：這門生意本身的節奏 -->
         <div class="cctl__track">
-          <div class="cctl__seg cctl__seg--inv" :style="{ '--w': pct(inv) }">
+          <div class="cctl__seg cctl__seg--inv app-data-mark" :style="{ '--w': pct(inv) }">
             <span class="cctl__seg-name">存貨</span>
             <span class="cctl__seg-days">{{ inv.toFixed(1) }}</span>
           </div>
-          <div class="cctl__seg cctl__seg--rec" :style="{ '--w': pct(rec) }">
+          <div class="cctl__seg cctl__seg--rec app-data-mark" :style="{ '--w': pct(rec) }">
             <span class="cctl__seg-name">收現</span>
             <span class="cctl__seg-days">{{ rec.toFixed(1) }}</span>
           </div>
@@ -148,11 +148,11 @@ const chartLabel = computed(() => {
 
         <!-- 下軌：錢實際上什麼時候離開公司。起點跟上軌對齊，這個對齊就是整張圖的重點。 -->
         <div class="cctl__track cctl__track--pay">
-          <div class="cctl__seg cctl__seg--pay" :style="{ '--w': pct(headDays) }">
+          <div class="cctl__seg cctl__seg--pay app-data-mark" :style="{ '--w': pct(headDays) }">
             <span class="cctl__seg-name">{{ cash < 0 ? '收款前' : '付現' }}</span>
             <span class="cctl__seg-days">{{ headDays.toFixed(1) }}</span>
           </div>
-          <div class="cctl__seg cctl__seg--cash" :class="{ 'is-negative': cash < 0 }" :style="{ '--w': pct(Math.abs(cash)) }">
+          <div class="cctl__seg cctl__seg--cash" :class="cash < 0 ? 'is-negative app-keep-colors' : 'app-data-mark'" :style="{ '--w': pct(Math.abs(cash)) }">
             <span class="cctl__seg-name">{{ cash < 0 ? '還沒付' : '自己墊' }}</span>
             <span class="cctl__seg-days">{{ minusSign(cash.toFixed(1)) }}</span>
           </div>

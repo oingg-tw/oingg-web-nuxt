@@ -22,7 +22,7 @@ const hasRowDates = computed(() => props.rows.some(row => row.knowledgeDate))
       <span class="rank-list__rank">{{ row.rank }}</span>
       <span class="rank-list__name"><NuxtLink :to="securityPath(row.symbol)">{{ row.name }}</NuxtLink><span class="rank-list__code">{{ row.symbol }}</span></span>
       <span class="rank-list__value">{{ rankValueText(page, row.value) }}<span v-if="!sharedDate && row.knowledgeDate" class="rank-list__date">{{ row.knowledgeDate }}</span></span>
-      <span class="rank-list__bar" aria-hidden="true" />
+      <span class="rank-list__bar app-data-mark" aria-hidden="true" />
     </li>
   </ol>
 </template>

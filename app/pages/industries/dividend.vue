@@ -243,8 +243,8 @@ const payoutLegend = computed(() => [{
               <template v-else>{{ item.name }}</template>
             </th>
             <td class="industries-payout__plot app-wide-only" aria-hidden="true">
-              <span class="industries-payout__track industries-payout__track--row" :style="{ '--q1': payoutAt(item.q1), '--q3': payoutAt(item.q3), '--median': payoutAt(item.median), '--full': payoutAt(100) }">
-                <span class="industries-payout__range" />
+              <span class="industries-payout__track industries-payout__track--row app-keep-colors" :style="{ '--q1': payoutAt(item.q1), '--q3': payoutAt(item.q3), '--median': payoutAt(item.median), '--full': payoutAt(100) }">
+                <span class="industries-payout__range app-data-mark" />
                 <span class="industries-payout__median" />
               </span>
             </td>

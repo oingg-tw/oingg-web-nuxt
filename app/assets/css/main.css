@@ -179,8 +179,18 @@ textarea {
 /* Windows 高對比：底色本身就是內容的東西留著自己的顏色（只在高對比有作用）。兩種：墊在圖後面的底（課程插畫、公司 logo、QR 碼、站名標誌；
    2026-12-15 實測，底被換成系統的以後，深色配色下插畫的「500 萬元」是黑底深灰字、深藍的 logo 看不見，淺色配色下白色的標誌是白底白字），
    以及拿來對顏色的色塊（堆疊圖的圖例、外觀設定的主題色與漲跌色：canvas 的顏色系統不換，色塊不見就對不起來）。新的圖或色塊掛這個 class */
-.app-keep-colors {
+.app-keep-colors,
+.app-data-mark {
   forced-color-adjust: none;
+}
+
+/* 用底色畫的數字（長條、比例條、熱力格、位置軌道）：除了留著顏色，再描一條系統文字色的細框，淺的色階跟系統的底色接近時也看得到有多長
+   （2026-12-15 三種畫法比過選甲，使用者：「設計按照建議繼續」）。新的 HTML 長條掛這個；自己已經有框的（虛線的估計月份）掛 .app-keep-colors */
+@media (forced-colors: active) {
+  .app-data-mark {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
 }
 
 /* 跳至主要內容（無障礙規範 2.4.1）：側欄／搜尋列排在 <main> 前面，鍵盤使用者每頁都要 Tab 過整排。平常藏在畫面外，鍵盤聚焦才滑進來。
@@ -526,6 +536,16 @@ textarea {
   background: linear-gradient(90deg, color-mix(in srgb, var(--el-text-color-primary) 6%, transparent) 25%, color-mix(in srgb, var(--el-text-color-primary) 11%, transparent) 37%, color-mix(in srgb, var(--el-text-color-primary) 6%, transparent) 63%);
   background-size: 400% 100%;
   animation: app-skeleton-shimmer 1.6s ease infinite;
+  /* Windows 高對比會把占位的透明字上色：2026-12-15 看到持股頁讀取中寫著「1,234,567 元」，像真的數字。留著自己的顏色，字才維持透明 */
+  forced-color-adjust: none;
+}
+
+/* 淡灰底在高對比的底色上太淡，再描一條停用文字色的框 */
+@media (forced-colors: active) {
+  .app-skeleton {
+    outline: 1px solid GrayText;
+    outline-offset: -1px;
+  }
 }
 
 .app-skeleton--text {

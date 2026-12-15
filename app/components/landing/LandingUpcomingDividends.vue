@@ -38,17 +38,10 @@ const hasPending = computed(() => tracks.value.some(track => track.days.some(day
       <NuxtLink to="/calendar" class="upcoming__more">看股東月曆 ›</NuxtLink>
     </div>
 
-    <div class="upcoming__switch" role="group" aria-label="看哪一種日子">
-      <button
-        v-for="track in tracks"
-        :key="track.key"
-        type="button"
-        class="upcoming__switch-button"
-        :aria-pressed="shownTrack === track.key"
-        @click="shownTrack = track.key"
-      >
-        <span class="upcoming__tag" :class="{ 'upcoming__tag--pay': track.key === 'pay' }" aria-hidden="true">{{ track.tag }}</span>{{ track.title }}
-      </button>
+    <div class="upcoming__switch app-narrow-only">
+      <el-radio-group v-model="shownTrack" aria-label="看哪一種日子" class="app-radio-fill">
+        <el-radio-button v-for="track in tracks" :key="track.key" :value="track.key">{{ track.title }}</el-radio-button>
+      </el-radio-group>
     </div>
 
     <div class="upcoming__tracks">
@@ -154,7 +147,7 @@ const hasPending = computed(() => tracks.value.some(track => track.days.some(day
 
 /* 除權息／股利發放切換只在手機出現 */
 .upcoming__switch {
-  display: none;
+  margin: 8px 16px 0;
 }
 
 .upcoming__tracks {
@@ -307,37 +300,6 @@ const hasPending = computed(() => tracks.value.some(track => track.days.some(day
 
   .upcoming__title {
     font-size: 1.25rem;
-  }
-
-  .upcoming__switch {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
-    margin: 8px 16px 0;
-    padding: 4px;
-    border-radius: 12px;
-    background: var(--el-color-primary-light-9);
-  }
-
-  .upcoming__switch-button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 44px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--el-text-color-regular);
-    font: inherit;
-    transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1);
-  }
-
-  .upcoming__switch-button[aria-pressed='true'] {
-    background: var(--app-card-bg);
-    box-shadow: 0 1px 3px rgb(0 0 0 / 15%);
-    color: var(--el-text-color-primary);
-    font-weight: 700;
   }
 
   .upcoming__tracks {

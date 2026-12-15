@@ -59,7 +59,7 @@ const contractBars = computed(() => {
         <div v-if="parts.length" class="construction-card__inventory">
           <SharedChartLegend :groups="partsLegend" />
           <div class="construction-card__bar" role="img" :aria-label="`${shortName}的存貨組成：${parts.map(part => part.text).join('、')}`">
-            <span v-for="part in parts" :key="part.key" :style="{ flexGrow: part.share, background: part.color }" />
+            <span v-for="part in parts" :key="part.key" class="app-data-mark" :style="{ flexGrow: part.share, background: part.color }" />
           </div>
         </div>
         <dl class="construction-card__rows">
@@ -74,7 +74,7 @@ const contractBars = computed(() => {
         <div class="construction-card__compare">
           <div v-for="bar in contractBars" :key="bar.code" class="construction-card__compare-row">
             <span class="construction-card__compare-label">{{ bar.label }}</span>
-            <span class="construction-card__track" aria-hidden="true"><span :style="{ width: `${bar.width}%` }" /></span>
+            <span class="construction-card__track app-data-mark" aria-hidden="true"><span :style="{ width: `${bar.width}%` }" /></span>
             <span class="construction-card__compare-value">{{ bar.text }}</span>
           </div>
           <p v-if="contractRatioText(profile)" class="construction-card__note">{{ contractRatioText(profile) }}</p>

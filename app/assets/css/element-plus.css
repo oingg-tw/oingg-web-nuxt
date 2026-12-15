@@ -371,7 +371,9 @@ html .el-radio-button__inner {
   .el-radio-button.is-active .el-radio-button__inner,
   .el-checkbox-button.is-checked .el-checkbox-button__inner,
   .el-radio__input.is-checked .el-radio__inner,
-  .el-switch.is-checked .el-switch__core {
+  .el-switch.is-checked .el-switch__core,
+  .el-slider__bar,
+  :is(.el-date-table, .el-month-table, .el-year-table) td.current .el-date-table-cell__text {
     forced-color-adjust: none !important;
     border-color: Highlight !important;
     background: Highlight !important;
@@ -404,6 +406,46 @@ html .el-radio-button__inner {
   .el-select__wrapper.is-disabled,
   .el-textarea.is-disabled .el-textarea__inner {
     outline-color: GrayText !important;
+  }
+
+  /* 方向鍵走到的那一列（下拉的選項、搜尋結果）原本只有底色，看不出按 Enter 會選到哪一個：畫跟聚焦的輸入框一樣的外框線 */
+  .el-select-dropdown__item.is-hovering,
+  .el-autocomplete-suggestion li.highlighted {
+    outline: 2px solid Highlight !important;
+    outline-offset: -2px !important;
+  }
+
+  .el-select-dropdown__item.is-disabled {
+    color: GrayText !important;
+  }
+
+  /* Element 的骨架（篩選的手機卡片）是漸層畫的，同 main.css 的 .app-skeleton */
+  .el-skeleton__item {
+    outline: 1px solid GrayText !important;
+    outline-offset: -1px !important;
+  }
+
+  /* 只靠陰影或底色跟底下的頁面分開的。對話框與提示用 border：它們打開時就在聚焦狀態，Element 那時寫死 outline: none !important */
+  .el-dialog,
+  .el-message-box,
+  .el-message {
+    border: 1px solid CanvasText !important;
+  }
+
+  .el-slider__runway,
+  .firebaseui-idp-button:not(:focus-visible) {
+    outline: 1px solid CanvasText !important;
+  }
+
+  /* 捲軸的把手是底色；el-table 的排序三角形靠透明的邊框畫，系統把透明也上色就變成方塊（SharedSortIcon 掛 .app-keep-colors 是同一件事） */
+  .el-scrollbar__thumb,
+  .el-table .sort-caret {
+    forced-color-adjust: none !important;
+  }
+
+  .el-scrollbar__thumb {
+    background-color: CanvasText !important;
+    opacity: 1 !important;
   }
 }
 

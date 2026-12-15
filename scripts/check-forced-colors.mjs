@@ -4,7 +4,10 @@
 //   月曆的今天（/calendar）、課程的步驟線（新手專區第 1 堂）；
 //   輸入框、下拉的框與聚焦（同日：都是內陰影，系統會拿掉，改畫外框線）；
 //   圖表的深淺跟系統那組配色走、不看網站的設定（useAppTheme.ts）；底色本身就是內容的東西留著顏色（.app-keep-colors：課程插畫的底板、
-//   公司 logo 的白底、站名標誌、堆疊圖的圖例色塊、外觀設定的色點）
+//   公司 logo 的白底、站名標誌、堆疊圖的圖例色塊、外觀設定的色點）；
+//   用底色畫的數字（.app-data-mark：長條、比例條、熱力格）留著顏色再描一條細框（三種畫法使用者選了甲）；
+//   方向鍵走到的那一列（搜尋、下拉）、對話框的外框、挑指標與手機選單的目前一格、排序的三角形；
+//   讀取中的骨架：占位的透明字（「1,234,567 元」）不能被系統上色，看起來會像真的數字
 // 樣式在 element-plus.css（Element 的元件）、main.css（晶片、月曆、原生的 .app-select／.app-input、.app-keep-colors）、SharedColumnMenu.vue（表頭選單）、LearnLessonShell.vue（步驟線）
 //
 // Run: 本機 dev（:3000）開著，node scripts/check-forced-colors.mjs [網站網址]
@@ -58,6 +61,16 @@ const canvas = page => page.evaluate(() => getComputedStyle(document.body).backg
   const pressed = await bg(menu.locator('[aria-pressed="true"]').first())
   const unpressed = await bg(menu.locator('[aria-pressed="false"]').first())
   check(pressed !== unpressed, `表頭選單的分段鈕：按下 ${pressed}、沒按 ${unpressed}`)
+  await page.keyboard.press('Escape')
+  check(await page.locator('.sort-icon:visible').first().evaluate(el => getComputedStyle(el).forcedColorAdjust) === 'none', '排序的三角形留著透明的邊框（不變成方塊）')
+  // 挑指標：目前的分類跟其他分類不同；對話框有外框（打開時在聚焦狀態，Element 那時寫死 outline: none）
+  await page.locator('[class*="condition-pill"]:visible').first().click()
+  const current = page.locator('.indicator-dialog__category.is-active:visible').first()
+  await current.waitFor({ timeout: 10000 })
+  const picked = await bg(current)
+  const others = await bg(page.locator('.indicator-dialog__category:not(.is-active):visible').first())
+  check(picked !== others, `挑指標的目前分類 ${picked}、其他 ${others}`)
+  check(await page.locator('.el-dialog:visible').first().evaluate(el => getComputedStyle(el).borderTopStyle) === 'solid', '對話框有外框')
   await page.close()
 }
 {
@@ -81,15 +94,53 @@ const canvas = page => page.evaluate(() => getComputedStyle(document.body).backg
   // 輸入框與下拉：沒修的時候 outline 是 none、內陰影被拿掉，框與聚焦都看不到
   const page = await open('/stock/2330/holders', 1440)
   const frame = locator => locator.evaluate(el => { const s = getComputedStyle(el); return { style: s.outlineStyle, width: s.outlineWidth } })
-  const select = await frame(page.locator('.el-select__wrapper:visible').first())
-  check(select.style === 'solid', `下拉有框：${select.style} ${select.width}`)
+  const select = page.locator('.el-select__wrapper:visible').first()
+  const selectFrame = await frame(select)
+  check(selectFrame.style === 'solid', `下拉有框：${selectFrame.style} ${selectFrame.width}`)
+  await select.click(); await page.waitForTimeout(400)
+  await page.keyboard.press('ArrowDown'); await page.waitForTimeout(200)
+  const option = await frame(page.locator('.el-select-dropdown__item.is-hovering:visible').first())
+  check(option.style === 'solid', `下拉裡方向鍵走到的選項有框：${option.style} ${option.width}`)
+  await page.keyboard.press('Escape')
   const wrapper = page.locator('.el-input__wrapper:visible').first()
   const idle = await frame(wrapper)
   await wrapper.locator('input').focus()
   await page.waitForTimeout(200)
   const focused = await frame(wrapper)
   check(idle.style === 'solid' && parseFloat(focused.width) > parseFloat(idle.width), `輸入框有框、聚焦變粗：${idle.style} ${idle.width} → ${focused.width}`)
+  await wrapper.locator('input').fill('23')
+  await page.locator('.el-autocomplete-suggestion li:visible').first().waitFor({ timeout: 15000 })
+  await page.keyboard.press('ArrowDown'); await page.waitForTimeout(200)
+  const row = await frame(page.locator('.el-autocomplete-suggestion li.highlighted').first())
+  check(row.style === 'solid', `搜尋結果裡方向鍵走到的那一列有框：${row.style} ${row.width}`)
+  // 骨架的占位字：放一個真的 class 進去量，不用等到讀取中那一刻
+  const sample = await page.evaluate(() => { const el = document.createElement('span'); el.className = 'app-skeleton app-skeleton--flow'; el.textContent = '1,234,567 元'; document.body.append(el); const color = getComputedStyle(el).color; el.remove(); return color })
+  check(sample.endsWith(', 0)'), `讀取中的占位字維持透明：${sample}`)
   await page.close()
+}
+{
+  const page = await open('/rank', 390)
+  await page.addStyleTag({ content: '#nuxt-devtools-container { display: none !important }' })
+  await page.locator('header button:visible', { hasText: '選單' }).first().click()
+  const here = page.locator('.feature-menu__item.router-link-active:visible, .feature-menu__item[aria-current="page"]:visible').first()
+  await here.waitFor({ timeout: 5000 })
+  const ground = await canvas(page)
+  check(await bg(here) !== ground, `手機選單的目前一格：${await bg(here)}、頁面底色 ${ground}`)
+  await page.close()
+}
+for (const [path, width, name] of [['/rank/roe', 390, '排行的長條'], ['/', 1440, '首頁的除權息月份'], ['/stock/2330/holders', 1440, '股東結構的比例條'], ['/stock/2330/six-dimensions', 1440, '個股輪廓的位置條'], ['/stock/2330/cash-cycle', 1440, '現金循環的時間軸'], ['/calendar/months', 1440, '全年除權息的熱力格']]) {
+  // 深淺兩種配色都比：淺的色階在白底、深的色階在黑底都要靠框看出有多長
+  for (const scheme of ['light', 'dark']) {
+    const page = await open(path, width, { scheme })
+    const ground = await canvas(page)
+    // 現金循環的時間軸一步長一段：走到最後一步，四段才都在
+    for (let step = 0; path.endsWith('/cash-cycle') && step < 2; step++) { await page.getByRole('button', { name: '下一步' }).click(); await page.waitForTimeout(1200) }
+    const marks = await page.locator('.app-data-mark:visible').evaluateAll(list => list.map(el => { const s = getComputedStyle(el); return { fill: s.backgroundColor, frame: s.outlineStyle } }))
+    const bare = marks.filter(mark => mark.frame !== 'solid' || mark.fill === ground || mark.fill === 'rgba(0, 0, 0, 0)')
+    check(marks.length > 0 && !bare.length, `${name}（${scheme === 'dark' ? '深' : '淺'}色配色）：${marks.length} 塊，沒框或沒底色的 ${bare.length}`)
+    if (path === '/calendar/months') check(new Set(marks.map(mark => mark.fill)).size >= 3, `熱力格分得出多少：${new Set(marks.map(mark => mark.fill)).size} 階`)
+    await page.close()
+  }
 }
 {
   const page = await open('/calendar/months', 1440)

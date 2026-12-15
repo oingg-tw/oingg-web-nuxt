@@ -144,7 +144,7 @@ const guide = computed(() => [
                 <th scope="row">{{ axis.label }}</th>
                 <td class="seo-table__num">{{ percentileLabel(axis.value, axis.nullReason) }}</td>
                 <td class="stock-six-dimensions-page__position">
-                  <span v-if="axis.value !== null" class="stock-six-dimensions-page__track" aria-hidden="true"><span :style="{ width: `${axis.value}%` }" /></span>
+                  <span v-if="axis.value !== null" class="stock-six-dimensions-page__track app-data-mark" aria-hidden="true"><span :style="{ width: `${axis.value}%` }" /></span>
                   <template v-else>{{ sixDimensionNullText(axis.nullReason) }}</template>
                 </td>
               </tr>
@@ -153,7 +153,7 @@ const guide = computed(() => [
                 <th scope="row">整體</th>
                 <td class="seo-table__num">{{ percentileLabel(total.value, total.nullReason) }}</td>
                 <td class="stock-six-dimensions-page__position">
-                  <span v-if="total.value !== null" class="stock-six-dimensions-page__track" aria-hidden="true"><span :style="{ width: `${total.value}%` }" /></span>
+                  <span v-if="total.value !== null" class="stock-six-dimensions-page__track app-data-mark" aria-hidden="true"><span :style="{ width: `${total.value}%` }" /></span>
                   <template v-else>{{ profileTotalNullText(total.nullReason) }}</template>
                 </td>
               </tr>

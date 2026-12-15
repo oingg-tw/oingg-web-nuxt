@@ -200,7 +200,7 @@ watch([authResolved, holdingsScope, range, ledgerVersion], ([resolved, uid]) => 
                 <div v-for="bar in loading ? ULCER_SKELETON : ulcerBars" :key="bar.name" class="risk-ulcer__row">
                   <span>{{ bar.name }}</span>
                   <span class="risk-ulcer__track" aria-hidden="true">
-                    <span class="risk-ulcer__bar" :class="{ 'app-skeleton': loading }" :style="{ width: bar.width, background: loading ? undefined : bar.color }" />
+                    <span class="risk-ulcer__bar" :class="loading ? 'app-skeleton' : 'app-data-mark'" :style="{ width: bar.width, background: loading ? undefined : bar.color }" />
                   </span>
                   <span class="risk-ulcer__text">
                     <span v-if="loading" class="app-skeleton app-skeleton--flow" aria-hidden="true">6.8%</span>

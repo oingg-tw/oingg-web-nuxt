@@ -637,6 +637,22 @@ function selectIndicator(entry: IndicatorEntry) {
   font-weight: 600;
 }
 
+/* Windows 高對比：底色被系統換掉，目前的分類、指標、期別改畫系統的選取色（同 .hub-chip） */
+@media (forced-colors: active) {
+  .indicator-dialog__category.is-active,
+  .indicator-dialog__metric.is-active,
+  .indicator-dialog__item.is-active {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .is-active .indicator-dialog__category-icon,
+  .is-active .indicator-dialog__metric-more {
+    color: HighlightText;
+  }
+}
+
 .indicator-dialog__items {
   flex: 1;
   min-width: 0;

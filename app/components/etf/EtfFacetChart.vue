@@ -195,7 +195,7 @@ const compositionLayers = computed(() => ETF_DISTRIBUTION_PARTS.map(part => ({ n
     <ol v-if="returnRows.length" class="etf-returns app-narrow-only" aria-label="含息報酬率（累積）">
       <li v-for="row in returnRows" :key="row.label" class="etf-returns__row">
         <span>{{ row.label }}</span>
-        <span class="etf-returns__track" aria-hidden="true"><span class="etf-returns__bar" :style="{ width: `${row.share * 100}%`, background: row.color }" /></span>
+        <span class="etf-returns__track" aria-hidden="true"><span class="etf-returns__bar app-data-mark" :style="{ width: `${row.share * 100}%`, background: row.color }" /></span>
         <span class="etf-returns__value">{{ row.text }}</span>
       </li>
     </ol>

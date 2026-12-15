@@ -124,6 +124,8 @@ const { breadcrumbs } = useHubPageSeo({
   left: 27px;
   width: 3px;
   background: var(--app-track-bg);
+  /* 用底色畫的線，Windows 高對比會拿掉 */
+  forced-color-adjust: none;
 }
 
 .learn-home__lesson--done:not(:last-child)::before {

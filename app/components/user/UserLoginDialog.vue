@@ -209,4 +209,10 @@ function handleClose() {
 :deep(.firebaseui-idp-password:hover) {
   background-color: #c5372c !important;
 }
+
+/* Windows 高對比把按鈕的紅底換掉，白色的信封在淺色配色下就看不見：底留在圖示自己身上（平常跟按鈕同色，看不出來） */
+:deep(.firebaseui-idp-password .firebaseui-idp-icon) {
+  forced-color-adjust: none;
+  background-color: #c5372c;
+}
 </style>

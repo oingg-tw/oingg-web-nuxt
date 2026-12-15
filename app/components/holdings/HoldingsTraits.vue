@@ -107,7 +107,7 @@ const methodGroups = computed(() => [
               <tbody>
                 <tr v-for="row in box.rows" :key="row.label">
                   <th scope="row">{{ row.label }}</th>
-                  <td v-for="cell in row.cells" :key="cell.key" :class="`holdings-traits__cell--${cell.level}`">{{ cell.text }}</td>
+                  <td v-for="cell in row.cells" :key="cell.key" class="app-data-mark" :class="`holdings-traits__cell--${cell.level}`">{{ cell.text }}</td>
                 </tr>
               </tbody>
             </table>

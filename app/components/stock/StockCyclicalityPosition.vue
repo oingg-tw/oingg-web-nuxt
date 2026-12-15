@@ -16,7 +16,7 @@ defineProps<{ value: number, sector: CyclicalitySector | null, compact?: boolean
       </template>
       <span class="cycle-position__scale">0 最不像景氣循環股、100 最像</span>
     </p>
-    <div class="cycle-position__track" aria-hidden="true">
+    <div class="cycle-position__track app-data-mark" aria-hidden="true">
       <span v-if="sector" class="cycle-position__tick" :style="{ left: `${sector.median}%` }" />
       <span class="cycle-position__dot" :style="{ '--cycle-at': `${value}%` }" />
     </div>
@@ -55,23 +55,19 @@ defineProps<{ value: number, sector: CyclicalitySector | null, compact?: boolean
   font-variant-numeric: tabular-nums;
 }
 
+/* 條高 6px；中位數的刻度與圓點上下各多 5px */
 .cycle-position__track {
   position: relative;
-  height: 16px;
-}
-
-.cycle-position__track::before {
-  content: '';
-  position: absolute;
-  inset: 5px 0;
+  height: 6px;
+  margin: 5px 0;
   border-radius: 3px;
   background: var(--app-track-bg);
 }
 
 .cycle-position__tick {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  top: -5px;
+  bottom: -5px;
   border-left: 2px solid var(--el-text-color-secondary);
   transform: translateX(-1px);
 }
@@ -79,7 +75,7 @@ defineProps<{ value: number, sector: CyclicalitySector | null, compact?: boolean
 /* 圓點不超出位置條的兩端：百分位 99 的圓心往內收半個圓點 */
 .cycle-position__dot {
   position: absolute;
-  top: 0;
+  top: -5px;
   left: clamp(8px, var(--cycle-at), 100% - 8px);
   width: 16px;
   height: 16px;

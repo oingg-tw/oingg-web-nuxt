@@ -133,6 +133,21 @@ const unseen = useInboxUnseen()
   color: var(--el-color-primary);
 }
 
+/* Windows 高對比：底色被系統換掉，目前這一格改畫系統的選取色（同 .hub-chip） */
+@media (forced-colors: active) {
+  .feature-menu__item[aria-current='page'],
+  .feature-menu__item.router-link-active {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .feature-menu__item[aria-current='page'] .feature-menu__icon,
+  .feature-menu__item.router-link-active .feature-menu__icon {
+    color: HighlightText;
+  }
+}
+
 .feature-menu__label {
   font-size: 1rem;
   text-align: center;

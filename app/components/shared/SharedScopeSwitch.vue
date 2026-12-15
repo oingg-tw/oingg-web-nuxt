@@ -64,6 +64,8 @@ const headingId = useId()
 .scope-switch__item[aria-current]::before {
   border-color: currentColor;
   background: radial-gradient(circle, currentColor 0 3px, transparent 3.5px);
+  /* Windows 高對比會拿掉漸層，實心的圓點就變空心 */
+  forced-color-adjust: none;
 }
 
 .scope-switch__item--skeleton {

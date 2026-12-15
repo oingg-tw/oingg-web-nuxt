@@ -86,7 +86,7 @@ const footer = computed(() => ({
       <SharedChartCard>
         <SharedChartLegend :groups="typeLegend" />
         <div class="stock-holders-page__types" role="img" :aria-label="`${stockShortName}各類股東的持股比例：${typeGroups.map(group => group.text).join('、')}`">
-          <span v-for="group in typeGroups" :key="group.name" :style="{ flexGrow: group.pct, background: group.color }" />
+          <span v-for="group in typeGroups" :key="group.name" class="app-data-mark" :style="{ flexGrow: group.pct, background: group.color }" />
         </div>
         <p v-if="directors?.sharesPct != null" class="stock-holders-page__note">董監與大股東合計 {{ directors.sharesPct.toFixed(2) }}%（{{ count(directors.holderCount) }} 人），跟上面的類別重疊。</p>
       </SharedChartCard>

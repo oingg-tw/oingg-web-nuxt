@@ -7,7 +7,7 @@ defineProps<{ state: 'ascending' | 'descending' | null }>()
 </script>
 
 <template>
-  <span class="sort-icon" :class="state && `is-${state}`" aria-hidden="true">
+  <span class="sort-icon app-keep-colors" :class="state && `is-${state}`" aria-hidden="true">
     <span class="sort-icon__caret sort-icon__caret--up" />
     <span class="sort-icon__caret sort-icon__caret--down" />
   </span>

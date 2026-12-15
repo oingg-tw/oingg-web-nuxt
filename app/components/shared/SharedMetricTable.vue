@@ -873,7 +873,7 @@ watch(() => props.loading, (loading, wasLoading) => {
         <template #default="{ row }">
           <component :is="cellHref(row, column) ? NuxtLink : 'div'" :to="cellHref(row, column) ?? undefined" class="screener-result-table__cell" :class="{ 'screener-result-table__cell--link': cellHref(row, column) }">
             <span v-if="riverZoneOf(column, row.values[column.field]?.value)" class="screener-result-table__zone" :class="riverZoneOf(column, row.values[column.field]?.value)!.textClass">
-              <span class="screener-result-table__zone-track" :class="`screener-result-table__zone-track--${riverZoneOf(column, row.values[column.field]?.value)!.zone}`" :style="{ '--zone-color': riverZoneOf(column, row.values[column.field]?.value)!.color }" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>{{ formatValue(column, row) }}
+              <span class="screener-result-table__zone-track app-keep-colors" :class="`screener-result-table__zone-track--${riverZoneOf(column, row.values[column.field]?.value)!.zone}`" :style="{ '--zone-color': riverZoneOf(column, row.values[column.field]?.value)!.color }" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>{{ formatValue(column, row) }}
             </span>
             <span v-else :class="textClassOf(column, row)">{{ formatValue(column, row) }}</span>
             <!-- The actual per-row knowledgeDate this specific number describes (renamed from
@@ -950,7 +950,7 @@ watch(() => props.loading, (loading, wasLoading) => {
               <dd>
                 <component :is="cellHref(row, column) ? NuxtLink : 'span'" :to="cellHref(row, column) ?? undefined" class="smt-card__cell" :class="{ 'screener-result-table__cell--link': cellHref(row, column) }">
                 <span v-if="riverZoneOf(column, row.values[column.field]?.value)" class="screener-result-table__zone" :class="riverZoneOf(column, row.values[column.field]?.value)!.textClass">
-                  <span class="screener-result-table__zone-track" :class="`screener-result-table__zone-track--${riverZoneOf(column, row.values[column.field]?.value)!.zone}`" :style="{ '--zone-color': riverZoneOf(column, row.values[column.field]?.value)!.color }" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>{{ formatValue(column, row) }}
+                  <span class="screener-result-table__zone-track app-keep-colors" :class="`screener-result-table__zone-track--${riverZoneOf(column, row.values[column.field]?.value)!.zone}`" :style="{ '--zone-color': riverZoneOf(column, row.values[column.field]?.value)!.color }" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>{{ formatValue(column, row) }}
                 </span>
                 <span v-else :class="textClassOf(column, row)">{{ formatValue(column, row) }}</span>
                 <span v-if="showCellDates && row.values[column.field]?.knowledgeDate" class="screener-result-table__cell-date">{{ cellPeriodText(row.values[column.field]!) }}</span>

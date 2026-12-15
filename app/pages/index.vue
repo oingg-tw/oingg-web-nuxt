@@ -200,7 +200,7 @@ useHead({
                 :style="{ '--share': bar.share }"
               >
                 <span class="landing-year__label">{{ bar.month }}<span class="landing-year__unit"> 月</span></span>
-                <span class="landing-year__fill" aria-hidden="true" />
+                <span class="landing-year__fill app-data-mark" aria-hidden="true" />
                 <span class="landing-year__count">{{ groupThousands(bar.count) }}<span class="visually-hidden"> 檔{{ bar.estimated ? '，去年同月試算' : '' }}{{ bar.current ? '，本月' : '' }}</span></span>
               </li>
             </ol>

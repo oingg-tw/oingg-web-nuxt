@@ -40,7 +40,7 @@ const partsLegend = computed(() => [{ items: parts.value.map(part => ({ name: pa
       <template v-if="drawable">
         <SharedChartLegend :groups="partsLegend" />
         <div class="financial-card__bar" role="img" :aria-label="`${shortName}的淨收益組成：${parts.map(part => part.text).join('、')}`">
-          <span v-for="part in parts" :key="part.key" :style="{ flexGrow: part.share, background: part.color }" />
+          <span v-for="part in parts" :key="part.key" class="app-data-mark" :style="{ flexGrow: part.share, background: part.color }" />
         </div>
       </template>
       <!-- 有負的一項（投資、交易與其他是淨收益減前三項）畫不成比例條：只列數字 -->
@@ -54,7 +54,7 @@ const partsLegend = computed(() => [{ items: parts.value.map(part => ({ name: pa
         <span>集團資本適足率</span>
         <span><b>{{ fixedRateText(capital.value) }}</b><small v-if="periodNote(capital.period)">{{ periodNote(capital.period) }}</small></span>
       </p>
-      <span class="financial-card__track" aria-hidden="true"><span class="financial-card__fill" :style="{ width: `${capitalWidth}%` }" /><span class="financial-card__line" /></span>
+      <span class="financial-card__track app-data-mark" aria-hidden="true"><span class="financial-card__fill" :style="{ width: `${capitalWidth}%` }" /><span class="financial-card__line" /></span>
       <span class="financial-card__limit">法定下限 100%</span>
     </div>
 
@@ -147,24 +147,19 @@ const partsLegend = computed(() => [{ items: parts.value.map(part => ({ name: pa
   color: var(--el-text-color-secondary);
 }
 
-/* 0～200% 的條，100% 的法定下限是正中間一條虛線 */
+/* 0～200% 的條，100% 的法定下限是正中間一條虛線，上下各多 4px */
 .financial-card__track {
   position: relative;
   display: block;
-  height: 12px;
-}
-
-.financial-card__track::before {
-  content: '';
-  position: absolute;
-  inset: 4px 0;
+  height: 4px;
+  margin: 4px 0;
   border-radius: 2px;
   background: var(--app-track-bg);
 }
 
 .financial-card__fill {
   position: absolute;
-  inset: 4px auto 4px 0;
+  inset: 0 auto 0 0;
   border-radius: 2px;
   background: var(--el-color-primary);
 }
@@ -172,8 +167,8 @@ const partsLegend = computed(() => [{ items: parts.value.map(part => ({ name: pa
 .financial-card__line {
   position: absolute;
   left: 50%;
-  top: 0;
-  bottom: 0;
+  top: -4px;
+  bottom: -4px;
   border-left: 2px dashed var(--el-text-color-secondary);
 }
 

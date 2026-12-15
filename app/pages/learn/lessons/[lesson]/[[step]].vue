@@ -431,6 +431,8 @@ useHubPageSeo({
   left: calc(var(--learn-path-mark, 32px) / 2 - 1px);
   width: 2px;
   background: var(--app-track-bg);
+  /* 線和底下的點都是用底色畫的，Windows 高對比會整個拿掉 */
+  forced-color-adjust: none;
 }
 
 .learn-path .learn-tile {
@@ -462,6 +464,7 @@ useHubPageSeo({
   height: 10px;
   border-radius: 50%;
   background: var(--el-color-primary);
+  forced-color-adjust: none;
 }
 
 .learn-path__label {

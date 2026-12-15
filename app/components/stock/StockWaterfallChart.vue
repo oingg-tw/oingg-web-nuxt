@@ -168,7 +168,7 @@ const chartOption = computed(() => {
         <span class="stock-waterfall-list__value">{{ row.text }}</span>
         <span class="stock-waterfall-list__track" aria-hidden="true">
           <span v-if="list.zero > 0" class="stock-waterfall-list__zero" :style="{ left: `${list.zero}%` }" />
-          <span class="stock-waterfall-list__bar" :style="{ left: `${row.left}%`, width: `${row.width}%`, background: row.color }" />
+          <span class="stock-waterfall-list__bar app-data-mark" :style="{ left: `${row.left}%`, width: `${row.width}%`, background: row.color }" />
         </span>
       </li>
     </ol>
