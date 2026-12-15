@@ -57,8 +57,8 @@ assert.deepEqual(['股利', '資本報酬', '盈餘', '淨值', '償債能力'].
 const operating = STOCK_METRIC_INDEX.find(group => group.label === '本業損益').children.map(link => link.label)
 assert.ok(operating.indexOf('毛利率') < operating.indexOf('每股營收'), '毛利率要排在每股細項前面')
 
-// 上市櫃別：興櫃不在個股輪廓的比較範圍、不能信用交易、沒有內部人申報與三大法人；上市沒有三大法人；上櫃全有
-assert.deepEqual(marketHiddenSlugs('rotc'), ['six-dimensions', 'margin-trading', 'insider-transfers', 'institutional-trades'])
+// 上市櫃別：興櫃不在個股輪廓的比較範圍、不能信用交易、沒有三大法人；上市沒有三大法人；上櫃全有
+assert.deepEqual(marketHiddenSlugs('rotc'), ['six-dimensions', 'margin-trading', 'institutional-trades'])
 assert.deepEqual(marketHiddenSlugs('sii'), ['institutional-trades'])
 assert.deepEqual(marketHiddenSlugs('otc'), [])
 assert.deepEqual(marketHiddenSlugs(undefined), [])

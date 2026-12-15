@@ -2,7 +2,7 @@
 // Run: node scripts/check-shareholders.mjs
 import assert from 'node:assert/strict'
 import { foldSmallLayers } from '../shared/utils/metric-composition.ts'
-import { holdingChangeText, insiderTransferAnswer, insiderTransferGroups, lotsText, transferMethodText, transferPeriodText, untransferredText } from '../app/utils/insider-transfers.ts'
+import { holdingChangeText, insiderTransferAnswer, insiderTransferGroups, lotsText, olderInsiderTransfersText, recentInsiderTransfers, transferMethodText, transferPeriodText, untransferredText } from '../app/utils/insider-transfers.ts'
 
 // holders-text.ts 用 Nuxt 自動匯入的 foldSmallLayers（同 check-http-error.mjs 頂替 Nitro 的自動匯入）
 Object.assign(globalThis, { foldSmallLayers })
@@ -36,17 +36,27 @@ assert.equal(lotsText(954000), '954 張')
 assert.equal(holdingChangeText(director), '1,153 → 199 張')
 assert.equal(holdingChangeText(spouse), '693 張 → 不到 1 張')
 assert.equal(transferPeriodText(director), '11/20～11/22')
-assert.equal(insiderTransferAnswer([director, spouse], 85_354_000), '11/20 有 2 位內部人申報轉讓，合計 1,647 張，占普通股 1.93%；轉讓期間到 11/22。')
-assert.equal(insiderTransferAnswer([director, spouse], null), '11/20 有 2 位內部人申報轉讓，合計 1,647 張；轉讓期間到 11/22。')
-assert.equal(insiderTransferAnswer([], 1), null)
+assert.equal(insiderTransferAnswer([director, spouse], 85_354_000, '2026'), '11/20 有 2 位內部人申報轉讓，合計 1,647 張，占普通股 1.93%；轉讓期間到 11/22。')
+assert.equal(insiderTransferAnswer([director, spouse], null, '2026'), '11/20 有 2 位內部人申報轉讓，合計 1,647 張；轉讓期間到 11/22。')
+assert.equal(insiderTransferAnswer([], 1, '2026'), null)
+// 最新一筆可能是好幾年前的：不是今年就帶年份；轉讓期間跨年，迄日帶年份
+assert.equal(insiderTransferAnswer([{ ...spouse, transferEndDate: '2027-01-22' }], null, '2028'), '2026/11/20 有 1 位內部人申報轉讓，合計 693 張；轉讓期間到 2027/1/22。')
 // 大型股的一筆常常不到 0.01%（2890 的 150 張）：不寫 0.00%
-assert.equal(insiderTransferAnswer([gift('子公司法人董事代表人本人', 0, 150000, 2782930, 2632930)], 12_000_000_000), '11/20 有 1 位內部人申報轉讓，合計 150 張，占普通股不到 0.01%；轉讓期間到 11/22。')
+assert.equal(insiderTransferAnswer([gift('子公司法人董事代表人本人', 0, 150000, 2782930, 2632930)], 12_000_000_000, '2026'), '11/20 有 1 位內部人申報轉讓，合計 150 張，占普通股不到 0.01%；轉讓期間到 11/22。')
 
-// 2890：一般交易換成短的寫法、沒有受讓人不寫人數；跨年的期間帶年份；分組照出表日、新到舊
+// 2890：一般交易換成短的寫法、沒有受讓人不寫人數；跨年的期間帶年份；分組照申報日、新到舊
 const daily = { ...gift('子公司經理人本人', 0, 235567, 235567, 0), generatedDate: '2026-10-20', transferMethod: '一般交易(每日得轉讓股數限制)', transferStartDate: '2026-12-23', transferEndDate: '2027-01-22' }
 assert.equal(transferMethodText(daily), '一般交易（每日有上限）')
 assert.equal(transferPeriodText(daily), '2026/12/23～2027/1/22')
 assert.deepEqual(insiderTransferGroups([director, spouse, daily]).map(group => `${group.day}:${group.items.length}`), ['2026-11-20:2', '2026-10-20:1'])
+// 頁面只留最近 100 筆，總筆數與最早那一年寫在表後；最近那一天超過 100 筆（中信金 448 位同一天）不切斷，答句才數得對。上游給了總數就用上游的
+const sameDay = Array.from({ length: 448 }, () => director)
+const recent = recentInsiderTransfers({ symbol: '2891', entries: [...sameDay, { ...daily, generatedDate: '2013-01-02' }] })
+assert.deepEqual([recent.entries.length, recent.count, olderInsiderTransfersText(recent)], [448, 449, '只列最近 448 筆；2013 年起共 449 筆。'])
+assert.equal(recentInsiderTransfers({ symbol: '2330', entries: [director, ...Array.from({ length: 128 }, () => daily)] }).entries.length, 100)
+assert.equal(recentInsiderTransfers({ symbol: '2891', entries: sameDay, count: 2814, earliestDeclarationDate: '2013-01-02' }).count, 2814)
+assert.equal(olderInsiderTransfersText(recentInsiderTransfers({ symbol: '2890', entries: [director, spouse] })), null)
+assert.deepEqual(recentInsiderTransfers({ symbol: '6660', entries: [] }), { symbol: '6660', entries: [], count: 0, earliestDeclarationDate: null })
 // 期滿沒轉讓：那一列底下寫一句
 assert.equal(untransferredText({ ...director, untransferred: { reason: '股價因素', ownShares: 954000, trustShares: 0 } }), '期間內沒有轉讓 954 張：股價因素。')
 assert.equal(untransferredText(director), null)

@@ -178,7 +178,7 @@ const guide = computed(() => [
           </tr>
         </thead>
         <tbody v-for="{ axis, scope, rows } in groups" :key="axis.code">
-          <tr class="stock-six-dimensions-page__group">
+          <tr class="seo-table__group">
             <th colspan="3" scope="rowgroup">
               {{ axis.label }}<template v-if="scope">（{{ scope }}）</template>
               <span class="stock-six-dimensions-page__group-value">{{ axis.value === null ? `${sixDimensionMissingLabel(axis.nullReason)}${sixDimensionNullText(axis.nullReason) ? `：${sixDimensionNullText(axis.nullReason)}` : ''}` : percentileLabel(axis.value) }}</span>
@@ -282,15 +282,13 @@ const guide = computed(() => [
   white-space: normal;
 }
 
-:deep(.stock-six-dimensions-page__components) .stock-six-dimensions-page__group > th {
-  background: var(--app-table-group-bg);
-  font-weight: 600;
+:deep(.stock-six-dimensions-page__components) .seo-table__group > th {
   white-space: normal;
 }
 
 /* 沒有組成列的面向（不適用的三個）分組列是那一段唯一的一列，全站「最後一列不畫底線」會把它的線拿掉，三個連在一起就分不開。
    最後一個面向除外：卡片的框就是底 */
-:deep(.stock-six-dimensions-page__components) tbody:not(:last-child) > .stock-six-dimensions-page__group > th {
+:deep(.stock-six-dimensions-page__components) tbody:not(:last-child) > .seo-table__group > th {
   border-bottom: 1px solid var(--app-divider);
 }
 

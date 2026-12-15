@@ -898,6 +898,14 @@ textarea {
   max-width: min(40em, calc(100vw - 64px));
 }
 
+/* 分組列：一組資料上面淡底的那一列，<tr class="seo-table__group"><th scope="rowgroup" colspan="…">（2026-12-15 收成一份：個股輪廓、景氣循環度、
+   現增與抽籤、內部人申報轉讓）。第二個選擇器的權重要高過第一欄黏住的白底 */
+.seo-table .seo-table__group > *,
+.seo-table .seo-table__group > th:first-child {
+  background: var(--app-table-group-bg);
+  font-weight: 600;
+}
+
 /* 數字欄靠右（2026-10-21，使用者：「CSS要改」）：原本只寫 .seo-table__num，權重輸給上面的 .seo-table td 的 text-align: left，全站數字欄其實都靠左 */
 .seo-table .seo-table__num {
   text-align: right;

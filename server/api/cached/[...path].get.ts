@@ -45,7 +45,7 @@ const ALLOW_LIST: { pattern: RegExp; ttl: 'minute' | 'quote' | 'hourly' | 'daily
   { pattern: /^stocks\/\d{4}\/pledge-ratio-history$/, ttl: 'daily' },
   // 會計師查核（核閱）意見（2026-11-22，摘要卡的示警與基本資料頁那一段，useStockSummary 跟摘要一起讀）：一季一份，一天的快取就夠
   { pattern: /^stocks\/\d{4}\/audit-opinions$/, ttl: 'daily' },
-  // 股權分散表（2026-11-22，持有人結構頁）：MOPS 一年一期，一天的快取就夠。內部人申報轉讓（同日，/insider-transfers）：兩所每天出表，一小時
+  // 股權分散表（2026-11-22，持有人結構頁）：MOPS 一年一期，一天的快取就夠。內部人申報轉讓（同日，/insider-transfers）：平日更新，一小時
   { pattern: /^stocks\/\d{4}\/shareholder-distribution$/, ttl: 'daily' },
   { pattern: /^stocks\/\d{4}\/insider-transfers$/, ttl: 'hourly' },
   // 裁罰、違反申報規定與經營權異動（2026-11-28，基本資料頁那一段）：兩所每天收一次名單，一小時

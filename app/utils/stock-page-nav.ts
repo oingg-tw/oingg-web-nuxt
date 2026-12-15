@@ -443,9 +443,9 @@ export function metricIndexSections(index: StockNavNode[], hidden: ReadonlySet<s
   return sections
 }
 
-// 上市櫃別決定、不讀資料就知道的（2026-11-29）：興櫃不在個股輪廓的比較範圍（雷達圖明細 404），不能信用交易，也沒有內部人申報轉讓的資料來源；
+// 上市櫃別決定、不讀資料就知道的（2026-11-29）：興櫃不在個股輪廓的比較範圍（雷達圖明細 404），也不能信用交易；
 // 三大法人只有上櫃有公開資料（上市要等公司成立後去信，見 CLAUDE.md 的 Waiting on data）。數據中台判斷的在 /api/stock/{code}/not-applicable
 export function marketHiddenSlugs(market: string | null | undefined): string[] {
-  if (market === 'rotc') return ['six-dimensions', 'margin-trading', 'insider-transfers', 'institutional-trades']
+  if (market === 'rotc') return ['six-dimensions', 'margin-trading', 'institutional-trades']
   return market === 'sii' ? ['institutional-trades'] : []
 }

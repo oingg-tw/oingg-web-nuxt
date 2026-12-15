@@ -85,7 +85,7 @@ const GUIDE = [
           </tr>
         </thead>
         <tbody v-for="group in groups" :key="group.phase">
-          <tr class="capital-increases__group">
+          <tr class="seo-table__group">
             <th colspan="4" scope="rowgroup">{{ group.label }} <span class="capital-increases__muted">{{ group.rows.length }} 家</span></th>
           </tr>
           <tr v-for="row in group.rows" :id="`ci-${row.symbol}`" :key="row.symbol" :class="{ 'capital-increases__target': isTarget(row.symbol) }">
@@ -139,12 +139,6 @@ const GUIDE = [
 .capital-increases__table thead th {
   white-space: normal;
   word-break: keep-all;
-}
-
-/* 繳款狀態那一列用淡底跟資料列分開 */
-.capital-increases__table .capital-increases__group > th {
-  background: var(--app-table-group-bg);
-  font-weight: 600;
 }
 
 /* 公司欄吃掉剩下的寬度、可以折行，數字欄照內容寬 */

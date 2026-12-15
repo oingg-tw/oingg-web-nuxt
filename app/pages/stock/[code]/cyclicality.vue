@@ -105,7 +105,7 @@ const guide = [
           </tr>
         </thead>
         <tbody v-for="row in rows" :key="row.key">
-          <tr class="stock-cyclicality-page__group">
+          <tr class="seo-table__group">
             <th colspan="2" scope="rowgroup">{{ row.label }}<span v-if="row.note" class="stock-cyclicality-page__note">（{{ row.note }}）</span></th>
             <td class="seo-table__num">
               <template v-if="row.percentile !== null">{{ percentileText(row.percentile) }}</template>
@@ -138,13 +138,8 @@ const guide = [
   white-space: normal;
 }
 
-:deep(.stock-cyclicality-page__table) .stock-cyclicality-page__group > * {
-  background: var(--app-table-group-bg);
-  font-weight: 600;
-}
-
 /* 一項的兩列數字之間不畫線（同一項的說明），項與項之間才畫 */
-:deep(.stock-cyclicality-page__table) .stock-cyclicality-page__group ~ tr > * {
+:deep(.stock-cyclicality-page__table) .seo-table__group ~ tr > * {
   border-bottom: 0;
 }
 
