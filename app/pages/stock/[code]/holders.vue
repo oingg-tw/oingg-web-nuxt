@@ -10,8 +10,8 @@ const code = computed(() => String(route.params.code))
 const TOPIC = '持有人結構'
 
 const { stock, profile, stockShortName, stockPending } = useStockDetailSummary(code)
-// 董監質押比例（2026-11-21；使用者 11-16「先放最新一份，標出表日」）：只寫最新一份與出表日。兩所都只有 2026-08-19 一份；興櫃沒有公布
-//（dataSince 是 null）就不寫這一段。讀不到也只是不寫，不擋整頁
+// 董監質押比例（2026-11-21；使用者 11-16「先放最新一份，標出表日」）：只寫最新一份與出表日。數據中台 2026-12-15 起讀公開觀測站（原本是兩所，
+// 只有 2026-08-19 一份）：2013 年起每月一筆、含興櫃，歷年的圖還沒做。讀不到只是不寫，不擋整頁
 interface PledgeRatioHistory { dataSince: string | null; entries: { generatedDate: string; pledgePct: number | null }[] }
 // 兩份一起等它到了才換頁（Nitro 快取的小回應）：頁面沒有讀取中的樣子，就不會有資料晚到把版面往下推
 // 股權分散表（2026-11-22）也一起等：讀不到（404 不在名單）只是不寫那一段
@@ -60,7 +60,7 @@ const lots = (shares: number | null) => (shares === null ? '－' : groupThousand
 const count = (value: number | null) => (value === null ? '－' : groupThousands(value))
 
 const footer = computed(() => ({
-  sources: ['臺灣集中保管結算所：集保戶股權分散表', ...(latestPledge.value ? ['臺灣證券交易所、證券櫃檯買賣中心：董監事持股與質押'] : []), ...(typeAnswer.value ? ['公開資訊觀測站：股權分散表'] : [])],
+  sources: ['臺灣集中保管結算所：集保戶股權分散表', ...(latestPledge.value ? ['公開資訊觀測站：董監事持股與質押'] : []), ...(typeAnswer.value ? ['公開資訊觀測站：股權分散表'] : [])],
   freshness: latest.value ? `資料日期 ${latest.value.dataDate}` : null
 }))
 </script>
