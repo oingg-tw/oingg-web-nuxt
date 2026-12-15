@@ -16,7 +16,7 @@ export interface MetricProvenanceEntry {
   // Only present on `type: 'statementField'` — fieldKey exact-matches
   // GET /stocks/:symbol/financial-statement's own keys (analysis-ts's own guarantee, cross-
   // checked against that endpoint for every entry on their side), which is what lets
-  // jumpToStatementRow() use it directly as a StockFinancialStatementsCard.vue row key with no
+  // openProvenanceEntry() use it directly as a StockFinancialStatementTable.vue row key with no
   // second lookup table.
   statementType?: StatementType
   fieldKey?: string

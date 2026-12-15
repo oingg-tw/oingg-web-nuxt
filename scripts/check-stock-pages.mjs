@@ -12,6 +12,7 @@
 // 公司健檢 (and its own anchor-nav / chart-figure checks) was removed 2026-09-19 when that page
 // was unpublished (the page file is gone since; git history has it). /dividend gets
 // a slightly higher table floor (2, not 1) since it's the thickest of the remaining pages.
+import { STATEMENT_DEFINITIONS, statementPeriodLabel } from '../app/utils/financial-statement-rows.ts'
 import { BANNED_WORDS_PATTERN } from '../shared/utils/compliance-words.ts'
 import { METRIC_PAGES } from '../shared/utils/metric-pages.ts'
 import { isOneChartOneTable, pageShape } from './page-shape.mjs'
@@ -138,7 +139,7 @@ function visibleText(html) {
 function provenanceProblem(ssr, route) {
   const row = ssr.match(/<tr[^>]*class="stock-provenance__result"[^>]*>([\s\S]*?)<\/tr>/)?.[1]
   if (!row) return null
-  const [, value = '', period = ''] = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(match => match[1].replace(/<[^>]+>/g, '').trim())
+  const [, value = '', period = ''] = [...row.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map(match => match[1].replace(/<[^>]+>/g, '').trim())
   if (['無法計算', '不適用', '尚無資料', '－'].includes(value)) return `result without a value: ${value}`
   const timeframe = METRIC_PAGES.find(page => `/${page.slug}` === route)?.timeframe
   const fits = timeframe === 'FY' ? /^\d{4} 年（年度）$/.test(period) : !/^\d{4} 年（/.test(period)
@@ -216,10 +217,9 @@ for (const route of ROUTES) {
     // 只有指標」）。所以這一行現在對每一條路由都是同一個條件。
     //
     // The index route ('') is 指標速覽 since 2026-10-18: its table is SSR-rendered from the default pins.
-    // /financial-statements 的三張表是切換期別的互動元件（el-table），最新一期的 SSR 表格在 /balance-sheet 等三頁、頁尾連過去（2026-10-14）
     // /ulcer-index 2026-12-05 起沒有表：使用者在設計圖選 B，問到「歷史要不要放表格」選「不放」（每月一個數字 132 個月太長，年底值又跟圖重複）；
     // 四個數字在第一張卡片上、伺服器端就有，歷史在圖上
-    ssrTables: ownNoindex || route === '/financial-statements' || route === '/ulcer-index' || (ssr.match(/<table[^>]*data-ssr-table/g) ?? []).length >= 1,
+    ssrTables: ownNoindex || route === '/ulcer-index' || (ssr.match(/<table[^>]*data-ssr-table/g) ?? []).length >= 1,
     // /dividend 原本要兩張表（每季配息＋歷年股利）；2026-10-15 改成一頁一張表（使用者：「一個指標只能留一個表」），跟其他頁同一個下限
     // 每頁恰好一個頁尾，且有免責（2026-10-11 使用者：「個股瀏覽頁面的底部希望可以統一元件去管理」，免責每頁都放）。
     // 兩句免責都含「不代表本站對」：個股頁的那句與徽章頁的那句。資料來源那一行不強制——/metrics 是連結目錄，沒有數字就不列來源。
@@ -298,6 +298,30 @@ for (const route of ROUTES) {
   console.log(`${route || '/'}: ${failed.length ? `FAIL ${failed.join(', ')}` : 'ok'}${unexpected.length ? ` axe=${unexpected.join(' ')}` : ''}${pageErrors.length ? ` errors=${pageErrors[0]}` : ''}`)
   if (failed.length) failures.push(route || '/')
   await context.close()
+}
+// 「計算依據」按下去要到那一期、那一列，亮起來的金額要跟剛才那一筆一樣（2026-12-15）：2026-09-19 起不管按哪一期都落在最新一期，三個月沒有發現。
+// 近四季的按第一筆，它一定不是最新一期；年度的是整年的金額，要開「全年」的報表，不是第 4 季單季那一份
+for (const route of ['/eps', '/dividend-coverage-ratio'].filter(route => ROUTES.includes(route))) {
+  const page = await browser.newPage({ viewport: { width, height: 900 } })
+  await page.goto(`${baseUrl}/stock/${symbol}${route}`, { waitUntil: 'networkidle', timeout: 180000 })
+  const link = page.locator('.stock-provenance__link').first()
+  if (await link.count()) {
+    const [, value, period, source] = await link.evaluate(button => [...button.closest('tr').cells].map(cell => cell.textContent.trim()))
+    await link.click()
+    const row = page.locator('.statement-table__row--highlighted')
+    const filed = await row.locator('td').first().textContent({ timeout: 30000 }).catch(() => '')
+    const header = await page.locator('.statement-table thead th').nth(1).textContent({ timeout: 5000 }).catch(() => '')
+    const [, year, quarter] = /^(\d+) (?:Q(\d)|年)/.exec(period)
+    const type = STATEMENT_DEFINITIONS.find(item => source.startsWith(item.label)).key
+    const labels = [false, true].filter(cumulative => cumulative || quarter).map(cumulative => statementPeriodLabel(Number(year), Number(quarter ?? 4), type, cumulative))
+    const asked = parseFloat(value.replace(/,/g, '').replace('−', '-')) * ({ 兆: 1e12, 億: 1e8, 萬: 1e4 }[/[兆億萬]/.exec(value)?.[0]] ?? 1)
+    const found = parseFloat(filed.replace(/,/g, '').replace('−', '-')) * 1000
+    // 只申報半年報與年報的公司，下半年那一筆是減出來的，報表上沒有同一個數字
+    const landed = labels.includes(header.trim()) && (source.includes('全年減上半年') || Math.abs(found / asked - 1) < 0.001)
+    console.log(`${route} 計算依據 ${period} ${value} → ${header.trim()} ${filed.trim()}: ${landed ? 'ok' : 'FAIL'}`)
+    if (!landed) failures.push(`${route} 計算依據`)
+  }
+  await page.close()
 }
 await browser.close()
 // 不在公司目錄的代號（2026-12-11：數據中台說下市、退出興櫃的 8 家）：shortName 退回代號，標題與描述只寫一次代號，不寫成「9999 9999」「9999（9999）」

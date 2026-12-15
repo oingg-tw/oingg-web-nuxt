@@ -4,7 +4,7 @@
 // dropped. Pure, no network.
 //
 // Run: node scripts/check-statement-lines.mjs
-import { buildStatementLines, statementChangePercent } from '../app/utils/financial-statement-rows.ts'
+import { buildStatementLines, statementChangePercent, statementPeriodLabel } from '../app/utils/financial-statement-rows.ts'
 
 let failures = 0
 const assert = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
@@ -104,6 +104,14 @@ console.log('增減%：數據中台改送 JSON 數字（2026-11-03），字串�
 assert(statementChangePercent(120, 100) === '20.00%' && statementChangePercent(120, 100) === '20.00%', '字串與數字算出一樣的增減%')
 assert(statementChangePercent(0, 100) === '−100.00%', `當期是 0：算得出（實得 ${statementChangePercent(0, 100)}）`)
 assert(statementChangePercent(null, 100) === '－' && statementChangePercent(100, 0) === '－', '缺值、或去年同期是 0：寫「－」')
+
+console.log('欄名：資產負債表是季底那一天，損益表與現金流量表是單季；只有年初累計的才從 1 月寫起（2026-12-15 以前單季的數字一律寫成累計）')
+for (const [label, ...period] of [
+  ['2026年09/30', 2026, 3, 'balanceSheet'],
+  ['2026年07/01–09/30', 2026, 3, 'incomeStatement'],
+  ['2025年10/01–12/31', 2025, 4, 'cashFlowStatement'],
+  ['2026年01/01–06/30', 2026, 2, 'incomeStatement', true]
+]) assert(statementPeriodLabel(...period) === label, `${label}（實得 ${statementPeriodLabel(...period)}）`)
 
 if (failures) {
   console.log(`\n${failures} 項失敗`)

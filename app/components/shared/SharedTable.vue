@@ -3,7 +3,7 @@
 // 統一管理 這是最重要的」）：網站上每一張表都由這個元件畫——卡片、卡片裡的標題列（#header，選填）、可左右捲的區塊、
 // <table class="seo-table"> 與藏起來的 caption 都在這裡，頁面只給 <thead>／<tbody>。表格長什麼樣（卡片白底、表頭暖色、列線、垂直置中、
 // 左右 16px…）在 main.css 的「全站表格」，el-table 那一半在 element-plus.css。el-table 這類自己畫的內容用 custom：不畫捲動區與 <table>，
-// 預設插槽原樣放進卡片（三大財務報表、篩選結果）。scripts/check-tables.mjs 擋住在這裡以外直接寫 <table>、.seo-table 或 .app-table-card。
+// 預設插槽原樣放進卡片（篩選結果、持股明細）。scripts/check-tables.mjs 擋住在這裡以外直接寫 <table>、.seo-table 或 .app-table-card。
 //
 // 捲動區（原 SharedTableScroll，2026-09-19 SEO 版）：寬表在手機上用手指左右捲，鍵盤使用者也要進得去、用方向鍵捲（axe
 // scrollable-region-focusable），所以有 tabindex、role="region" 與名稱「…，可左右捲動」。

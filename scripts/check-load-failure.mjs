@@ -226,6 +226,22 @@ const setHidden = (page, hidden) => page.evaluate((isHidden) => {
   document.dispatchEvent(new Event('visibilitychange'))
 }, hidden)
 
+// 三大財務報表換期別（2026-12-15）：原本換了讀不到就把表清空、什麼都不說
+await scenario('三大財務報表換一期讀不到：不說查無申報，寬限期後開彈窗，恢復後補上', async ({ page, dialog }) => {
+  await page.goto(`${baseUrl}/stock/2330/financial-statements`, { waitUntil: 'networkidle', timeout: 120_000 })
+  const chosen = url => url.pathname === '/api/stock/2330/statements' && url.searchParams.has('period')
+  await page.route(chosen, fail502)
+  await page.locator('.stock-period-selector__year').click()
+  await page.getByRole('option', { name: '2024年' }).click()
+  await wait(2_000)
+  expect(!(await page.locator('main').innerText()).includes('查無申報'), '讀不到的時候說了查無申報')
+  await dialog.waitFor({ state: 'visible', timeout: GRACE_MS + 8_000 })
+  await page.unroute(chosen)
+  await dialog.waitFor({ state: 'hidden', timeout: 20_000 })
+  const header = await page.locator('.statement-table thead').innerText()
+  expect(/2024年/.test(header) && await page.locator('.statement-table tbody tr').count() > 5, `恢復後沒有補上那一期：${header}`)
+})
+
 await scenario('背景分頁：不自動重試，回到前景立刻重試', async ({ page, dialog }) => {
   await openStock(page)
   let hits = 0

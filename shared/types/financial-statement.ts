@@ -1,5 +1,4 @@
-// Wire shape of 業務中台's GET /stocks/:symbol/financial-statement — shared by
-// useFinancialStatement.ts (re-exported there) and server/utils/stock-data.ts. Since 2026-10-10
+// Wire shape of 業務中台's GET /stocks/:symbol/financial-statement (read by server/utils/stock-data.ts). Since 2026-10-10
 // （analysis-ts 2c／業務中台 0ae2627）the period is a WESTERN integer fiscalYear plus integer fiscalQuarter
 // （was the 民國 string year/season）; both are null on found:false. Omitting them on the request
 // returns the latest filing.
@@ -9,6 +8,8 @@ export type StatementType = 'balanceSheet' | 'incomeStatement' | 'cashFlowStatem
 export interface FinancialStatementResponse {
   symbol: string
   statementType: StatementType
+  // 損益表與現金流量表的數字是哪一種：Q 單季（上游的預設）、YTD 年初累計；資產負債表是那一天的餘額，兩種一樣
+  timeframe: 'Q' | 'YTD'
   fiscalYear: number | null
   fiscalQuarter: number | null
   fiscalPeriodEndDate: string | null
@@ -17,8 +18,6 @@ export interface FinancialStatementResponse {
   statement: Record<string, number | null> | null
 }
 
-// server/api/stock/[code]/statements.get.ts — the latest filing of each statement plus the same
-// season one year earlier, for the 財務報表 page's server-rendered 當期／去年同期／增減% tables.
 // GET /stocks/:symbol/financial-statement-history（2026-11-20）：同一張報表的最近 limit 季，由舊到新，每期同上；缺的季 found:false、季別連續，
 // 一季都沒有是空陣列
 export interface FinancialStatementHistoryResponse {
@@ -28,9 +27,17 @@ export interface FinancialStatementHistoryResponse {
   entries: FinancialStatementResponse[]
 }
 
+export interface StatementPeriod {
+  year: number
+  quarter: number
+  // 全年：損益表與現金流量表是整年的數字，不是第 4 季單季的（quarter 是 4）
+  fullYear?: boolean
+}
+
+// server/api/stock/[code]/statements.get.ts：一期的三張報表，每張配去年同期
 export interface StockStatementsResponse {
   symbol: string
-  // Western calendar year/season of the latest filing found (null when nothing was found at all).
-  latest: { year: number; season: number } | null
+  // 指定的那一期，沒指定就是最新一期；一張都沒申報過是 null
+  period: StatementPeriod | null
   statements: Record<StatementType, { current: FinancialStatementResponse | null; prior: FinancialStatementResponse | null }>
 }

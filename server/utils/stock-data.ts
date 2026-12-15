@@ -300,14 +300,15 @@ export const cachedMetricProvenance = defineCachedFunction(
 
 // GET /stocks/:symbol/financial-statement — 查詢參數是西元 fiscalYear＋整數 fiscalQuarter（2026-10-10 業務中台 d8f4753，
 // 取代民國 year＋字串 season）；兩個都不帶＝最新一期。回應的期別也是西元 fiscalYear／fiscalQuarter（2026-10-10 起）；科目 key 是 mops 第三階段（2026-10-12）之後的長名。
+// timeframe：Q 單季、YTD 年初累計（2026-10-17 上游加的，不帶就是 Q）
 export const cachedFinancialStatement = defineCachedFunction(
-  (symbol: string, statementType: StatementType, fiscalYear: number | null, fiscalQuarter: number | null) =>
+  (symbol: string, statementType: StatementType, fiscalYear: number | null, fiscalQuarter: number | null, timeframe: FinancialStatementResponse['timeframe']) =>
     businessFetch<FinancialStatementResponse>(`/stocks/${symbol}/financial-statement`, {
-      query: fiscalYear && fiscalQuarter ? { statementType, fiscalYear, fiscalQuarter } : { statementType }
+      query: { statementType, timeframe, ...(fiscalYear && fiscalQuarter ? { fiscalYear, fiscalQuarter } : {}) }
     }),
   {
     name: 'stock-financial-statement',
-    getKey: (symbol, statementType, fiscalYear, fiscalQuarter) => `${symbol}:${statementType}:${fiscalYear ?? 'latest'}:${fiscalQuarter ?? 'latest'}`,
+    getKey: (symbol, statementType, fiscalYear, fiscalQuarter, timeframe) => `${symbol}:${statementType}:${fiscalYear ?? 'latest'}:${fiscalQuarter ?? 'latest'}:${timeframe}`,
     ...swrCache(TTL_STATEMENTS, TTL_STATIC)
   }
 )

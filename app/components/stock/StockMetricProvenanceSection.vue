@@ -27,8 +27,10 @@ const STATEMENT_LABELS: Record<string, string> = Object.fromEntries(
 )
 
 function provenanceSourceText(item: MetricProvenanceEntry): string {
-  if (item.type === 'statementField' && item.statementType) return STATEMENT_LABELS[item.statementType] ?? item.statementType
-  return item.sourceDescription ?? '－'
+  if (item.type !== 'statementField' || !item.statementType) return item.sourceDescription ?? '－'
+  const label = STATEMENT_LABELS[item.statementType] ?? item.statementType
+  // 只申報半年報與年報的公司，下半年是減出來的，點進去看到的是全年那一份（2026-12-15）
+  return item.role.includes('下半年') ? `${label}（全年減上半年）` : label
 }
 
 // 用收盤價算的指標，表格要說自己用的是哪一天的價格——它跟頁面上方的「目前值」可能不同（那個用
@@ -62,7 +64,8 @@ const priceAnswer = computed(() => {
 })
 const label = computed(() => `${props.shortName} ${props.symbol} 的${props.topic}計算依據`)
 // 年度的溯源（2026-12-02 起年度頁拿年度的）：資料裡的期別是 Q4，照寫會變成「2025 Q4」，跟歷史表一樣只寫年
-const quarterOf = (fiscalQuarter: number | null) => (props.provenance?.timeframe && isAnnualTimeframe(props.provenance.timeframe) ? null : fiscalQuarter)
+const annual = computed(() => !!props.provenance?.timeframe && isAnnualTimeframe(props.provenance.timeframe))
+const quarterOf = (fiscalQuarter: number | null) => (annual.value ? null : fiscalQuarter)
 </script>
 
 <template>
@@ -80,25 +83,25 @@ const quarterOf = (fiscalQuarter: number | null) => (props.provenance?.timeframe
       </thead>
       <tbody>
         <tr v-for="(item, index) in provenance.entries" :key="index">
-          <td>
+          <th scope="row" class="seo-table__text">
             <!-- v-if 的條件必須跟 openProvenanceEntry 的早退條件一字不差（2026-09-28）。原本只看
                  `type === 'statementField'`，而處理函式在缺 statementType 或 fieldKey 時直接 return——
                  於是那種列會渲染一顆按得下去、按了什麼都不會發生的按鈕。上游 2026-09-28 讓「這一期
                  沒有對應欄位」變成一個可表達的狀態（fieldKey 給 null），所以這種列會變多。
                  兩個條件寫兩次是刻意的：模板決定「能不能按」、函式決定「按了做什麼」，兩邊都得成立。 -->
-            <button v-if="item.type === 'statementField' && item.statementType && item.fieldKey && item.fiscalYear !== null" type="button" class="stock-provenance__link" @click="openProvenanceEntry(item)">
+            <button v-if="item.type === 'statementField' && item.statementType && item.fieldKey && item.fiscalYear !== null" type="button" class="stock-provenance__link" @click="openProvenanceEntry(item, annual)">
               {{ item.role }}
             </button>
             <template v-else>{{ item.role }}</template>
-          </td>
+          </th>
           <td>{{ formatProvenanceValue(item) }}</td>
           <td>{{ formatProvenancePeriod(item.fiscalYear, quarterOf(item.fiscalQuarter)) }}</td>
-          <td>{{ provenanceSourceText(item) }}</td>
+          <td class="seo-table__text">{{ provenanceSourceText(item) }}</td>
         </tr>
         <tr v-if="result" class="stock-provenance__result">
-          <td>{{ topic }}（計算結果）</td>
+          <th scope="row" class="seo-table__text">{{ topic }}（計算結果）</th>
           <td>{{ result.value }}</td>
-          <td>{{ provenance.fiscalYear === null ? result.basis : `${formatProvenancePeriod(provenance.fiscalYear, quarterOf(provenance.fiscalQuarter))}（${result.basis}）` }}</td>
+          <td class="seo-table__text">{{ provenance.fiscalYear === null ? result.basis : `${formatProvenancePeriod(provenance.fiscalYear, quarterOf(provenance.fiscalQuarter))}（${result.basis}）` }}</td>
           <td>由以上數字計算</td>
         </tr>
       </tbody>
@@ -112,14 +115,7 @@ const quarterOf = (fiscalQuarter: number | null) => (props.provenance?.timeframe
 /* 真的 <button>，不是看起來可以按的 div——它會跳到財報三表的那一列，是一個動作不是一個連結。
    樣式照搬徽章頁原本那一條（2026-10-01 抽成共用元件時一起搬過來），`font: inherit` 讓它跟同一格
    的純文字列對齊：同一欄裡有的列可跳、有的不可跳，字體一變就看起來像兩種資料。 */
-/* 儲存格是這個元件的插槽內容（帶這裡的 scope），表格本身是 SharedTable 的，所以只有最後一段要符合 scope */
-.stock-provenance__table td:first-child,
-.stock-provenance__table td:last-child {
-  min-width: 10em;
-  white-space: normal;
-}
-
-.stock-provenance__result td {
+.stock-provenance__result > * {
   font-weight: 600;
 }
 

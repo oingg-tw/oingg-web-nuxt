@@ -5,10 +5,10 @@ import type { StatementType } from '#shared/types/financial-statement'
 // 來自 useStockStatements（財務報表總覽頁也用它；期別選擇器與資料摘要只留在那一頁，這裡不重複）。
 const props = defineProps<{ statement: StatementType }>()
 
-const PAGES: Record<StatementType, { topic: string; titleKeywords: string; pathSuffix: string; unitNote: string }> = {
-  balanceSheet: { topic: '資產負債表', titleKeywords: '資產負債表：資產、負債與權益', pathSuffix: '/balance-sheet', unitNote: '單位為新台幣千元。無申報資料的期別以「－」表示。' },
-  incomeStatement: { topic: '損益表', titleKeywords: '損益表：營收與淨利', pathSuffix: '/income-statement', unitNote: '單位為新台幣千元；每股盈餘（EPS）為元。虧損或無申報資料的期別以「－」表示。' },
-  cashFlowStatement: { topic: '現金流量表', titleKeywords: '現金流量表：營業、投資與籌資現金流', pathSuffix: '/cash-flow-statement', unitNote: '單位為新台幣千元。無申報資料的期別以「－」表示。' }
+const PAGES: Record<StatementType, { topic: string; titleKeywords: string; pathSuffix: string; quarterNote?: string; unitNote: string }> = {
+  balanceSheet: { topic: '資產負債表', titleKeywords: '資產負債表：資產、負債與權益', pathSuffix: '/balance-sheet', unitNote: '單位為新台幣千元；沒有申報的科目寫「－」。' },
+  incomeStatement: { topic: '損益表', titleKeywords: '損益表：營收與淨利', pathSuffix: '/income-statement', quarterNote: '數字是單季的，第 4 季由全年減去前三季得出。', unitNote: '單位為新台幣千元，每股盈餘（EPS）為元；沒有申報的科目寫「－」。' },
+  cashFlowStatement: { topic: '現金流量表', titleKeywords: '現金流量表：營業、投資與籌資現金流', pathSuffix: '/cash-flow-statement', quarterNote: '數字是單季的：公司申報的現金流量表是年初累計，單季由前後兩期相減得出。', unitNote: '單位為新台幣千元；沒有申報的科目寫「－」。' }
 }
 // 每個路由檔是自己的頁面元件，換頁就重掛，所以這些不用是響應式的
 const page = PAGES[props.statement]
@@ -20,7 +20,7 @@ const code = computed(() => String(route.params.code))
 
 const { stock, profile, stockShortName, stockPending, summary } = useStockDetailSummary(code)
 // 型錄與報表同時抓（2026-10-26，冷啟動）：互不相依，原本一個等一個是兩波上游呼叫；型錄仍在頂層 await 完（shared-key race）
-const [, { latest, statementOf, labelsOf, statementQuestions, statementAnswers, readFailed, pending }] = await Promise.all([
+const [, { period, statementOf, isCumulative, labelsOf, statementQuestions, statementAnswers, readFailed, pending }] = await Promise.all([
   useFilterSchema(),
   useStockStatements(code, stockShortName, { lazy: true })
 ])
@@ -47,7 +47,7 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
     :breadcrumbs="breadcrumbs"
     :footer="{ sources: ['公開資訊觀測站（MOPS）公司申報資料'] }"
   >
-    <StockQuestionSection v-if="latest" :id="sectionId" :question="statementQuestions[statement]" :answer="statementAnswers[statement]">
+    <StockQuestionSection v-if="period" :id="sectionId" :question="statementQuestions[statement]" :answer="statementAnswers[statement]">
       <StockFinancialStatementTable
         :title="`${stockShortName} ${code} 的${definition.label}`"
         :statement-type="statement"
@@ -55,7 +55,6 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
         :prior="statementOf(statement).prior"
         :current-label="labelsOf(statement).current"
         :prior-label="labelsOf(statement).prior"
-        :show-title="false"
       />
     </StockQuestionSection>
     <StockQuestionSection
@@ -78,7 +77,7 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
     </StockQuestionSection>
 
     <StockQuestionSection :id="`${sectionId}-source`" question="這份報表的資料多久更新一次？" :answer="`${page.topic}整理自公開資訊觀測站（MOPS）的公司申報資料，公司每季申報後更新，非本站自行編製。`">
-      <p class="stock-answer">{{ page.unitNote }}</p>
+      <p class="stock-answer">{{ isCumulative(statement) ? '這家公司只申報半年報與年報，數字是從年初累計到期末的，不是單季。' : page.quarterNote }}{{ page.unitNote }}</p>
     </StockQuestionSection>
   </StockPageShell>
 </template>

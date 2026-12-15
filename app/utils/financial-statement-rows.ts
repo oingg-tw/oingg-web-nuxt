@@ -1,6 +1,5 @@
 import type { StatementType } from '#shared/types/financial-statement'
-// 三大財報的列（資產負債表／損益表／現金流量表），伺服器輸出的三張報表頁（StockFinancialStatementTable）與會計模式的期別卡片
-//（StockFinancialStatementsCard）共用，兩邊不會各走各的。
+// 三大財報的列（資產負債表／損益表／現金流量表），StockFinancialStatementTable 照它畫。
 //
 // 2026-10-19 改成依 mops-ts 從 taxonomy 推導的欄位中繼資料組表（financial-statement-columns.ts，scripts/gen-statement-columns.mjs 產生）。
 // 原本是手挑的固定 69 列：各段明細加起來不等於合計、讀者看不出差額在哪，而沒挑到的科目永遠看不到。使用者兩個擔心——「用戶看不懂」
@@ -173,6 +172,14 @@ export function buildStatementLines(columns: StatementColumn[], statementType: S
 // 科目 key 是 mops 第三階段（2026-10-12 切換）之後的詞彙表名稱，例 purchase_of_ppe_classified_as_investing_activities；
 // 切換前的短名（purchase_of_ppe_investing）已經不存在，沒有並存期。
 export const PER_SHARE_KEYS = new Set(['basic_earnings_loss_per_share', 'diluted_earnings_loss_per_share'])
+
+// 一期的欄名：資產負債表是季底那一天的餘額（「2026年09/30」），損益表與現金流量表是單季（「2026年07/01–09/30」）或年初累計
+//（「2026年01/01–06/30」）。2026-12-15 以前一律寫成 01/01 開始、問句寫「第 3 季累計」，數字卻是單季的
+export function statementPeriodLabel(year: number, quarter: number, statementType: StatementType, cumulative = false): string {
+  const month = (value: number) => String(value).padStart(2, '0')
+  const end = `${month(quarter * 3)}/${quarter === 2 || quarter === 3 ? 30 : 31}`
+  return statementType === 'balanceSheet' ? `${year}年${end}` : `${year}年${month(cumulative ? 1 : quarter * 3 - 2)}/01–${end}`
+}
 
 // Deterministic thousands grouping（no toLocaleString）.
 export function formatStatementAmount(raw: number | null | undefined): string {
