@@ -200,6 +200,9 @@ for (const target of PAGES) {
       expect(target.name, `儲存之後表頭多一欄「${target.column}」`, columnsAfter.length === columnsBefore.length + 1 && columnsAfter.some(text => text.includes(target.column)), `${columnsBefore.length} → ${columnsAfter.length}`)
       const closed = await settingsDialog.waitFor({ state: 'hidden', timeout: 3000 }).then(() => true).catch(() => false)
       expect(target.name, '儲存之後彈窗會關', closed)
+      // 改過就不是內建的那一組：選單照實寫「未儲存」、旁邊能存起來（2026-12-15，普通股原本還寫著「總覽」、沒有按鈕）
+      const columnSet = page.getByRole('group', { name: '顯示欄位' })
+      expect(target.name, '加了一欄，顯示欄位寫「未儲存」、能存起來', (await columnSet.locator('.el-select').innerText()).includes('（未儲存）') && await columnSet.getByRole('button', { name: '存成我的欄位組合' }).count() === 1, (await columnSet.locator('.el-select').innerText()).trim())
     }
     if (await settingsDialog.isVisible()) await page.keyboard.press('Escape')
   }

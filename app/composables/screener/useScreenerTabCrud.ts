@@ -84,9 +84,8 @@ export function useScreenerTabCrud(ctx: {
   // 用戶端，從不送出，別跟真正的 preset UUID 混淆。
   //
   // 2026-10-15 起訪客的這一組與登入的人從 ?template／?sector 打開的都是「未儲存」的頁籤（unsaved），同一條無狀態查詢；
-  // 登入的人用自己的預設欄位組合，訪客用範本的欄位（總覽）。
-  function buildLocalTab(slots: TabFilterSlot[], fieldKeys: string[], name: string): ScreenerTab {
-    const columnPresetId = currentUser.value ? ctx.resolveDefaultColumnPresetId() : null
+  // 登入的人用自己的預設欄位組合，訪客用範本的欄位（總覽）；columnPresetId 給了就用那一組（null＝照 fieldKeys，不屬於哪一組）。
+  function buildLocalTab(slots: TabFilterSlot[], fieldKeys: string[], name: string, columnPresetId = currentUser.value ? ctx.resolveDefaultColumnPresetId() : null): ScreenerTab {
     const fields = (columnPresetId && ctx.columnFieldsOf(columnPresetId)) || fieldKeys
     return {
       id: `unsaved-${Date.now()}`,
@@ -115,12 +114,8 @@ export function useScreenerTabCrud(ctx: {
   // 訪客挑好範本、或登入的人從 ?template 進來：打開一組未儲存的，不替他建。
   // 網址帶來的（?f=…&c=…&sort=…，2026-10-22）：欄位照網址（ownColumns，不換成登入者自己的預設欄位組合）、排序照網址
   async function addLocalTab(filters: FilterCriterion[], fieldKeys: string[], name: string, options: { ownColumns?: boolean, sort?: { field: string, order: 'asc' | 'desc' } | null } = {}) {
-    const tab = buildLocalTab(ctx.buildSlots(filters), fieldKeys, name)
-    if (options.ownColumns) {
-      // 跟哪一組欄位組合一樣就是那一組：未儲存的這組選了欄位組合再重新整理，顯示欄位才不會變成「請選擇」
-      tab.columnPresetId = ctx.columnPresetWithFields(fieldKeys)
-      tab.columns = pendingColumns(schema.value?.categories, fieldKeys)
-    }
+    // 跟哪一組欄位組合一樣就是那一組：未儲存的這組選了欄位組合再重新整理，選單才還是它
+    const tab = buildLocalTab(ctx.buildSlots(filters), fieldKeys, name, options.ownColumns ? ctx.columnPresetWithFields(fieldKeys) : undefined)
     // 排序的欄位要在這一組的欄位裡（或代號），不然 業務中台 回 400。看這一組真正的欄位，同 ETF／特別股：網址沒帶欄位時是預設那一組
     //（訪客的總覽、登入者自己的預設組合），只比網址的欄位會把 ?f=…&sort=… 的排序丟掉
     const sort = options.sort
@@ -133,12 +128,11 @@ export function useScreenerTabCrud(ctx: {
 
   // ?sector 遇到一組已存的：複製成未儲存的（條件換成呼叫端給的），不改到已存的那一組
   function addLocalCopy(source: ScreenerTab, name: string, slots: TabFilterSlot[]): ScreenerTab {
-    const tab = buildLocalTab(slots, source.columns.map(column => column.field), name)
-    tab.columnPresetId = source.columnPresetId
-    return registerTab(tab)
+    return registerTab(buildLocalTab(slots, source.columns.map(column => column.field), name, source.columnPresetId))
   }
 
-  // 「存成我的篩選」：未儲存的那一組換成真的 preset（同一個位置），結果直接接手、不再查一次
+  // 「存成我的篩選」：未儲存的那一組換成真的 preset（同一個位置），結果直接接手、不再查一次。篩選只記得欄位組合：欄位是自己帶的（網址來的）
+  // 就不接手，切過去照它用的那一組重查（activeTabId 的 watch）——接手的話選單寫著「組合 A」、表格是網址的欄位，再動一欄就把 A 蓋掉
   async function saveTab(tab: ScreenerTab) {
     if (!currentUser.value) {
       openLogin()
@@ -154,11 +148,12 @@ export function useScreenerTabCrud(ctx: {
       else showErrorMessage(lastErrorMessage.value ?? '儲存失敗，請稍後再試')
       return
     }
-    const updated = await update(created.id, { name, ...scopeFor(tab), ...sortPatchOf(tab) })
+    // 欄位組合一起記：/run 才會記，而這裡不再查一次，重新整理就變回預設的那一組
+    const updated = await update(created.id, { name, ...scopeFor(tab), ...sortPatchOf(tab), lastColumnPresetId: tab.columnPresetId })
     if (!updated) showErrorMessage(lastErrorMessage.value ?? `已儲存，但名稱或範圍（類股、已經持有）沒有一起存進去`)
     const saved = ctx.presetToTab(updated ?? created)
-    Object.assign(saved, {
-      columnPresetId: tab.columnPresetId ?? saved.columnPresetId,
+    if (tab.columnPresetId) Object.assign(saved, {
+      columnPresetId: tab.columnPresetId,
       columns: tab.columns,
       results: tab.results,
       resultColumns: tab.resultColumns,

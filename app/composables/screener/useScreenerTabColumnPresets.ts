@@ -72,9 +72,10 @@ export function useScreenerTabColumnPresets(ctx: {
     // clicked first.
     if (columnPresetId === tab.columnPresetId && tab.searched) return
 
-    // 未儲存的頁籤：欄位自己帶（這一組存下來的欄位），從第一頁重查
+    // 未儲存的頁籤：欄位自己帶（這一組存下來的欄位；null 是回到網址帶來的那一份），從第一頁重查
     if (tab.unsaved) {
-      const fields = columnPresetId ? columnFieldsOf(columnPresetId) : null
+      if (tab.columnPresetId === null) tab.ownFields = tab.columns.map(column => column.field)
+      const fields = columnPresetId ? columnFieldsOf(columnPresetId) : tab.ownFields
       tab.columnPresetId = columnPresetId
       tab.columns = pendingColumns(schema.value?.categories, fields ?? [])
       tab.sortField = null
@@ -195,21 +196,38 @@ export function useScreenerTabColumnPresets(ctx: {
     return applied.id
   }
 
+  // 建立一組、放進選單；失敗自己出提示
+  async function createOption(name: string, fields: string[], failedText = '新增欄位組合失敗'): Promise<string | null> {
+    const created = await createColumnPreset(name, fields)
+    if (!created) {
+      if (columnLastErrorCode.value === 'quota_exceeded') showQuotaReached('columnPresets')
+      else showErrorMessage(columnLastErrorMessage.value ?? failedText)
+      return null
+    }
+    columnPresetOptions.value.push(toColumnPresetOption(created))
+    return created.id
+  }
+
   async function addColumnPresetOption(tab: ScreenerTab) {
     if (!currentUser.value) {
       openLogin()
       return
     }
+    const id = await createOption(`欄位組合 ${columnPresetOptions.value.length + 1}`, [])
+    if (id) await switchColumnPreset(tab, id)
+  }
 
-    const name = `欄位組合 ${columnPresetOptions.value.length + 1}`
-    const created = await createColumnPreset(name, [])
-    if (!created) {
-      if (columnLastErrorCode.value === 'quota_exceeded') showQuotaReached('columnPresets')
-      else showErrorMessage(columnLastErrorMessage.value ?? '新增欄位組合失敗')
+  // 「存成我的欄位組合」：自己帶的欄位存成一組。畫面上的欄位與結果都沒變，不重查
+  async function saveOwnColumns(tab: ScreenerTab) {
+    if (!currentUser.value) {
+      openLogin()
       return
     }
-    columnPresetOptions.value.push(toColumnPresetOption(created))
-    await switchColumnPreset(tab, created.id)
+    const name = await promptPresetName('存成我的欄位組合', `欄位組合 ${columnPresetOptions.value.length + 1}`)
+    const id = name && await createOption(name, tab.columns.map(column => column.field))
+    if (!id) return
+    tab.columnPresetId = id
+    tab.ownFields = undefined
   }
 
   // Officially-curated column sets (GET /screener/column-preset-templates) a user can copy
@@ -297,17 +315,10 @@ export function useScreenerTabColumnPresets(ctx: {
 
   // 「顯示欄位」管理彈窗的「複製」：同樣的欄位、彈窗裡定的名稱，回傳新的 id；副本會變成目前這一組（同我的篩選的複製）
   async function copyColumnPreset(tab: ScreenerTab | null, id: string, name: string): Promise<string | null> {
-    const source = columnPresetOptions.value.find(option => option.id === id)
-    if (!source) return null
-    const created = await createColumnPreset(name, source.fields)
-    if (!created) {
-      if (columnLastErrorCode.value === 'quota_exceeded') showQuotaReached('columnPresets')
-      else showErrorMessage(columnLastErrorMessage.value ?? '複製欄位組合失敗')
-      return null
-    }
-    columnPresetOptions.value.push(toColumnPresetOption(created))
-    if (tab) await switchColumnPreset(tab, created.id)
-    return created.id
+    const fields = columnFieldsOf(id)
+    const copied = fields && await createOption(name, fields, '複製欄位組合失敗')
+    if (copied && tab) await switchColumnPreset(tab, copied)
+    return copied
   }
 
   async function renameColumnPreset(id: string, name: string) {
@@ -341,8 +352,9 @@ export function useScreenerTabColumnPresets(ctx: {
   async function reorderColumnPresets(ids: string[]) {
     const byId = new Map(columnPresetOptions.value.map(option => [option.id, option]))
     const previous = columnPresetOptions.value
-    columnPresetOptions.value = ids.map(id => byId.get(id)).filter((option): option is ColumnPresetOption => !!option)
-    const ok = await reorderColumnPresetsApi(ids)
+    // 選單裡自己帶的那一份不在帳號裡，不送
+    columnPresetOptions.value = ids.flatMap(id => byId.get(id) ?? [])
+    const ok = await reorderColumnPresetsApi(columnPresetOptions.value.map(option => option.id))
     if (!ok) {
       columnPresetOptions.value = previous
       showErrorMessage(columnLastErrorMessage.value ?? '排序欄位組合失敗')
@@ -424,6 +436,7 @@ export function useScreenerTabColumnPresets(ctx: {
     newColumnPresetDialogVisible,
     openNewColumnPresetDialog,
     confirmCustomColumnPreset,
+    saveOwnColumns,
     columnPresetTemplates,
     columnPresetTemplatesLoading,
     applyColumnPresetTemplate,

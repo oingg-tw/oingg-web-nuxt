@@ -53,6 +53,16 @@ const mock = async (ctx, saved) => {
         if (saved.slowRun === target.filters.length) await new Promise(resolve => setTimeout(resolve, 3000))
         return route.fulfill({ json: { screener: { count: 1, page: 1, pageSize: 20, totalPages: 1, columns: columns.map(field => ({ field, metricName: field, fieldName: '', unit: '' })), results: [{ symbol, name: '台積電', values: {} }] }, columnPresetId: known.length ? columnSet.id : null, preset: target } })
       }
+      if (p === '/api/core/screener/presets' && m === 'POST') {
+        const created = { ...preset(`p${saved.presets.length + 1}`, '預設名稱', []), ...req.postDataJSON() }
+        saved.presets.push(created)
+        return route.fulfill({ json: { preset: created } })
+      }
+      if (p === '/api/core/screener/column-presets' && m === 'POST') {
+        const created = { ...set(`N${saved.sets.length + 1}`, false, []), ...req.postDataJSON() }
+        saved.sets.push(created)
+        return route.fulfill({ json: { columnPreset: created } })
+      }
       const one = p.match(/^\/api\/core\/screener\/presets\/([^/]+)$/)
       if (one && m === 'PATCH') {
         const target = saved.presets.find(item => item.id === one[1])
@@ -126,6 +136,15 @@ const deleteColumnSet = async (page, name) => {
   await page.waitForTimeout(2500)
 }
 
+// 「存成我的篩選」「存成我的欄位組合」：按鈕 → 取名 → 儲存
+const saveAs = async (page, button, name) => {
+  await page.getByRole('button', { name: button, exact: true }).click()
+  const prompt = page.getByRole('dialog', { name: button })
+  await prompt.getByRole('textbox').fill(name)
+  await prompt.getByRole('button', { name: '儲存' }).click()
+  await page.waitForTimeout(2500)
+}
+
 const storageState = await signedInState(browser, base, context => mock(context, null))
 
 const flowsOf = (key) => {
@@ -133,7 +152,8 @@ const flowsOf = (key) => {
   // 普通股登入後第一組就是目前這組；ETF、特別股要先從內建的「全部」切過去
   const onFirst = page => (key === 'common' ? undefined : choose(page, 0, u.first))
   const flows = [
-    { name: '訪客 加一欄', guest: true, path: u.guestPath, act: page => addColumn(page, u.guestColumn) },
+    // 不屬於哪一組欄位組合的欄位，選單照實寫「未儲存」（2026-12-15：普通股原本寫著「總覽」，登入的人是空的「請選擇」）
+    { name: '訪客 加一欄', guest: true, path: u.guestPath, act: page => addColumn(page, u.guestColumn), menu: key === 'common' ? '自訂欄位（未儲存）' : '基本欄位（未儲存）' },
     { name: '選組合B', act: async (page) => { await onFirst(page); await choose(page, 1, '組合B') } },
     { name: '組合B 移除一欄', act: async (page) => { await onFirst(page); await choose(page, 1, '組合B'); await removeLastColumn(page) } },
     { name: '組合B 加一欄', act: async (page) => { await onFirst(page); await choose(page, 1, '組合B'); await addColumn(page, u.column) } },
@@ -145,7 +165,17 @@ const flowsOf = (key) => {
     { name: '失效 整組都沒了的組合 排序', sorted: true, act: async (page) => { await onFirst(page); await choose(page, 1, '組合D'); await sortLastColumn(page) } }
   ]
   // 網址只帶條件與排序、沒帶欄位（手打或截斷的連結）：排序照樣套上。原本只比網址帶的欄位，2026-12-10 前這種連結的排序會被丟掉
-  if (key === 'common') return [...flows, { name: '訪客 網址只有條件與排序', guest: true, sorted: true, path: '/screener/common?f=roe.TTM:30~&sort=roe.TTM:desc', act: async () => {} }, { name: '未儲存的那組 選組合B', path: '/screener/common?f=roe.TTM:20~', act: page => choose(page, 1, '組合B') }, { name: '套用官方欄位組合', act: applyColumnTemplate }, { name: '空白的組合', act: page => choose(page, 1, '組合E') }, { name: '沒有欄位組合的帳號', sets: () => [], act: () => {} }, { name: '沒有欄位組合 點選單裡的總覽', sets: () => [], act: page => choose(page, 1, '總覽') }, { name: '沒有欄位組合 套用官方欄位組合', sets: () => [], act: applyColumnTemplate }, { name: '沒有欄位組合 有了第一組再切到別組', sets: () => [], act: async (page) => { await applyColumnTemplate(page); await choose(page, 0, u.second) } }, { name: '慢的舊查詢不蓋掉新的', slowRun: 2, presets: () => [preset('p1', '高 ROE', [range('roe.TTM', 15), range('debtRatio.Q', 1), range('eps.TTM', 1)]), preset('p2', '低負債', [range('debtRatio.Q', 1)])], act: async (page) => { await page.locator('.condition-pill__remove').first().click(); await page.waitForTimeout(900); await page.locator('.condition-pill__remove').first().click(); await page.waitForTimeout(4000) } }, { name: '別組用的組合被刪掉', act: async (page) => { await choose(page, 0, u.second); await choose(page, 1, '組合B'); await choose(page, 0, u.first); await deleteColumnSet(page, '組合B'); await choose(page, 0, u.second) } }]
+  const shared = '/screener/common?f=roe.TTM:20~&c=eps.TTM,roe.TTM'
+  if (key === 'common') return [...flows,
+    { name: '網址帶的欄位', path: shared, act: () => {}, menu: '自訂欄位（未儲存）' },
+    { name: '網址帶的欄位 換成組合B 再選回來', path: shared, act: async (page) => { await choose(page, 1, '組合B'); await choose(page, 1, '自訂欄位') }, menu: '自訂欄位（未儲存）' },
+    { name: '網址帶的欄位 存成我的欄位組合', path: shared, act: page => saveAs(page, '存成我的欄位組合', '分享的欄位'), menu: '分享的欄位' },
+    // 存下來的篩選只記得欄位組合：畫面跟著換成它用的那一組，不會選單寫 A、表格是網址的欄位（再動一欄就把 A 蓋掉）
+    { name: '網址帶的欄位 存成我的篩選', path: shared, act: page => saveAs(page, '存成我的篩選', '我的 ROE'), menu: '組合A' },
+    { name: '未儲存的那組 選組合B 存成我的篩選', path: '/screener/common?f=roe.TTM:20~', act: async (page) => { await choose(page, 1, '組合B'); await saveAs(page, '存成我的篩選', '我的 ROE') }, menu: '組合B', compare: ({ menus, heads }) => [menus, heads] },
+    // 產業頁的連結：目前這組已存，複製成未儲存的，欄位照它用的那一組
+    { name: '已存的那組用組合B 從類股連結進來', path: '/screener/common?sector=24', presets: () => [{ ...preset('p1', '高 ROE', [range('roe.TTM', 15)]), lastColumnPresetId: 'B' }], act: () => {}, menu: '組合B', compare: ({ menus, heads, first }) => [menus[1], heads, first] },
+    { name: '訪客 網址只有條件與排序', guest: true, sorted: true, path: '/screener/common?f=roe.TTM:30~&sort=roe.TTM:desc', act: async () => {} }, { name: '未儲存的那組 選組合B', path: '/screener/common?f=roe.TTM:20~', act: page => choose(page, 1, '組合B') }, { name: '套用官方欄位組合', act: applyColumnTemplate }, { name: '空白的組合', act: page => choose(page, 1, '組合E') }, { name: '沒有欄位組合的帳號', sets: () => [], act: () => {} }, { name: '沒有欄位組合 點選單裡的總覽', sets: () => [], act: page => choose(page, 1, '總覽') }, { name: '沒有欄位組合 套用官方欄位組合', sets: () => [], act: applyColumnTemplate }, { name: '沒有欄位組合 有了第一組再切到別組', sets: () => [], act: async (page) => { await applyColumnTemplate(page); await choose(page, 0, u.second) } }, { name: '慢的舊查詢不蓋掉新的', slowRun: 2, presets: () => [preset('p1', '高 ROE', [range('roe.TTM', 15), range('debtRatio.Q', 1), range('eps.TTM', 1)]), preset('p2', '低負債', [range('debtRatio.Q', 1)])], act: async (page) => { await page.locator('.condition-pill__remove').first().click(); await page.waitForTimeout(900); await page.locator('.condition-pill__remove').first().click(); await page.waitForTimeout(4000) } }, { name: '別組用的組合被刪掉', act: async (page) => { await choose(page, 0, u.second); await choose(page, 1, '組合B'); await choose(page, 0, u.first); await deleteColumnSet(page, '組合B'); await choose(page, 0, u.second) } }]
   return [
     ...flows,
     { name: '內建那組 選組合B', act: page => choose(page, 1, '組合B') },
@@ -159,7 +189,8 @@ for (const key of Object.keys(UNIVERSES)) {
   for (const flow of flowsOf(key).filter(item => !only || item.name.includes(only))) {
     const u = UNIVERSES[key]
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...(flow.guest ? {} : { storageState }) })
-    await mock(ctx, flow.guest ? null : { presets: (flow.presets ?? u.presets)(), sets: (flow.sets ?? u.sets)(), slowRun: flow.slowRun })
+    const saved = flow.guest ? null : { presets: (flow.presets ?? u.presets)(), sets: (flow.sets ?? u.sets)(), slowRun: flow.slowRun }
+    await mock(ctx, saved)
     const page = await ctx.newPage()
     await page.goto(`${base}${flow.path ?? u.path}`, { waitUntil: 'networkidle', timeout: 180000 })
     await settled(page)
@@ -170,7 +201,11 @@ for (const key of Object.keys(UNIVERSES)) {
     await settled(page)
     const after = await snapshot(page)
     // 表頭只有代號、名稱（兩欄）也算沒畫對：有資料的欄位一欄都沒有
-    const same = JSON.stringify(before) === JSON.stringify(after) && before.heads.length > 2 && (!flow.sorted || before.sort.length > 0) && !after.heads.some(head => head.startsWith('oldGone')) && !after.menus.includes('請選擇')
+    // 選單寫的那一組，跟表格畫的是同一組（兩欄是代號與名稱）；整組都被上游拿掉的退回總覽，不比
+    const chosen = saved?.sets.find(item => item.name === before.menus[1])?.columns.filter(({ field }) => !field.startsWith('oldGone')).length
+    // compare：只比哪幾樣。從別頁帶進來的那一組重新整理之後只剩網址，名稱本來就會換；剛存好的那組，前是真的查詢、後是假的 /run，列不一樣
+    const comparable = shot => JSON.stringify(flow.compare ? flow.compare(shot) : shot)
+    const same = comparable(before) === comparable(after) && (!flow.menu || before.menus[1] === flow.menu) && (!chosen || chosen === before.heads.length - 2) && before.heads.length > 2 && (!flow.sorted || before.sort.length > 0) && !after.heads.some(head => head.startsWith('oldGone')) && !after.menus.includes('請選擇')
     if (!same) failures++
     console.log(`  ${same ? 'PASS' : 'FAIL'}  ${flow.name}${same ? '' : `\n        前 ${JSON.stringify(before)}\n        後 ${JSON.stringify(after)}`}`)
     await ctx.close()

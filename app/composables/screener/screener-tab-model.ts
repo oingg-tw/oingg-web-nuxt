@@ -220,6 +220,8 @@ export interface ScreenerTab extends WorkspaceTab {
   unsaved?: boolean
   columns: ResultColumnChoice[]
   columnPresetId: string | null
+  // 未儲存的頁籤自己帶的欄位（網址來的），換到某一組欄位組合時記著，選單上選得回來；沒換過的話就是 columns
+  ownFields?: string[]
   // 上次改欄位沒存進帳號：下一次查詢補送，不然查詢讀帳號裡的欄位，畫面上剛改的會被蓋回去
   columnsUnsaved?: boolean
   // Keyed by columnViewCacheKey(columnPresetId) — 'default' for null. tab.columns /

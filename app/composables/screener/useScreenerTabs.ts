@@ -4,8 +4,8 @@ import type { TabFilterSlot, ScreenerTab } from '~/composables/screener/screener
 import type { PresetSelectItem } from '~/components/screener/ScreenerPresetSelect.vue'
 import type { HubSector } from '#shared/types/hub'
 const AUTO_SEARCH_DELAY_MS = 600
-// 訪客只有一組欄位（總覽），不是能切換的資源，選單上只是標出「現在看的是哪一組」
-const GUEST_COLUMNS_ID = 'guest-overview'
+// 不屬於哪一組欄位組合的欄位在選單上的代表：總覽，或自己帶的（見 ownColumnsItem）
+const OWN_COLUMNS_ID = 'own-columns'
 // 上次用的那一組（每組篩選各記一份，跟特別股、ETF 同一個規則）：個人便利，存在瀏覽器
 const REMEMBERED_TAB_KEY = 'oingg-screener-common-preset'
 
@@ -203,6 +203,7 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
     newColumnPresetDialogVisible,
     openNewColumnPresetDialog,
     confirmCustomColumnPreset,
+    saveOwnColumns,
     columnPresetTemplates,
     columnPresetTemplatesLoading,
     applyColumnPresetTemplate,
@@ -654,7 +655,7 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
         tabsBootstrapped.value = true
         return
       }
-      // 訪客按「存成我的篩選」去登入：登入之後那一組（未儲存）還在，可以直接再按一次存起來
+      // 訪客按「存成我的篩選」去登入：登入之後那一組（未儲存）還在，可以直接再按一次存起來。欄位跟帳號裡哪一組一樣就是那一組
       const unsavedTabs = tabs.value.filter(tab => tab.unsaved)
       const activeUnsavedId = unsavedTabs.some(tab => tab.id === activeTabId.value) ? activeTabId.value : null
 
@@ -682,6 +683,7 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
         return updateColumnPreset(option.id, { fields })
       }))
 
+      for (const tab of unsavedTabs) tab.columnPresetId ??= columnPresetWithFields(tab.columns.map(column => column.field))
       tabs.value = [...unsavedTabs, ...presets.map(presetToTab)]
       for (const tab of tabs.value) watchTabForAutoSearch(tab)
       // 全新的帳號、手上也沒有未儲存的：照舊從預設範本建一組（使用者決定普通股維持現狀）
@@ -712,10 +714,20 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
   })))
   // 訪客和一組都沒有的帳號（新帳號的第一個畫面），表格就是官方總覽：選單照實寫，不是空的「請選擇」
   const overviewOnly = computed(() => !currentUser.value || !columnPresetOptions.value.length)
-  const columnSetItems = computed<PresetSelectItem[]>(() => (overviewOnly.value
-    ? [{ id: GUEST_COLUMNS_ID, name: '總覽', editable: false }]
-    : columnPresetOptions.value.map(option => ({ id: option.id, name: option.name }))))
-  const activeColumnSetId = computed(() => (overviewOnly.value ? GUEST_COLUMNS_ID : (activeTab.value?.columnPresetId ?? '')))
+  // 欄位不屬於哪一組欄位組合：總覽，或未儲存的頁籤自己帶的——網址來的、訪客自己改的（2026-12-15，原本登入的人是「請選擇」、訪客照樣寫
+  // 「總覽」，存不起來）。自己帶的標「未儲存」、旁邊有「存成我的欄位組合」，同 ETF、特別股的「基本欄位（未儲存）」
+  const ownColumnsItem = computed<PresetSelectItem | null>(() => {
+    const tab = activeTab.value
+    const fields = tab?.unsaved ? (tab.columnPresetId === null ? tab.columns.map(column => column.field) : tab.ownFields) : undefined
+    if (!fields && !overviewOnly.value) return null
+    const unsaved = !!fields?.length && fields.join('|') !== COMMON_BASIC_FIELDS.join('|')
+    return { id: OWN_COLUMNS_ID, name: unsaved ? '自訂欄位' : '總覽', editable: false, unsaved }
+  })
+  const columnSetItems = computed<PresetSelectItem[]>(() => [
+    ...(ownColumnsItem.value ? [ownColumnsItem.value] : []),
+    ...(overviewOnly.value ? [] : columnPresetOptions.value.map(option => ({ id: option.id, name: option.name })))
+  ])
+  const activeColumnSetId = computed(() => (overviewOnly.value ? null : activeTab.value?.columnPresetId) ?? OWN_COLUMNS_ID)
 
   function findTab(id: string) {
     return tabs.value.find(tab => tab.id === id) ?? null
@@ -751,7 +763,7 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
     columnSetItems,
     activeColumnSetId,
     selectColumnSet: (id: string) => {
-      if (activeTab.value && currentUser.value) switchColumnPreset(activeTab.value, id)
+      if (activeTab.value && currentUser.value) switchColumnPreset(activeTab.value, id === OWN_COLUMNS_ID ? null : id)
     },
     openNewColumnPresetDialog,
     renameColumnSet: renameColumnPreset,
@@ -760,8 +772,9 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
     },
     reorderColumnSets: reorderColumnPresets,
     copyColumnSet: (id: string, name: string) => copyColumnPreset(activeTab.value, id, name),
-    // 普通股的欄位組合改了就存（登入的人一定在某一組已存的上面），沒有「未儲存」的欄位組合
-    saveColumnSet: () => {},
+    saveColumnSet: () => {
+      if (activeTab.value) saveOwnColumns(activeTab.value)
+    },
     ...conditionEditor,
     loadMoreResults,
     changeSort,
