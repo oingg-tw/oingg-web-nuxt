@@ -4,7 +4,7 @@
 
 最近更新：2026-10-08。
 
-2026-12-06 附註：樣本頁裡的 /guru-indicators（大師徽章）2026-12-05 淘汰了，網址轉到 /learn；下一輪認證換樣本頁時一起更新。
+2026-12-15 附註：這份是 2026-10-08 那一輪的紀錄，樣本頁寫的是當時的網址。換了網址的：/screener → /screener/common、/preferred-stocks → /screener/preferred、/screener/preferred/2881a → /preferred/2881a、/screener/etf/0050 → /etf/0050、/stock/2330/quick-view → /stock/2330、/profile → /account；拿掉的：/stock（個股總表）、/metrics/roe（指標說明）、/guru-indicators（大師徽章）、/design；先隱藏的：/industries、/industry/…、/holdings/columns。輸入框的框線 12-15 從 #7f8690 換成 #857c6f，對比仍過 3:1（theme.css）。下一輪認證時換樣本頁。
 
 ## 方式縮寫
 
@@ -79,7 +79,7 @@
 
 ## 證據
 
-`docs/a11y/evidence/<日期>/`：check-a11y-pages 的 summary.md／report.json（訪客預設矩陣、320、120%；登入輪同三份），check-stock-pages 與 check-hub-pages 兩寬度的輸出，之後加 Freego 2.0 的結果 PDF。聲明頁（/accessibility）的更新日期＝最近一份證據的日期。
+`docs/a11y/evidence/<日期>/`：check-a11y-pages 的 summary.md／report.json（訪客預設矩陣、320、120%；登入輪同三份），check-stock-pages 與 check-hub-pages 兩寬度的輸出，之後加 Freego 2.0 的結果 PDF。聲明頁（/accessibility）的檢測日期＝最近一份證據的日期，更新日期＝那一頁的文字最近一次改的日子。
 
 2026-10-08 這一份有的：訪客三輪、HUB 兩寬度、RAIL。沒有的：登入三輪（等測試帳號）、check-stock-pages 完整版 68 條 × 兩寬度（約 20 分鐘，依 2026-10-07 的規則要先問過才跑；這一輪只跑了改到的 quick-view、index、dupont 等單頁）。
 
