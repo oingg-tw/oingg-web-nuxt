@@ -170,10 +170,10 @@ const chartOption = computed(() => {
     <SharedChart class="stock-stacked-bar-chart__canvas" :style="{ height: `clamp(20rem, 85vw, ${height ?? 380}px)` }" :option="chartOption" autoresize />
     <ul class="stock-stacked-bar-chart__legend" aria-label="圖例">
       <li v-for="(layer, index) in drawn" :key="layer.name" class="stock-stacked-bar-chart__legend-item">
-        <span class="stock-stacked-bar-chart__swatch" :style="{ background: layerColors[index] }" aria-hidden="true" />{{ layer.name }}
+        <span class="stock-stacked-bar-chart__swatch app-keep-colors" :style="{ background: layerColors[index] }" aria-hidden="true" />{{ layer.name }}
       </li>
       <li v-if="showTotal" class="stock-stacked-bar-chart__legend-item">
-        <span class="stock-stacked-bar-chart__swatch stock-stacked-bar-chart__swatch--line" :style="{ background: totalColor }" aria-hidden="true" />{{ totalName }}
+        <span class="stock-stacked-bar-chart__swatch stock-stacked-bar-chart__swatch--line app-keep-colors" :style="{ background: totalColor }" aria-hidden="true" />{{ totalName }}
       </li>
     </ul>
   </div>

@@ -144,7 +144,7 @@ onMounted(async () => {
     </div>
     <div v-else class="line-login-page__pending">
       <h1 class="visually-hidden">{{ pageTitle }}</h1>
-      <span class="line-login-page__badge">
+      <span class="line-login-page__badge app-keep-colors">
         <img src="/images/logo-white.png" alt="" class="line-login-page__mark">
       </span>
       <p class="line-login-page__status" role="status">{{ linking ? '正在綁定 LINE…' : '正在用 LINE 登入…' }}</p>

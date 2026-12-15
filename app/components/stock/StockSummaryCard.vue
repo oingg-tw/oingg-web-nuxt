@@ -175,7 +175,7 @@ const qrDialogVisible = ref(false)
         :alt="stock.issuer ? `發行投信 ${stock.issuer.name} 的識別標誌` : isReit ? `${shortName} 管理機構的識別標誌` : `${shortName} 公司識別標誌`"
         :width="logo.width ?? undefined"
         :height="logo.height ?? undefined"
-        class="summary-card__logo"
+        class="summary-card__logo app-keep-colors"
         :class="{ 'summary-card__logo--needs-dark': logo.needsDarkBackdrop }"
         :style="logo.maxHeight ? { '--logo-max-height': `${logo.maxHeight}px` } : undefined"
         loading="lazy"
@@ -293,7 +293,7 @@ const qrDialogVisible = ref(false)
             alt=""
             :width="logo.width ?? undefined"
             :height="logo.height ?? undefined"
-            class="summary-qr__logo"
+            class="summary-qr__logo app-keep-colors"
             :class="{ 'summary-qr__logo--needs-dark': logo.needsDarkBackdrop }"
           >
           <span class="summary-qr__name">{{ stock.code }} <strong>{{ shortName }}</strong></span>
@@ -301,7 +301,7 @@ const qrDialogVisible = ref(false)
         </p>
         <p v-if="qrFailed" class="summary-qr__failed">QR 碼暫時產生不了，請改用「分享」傳連結。</p>
         <!-- 固定大小的白底：深色模式也是白底黑格，相機才掃得到；QR 碼還沒畫好時先佔住位置 -->
-        <div v-else class="app-card summary-qr__tile">
+        <div v-else class="app-card summary-qr__tile app-keep-colors">
           <template v-if="qrSrc">
             <img :src="qrSrc" :alt="`開啟 ${shortName} ${topic}這一頁的 QR 碼`" class="summary-qr__code">
             <span class="summary-qr__mark" aria-hidden="true"><img src="/images/logo-white.png" alt=""></span>

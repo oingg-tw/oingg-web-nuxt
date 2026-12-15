@@ -108,7 +108,12 @@ export function useAppTheme() {
   // 好幾次。這一次往返真的等 currentUser 解析（見 usePostLoginLoader 的註解，固定計時器不是解法）。
   const themeSyncPending = useState('app-theme-sync-pending', () => false)
 
-  const resolvedMode = computed(() => resolveMode(mode.value, prefersDark.value))
+  // Windows 的對比佈景主題（forced-colors，2026-12-15）：底色與字由系統畫，網站的深淺只剩 canvas 圖表與 SVG 在用。照網站的設定走，系統選深色
+  // 配色時座標軸是黑底深灰字（#66686d 對黑 3.8:1），所以這時一律跟系統那組配色的深淺（prefers-color-scheme 由它決定）。讀者選的那一個
+  // （chosenMode，外觀設定頁按下的）不動
+  const forcedColors = useState('app-theme-forced-colors', () => false)
+  const chosenMode = computed(() => resolveMode(mode.value, prefersDark.value))
+  const resolvedMode = computed(() => (forcedColors.value ? resolveMode('SYSTEM', prefersDark.value) : chosenMode.value))
 
   // Runs on both server and client (unlike the onMounted block below) — this is what actually
   // renders the right theme into the SSR HTML from the cookie, no client JS required for
@@ -136,6 +141,11 @@ export function useAppTheme() {
     prefersDark.value = systemDarkCookie.value = mql.matches
     mql.addEventListener('change', event => {
       prefersDark.value = systemDarkCookie.value = event.matches
+    })
+    const contrast = window.matchMedia('(forced-colors: active)')
+    forcedColors.value = contrast.matches
+    contrast.addEventListener('change', event => {
+      forcedColors.value = event.matches
     })
 
     // Once, the first time a signed-in user is known — not on every auth-state change, and
@@ -203,5 +213,5 @@ export function useAppTheme() {
     if (currentUser.value) putTheme('full-width', { isFullWidth: next })
   }
 
-  return { mode, color, market, fullWidth, resolvedMode, setMode, setColor, setMarket, setFullWidth }
+  return { mode, color, market, fullWidth, chosenMode, resolvedMode, setMode, setColor, setMarket, setFullWidth }
 }

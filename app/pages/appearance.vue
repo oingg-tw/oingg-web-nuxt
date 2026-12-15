@@ -10,7 +10,7 @@ import type { TextScale } from '~/composables/theme/useTextScale'
 // noindex（2026-09-19）：每人不同的設定頁，不是給爬蟲的內容；也在 nuxt.config 的 sitemap.exclude 裡。
 useSeoMeta({ title: '外觀設定', robots: 'noindex, nofollow' })
 
-const { color, market, resolvedMode, setMode, setColor, setMarket } = useAppTheme()
+const { color, market, chosenMode, resolvedMode, setMode, setColor, setMarket } = useAppTheme()
 const { scale, setScale } = useTextScale()
 
 // 滿版顯示 moved here 2026-09-17 per direct request ("滿版顯示功能 從menu移到外觀設定中") — used
@@ -169,7 +169,7 @@ const previewOption = computed(() => {
         <button
           type="button"
           class="hub-chip"
-          :aria-pressed="resolvedMode === 'LIGHT'"
+          :aria-pressed="chosenMode === 'LIGHT'"
           @click="setMode('LIGHT')"
         >
           <el-icon class="appearance-page__swatch-icon"><Sunny /></el-icon>
@@ -178,7 +178,7 @@ const previewOption = computed(() => {
         <button
           type="button"
           class="hub-chip"
-          :aria-pressed="resolvedMode === 'DARK'"
+          :aria-pressed="chosenMode === 'DARK'"
           @click="setMode('DARK')"
         >
           <el-icon class="appearance-page__swatch-icon"><Moon /></el-icon>
@@ -220,7 +220,7 @@ const previewOption = computed(() => {
           :aria-pressed="color === option.key"
           @click="setColor(option.key)"
         >
-          <span class="appearance-page__swatch-dot" :style="{ background: option.swatch }" />
+          <span class="appearance-page__swatch-dot app-keep-colors" :style="{ background: option.swatch }" />
           {{ option.label }}
         </button>
       </div>
@@ -237,7 +237,7 @@ const previewOption = computed(() => {
           :aria-pressed="market === option.key"
           @click="setMarket(option.key)"
         >
-          <span class="appearance-page__swatch-split">
+          <span class="appearance-page__swatch-split app-keep-colors">
             <span class="appearance-page__swatch-half" :style="{ background: option.top }" />
             <span class="appearance-page__swatch-half" :style="{ background: option.bottom }" />
           </span>

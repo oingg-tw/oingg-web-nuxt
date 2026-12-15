@@ -2,8 +2,10 @@
 // 系統把作者的底色換成 Canvas，只靠底色表示狀態的元件會跟旁邊一模一樣。每一種挑一頁，比選中的跟沒選中的底色（或開關的圓鈕跟軌道）：
 //   分段鈕（/rank 的卡片）、晶片（/rank/roe 手機的換指標）、開關（篩選的「顯示期別」）、表頭選單的分段鈕（篩選結果表）、
 //   月曆的今天（/calendar）、課程的步驟線（新手專區第 1 堂）；
-//   輸入框、下拉的框與聚焦（同日：都是內陰影，系統會拿掉，改畫外框線）
-// 樣式在 element-plus.css（Element 的元件）、main.css（晶片、月曆、原生的 .app-select／.app-input）、SharedColumnMenu.vue（表頭選單）、LearnLessonShell.vue（步驟線）
+//   輸入框、下拉的框與聚焦（同日：都是內陰影，系統會拿掉，改畫外框線）；
+//   圖表的深淺跟系統那組配色走、不看網站的設定（useAppTheme.ts）；底色本身就是內容的東西留著顏色（.app-keep-colors：課程插畫的底板、
+//   公司 logo 的白底、站名標誌、堆疊圖的圖例色塊、外觀設定的色點）
+// 樣式在 element-plus.css（Element 的元件）、main.css（晶片、月曆、原生的 .app-select／.app-input、.app-keep-colors）、SharedColumnMenu.vue（表頭選單）、LearnLessonShell.vue（步驟線）
 //
 // Run: 本機 dev（:3000）開著，node scripts/check-forced-colors.mjs [網站網址]
 import { chromium } from 'playwright'
@@ -12,9 +14,10 @@ let failures = 0
 const check = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
 
 const browser = await chromium.launch()
-async function open(path, width) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } })
-  await page.emulateMedia({ forcedColors: 'active' })
+// scheme：系統那組配色的深淺；stored：網站自己存的外觀模式
+async function open(path, width, { scheme = 'light', stored } = {}) {
+  const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme: scheme, forcedColors: 'active' })
+  if (stored) await page.context().addCookies([{ name: 'theme-mode', value: `%22${stored}%22`, url: base }])
   await page.goto(`${base}${path}`, { waitUntil: 'networkidle', timeout: 180000 })
   await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 60000 })
   await page.waitForTimeout(500)
@@ -95,6 +98,25 @@ const canvas = page => page.evaluate(() => getComputedStyle(document.body).backg
   await box.focus()
   const focused = await box.evaluate(el => getComputedStyle(el).outlineWidth)
   check(idle === 'solid' && parseFloat(focused) >= 2, `原生輸入框有框、聚焦 ${focused}`)
+  await page.close()
+}
+for (const [scheme, stored] of [['dark', 'LIGHT'], ['light', 'DARK']]) {
+  // 兩邊各反著存一次：canvas 與 SVG 的墨水照 html.dark 選
+  const page = await open('/stock/2330/holders', 1440, { scheme, stored })
+  check(await page.evaluate(() => document.documentElement.classList.contains('dark')) === (scheme === 'dark'), `圖表跟系統的${scheme === 'dark' ? '深' : '淺'}色配色走（網站存的是 ${stored}）`)
+  const ground = await canvas(page)
+  for (const [name, selector] of [['公司 logo 的底', '.summary-card__logo'], ['站名標誌', '.app-logo__mark'], ['堆疊圖的圖例色塊', '.stock-stacked-bar-chart__swatch']]) {
+    const color = await bg(page.locator(`${selector}:visible`).first())
+    // logo 的底是白的，淺色配色下跟頁面同色，只在深色配色比
+    check(scheme === 'light' && selector === '.summary-card__logo' ? color === 'rgb(255, 255, 255)' : color !== ground, `${name}：${color}、頁面底色 ${ground}`)
+  }
+  await page.close()
+}
+for (const [path, name, selector] of [['/learn/lessons/earnings/1', '課程插畫的底板', '.learn-plate'], ['/appearance', '外觀設定的主題色（沒選中的）', '.hub-chip[aria-pressed="false"] .appearance-page__swatch-dot']]) {
+  const page = await open(path, 1440, { scheme: 'dark' })
+  const ground = await canvas(page)
+  const color = await bg(page.locator(`${selector}:visible`).nth(0))
+  check(color !== ground, `${name}：${color}、頁面底色 ${ground}`)
   await page.close()
 }
 await browser.close()

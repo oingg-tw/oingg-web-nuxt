@@ -5,7 +5,7 @@ const { isVisible } = usePostLoginLoader()
 <template>
   <Transition name="post-login-loader-fade">
     <div v-if="isVisible" class="post-login-loader" role="status" aria-live="polite">
-      <span class="post-login-loader__badge">
+      <span class="post-login-loader__badge app-keep-colors">
         <img src="/images/logo-white.png" alt="" class="post-login-loader__mark">
       </span>
       <p class="post-login-loader__text">資料準備中…</p>

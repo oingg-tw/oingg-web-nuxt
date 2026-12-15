@@ -84,7 +84,7 @@ useHubPageSeo({
       <div class="learn-screen__head">
         <h1 class="learn-screen__title">{{ keep(intro.title) }}</h1>
       </div>
-      <div class="learn-plate">
+      <div class="learn-plate app-keep-colors">
         <div class="learn-plate__picture" v-html="learnPicture(intro.picture)" />
       </div>
       <div class="learn-screen__text">
@@ -96,7 +96,7 @@ useHubPageSeo({
           </div>
           <ol class="learn-route">
             <li v-for="stop in stops" :key="stop.label" class="learn-route__stop">
-              <span class="learn-tile" v-html="learnPathIcon(stop.icon!)" />
+              <span class="learn-tile app-keep-colors" v-html="learnPathIcon(stop.icon!)" />
               {{ stop.label }}
             </li>
           </ol>
@@ -115,7 +115,7 @@ useHubPageSeo({
           <span v-for="other in otherTitles" :key="other" class="learn-screen__title learn-screen__sizer" aria-hidden="true" :data-title="keep(other)" />
         </div>
       </div>
-      <figure class="learn-plate">
+      <figure class="learn-plate app-keep-colors">
         <figcaption class="learn-plate__caption">{{ step.caption }}</figcaption>
         <div class="learn-plate__picture" v-html="learnPicture(step.picture)" />
       </figure>
@@ -147,7 +147,7 @@ useHubPageSeo({
         <h2 id="learn-path-heading" class="learn-card__title">這堂課走過的路</h2>
         <ol class="learn-path" :class="{ 'learn-path--tiles': stops }">
           <li v-for="item in recap.path" :key="item.term" class="learn-path__item">
-            <span v-if="stops" class="learn-tile" v-html="learnPathIcon(item.icon!)" />
+            <span v-if="stops" class="learn-tile app-keep-colors" v-html="learnPathIcon(item.icon!)" />
             <span v-else class="learn-path__dot" />
             <span class="learn-path__label">{{ item.label }}</span>
             <span class="learn-path__value"><span class="learn-path__term">{{ item.term }}</span><strong>{{ item.value }}</strong></span>
@@ -167,7 +167,7 @@ useHubPageSeo({
             :aria-pressed="picked === index"
             @click="picked = index"
           >
-            <span class="learn-tile learn-quiz__mark" aria-hidden="true">{{ String.fromCharCode(65 + index) }}</span>
+            <span class="learn-tile learn-quiz__mark app-keep-colors" aria-hidden="true">{{ String.fromCharCode(65 + index) }}</span>
             <span>{{ keep(option.text) }}</span>
           </button>
         </div>

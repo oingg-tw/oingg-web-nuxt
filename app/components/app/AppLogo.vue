@@ -24,7 +24,7 @@ const props = withDefaults(defineProps<{
     :title="props.homeAccesskey ? '上方功能區塊' : undefined"
     aria-label="安盈選股，回首頁"
   >
-    <span class="app-logo__mark">
+    <span class="app-logo__mark app-keep-colors">
       <img src="/images/logo-white.png" alt="" class="app-logo__mark-icon">
     </span>
     <!-- Desktop-only by default (see the media query below) — mobile doesn't have the header
