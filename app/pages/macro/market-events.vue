@@ -318,9 +318,7 @@ useHead({ htmlAttrs: { class: 'smooth-anchors' } })
         </template>
         <!-- 急跌段在手機上畫成上緣的色塊（見 chartOption），說明照著換；用 CSS 切，伺服器輸出就是對的那一句 -->
         <p class="macro-phases-page__caveat">
-          <strong>實心陰影</strong>是用月平均算出的下跌段，<strong class="app-wide-only">虛線外框</strong><strong class="app-narrow-only">上緣的色塊</strong>是用每日收盤算出的急跌段，兩者算法不同、會重疊。
-          急跌的起訖是日期，而這張圖的橫軸是月份，所以<span class="app-wide-only">外框</span><span class="app-narrow-only">色塊</span>只能對到所在的月份——真正的日期與天數在下方的急跌表裡。
-          縱軸為對數刻度，這樣 1980 年代的一千多點和近年的四萬多點才能在同一張圖上看清楚。
+          <strong>實心陰影</strong>是用月平均算出的下跌段，<strong class="app-wide-only">虛線外框</strong><strong class="app-narrow-only">上緣的色塊</strong>是用每日收盤算出的急跌段，兩者算法不同、會重疊。急跌的起訖是日期，而這張圖的橫軸是月份，所以<span class="app-wide-only">外框</span><span class="app-narrow-only">色塊</span>只能對到所在的月份——真正的日期與天數在下方的急跌表裡。縱軸為對數刻度，這樣 1980 年代的一千多點和近年的四萬多點才能在同一張圖上看清楚。
         </p>
       </el-card>
     </StockQuestionSection>
@@ -371,8 +369,7 @@ useHead({ htmlAttrs: { class: 'smooth-anchors' } })
           </template>
           <p v-else class="macro-phases-page__sources">（尚未整理）</p>
           <p v-if="eventsWithin(phase).length" class="macro-phases-page__events">
-            本站宣告事件頁收錄、落在這段期間的：
-            <template v-for="(event, index) in eventsWithin(phase)" :key="event.date"><template v-if="index">、</template>{{ event.date }} {{ event.label }}</template>
+            本站宣告事件頁收錄、落在這段期間的：<template v-for="(event, index) in eventsWithin(phase)" :key="event.date"><template v-if="index">、</template>{{ event.date }} {{ event.label }}</template>
           </p>
         </li>
       </ol>

@@ -101,7 +101,7 @@ export interface SiteMapGroup {
 
 const HOME_LINK: SiteMapLink = { label: '首頁', to: '/', description: '搜尋股票，從這裡進到各個功能' }
 const APPEARANCE_LINK: SiteMapLink = { label: '外觀設定', to: '/appearance', description: '字型大小、深淺色、版面寬度、主題色與漲跌顏色' }
-const PROFILE_LINK: SiteMapLink = { label: '帳號', to: '/account', description: '登入方式、方案與用量', requiresLogin: true }
+const PROFILE_LINK: SiteMapLink = { label: '帳號', to: '/account', description: '登入方式、方案與用量、電子報與站內信', requiresLogin: true }
 const ACCESSIBILITY_LINK: SiteMapLink = { label: '無障礙聲明', to: '/accessibility', description: '本站的無障礙規範、檢測方式與回饋管道' }
 
 // 本站相關：頁尾只放這一組（2026-10-22，使用者先要「網站地圖 請在footer也來一份」，看過之後改成「footer 只放 本站相關」「學習 塞進去

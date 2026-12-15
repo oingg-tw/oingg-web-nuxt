@@ -70,8 +70,7 @@ const answer = computed(() => {
       </template>
       <p v-if="skipConsequence" class="hub-answer">{{ skipConsequence }}</p>
       <p class="hub-answer">
-        發行條件寫的每年股息不一定每年都一樣：有些特別股的股息每隔幾年會依利率重設；非累積型的特別股如果某一年沒有配發，之後也不補發。
-        「沒有除息紀錄」可能是還沒發行、當年沒有配發，或資料還沒涵蓋到。
+        發行條件寫的每年股息不一定每年都一樣：有些特別股的股息每隔幾年會依利率重設；非累積型的特別股如果某一年沒有配發，之後也不補發。「沒有除息紀錄」可能是還沒發行、當年沒有配發，或資料還沒涵蓋到。
       </p>
     </StockQuestionSection>
   </PreferredStockPage>

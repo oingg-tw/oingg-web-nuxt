@@ -59,8 +59,7 @@ const FEEDBACK_EMAIL = 'ian.chu@oingg.com'
     <section class="accessibility-page__section" aria-labelledby="a11y-keys">
       <h2 id="a11y-keys" class="app-page__h2">鍵盤快速鍵</h2>
       <p>
-        依無障礙規範的慣例：Alt+U 上方功能區塊（回首頁）、Alt+C 中央內容區塊、Alt+S 搜尋、Alt+L 左側功能區塊（有側欄的頁面）、Alt+Z 下方功能區塊。
-        Firefox 請按 Shift+Alt+字母，macOS 請按 Control+Option+字母。完整說明與網站架構在<NuxtLink to="/sitemap" class="hub-inline-link">網站導覽</NuxtLink>。
+        依無障礙規範的慣例：Alt+U 上方功能區塊（回首頁）、Alt+C 中央內容區塊、Alt+S 搜尋、Alt+L 左側功能區塊（有側欄的頁面）、Alt+Z 下方功能區塊。Firefox 請按 Shift+Alt+字母，macOS 請按 Control+Option+字母。完整說明與網站架構在<NuxtLink to="/sitemap" class="hub-inline-link">網站導覽</NuxtLink>。
       </p>
     </section>
 

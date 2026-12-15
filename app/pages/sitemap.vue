@@ -18,7 +18,7 @@ const ACCESS_KEYS = [
   { key: 'U', target: '上方功能區塊（網站名稱、主要功能，回首頁）' },
   { key: 'C', target: '中央內容區塊' },
   { key: 'S', target: '搜尋區塊（有搜尋的頁面）' },
-  { key: 'L', target: '左側功能區塊（有側欄的頁面：個股、ETF、特別股、股票篩選、產業、總經特區、持股管理、新手專區）' },
+  { key: 'L', target: '左側功能區塊（有側欄的頁面，例如個股、排行、篩選與持股管理）' },
   { key: 'Z', target: '下方功能區塊（頁尾）' }
 ]
 </script>
@@ -85,8 +85,7 @@ const ACCESS_KEYS = [
     <section id="sitemap-structure" class="sitemap-page__section" aria-labelledby="sitemap-structure-title">
       <h2 id="sitemap-structure-title" class="app-page__h2 sitemap-page__section-title">網站架構</h2>
       <p class="sitemap-page__note">
-        每一頁都由上、中、下三個區塊組成：上方功能區塊（網站名稱、主要功能與搜尋）、中央內容區塊（這一頁的內容）、下方功能區塊（頁尾的本站連結、聯絡方式與法律聲明）。
-        個股、ETF、特別股、股票篩選、產業、總經特區、持股管理與新手專區另外在左邊有一份這一區的頁面清單，手機上收在畫面底部的「頁面清單」裡。
+        每一頁都由上、中、下三個區塊組成：上方功能區塊（網站名稱、主要功能與搜尋）、中央內容區塊（這一頁的內容）、下方功能區塊（頁尾的本站連結、聯絡方式與法律聲明）。個股、ETF、排行、篩選、持股管理這類頁面，左邊另外有一份同一區的頁面清單；手機上按畫面底部的「目錄」打開。
       </p>
       <div class="sitemap-page__frame" aria-hidden="true">
         <div class="sitemap-page__frame-top">上方功能區塊 <kbd>U</kbd></div>

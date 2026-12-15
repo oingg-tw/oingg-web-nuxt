@@ -72,8 +72,7 @@ const facts = computed<FactItem[]>(() => {
     <StockQuestionSection id="preferred-redemption" :question="`${shortName}（${code}）什麼時候可能被收回？用高於發行價的價格買會怎樣？`" :answer="answer">
       <SharedChartCard><SharedFactList :items="facts" :label="`${shortName}的收回條款與溢價`" /></SharedChartCard>
       <p class="hub-answer">
-        最早可收回日只是發行公司「可以」收回的日子，不代表一定會收回。被收回時拿回的是發行價：例如發行價 50 元、用 60 元買進，被收回就少拿回 10 元。
-        溢價很高時，收回殖利率可能是負的。
+        最早可收回日只是發行公司「可以」收回的日子，不代表一定會收回。被收回時拿回的是發行價：例如發行價 50 元、用 60 元買進，被收回就少拿回 10 元。溢價很高時，收回殖利率可能是負的。
       </p>
     </StockQuestionSection>
   </PreferredStockPage>
