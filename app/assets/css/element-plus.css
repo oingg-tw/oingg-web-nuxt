@@ -382,6 +382,29 @@ html .el-radio-button__inner {
   .el-switch.is-checked .el-switch__action {
     background: HighlightText !important;
   }
+
+  /* 輸入框、下拉、日期框、多行輸入的框與聚焦都是內陰影，高對比會整個拿掉（2026-12-15 實測：框跟聚焦都不見，只剩游標）：
+     改畫系統色的外框線，聚焦換 2px Highlight、停用換 GrayText。outline 不佔版面，高度不變。main.css 的原生 .app-select／.app-input 同一件事 */
+  .el-input__wrapper,
+  .el-select__wrapper,
+  .el-textarea__inner {
+    outline: 1px solid FieldText !important;
+    outline-offset: -1px !important;
+  }
+
+  .el-input__wrapper.is-focus,
+  .el-select__wrapper.is-focused,
+  .el-textarea__inner:focus,
+  .el-range-editor.is-active {
+    outline: 2px solid Highlight !important;
+    outline-offset: -2px !important;
+  }
+
+  .el-input.is-disabled .el-input__wrapper,
+  .el-select__wrapper.is-disabled,
+  .el-textarea.is-disabled .el-textarea__inner {
+    outline-color: GrayText !important;
+  }
 }
 
 /* 撐滿整列的分段鈕，折行後每一行也撐滿、右緣對齊（2026-11-04 收成一個 class，原本 /rank、/rank/[slug]、/industries 各寫一份）。

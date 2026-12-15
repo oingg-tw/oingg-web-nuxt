@@ -1,8 +1,9 @@
 // Windows 高對比（forced-colors: active）下，「選中」「目前」「今天」「走到哪」還分得出來（2026-12-15，使用者給的元件指南「強制色彩環境契約」）：
 // 系統把作者的底色換成 Canvas，只靠底色表示狀態的元件會跟旁邊一模一樣。每一種挑一頁，比選中的跟沒選中的底色（或開關的圓鈕跟軌道）：
 //   分段鈕（/rank 的卡片）、晶片（/rank/roe 手機的換指標）、開關（篩選的「顯示期別」）、表頭選單的分段鈕（篩選結果表）、
-//   月曆的今天（/calendar）、課程的步驟線（新手專區第 1 堂）
-// 樣式在 element-plus.css（Element 的元件）、main.css（晶片、月曆）、SharedColumnMenu.vue（表頭選單）、LearnLessonShell.vue（步驟線）
+//   月曆的今天（/calendar）、課程的步驟線（新手專區第 1 堂）；
+//   輸入框、下拉的框與聚焦（同日：都是內陰影，系統會拿掉，改畫外框線）
+// 樣式在 element-plus.css（Element 的元件）、main.css（晶片、月曆、原生的 .app-select／.app-input）、SharedColumnMenu.vue（表頭選單）、LearnLessonShell.vue（步驟線）
 //
 // Run: 本機 dev（:3000）開著，node scripts/check-forced-colors.mjs [網站網址]
 import { chromium } from 'playwright'
@@ -71,6 +72,29 @@ const canvas = page => page.evaluate(() => getComputedStyle(document.body).backg
   const ahead = await bg(page.locator('.learn-lesson__segment:not(.is-reached)').first(), '::before')
   const ground = await canvas(page)
   check(reached !== ahead && reached !== ground && ahead !== ground, `課程步驟線：走到的 ${reached}、還沒走到 ${ahead}、底色 ${ground}`)
+  await page.close()
+}
+{
+  // 輸入框與下拉：沒修的時候 outline 是 none、內陰影被拿掉，框與聚焦都看不到
+  const page = await open('/stock/2330/holders', 1440)
+  const frame = locator => locator.evaluate(el => { const s = getComputedStyle(el); return { style: s.outlineStyle, width: s.outlineWidth } })
+  const select = await frame(page.locator('.el-select__wrapper:visible').first())
+  check(select.style === 'solid', `下拉有框：${select.style} ${select.width}`)
+  const wrapper = page.locator('.el-input__wrapper:visible').first()
+  const idle = await frame(wrapper)
+  await wrapper.locator('input').focus()
+  await page.waitForTimeout(200)
+  const focused = await frame(wrapper)
+  check(idle.style === 'solid' && parseFloat(focused.width) > parseFloat(idle.width), `輸入框有框、聚焦變粗：${idle.style} ${idle.width} → ${focused.width}`)
+  await page.close()
+}
+{
+  const page = await open('/calendar/months', 1440)
+  const box = page.locator('.app-input:visible').first()
+  const idle = await box.evaluate(el => getComputedStyle(el).outlineStyle)
+  await box.focus()
+  const focused = await box.evaluate(el => getComputedStyle(el).outlineWidth)
+  check(idle === 'solid' && parseFloat(focused) >= 2, `原生輸入框有框、聚焦 ${focused}`)
   await page.close()
 }
 await browser.close()

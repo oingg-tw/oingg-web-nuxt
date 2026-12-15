@@ -1253,6 +1253,21 @@ html .el-calendar-table td.is-selected {
   box-shadow: 0 0 0 1px var(--el-color-primary) inset;
 }
 
+/* Windows 高對比：框是內陰影，系統會拿掉（同 element-plus.css 的 el-input），改畫系統色的外框線 */
+@media (forced-colors: active) {
+  .app-select,
+  .app-input {
+    outline: 1px solid FieldText;
+    outline-offset: -1px;
+  }
+
+  .app-select:focus-visible,
+  .app-input:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
 /* el-select 接手前的佔位：同一個框（控制項高度、1px 邊、左右 12px），寫著目前選的那一項。el-select 包在 <ClientOnly> 裡
   （Element 的 useId 在伺服器與瀏覽器順序不同、下拉的 teleport 也會跟頁首的 popper 撞 hydration），沒有佔位的話掛上去那一刻會推動版面。
    原本是 SharedChartCard 自己的樣式，2026-10-18 景氣時鐘的「時段」選單也要（全站量測手機 0.173），搬來共用 */
