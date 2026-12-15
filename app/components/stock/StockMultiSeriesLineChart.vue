@@ -124,6 +124,8 @@ const props = defineProps<{
   hero?: boolean
   // 右軸的線放進圖的下方一條道（同上，app/utils/margin-cap.ts 的 laneTop）：右軸從 0 開始、最大值是資料最大值取整的 2.5 倍，刻度只寫到資料的範圍
   rightLane?: boolean
+  // 左軸至少畫到這個數字（2026-12-16 董監質押）：台積電最高只有 0.09%，軸自動縮到 0.1 會像衝到頂。資料超過就照常自動
+  topAtLeast?: number
 }>()
 
 const { resolvedMode, color: accentColorName, market } = useAppTheme()
@@ -312,6 +314,7 @@ const chartOption = computed(() => {
       {
         type: 'value',
         axisLabel: { formatter: axisNumber },
+        ...(props.topAtLeast ? { max: (range: { max: number }) => (range.max < props.topAtLeast! ? props.topAtLeast : null) } : {}),
         ...logAxis.value[0],
         ...capBounds.value[0]
       },

@@ -81,3 +81,38 @@ export function holderTypeAnswer(distribution: ShareholderDistribution | null | 
   if (!distribution?.dataDate || !first) return null
   return `${distribution.dataDate} 的股東名簿上，${first.name}持有 ${first.pct.toFixed(2)}%${second ? `，${second.name} ${second.pct.toFixed(2)}%` : ''}。`
 }
+
+// 董監質押比例（歷年圖 2026-12-16，使用者：「其他按照建議」）：公開觀測站每月一筆，2013 年起、含興櫃
+export interface PledgeRatioHistory {
+  entries: { yearMonth: string; pledgePct: number | null }[]
+}
+export interface PledgeMonth {
+  label: string
+  values: { pledge: { value: number | null } }
+}
+
+// 由舊到新，每個月一格。離開市場又回來的公司（4989 在 2017-06 以前缺一段）沒有資料的月份補成空的，線不跨過去（全站的規則：範圍內沒有值的
+// 期別留空白）。periodIndex 用自動匯入，同上面的 foldSmallLayers
+export function pledgeMonths(history: PledgeRatioHistory | null | undefined): PledgeMonth[] {
+  const byMonth = new Map(history?.entries.map(entry => [entry.yearMonth, entry.pledgePct]))
+  const listed = [...byMonth.keys()].sort()
+  if (!listed.length) return []
+  const first = periodIndex(listed[0]!, 12)!
+  return Array.from({ length: periodIndex(listed.at(-1)!, 12)! - first + 1 }, (_, offset) => {
+    const label = `${Math.floor((first + offset) / 12)}-${String((first + offset) % 12 + 1).padStart(2, '0')}`
+    return { label, values: { pledge: { value: byMonth.get(label) ?? null } } }
+  })
+}
+
+// 最近一個月，加上有資料以來最高的那個月（圖沒有表格，這兩個數字要寫得出來）
+export function pledgeAnswer(months: PledgeMonth[]): string | null {
+  const points = months.flatMap(({ label, values }) => (values.pledge.value === null ? [] : [{ label, pct: values.pledge.value }]))
+  const latest = points.at(-1)
+  if (!latest) return null
+  const text = (pct: number) => `${pct.toFixed(2)}%`
+  const month = (label: string) => `${label.slice(0, 4)} 年 ${Number(label.slice(5))} 月`
+  const since = `${points[0]!.label.slice(0, 4)} 年以來`
+  const highest = points.reduce((best, point) => (point.pct > best.pct ? point : best))
+  const past = highest.pct === latest.pct ? `最高也是 ${text(latest.pct)}` : `最高 ${text(highest.pct)}（${month(highest.label)}）`
+  return `董監質押比例 ${text(latest.pct)}（${month(latest.label)}）${points.length > 1 ? `，${since}${past}` : ''}。`
+}

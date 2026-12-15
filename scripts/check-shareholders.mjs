@@ -2,11 +2,12 @@
 // Run: node scripts/check-shareholders.mjs
 import assert from 'node:assert/strict'
 import { foldSmallLayers } from '../shared/utils/metric-composition.ts'
+import { periodIndex } from '../app/utils/lookback-window.ts'
 import { holdingChangeText, insiderTransferAnswer, insiderTransferGroups, lotsText, olderInsiderTransfersText, recentInsiderTransfers, transferMethodText, transferPeriodText, untransferredText } from '../app/utils/insider-transfers.ts'
 
-// holders-text.ts 用 Nuxt 自動匯入的 foldSmallLayers（同 check-http-error.mjs 頂替 Nitro 的自動匯入）
-Object.assign(globalThis, { foldSmallLayers })
-const { holderTypeAnswer, holderTypeGroups } = await import('../app/utils/holders-text.ts')
+// holders-text.ts 用 Nuxt 自動匯入的 foldSmallLayers、periodIndex（同 check-http-error.mjs 頂替 Nitro 的自動匯入）
+Object.assign(globalThis, { foldSmallLayers, periodIndex })
+const { holderTypeAnswer, holderTypeGroups, pledgeAnswer, pledgeMonths } = await import('../app/utils/holders-text.ts')
 
 // 2330 2026-04-06 的 11 類（DEV 實測）：圖合成 7 組，外國自然人 0.6%、庫藏股 0% 併進其他（不到 2%）
 const category = (code, sharesPct) => ({ category: code, holderCount: 1, shares: 1, sharesPct })
@@ -25,6 +26,15 @@ assert.equal(holderTypeAnswer(tsmc), '2026-04-06 的股東名簿上，外國法�
 // 沒有表（在名單但空的）：不畫
 assert.deepEqual(holderTypeGroups({ ...tsmc, dataDate: null, categories: [] }), [])
 assert.equal(holderTypeAnswer({ ...tsmc, dataDate: null, categories: [] }), null)
+
+// 董監質押：上游新到舊、缺的月份不列；圖要由舊到新、缺的月份是空的
+const pledge = (...entries) => pledgeMonths({ entries: entries.map(([yearMonth, pledgePct]) => ({ yearMonth, pledgePct })) })
+assert.deepEqual(pledge(['2017-02', 5], ['2016-11', 3]).map(month => [month.label, month.values.pledge.value]), [['2016-11', 3], ['2016-12', null], ['2017-01', null], ['2017-02', 5]])
+assert.equal(pledgeAnswer(pledge(['2026-10', 22.87], ['2016-03', 65.76], ['2015-11', 60])), '董監質押比例 22.87%（2026 年 10 月），2015 年以來最高 65.76%（2016 年 3 月）。')
+assert.equal(pledgeAnswer(pledge(['2026-10', 0.09], ['2022-10', 0.09], ['2015-11', 0])), '董監質押比例 0.09%（2026 年 10 月），2015 年以來最高也是 0.09%。')
+assert.equal(pledgeAnswer(pledge(['2026-10', 0], ['2026-09', 0])), '董監質押比例 0.00%（2026 年 10 月），2026 年以來最高也是 0.00%。')
+assert.equal(pledgeAnswer(pledge(['2026-10', 1.5])), '董監質押比例 1.50%（2026 年 10 月）。')
+assert.equal(pledgeAnswer(pledgeMonths(null)), null)
 
 // 1540 的兩位申報人（DEV 實測）：贈與寫幾人、不寫是誰；轉讓後只剩 36 股寫不到 1 張
 const shares = own => ({ own, trust: 0 })

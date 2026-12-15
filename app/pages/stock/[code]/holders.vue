@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ShareholdingDistribution } from '#shared/types/screener-detail'
-import type { ShareholderDistribution } from '~/utils/holders-text'
+import type { LineSeriesSpec } from '~/components/stock/StockMultiSeriesLineChart.vue'
+import type { PledgeRatioHistory, ShareholderDistribution } from '~/utils/holders-text'
 
 // 持有人結構（2026-11-12，使用者選的盤點第 1 項「個股持有人結構」）：跟 ETF 的持有人結構同一份集保股權分散、同一張圖、同一張表與答句
 //（SharedHoldersChart／SharedHoldersTable、utils/holders-text.ts）。集保每週一筆，2026-09-18 起
@@ -10,14 +11,12 @@ const code = computed(() => String(route.params.code))
 const TOPIC = '持有人結構'
 
 const { stock, profile, stockShortName, stockPending } = useStockDetailSummary(code)
-// 董監質押比例（2026-11-21；使用者 11-16「先放最新一份，標出表日」）：只寫最新一份與出表日。數據中台 2026-12-15 起讀公開觀測站（原本是兩所，
-// 只有 2026-08-19 一份）：2013 年起每月一筆、含興櫃，歷年的圖還沒做。讀不到只是不寫，不擋整頁
-interface PledgeRatioHistory { entries: { yearMonth: string; pledgePct: number | null }[] }
+// 董監質押比例（2026-11-21）：每月一筆，一次讀 132 個月，同全站的月資料圖。讀不到只是不寫，不擋整頁
 // 兩份一起等它到了才換頁（Nitro 快取的小回應）：頁面沒有讀取中的樣子，就不會有資料晚到把版面往下推
 // 股權分散表（2026-11-22）也一起等：讀不到（404 不在名單）只是不寫那一段
 const [{ data, error, refresh }, { data: pledge }, { data: distribution }] = await Promise.all([
   useFetch<ShareholdingDistribution>(() => `/api/stock/${code.value}/holders`, { key: () => `stock-holders-${code.value}`, watch: [code] }),
-  useFetch<PledgeRatioHistory>(() => `/api/cached/stocks/${code.value}/pledge-ratio-history`, { key: () => `stock-pledge-${code.value}`, query: { limit: 12 }, watch: [code] }),
+  useFetch<PledgeRatioHistory>(() => `/api/cached/stocks/${code.value}/pledge-ratio-history`, { key: () => `stock-pledge-${code.value}`, query: { limit: 132 }, watch: [code] }),
   useFetch<ShareholderDistribution>(() => `/api/cached/stocks/${code.value}/shareholder-distribution`, { key: () => `stock-shareholder-distribution-${code.value}`, watch: [code] })
 ])
 watchLoadFailure(() => `stock-holders:${code.value}`, () => error.value, refresh)
@@ -44,8 +43,12 @@ const { breadcrumbs } = useStockPageSeo({
   noindex: missing
 })
 
-const latestPledge = computed(() => [...(pledge.value?.entries ?? [])].filter(entry => entry.pledgePct !== null).sort((a, b) => b.yearMonth.localeCompare(a.yearMonth))[0] ?? null)
-const pledgeAnswer = computed(() => (latestPledge.value ? `董監質押比例 ${minusSign(latestPledge.value.pledgePct!.toFixed(2))}%（${latestPledge.value.yearMonth.slice(0, 4)} 年 ${Number(latestPledge.value.yearMonth.slice(5))} 月）。` : null))
+// 董監質押：從來沒有質押過的公司（抽 84 家有六成）只寫答句，不畫一條貼在 0 的線
+const pledgeEntries = computed(() => pledgeMonths(pledge.value))
+const pledgeText = computed(() => pledgeAnswer(pledgeEntries.value))
+const everPledged = computed(() => pledgeEntries.value.some(month => month.values.pledge.value))
+const { period: pledgePeriod, shown: pledgeShown } = useChartPeriod({ all: pledgeEntries, keyOf: month => month.label, perYear: 12 })
+const PLEDGE_SERIES: LineSeriesSpec[] = [{ code: 'pledge', name: '董監質押比例', lineType: 'solid', symbol: 'circle' }]
 
 // 哪一類股東持有最多（股權分散表，2026-11-22）：答句寫最大的兩組，圖是一條比例條（一期、七組，用不到圖表套件），表格照 MOPS 列 11 類
 const typeAnswer = computed(() => holderTypeAnswer(distribution.value))
@@ -60,7 +63,7 @@ const lots = (shares: number | null) => (shares === null ? '－' : groupThousand
 const count = (value: number | null) => (value === null ? '－' : groupThousands(value))
 
 const footer = computed(() => ({
-  sources: ['臺灣集中保管結算所：集保戶股權分散表', ...(latestPledge.value ? ['公開資訊觀測站：董監事持股與質押'] : []), ...(typeAnswer.value ? ['公開資訊觀測站：股權分散表'] : [])],
+  sources: ['臺灣集中保管結算所：集保戶股權分散表', ...(pledgeText.value ? ['公開資訊觀測站：董監事持股與質押'] : []), ...(typeAnswer.value ? ['公開資訊觀測站：股權分散表'] : [])],
   freshness: latest.value ? `資料日期 ${latest.value.dataDate}` : null
 }))
 </script>
@@ -115,7 +118,12 @@ const footer = computed(() => ({
         </tbody>
       </SharedTable>
     </StockQuestionSection>
-    <StockQuestionSection v-if="pledgeAnswer" id="stock-pledge" :question="`${stockShortName}的董監事把多少持股拿去質押？`" :answer="pledgeAnswer" />
+    <StockQuestionSection v-if="pledgeText" id="stock-pledge" :question="`${stockShortName}的董監事把多少持股拿去質押？`" :answer="pledgeText">
+      <SharedChartCard v-if="everPledged" :period="pledgePeriod">
+        <StockMultiSeriesLineChart :entries="pledgeShown" :series="PLEDGE_SERIES" palette="accent" unit="%" :format="fixedRateText" :top-at-least="1" />
+      </SharedChartCard>
+      <p class="hub-answer">質押是拿股票當借錢的擔保。這個比例是全體董事、監察人質押的股數占他們持股的比例，不含經理人與大股東，每月一筆。</p>
+    </StockQuestionSection>
   </StockPageShell>
 </template>
 
