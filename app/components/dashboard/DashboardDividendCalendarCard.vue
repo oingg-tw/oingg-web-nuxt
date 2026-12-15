@@ -331,6 +331,10 @@ watch(view, current => {
       </el-calendar>
     </div>
 
+    <!-- 月曆不分除息、除權、除權息以後（2026-12-03 方案 A），這三個詞只在這裡說一次：標題、彈窗還是寫「除權息」。寫在卡片裡、手機的一週
+         畫出來才出現（2026-12-15）：原本在頁面上、比月曆早出現，月曆一到就被推下去（正式建置 375 寬 0.088、1440 寬 0.020） -->
+    <p class="dividend-calendar-card__terms" :class="{ 'app-wide-only': view === 'week' && (pending || failed) }">除息是發現金，除權是配股，同一天兩個都有叫除權息。</p>
+
     <!-- 點開一天（方案 B，見 script 的 detail）。ETF、特別股各有自己的頁（securityPath）：原本一律連 /stock/{代號}，00931B 這類 ETF
          點下去是「找不到這檔股票」 -->
     <el-dialog
@@ -413,6 +417,11 @@ watch(view, current => {
 
 .dividend-calendar-card__note {
   margin-bottom: 12px;
+}
+
+.dividend-calendar-card__terms {
+  margin: 24px 0 0;
+  color: var(--el-text-color-secondary);
 }
 
 .dividend-calendar-card__cell {
