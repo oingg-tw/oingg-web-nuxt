@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { MetricsHistoryTimeframe } from '#shared/types/metrics-history'
+import type { MetricsHistoryEntry, MetricsHistoryTimeframe } from '#shared/types/metrics-history'
 import type { LineSeriesSpec } from '~/components/stock/StockMultiSeriesLineChart.vue'
 import type { ChartLegendGroup } from '~/components/shared/SharedChartLegend.vue'
 
@@ -31,6 +31,9 @@ const props = defineProps<{
   partCodes?: string[]
   // 成分的顯示名稱，由呼叫端從型錄取（這個元件不碰型錄）。
   partNames?: string[]
+  // 頁面在伺服器已經讀到的那幾期（同一頁的表格用的）：讀取中照它先排好堆疊圖的圖例，見 StockStackedBarChart 的 loading。指標速覽不給，
+  // 那裡照上次畫好的高度佔位
+  serverEntries?: MetricsHistoryEntry[]
   // 要變號的成分（業外損益組成的財務成本是正數、是支出），小項併進哪一個其他（成分代碼對成分代碼），與只揭露合計的期別改畫哪一支合計，
   // 見 METRIC_PAGES
   negatedPartCodes?: string[]
@@ -237,6 +240,15 @@ const partOthersByName = computed(() => {
     return fromName && toName ? [[fromName, toName]] : []
   }))
 })
+// 第一次讀取、還沒有東西可以畫：佔位照等一下要畫的那一種圖（2026-12-15，原本一律 320px，手機上折線圖多 80、堆疊圖的圖例多 32～88，圖到了
+// 下面整段往下跳）
+const firstLoad = computed(() => pending.value && !data.value?.length)
+const loadingLayers = computed(() => {
+  const { rows, shown, unsplit } = metricComposition(props.serverEntries ?? [], props.metricCode, props.partCodes ?? [], props.negatedPartCodes)
+  // 不到兩期有值，等一下是空狀態（320px），不留圖例那幾列
+  if (rows.length + unsplit.length < 2) return []
+  return shown.map(i => ({ name: props.partNames?.[i] ?? '', values: rows.map(row => row.parts[i]!) }))
+})
 const stacked = computed(() => {
   const names = props.partNames ?? []
   if (!props.partCodes?.length || !names.length || points.value.length < 2) return null
@@ -334,13 +346,14 @@ const { chartOption, capNote } = useMetricHistoryChartOption(
     <!-- Needs ≥2 bars to read as a trend at all; a single-period window (or a fetch that hasn't
          resolved yet) renders nothing rather than a one-bar chart.
          讀取中與讀取失敗（最後的 v-else）先佔一張圖的高度、不出文字（同河流圖，讀不到不是沒有資料）：資料在瀏覽器才抓，原本這段時間什麼都不畫，圖到了把下面整段推下 320px（2026-10-18 全站
-         量測 /stock/2330/roe、eps 等 1440 寬 0.077）。這段註解不能放在 v-else-if 與 v-else 中間（2026-10-21）：開發模式的瀏覽器編譯會把夾在
+         量測 /stock/2330/roe、eps 等 1440 寬 0.077）。折線（手機 400px）與堆疊圖（圖下面還有圖例）比這個佔位高，由它們自己的 loading 先佔好。這段註解不能放在 v-else-if 與 v-else 中間（2026-10-21）：開發模式的瀏覽器編譯會把夾在
          分支間的註解併進 v-else 變成 Fragment，伺服器編譯卻丟掉它，只要畫的是佔位就 hydration 不一致 -->
     <div v-if="shortfall" class="stock-metric-history-chart-interactive__empty"><SharedEmptyState :description="shortfall" /></div>
     <StockMultiSeriesLineChart
-      v-else-if="comparePoints.length > 1"
-      v-loading="pending"
+      v-else-if="comparePoints.length > 1 || (firstLoad && pairedCode)"
+      v-loading="pending && !firstLoad"
       class="stock-metric-history-chart-interactive__spaced"
+      :loading="firstLoad"
       :entries="compareEntries"
       :series="compareSeries"
       palette="compare"
@@ -349,12 +362,13 @@ const { chartOption, capNote } = useMetricHistoryChartOption(
       :format="value => (value === null ? '－' : `${formatSignificantDigits(value, 4)}${unit}`)"
     />
     <StockStackedBarChart
-      v-else-if="stacked"
-      v-loading="pending"
+      v-else-if="stacked || (firstLoad && loadingLayers.length)"
+      v-loading="pending && !firstLoad"
       class="stock-metric-history-chart-interactive__spaced"
+      :loading="!stacked"
       :height="320"
-      :categories="stacked.categories"
-      :layers="stacked.layers"
+      :categories="stacked?.categories ?? []"
+      :layers="stacked?.layers ?? loadingLayers"
       :unit="unit"
       :total-name="drawnTopic"
       :neutral-layer-name="UNSPLIT"

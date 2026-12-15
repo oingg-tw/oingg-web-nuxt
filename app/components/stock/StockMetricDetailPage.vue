@@ -415,6 +415,7 @@ const { breadcrumbs } = useStockPageSeo({
           :right-metric="rightMetric"
           :part-codes="partCodes"
           :part-names="partNames"
+          :server-entries="partCodes && metricData?.series?.entries"
           :negated-part-codes="partCodes && metricPage.negatedPartMetricCodes"
           :part-others="partCodes && metricPage.partOthers"
         />

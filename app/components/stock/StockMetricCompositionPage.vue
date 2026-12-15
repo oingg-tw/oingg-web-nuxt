@@ -138,6 +138,7 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
         :part-others="metricPage.partOthers"
         :part-totals="metricPage.partTotals"
         :part-names="partNames"
+        :server-entries="entries"
       />
     </StockMetricCompositionSection>
     <StockQuestionSection

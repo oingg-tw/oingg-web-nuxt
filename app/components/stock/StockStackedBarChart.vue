@@ -45,8 +45,12 @@ const props = defineProps<{
   others?: Record<string, string>
   // 縱軸上限：100% 堆疊（應收帳款帳齡，2026-11-22）傳 100，各層加總的浮點數略超過 100 時 ECharts 會把軸拉到 120
   max?: number
+  // 讀取中（2026-12-15）：畫布是同樣大小的佔位，圖例照 layers 先排好但看不見。圖例在畫布下面，資料到了才出現的話下面整段往下跳
+  // 32px（桌機一列）～88px（手機三列）
+  loading?: boolean
 }>()
 const formatValue = (value: number) => (props.valueFormatter ?? (v => formatSignificantDigits(v, 4)))(value)
+const canvasStyle = computed(() => ({ height: `clamp(20rem, 85vw, ${props.height ?? 380}px)` }))
 const { resolvedMode, color: accentColorName } = useAppTheme()
 const palette = computed(() => getStackColors(resolvedMode.value, accentColorName.value))
 // 圖上真正畫的層：小項併好、全是 0 的拿掉，最多跟顏色一樣多（「未拆解」的灰不給別層用，沒有那一層時少一個顏色）。圖例、提示框、顏色與
@@ -168,8 +172,9 @@ const chartOption = computed(() => {
   <div class="stock-stacked-bar-chart">
     <!-- 高度寫在 style 上而不是 CSS 的 v-bind()（2026-10-14）：v-bind() 的變數要等這個元件 onMounted 才寫上去，而 SharedChart 在那之前就
          初始化了——只在瀏覽器渲染的地方（指標速覽）ECharts 會量到 0 高、印「Can't get DOM width or height」。SSR 的頁面變數已在 HTML 裡，所以沒事 -->
-    <SharedChart class="stock-stacked-bar-chart__canvas" :style="{ height: `clamp(20rem, 85vw, ${height ?? 380}px)` }" :option="chartOption" autoresize />
-    <ul class="stock-stacked-bar-chart__legend" aria-label="圖例">
+    <div v-if="loading" class="stock-stacked-bar-chart__canvas app-skeleton" :style="canvasStyle" aria-hidden="true" />
+    <SharedChart v-else class="stock-stacked-bar-chart__canvas" :style="canvasStyle" :option="chartOption" autoresize />
+    <ul class="stock-stacked-bar-chart__legend" :class="{ 'is-loading': loading }" aria-label="圖例">
       <li v-for="(layer, index) in drawn" :key="layer.name" class="stock-stacked-bar-chart__legend-item">
         <span class="stock-stacked-bar-chart__swatch app-keep-colors" :style="{ background: layerColors[index] }" aria-hidden="true" />{{ layer.name }}
       </li>
@@ -208,6 +213,11 @@ const chartOption = computed(() => {
   width: 20px;
   height: 12px;
   border-radius: 2px;
+}
+
+/* 只佔位置（props.loading），讀屏器也不念 */
+.stock-stacked-bar-chart__legend.is-loading {
+  visibility: hidden;
 }
 
 /* 合計是線不是柱：圖例畫成一條 3px 的橫線 */

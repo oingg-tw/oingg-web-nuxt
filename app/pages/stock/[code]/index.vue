@@ -202,9 +202,12 @@ const charts = computed(() => rows.value.flatMap(row => {
 // 高度不同，各記一份（n、w）；只留現在釘選的那幾張
 type HeightHints = { n?: Record<string, number>, w?: Record<string, number> }
 const heightHints = useCookie<HeightHints | null>('layout-hint-quick-view', { maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
-// 預設的內容區高度（含上下內距 24；窄、寬）：圖卡是控制列（全站的控制項高度，--app-control-height，預設 44）＋間距 12＋圖 320；基本資料 8 列各 2.75rem；六面向、近期新聞與景氣循環度是它們自己的
+// 預設的內容區高度（含上下內距 24；窄、寬）：圖卡是控制列（全站的控制項高度，--app-control-height）＋間距 12＋圖 320；基本資料 8 列各 2.75rem；六面向、近期新聞與景氣循環度是它們自己的
 // 最小高度（.stock-quick-view-page__six、StockNewsCard 的 .news-card、StockCyclicalityCard 的 .cycle-card），重大訊息是它固定的高度（StockAnnouncementsCard）；現金殖利率的控制列下面少 4，窄卡片上圖例另外佔 80（兩個固定的圖例）。
-// 其他折線圖的圖例折幾行看指標名稱，預設猜不準，第一次來會動一次、之後照記下來的
+// 窄卡片上折線圖連圖例固定高 400（StockMultiSeriesLineChart 的 __frame），比長條圖多 80。堆疊圖的圖例折幾行看那家公司有幾項，預設猜不準，
+// 第一次來會動一次、之後照記下來的
+const CHART_BODY = 'calc(var(--app-control-height) + 356px)'
+const LINES_BODY: [string, string] = ['calc(var(--app-control-height) + 432px)', CHART_BODY]
 const BODY_DEFAULTS: Partial<Record<QuickViewChart['kind'], [string, string]>> = {
   'profile': ['calc(8 * 2.75rem + 24px)', 'calc(8 * 2.75rem + 24px)'],
   'six-dimensions': ['396px', '384px'],
@@ -212,10 +215,14 @@ const BODY_DEFAULTS: Partial<Record<QuickViewChart['kind'], [string, string]>> =
   'news': ['396px', '384px'],
   'announcements': ['396px', '384px'],
   'dividend': ['calc(var(--app-control-height) + 432px)', 'calc(var(--app-control-height) + 352px)'],
+  'margins': LINES_BODY,
+  'solvency': LINES_BODY,
+  'monthly-revenue': LINES_BODY,
+  'monthly-revenue-growth': LINES_BODY,
+  'dupont': ['calc(var(--app-control-height) + 476px)', CHART_BODY],
   // 潰瘍指數（2026-12-08 甲：只畫潰瘍指數、控制列只有近N年）：2330 在 390 寬量到 476、1440 量到 384（控制列還是 32 的時候）
   'ulcer-index': ['calc(var(--app-control-height) + 444px)', 'calc(var(--app-control-height) + 352px)']
 }
-const CHART_BODY = 'calc(var(--app-control-height) + 356px)'
 // cookie 是瀏覽器送來的：只收合理的數字，其餘當沒有
 function heightHint(key: 'n' | 'w', slug: string) {
   const value = heightHints.value?.[key]?.[slug]
@@ -224,7 +231,9 @@ function heightHint(key: 'n' | 'w', slug: string) {
 function bodyVars(item: { slug: string, spec: QuickViewChart }) {
   // 有好幾種期別的指標圖：窄卡片上期別切換折到控制列的第二列（多一個控制項高度加間距 8）
   const twoControlRows = item.spec.kind === 'metric' && timeframesOf(item.spec.metricCode).length > 1
-  const [narrow, wide] = BODY_DEFAULTS[item.spec.kind] ?? [twoControlRows ? 'calc(2 * var(--app-control-height) + 364px)' : CHART_BODY, CHART_BODY]
+  // 指標圖畫成折線的：右軸是柱子的（股本變化年增率），或比較的那一支也有這個期別的（ROE 配 ROA；毛利率的中位數只有單季，近四季仍是長條）
+  const lines = item.spec.kind === 'metric' && (item.spec.rightMetricBar || !!item.spec.compareMetricCode && timeframesOf(item.spec.compareMetricCode).includes(item.spec.timeframe))
+  const [narrow, wide] = BODY_DEFAULTS[item.spec.kind] ?? [`calc(${twoControlRows ? 2 : 1} * var(--app-control-height) + ${(twoControlRows ? 364 : 356) + (lines ? 80 : 0)}px)`, CHART_BODY]
   return { '--qv-body-narrow': heightHint('n', item.slug) ?? narrow, '--qv-body-wide': heightHint('w', item.slug) ?? wide }
 }
 // 畫好的卡片（內容區有東西、裡面沒有骨架）拿掉上面的高度，照自己的內容；全部畫好、靜下來半秒之後量一次記下來（還有卡片在讀的時候，
