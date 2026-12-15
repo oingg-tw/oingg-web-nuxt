@@ -27,7 +27,7 @@ const rateOf = (code: string) => {
 // 存貨組成：一期的比例條（同持股人結構的股東類別），配色同組成圖
 const { resolvedMode, color: accentColorName } = useAppTheme()
 const parts = computed(() => {
-  const colors = [getAccentColor(resolvedMode.value, accentColorName.value), ...getStackLayerColors(resolvedMode.value)]
+  const colors = getStackColors(resolvedMode.value, accentColorName.value)
   return inventoryParts(profile.value).map((part, index) => ({ ...part, color: colors[index] ?? colors.at(-1)!, text: `${part.label} ${part.share.toFixed(2)}%` }))
 })
 const partsLegend = computed(() => [{ items: parts.value.map(part => ({ name: part.text, color: part.color, kind: 'bar' as const })) }])

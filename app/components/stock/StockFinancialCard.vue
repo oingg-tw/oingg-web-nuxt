@@ -21,7 +21,7 @@ const periodNote = (period: string | null) => (period && period !== quarter.valu
 
 const { resolvedMode, color: accentColorName } = useAppTheme()
 const parts = computed(() => {
-  const colors = [getAccentColor(resolvedMode.value, accentColorName.value), ...getStackLayerColors(resolvedMode.value)]
+  const colors = getStackColors(resolvedMode.value, accentColorName.value)
   return compositionParts(profile.value).map((part, index) => ({ ...part, color: colors[index] ?? colors.at(-1)!, text: `${part.label} ${fixedRateText(part.share)}` }))
 })
 const drawable = computed(() => compositionDrawable(parts.value))

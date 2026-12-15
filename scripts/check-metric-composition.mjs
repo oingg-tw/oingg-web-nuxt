@@ -76,6 +76,18 @@ assert.deepEqual(gaps.map(layer => [layer.name, layer.values]), [['存貨', [nul
 // 全是 0 的層不畫；指定的「其他」不在圖上就照畫
 assert.deepEqual(foldSmallLayers([{ name: '存貨', values: [99, 99] }, { name: '流動金融資產', values: [1, 1] }, { name: '合約資產', values: [0, 0] }], ASSET_OTHERS).map(layer => layer.name), ['存貨', '流動金融資產'])
 
+// 層數比顏色多：從占比最小的開始併進同組的其他，併到剛好（2026-12-15，1504 的業外損益組成 11 層配 8 個顏色）。不能併的照畫
+const many = [
+  { name: '利息', values: [40, 40] }, { name: '股利', values: [30, 10] }, { name: '租金', values: [5, 5] }, { name: '其他收入其餘', values: [10, 10] },
+  { name: '匯兌', values: [12, 4] }, { name: '處分', values: [3, 6] }, { name: '其他利益其餘', values: [-10, -20] }, { name: '財務成本', values: [-30, -30] }
+]
+const MANY_OTHERS = { 股利: '其他收入其餘', 租金: '其他收入其餘', 匯兌: '其他利益其餘', 處分: '其他利益其餘' }
+assert.deepEqual(foldSmallLayers(many, MANY_OTHERS).length, 8, '沒有上限就只併看不見的')
+assert.deepEqual(foldSmallLayers(many, MANY_OTHERS, 6).map(layer => layer.name), ['利息', '股利', '其他收入其餘（含租金）', '匯兌', '其他利益其餘（含處分）', '財務成本'])
+assert.deepEqual(foldSmallLayers(many, MANY_OTHERS, 6).map(layer => layer.values[1]), [40, 10, 15, 4, -14, -30], '合計不變')
+assert.equal(foldSmallLayers(many, MANY_OTHERS, 2).length, 4, '能併的都併了，其餘的照畫')
+assert.equal(foldSmallLayers(many, MANY_OTHERS, 8).length, 8, '剛好就不併')
+
 // 一頁的組成畫不畫得成（metricComposition，2026-11-28）。數字是 GET /stocks/{code}/metrics-history 的實測（近四季，每股營業費用與推銷、管理、研發、減損）
 const opexCodes = ['selling', 'admin', 'rd', 'ecl']
 const opexEntry = (total, parts) => ({ values: { total: total === null ? null : { value: total }, ...Object.fromEntries(opexCodes.map((code, i) => [code, { value: parts[i] }])) } })

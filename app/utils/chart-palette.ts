@@ -234,18 +234,32 @@ export function getAccentColor(mode: 'LIGHT' | 'DARK', color: string): string {
 // 2026-09-27 建立，起因是第一版用 getChartInk 的 baseline（light 1.65）與 gridline（1.21）當第
 // 4、5 層——兩個都遠低於 3:1，而 axe 不檢查 SVG fill 的對比度所以整輪掃描是綠的。量到才知道。
 //
-// 第 0 層不在這裡：呼叫端用 getAccentColor 跟著使用者選的強調色，並且把「回答問題的那一層」排第一。
+// 第 0 層不在這裡：getStackColors 用使用者選的強調色，呼叫端把「回答問題的那一層」排第一。
 // 順序就是分配順序，所以兩個相近的中灰（#606266 / #66686d，亮度 5.80 vs 5.30）不能都排進前六個
 // ——六層的圖上它們會變成兩個看起來一樣的色塊。把紫色提到第 5，中灰墊底。
 // 2026-10-09 補到九個有色層（負債組成九項，1101 九項都有值）：琥珀、青、梅三色接在原本五色之後、中灰仍墊底，避開代表漲跌的
 // 紅綠。對比（量過）light 對 #faf9f6：4.77／5.09／7.49；dark 對 #1e1e1e：9.89／11.50／9.19。少於七層的圖顏色不變。
+// 2026-12-15 淺色的最後一個灰從 #66686d 改成 #8b8d92（對卡片 3.32:1）：原本跟第三個 #606266 幾乎同色（OKLab ΔE 2.2，現在 14.8），
+// 九層的負債組成、第三層配「未拆解」都分不出來。深色的兩個灰本來就差 14
 const STACK_LAYERS = {
-  light: ['#303133', '#3f51b5', '#606266', '#00695c', '#6a1b9a', '#b45309', '#0e7490', '#9d174d', '#66686d'],
+  light: ['#303133', '#3f51b5', '#606266', '#00695c', '#6a1b9a', '#b45309', '#0e7490', '#9d174d', '#8b8d92'],
   dark: ['#f2f2f2', '#9fa8da', '#b3b3b3', '#4db6ac', '#ce93d8', '#fdba74', '#67e8f9', '#f9a8d4', '#888888']
 }
 
-export function getStackLayerColors(mode: 'LIGHT' | 'DARK'): string[] {
+function getStackLayerColors(mode: 'LIGHT' | 'DARK'): string[] {
   return mode === 'DARK' ? STACK_LAYERS.dark : STACK_LAYERS.light
+}
+
+const hueGap = (a: string, b: string) => {
+  const gap = Math.abs(hexToHsl(a)[0] - hexToHsl(b)[0])
+  return Math.min(gap, 360 - gap)
+}
+
+// 組成的每一塊各一色（堆疊長條、比例條、持股圓餅）：主題色領頭，其餘照 STACK_LAYERS 的順序。第一個墨色留給「合計」線；跟主題色色相差不到 5° 的
+// 有色層跳過（橘色主題 #a75a23 配琥珀 #b45309 幾乎同色）。有幾個顏色就最多畫幾層，多的由 foldSmallLayers 併進同組的「其他」
+export function getStackColors(mode: 'LIGHT' | 'DARK', accentName: string): string[] {
+  const accent = getAccentColor(mode, accentName)
+  return [accent, ...getStackLayerColors(mode).slice(1).filter(hex => hexToHsl(hex)[1] <= 20 || hueGap(hex, accent) >= 5)]
 }
 
 // --- 多條線的分類色（2026-10-17）---
@@ -261,12 +275,7 @@ export function getStackLayerColors(mode: 'LIGHT' | 'DARK'): string[] {
 // 只靠線型與符號區分；真的要畫五條以上時，再往 STACK_LAYERS 加有色層。
 export function getSeriesColors(mode: 'LIGHT' | 'DARK', accentName: string, count: number): string[] {
   const accent = getAccentColor(mode, accentName)
-  const accentHue = hexToHsl(accent)[0]
-  const hueGap = (hex: string) => {
-    const gap = Math.abs(hexToHsl(hex)[0] - accentHue)
-    return Math.min(gap, 360 - gap)
-  }
-  const others = getStackLayerColors(mode).filter(hex => hexToHsl(hex)[1] > 20 && hueGap(hex) >= 40)
+  const others = getStackLayerColors(mode).filter(hex => hexToHsl(hex)[1] > 20 && hueGap(hex, accent) >= 40)
   return Array.from({ length: count }, (_, i) => ensureContrast(i === 0 ? accent : others[(i - 1) % others.length]!, mode))
 }
 

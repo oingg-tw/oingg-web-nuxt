@@ -31,7 +31,7 @@ const props = defineProps<{
   totalName: string
   // 這一層改用色階最後那個中性灰，而不是照順序拿下一個顏色（2026-09-28）。用途是「拆不開的那一塊」
   // ——它不是一個成分，是「這一期沒辦法拆」，用一個跟其他成分同樣鮮明的顏色會讓它讀起來像第四個科目。
-  // 灰色本身也在 getStackLayerColors 裡、對比量過，不是另外挑一個沒驗過的顏色。
+  // 灰色本身也在 getStackColors 裡、對比量過，不是另外挑一個沒驗過的顏色。
   neutralLayerName?: string
   // 每個類別的合計與說明，由呼叫端算——存量的合計是權益，流量的是期初→期末，這裡無從判斷。
   tooltipHeader: (index: number) => string
@@ -47,21 +47,24 @@ const props = defineProps<{
   max?: number
 }>()
 const formatValue = (value: number) => (props.valueFormatter ?? (v => formatSignificantDigits(v, 4)))(value)
-// 圖上真正畫的層：小項併好、全是 0 的拿掉。圖例、提示框、顏色與合計線都讀這一份
-const drawn = computed(() => foldSmallLayers(props.layers, props.others))
-
 const { resolvedMode, color: accentColorName } = useAppTheme()
+const palette = computed(() => getStackColors(resolvedMode.value, accentColorName.value))
+// 圖上真正畫的層：小項併好、全是 0 的拿掉，最多跟顏色一樣多（「未拆解」的灰不給別層用，沒有那一層時少一個顏色）。圖例、提示框、顏色與
+// 合計線都讀這一份
+const drawn = computed(() => {
+  const neutralUnused = props.neutralLayerName && !props.layers.some(layer => layer.name === props.neutralLayerName && layer.values.some(value => !!value))
+  return foldSmallLayers(props.layers, props.others, palette.value.length - (neutralUnused ? 1 : 0))
+})
 
-// 第 0 層跟著使用者選的強調色，其餘來自 getStackLayerColors（對比度量過，見那邊的註解）。
+// 顏色來自 getStackColors（第 0 層是使用者選的強調色；對比度量過，見那邊的註解）。
 // 第一版用 chartInk 的 baseline/gridline 當第 4、5 層，兩個對 light 卡片只有 1.65 和 1.21，
 // 而且六層配五個值會繞回去撞色——1294 的「現金股利」和「其他」曾經是同一個灰。
 // 深墨色（getChartInk 的 primary，等於 STACK_LAYERS 的第一個）留給「合計」線，各層不用（2026-10-17「equity-composition 圖表 數據以及
 // stackedbar顏色 有對上嗎」：股本那一層與淨值合計線同是 #303133，圖例兩項同色、線穿過股本柱時分不出來）。一律跳過、不看這張圖有沒有畫線：
 // 否則切換年限讓負值出現或消失時，股本那一層會換顏色
 const layerColors = computed(() => {
-  const ramp = getStackLayerColors(resolvedMode.value).filter(color => color !== totalColor.value)
-  const neutral = ramp[ramp.length - 1]!
-  const ordered = [getAccentColor(resolvedMode.value, accentColorName.value), ...ramp]
+  const ordered = palette.value
+  const neutral = ordered.at(-1)!
   // 中性層佔掉灰色，其餘各層照順序跳過它，否則會有兩層同色。
   if (!props.neutralLayerName) return ordered
   const rest = ordered.filter(color => color !== neutral)

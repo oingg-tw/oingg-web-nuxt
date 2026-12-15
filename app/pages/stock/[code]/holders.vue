@@ -51,7 +51,7 @@ const pledgeAnswer = computed(() => (latestPledge.value ? `董監質押比例 ${
 const typeAnswer = computed(() => holderTypeAnswer(distribution.value))
 const { resolvedMode, color: accentColorName } = useAppTheme()
 const typeGroups = computed(() => {
-  const colors = [getAccentColor(resolvedMode.value, accentColorName.value), ...getStackLayerColors(resolvedMode.value)]
+  const colors = getStackColors(resolvedMode.value, accentColorName.value)
   return holderTypeGroups(distribution.value).map(group => ({ ...group, color: colors[HOLDER_GROUP_NAMES.indexOf(group.base)] ?? colors.at(-1)!, text: `${group.name} ${group.pct.toFixed(2)}%` }))
 })
 const typeLegend = computed(() => [{ items: typeGroups.value.map(group => ({ name: group.text, color: group.color, kind: 'bar' as const })) }])

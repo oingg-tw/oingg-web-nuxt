@@ -1,9 +1,10 @@
-// The one runnable check for getSeriesColors (app/utils/chart-palette.ts): the multi-line charts' colours (杜邦、三率、償債比率、類股三率).
+// The one runnable check for the chart colours in app/utils/chart-palette.ts: getSeriesColors, the multi-line charts (杜邦、三率、償債比率、類股三率),
+// and getStackColors, the stacked bars (no two layers look the same, at the end).
 // For every theme accent in both modes: the accent leads, no other line shares its hue, no two lines repeat a colour, every line is
 // ≥ 3:1 against the card surface (WCAG 1.4.11). Pure, no network, no browser.
 //
 // Run: node scripts/check-chart-palette.mjs
-import { CARD_SURFACE, ensureContrast, getAccentColor, getSeriesColors } from '../app/utils/chart-palette.ts'
+import { CARD_SURFACE, ensureContrast, getAccentColor, getSeriesColors, getStackColors } from '../app/utils/chart-palette.ts'
 
 let failures = 0
 const assert = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
@@ -38,6 +39,23 @@ for (const mode of ['LIGHT', 'DARK']) {
     const nearest = Math.min(...colors.slice(1).map(color => hueGap(color, accent)))
     assert(colors[0] === accent && new Set(colors).size === 4 && worst >= 3 && nearest >= 40,
       `${accentName}：主題色領頭、四色不重複、對卡片最低 ${worst.toFixed(2)}:1、其餘離主題色相最近 ${nearest.toFixed(0)}°（${colors.join(' ')}）`)
+  }
+}
+
+// 堆疊長條（2026-12-15）：任兩層分得開（OKLab ΔE ≥ 4；原本兩個灰 2.2、橘色主題配琥珀 2.6）、對卡片 ≥ 3:1；負債組成有九項，預設主題要有九色
+const oklab = (hex) => {
+  const [r, g, b] = channels(hex).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  const [l, m, s] = [0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b, 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b, 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b].map(Math.cbrt)
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]
+}
+const deltaE = (a, b) => 100 * Math.hypot(...oklab(a).map((value, i) => value - oklab(b)[i]))
+console.log('\n堆疊長條：任兩層分得開')
+for (const mode of ['LIGHT', 'DARK']) {
+  for (const accentName of ['GOLD', 'BLUE', 'GREEN', 'PURPLE', 'ORANGE', 'RED', 'TEAL']) {
+    const colors = getStackColors(mode, accentName)
+    const nearest = Math.min(...colors.flatMap((a, i) => colors.slice(i + 1).map(b => deltaE(a, b))))
+    const worst = Math.min(...colors.map(color => contrast(color, CARD_SURFACE[mode])))
+    assert(nearest >= 4 && worst >= 3 && colors.length >= (accentName === 'GOLD' ? 9 : 8), `${mode} ${accentName}：${colors.length} 色，最近的兩色 ΔE ${nearest.toFixed(1)}，對卡片最低 ${worst.toFixed(2)}:1`)
   }
 }
 

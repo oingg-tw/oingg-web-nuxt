@@ -92,26 +92,26 @@ export interface StackLayer {
 
 // 每一期都不到同方向合計（那一期正的層加總，或負的層加總）SMALL_LAYER_SHARE 的層，併進 others 指定的那一層；全是 0 的層不畫。
 // 沒有指定、指定的那一層不在圖上，或它自己也要併到別層，就照畫。順序不變，數字照加，所以每一期的合計不變。
-export function foldSmallLayers(layers: StackLayer[], others: Record<string, string> = {}): StackLayer[] {
+// 併完還是比 maxLayers（圖有幾個顏色）多，就從占比最小的（最大的那一期來比）繼續併（2026-12-15）：業外損益組成有 12 項，抽 83 家、預設的近 5 年
+// 有 39 家畫 9～12 層，第 9 層起跟前面的層同色，1504 的股利收入與外幣兌換損益都是金色
+export function foldSmallLayers(layers: StackLayer[], others: Record<string, string> = {}, maxLayers = Infinity): StackLayer[] {
   const side = (index: number, sign: number) => layers.reduce((sum, layer) => {
     const value = layer.values[index] ?? 0
     return Math.sign(value) === sign ? sum + Math.abs(value) : sum
   }, 0)
-  const small = (layer: StackLayer) => layer.values.some(value => !!value)
-    && layer.values.every((value, index) => !value || Math.abs(value) < SMALL_LAYER_SHARE * side(index, Math.sign(value)))
-  const names = new Set(layers.map(layer => layer.name))
-  const folded = new Map<string, StackLayer[]>()
-  for (const layer of layers) {
-    const target = others[layer.name]
-    if (!target || !names.has(target) || others[target] || !small(layer)) continue
-    folded.set(target, [...(folded.get(target) ?? []), layer])
-  }
-  const gone = new Set([...folded.values()].flat())
+  const share = new Map(layers.map(layer => [layer.name, Math.max(0, ...layer.values.map((value, index) => (value ? Math.abs(value) / side(index, Math.sign(value)) : 0)))]))
+  const gone = new Set<string>()
+  const sourcesOf = (target: string) => layers.filter(layer => gone.has(layer.name) && others[layer.name] === target)
+  const drawn = () => layers.filter(layer => !gone.has(layer.name) && (share.get(layer.name)! > 0 || sourcesOf(layer.name).length)).length
+  const foldable = layers
+    .filter(layer => share.get(layer.name)! > 0 && share.has(others[layer.name] ?? '') && !others[others[layer.name]!])
+    .sort((a, b) => share.get(a.name)! - share.get(b.name)!)
+  for (const { name } of foldable) if (share.get(name)! < SMALL_LAYER_SHARE || drawn() > maxLayers) gone.add(name)
   return layers
-    .filter(layer => !gone.has(layer))
+    .filter(layer => !gone.has(layer.name))
     .map((layer) => {
-      const sources = folded.get(layer.name)
-      if (!sources) return layer
+      const sources = sourcesOf(layer.name)
+      if (!sources.length) return layer
       return {
         name: `${layer.name}（含${sources.map(source => source.name).join('、')}）`,
         shortName: layer.name,
