@@ -84,7 +84,7 @@ console.log('\n含息損益（領過的現金股利，2026-10-23）')
 }
 {
   const f = holdingRowFigures(row(1000, 500, 600))
-  assert(close(f.pnlWithDividends, f.pnl), '沒有 dividendsReceived（舊版、匯入預覽）當 0')
+  assert(close(f.pnlWithDividends, f.pnl), '沒有 dividendsReceived（匯入預覽）當 0')
   const t = summarizeHoldings([{ ...row(1000, 500, 600), dividendsReceived: 20000 }, { ...row(1000, 100, 0), dividendsReceived: 5000 }])
   assert(close(t.pnlWithDividends, 120000) && close(t.pnlWithDividendsPct, 24), '加總只算有報價的列，分母同不含息')
 }

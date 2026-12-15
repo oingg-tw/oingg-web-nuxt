@@ -31,7 +31,7 @@ export interface StockSummary {
   // 停止買賣與下市（2026-10-22 請 業務中台／analysis-ts 在這支帶出，形狀同 GET /stocks 每一列）；沒有是 null
   tradingHalt: TradingHalt | null
   delisting: Delisting | null
-  // 處置、可能達處置、注意股票、全額交割（2026-11-24，app/utils/trading-halt.ts 的 tradingStatusItems）；上游還沒帶時四個都是 null
+  // 處置、可能達處置、注意股票、全額交割（2026-11-24，app/utils/trading-halt.ts 的 tradingStatusItems）；沒有的是 null
   tradingStatuses: TradingStatuses
   // 會計師查核（核閱）意見（2026-11-22，app/utils/audit-opinion.ts）：摘要卡的示警與基本資料頁那一段都讀這一份；ETF、查不到是 null
   auditOpinions: AuditOpinions | null
@@ -83,7 +83,7 @@ export function useStockSummary(symbol: Ref<string | undefined>) {
                 peRatio: raw.valuation.livePeRatio ?? raw.valuation.exchangePeRatio,
                 pbRatio: raw.valuation.livePbRatio ?? raw.valuation.exchangePbRatio,
                 // 自算的現金殖利率（2026-10-25，同篩選、排行與配股配息頁的圖）。交易所的 dividendYield 不讀：股票股利按面額算進去，
-                // 3040 會寫 11.78%、圖上卻是 0。上游還沒帶這一欄時是 null，殖利率那半句就不出現，不拿交易所值補
+                // 3040 會寫 11.78%、圖上卻是 0。沒有值時是 null，殖利率那半句就不出現，不拿交易所值補
                 dividendYield: raw.valuation.liveCashDividendYield ?? null,
                 dividendYieldDate: raw.valuation.liveCashDividendYieldTradeDate ?? raw.valuation.tradeDate
               }

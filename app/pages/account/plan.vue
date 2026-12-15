@@ -6,7 +6,7 @@ useSeoMeta({ title: '方案與用量', robots: 'noindex, nofollow' })
 // 多少、用了多少」，升級按鈕停用、不寫價格（原本寫死的 NT$399／3,990 拿掉了）。
 const { entitlement, entitlementFailure, isTrial, trialDaysLeft } = useEntitlement()
 
-// 用量：entitlement 的 usage（業務中台 79b4d81）；舊版 業務中台 沒有這欄時只列上限。額度的名稱與單位是 QUOTA_ROWS（useEntitlement.ts），
+// 用量：entitlement 的 usage（業務中台 79b4d81）。額度的名稱與單位是 QUOTA_ROWS（useEntitlement.ts），
 // 免費 vs 專業版的對照表是 SharedPlanCompare（額度彈窗也用）
 const usage = computed(() => entitlement.value?.usage)
 

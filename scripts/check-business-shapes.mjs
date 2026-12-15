@@ -1,7 +1,7 @@
 // 業務中台回應 → 站內形狀（shared/utils/business-shapes.ts）。Run: node scripts/check-business-shapes.mjs（selfcheck 也會跑）
 import assert from 'node:assert/strict'
 import { metricsCatalogFromBusiness, withExType } from '../shared/utils/business-shapes.ts'
-import { businessErrorDetail, describeBusinessError } from '../app/utils/bff-error.ts'
+import { businessErrorCode, businessErrorDetail, describeBusinessError } from '../app/utils/business-error.ts'
 
 // 除權息：息／權／權息各一筆；兩個日期都沒有就原樣
 assert.deepEqual(withExType({ symbol: '2330', exDividendDate: '2026-09-16' }), [{ symbol: '2330', exDividendDate: '2026-09-16', exDate: '2026-09-16', exType: '息' }])
@@ -34,7 +34,7 @@ assert.deepEqual(metricsCatalogFromBusiness(catalog), {
   categories: [{ key: 'profitability', name: '獲利能力', sort: 1, metrics: [{ key: 'roe', path: 'roe', name: 'ROE', unit: '%', fields: [{ key: 'TTM', name: 'TTM', period: 'TTM', unit: '%' }] }] }]
 })
 
-// 錯誤說明（app/utils/bff-error.ts）：業務中台的 detail 是英文，原文留給程式讀，不進提示（2026-11-08，502 的「Could not reach the analysis service」）
+// 錯誤說明（app/utils/business-error.ts）：業務中台的 detail 是英文，原文留給程式讀，不進提示（2026-11-08，502 的「Could not reach the analysis service」）
 const problem = (status, detail, code) => ({ statusCode: status, data: { type: `tag:oingg.com,2026:${code}`, title: 'Bad Gateway', status, detail, code } })
 const unavailable = problem(502, 'Could not reach the analysis service', 'upstream_unavailable')
 assert.equal(describeBusinessError(unavailable), null)
@@ -43,7 +43,11 @@ const oversold = problem(409, 'Selling 500 shares of "2330" on 2026-10-05 would 
 assert.equal(describeBusinessError(oversold), null)
 assert.match(businessErrorDetail(oversold), /on 2026-10-05 would exceed the 300 you hold/)
 assert.equal(describeBusinessError(problem(409, '已經有同名的清單', 'duplicate')), '已經有同名的清單')
-assert.equal(describeBusinessError({ statusCode: 400, data: { error: { message: '代號格式不對' } } }), '代號格式不對')
-assert.equal(describeBusinessError(new Error('fetch failed')), null)
+assert.equal(businessErrorCode(problem(409, '', 'LEDGER_OVERSOLD')), 'ledger_oversold')
+// 沒有回應內容的失敗（斷線、不是物件的錯誤）不丟例外
+for (const failure of [new Error('fetch failed'), { data: 'Bad Gateway' }, 'x', null, undefined]) {
+  assert.equal(describeBusinessError(failure), null)
+  assert.equal(businessErrorCode(failure), null)
+}
 
 console.log('business-shapes: ok')

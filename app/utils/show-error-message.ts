@@ -4,9 +4,7 @@ import { Close } from '@element-plus/icons-vue'
 
 // Every error toast in this app goes through this instead of calling ElMessage.error(...)
 // directly. ElMessage's default 3s auto-dismiss doesn't give anyone time to actually read a
-// real backend failure (e.g. `{"error":{"message":"Metric \"nissimPenmanRnoa\" isn't wired
-// up to the analysis database yet"}}`) and act on it — who do they tell, what's actually
-// broken. duration: 0 means it stays on screen until the user closes it themselves.
+// failure and act on it. duration: 0 means it stays on screen until the user closes it themselves.
 // Not named showError — that collides with Nuxt's own built-in showError() (navigates to
 // the error page), an unrelated thing.
 //

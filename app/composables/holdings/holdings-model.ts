@@ -103,13 +103,12 @@ export interface ImportResult {
   insertedCount: number
   duplicateCount: number
   // 跟這個帳戶既有的手動交易對上的列（業務中台 b6a6990，2026-11-24；使用者在業務中台定的規則：同代號、同成交日、同買賣別，兩邊加總的
-  // 股數相等、加權均價差 1% 以內）。試算、確認都回；之前匯入過的（duplicateCount）不在裡面。上線前的業務中台沒有這個鍵
-  manualMatches?: { symbol: string; tradeDate: string; action: string; manualTransactions: Transaction[]; externalRefs: string[] }[]
+  // 股數相等、加權均價差 1% 以內）。試算、確認都回；之前匯入過的（duplicateCount）不在裡面
+  manualMatches: { symbol: string; tradeDate: string; action: string; manualTransactions: Transaction[]; externalRefs: string[] }[]
   openingPositions: { symbol: string; status: 'created' | 'skipped' }[]
   holdings: Holding[]
-  // 證券名單外的代號（ETN、權證、存託憑證…），這些代號的交易都不寫（2026-12-03，使用者選「業務中台略過」，原本整批回 404）。試算、確認都回；
-  // 上線前的業務中台沒有這個鍵
-  skipped?: string[]
+  // 證券名單外的代號（ETN、權證、存託憑證…），這些代號的交易都不寫（2026-12-03，使用者選「業務中台略過」，原本整批回 404）。試算、確認都回
+  skipped: string[]
 }
 
 // GET /transactions/duplicates 的一組（同上的規則）：手動的與匯入的各自一串，只列候選、不刪。action 是 buy／sell
@@ -188,13 +187,10 @@ export interface HoldingDividendsResult {
 export interface PerformanceResult {
   from: string
   to: string
-  // 口徑（業務中台 ae4c135，2026-10-23）："total" ＝持股的現金股利在除息日計入、大盤用加權報酬指數；舊版沒有這個欄位＝都不含息、
-  // 價格型加權指數。判斷與名稱在 utils/holdings-summary.ts 的 isTotalReturn／benchmarkName
-  returnBasis?: 'total' | 'price'
-  // 期間時間加權報酬（小數，6 位）；整段沒有持股時是 null
+  // 期間時間加權報酬（小數，6 位）；整段沒有持股時是 null。持股與大盤都含息（utils/holdings-summary.ts 的 BENCHMARK_NAME）
   twr: number | null
   // 同一段期間的大盤報酬（＝最後一點的 benchmarkCumulative，業務中台 3078dcf）
-  benchmarkReturn?: number | null
+  benchmarkReturn: number | null
   // 每個加權指數交易日的累積報酬；第一次有持股之前是 null（不是 0——那會被讀成「那段時間持平」）。
   // benchmarkCumulative 是大盤（加權報酬指數）從同一天起算的累積報酬：基準是持股第一天的前一個指數交易日收盤，持股第一天之前是 null
   series: { tradeDate: string; cumulative: number | null; benchmarkCumulative?: number | null }[]
@@ -234,8 +230,8 @@ export interface PerformanceResult {
   drawdown: { maxDrawdown: number; peakDate: string | null; troughDate: string | null; recoveryDate: string | null; underwaterDays: number; longestUnderwaterDays: number; currentDrawdown: number }
   // 2026-10-16（業務中台 5afaf57）：同樣的現金流（算 mwr 的那一串）改在同樣的日子買賣加權指數。指數不扣交易成本、兩邊都不含現金股利。
   // 整個是 null：期間內沒有曝險，或第一筆現金流之前加權指數沒有收盤。endValue 可以是負的（影子組合賣超），那時 mwr 一律 null，
-  // difference（portfolioEndValue − endValue，元）照算。舊版 image 沒有這個欄位，讀的時候當 null
-  sameFlowsBenchmark?: { endValue: number; portfolioEndValue: number; difference: number; mwr: number | null } | null
+  // difference（portfolioEndValue − endValue，元）照算
+  sameFlowsBenchmark: { endValue: number; portfolioEndValue: number; difference: number; mwr: number | null } | null
 }
 
 // error：讀取失敗（交給全站彈窗，2026-10-11）；沒有 error 的失敗是可行動的 4xx（例如開始日期早於個股歷史價格），留在頁面上提示

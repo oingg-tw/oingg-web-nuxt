@@ -20,11 +20,7 @@ export interface DividendCalendarEvent {
   // `paymentDate`/`fiscalYear` exist only on realised rows — an announced entry has no發放日 yet
   // by definition（2026-10: all 17 rows null on both）. Even among realised rows they're not
   // total（2026-08: 241/268 and 251/268）, so both stay optional at the render site.
-  // 'ETF' | 'COMMON'（2026-09-30）。**判斷是不是 ETF 一律用這個欄位。**
-  // 舊的判斷方式（companyName === null）已經失效：2026-09-10 業務中台 說 ETF 沒有名稱是對的，
-  // 現在 396/396 都有，那個條件永遠是 false。
-  // PREFERRED（特別股）2026-10-21 起（analysis-ts 8b4c5f69、業務中台 00329e4）；預告列裡不在 GET /securities 的是 null
-  // 2026-11-16 起叫 type（原 securityType，詞彙檢核 X8）、值改小寫；業務中台 PRD 在數據中台 11/20 換值前是大寫，所以比對時一律轉大寫
+  // common／preferred／etf；預告列裡不在 GET /securities 的是 null。**判斷是不是 ETF 一律用這個欄位**，不看 companyName 有沒有值（ETF 也有名稱）
   type: string | null
   status: 'announced' | 'realized'
   // 只代表現金；配股的發放日另外一欄（業務中台 1070910，2026-10-20 起才有，只有個股的 realized 列可能有值）

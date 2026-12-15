@@ -13,11 +13,11 @@ interface SecuritiesResponse {
   count: number
   limit: number
   offset: number
-  // COMMON／PREFERRED／ETF；數據中台要換成小寫（詞彙檢核 X8），換值前後都認
   entries: { symbol: string; companyName: string | null; type: string }[]
 }
 
-const KINDS: Record<string, CompanyIndexEntry['kind']> = { COMMON: 'common', PREFERRED: 'preferred', ETF: 'etf' }
+// 只有這三種有自己的頁面，上游多出來的種類不列
+const KINDS: CompanyIndexEntry['kind'][] = ['common', 'preferred', 'etf']
 
 // 搜尋列的全市場代號／名稱索引（2026-09-11，「searchbar有些證券代碼找不到」：之前只對一份約 20 檔的寫死清單比對）。這裡只回答
 //「這個代號／名稱存不存在、對到哪裡」。
@@ -39,7 +39,7 @@ export function useCompanyIndex() {
       total = response.count
       if (!response.entries.length) break
       for (const entry of response.entries) {
-        const kind = KINDS[entry.type.toUpperCase()]
+        const kind = KINDS.find(known => known === entry.type)
         if (!kind) continue
         // name 型別上可能是 null（本機 0 筆）。用代號頂上：搜尋會對 name 呼叫 toLowerCase()，一筆 null 就讓整個搜尋壞掉
         entries.push({ code: entry.symbol, name: entry.companyName ?? entry.symbol, kind })

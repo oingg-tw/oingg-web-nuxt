@@ -731,10 +731,9 @@ interface ExDividendCalendarEntry {
   paymentDate: string | null
 }
 
-// 上游的分類（analysis-ts 8b4c5f69）：特別股是 PREFERRED（含已收回的）；預告列裡不在 GET /securities 的（01007T 受益證券、020036 ETN）是 null
-const EX_DIVIDEND_KINDS: Record<string, ExDividendKind> = { COMMON: 'common', PREFERRED: 'preferred', ETF: 'etf' }
-// 大小寫都認（詞彙檢核 X8）：數據中台 DEV 2026-11-16 起是小寫，PRD 11/20 才換。除權息月覽與首頁的家數共用（家數原本只認大寫，DEV 換成小寫後三種都會數成 0）
-const kindOf = (type: string | null | undefined): ExDividendKind | null => EX_DIVIDEND_KINDS[(type ?? '').toUpperCase()] ?? null
+// 上游的分類，除權息月覽與首頁的家數共用：特別股含已收回的；預告列裡不在 GET /securities 的（01007T 受益證券）是 null
+const EX_DIVIDEND_KINDS: ExDividendKind[] = ['common', 'preferred', 'etf']
+const kindOf = (type: string | null | undefined): ExDividendKind | null => EX_DIVIDEND_KINDS.find(kind => kind === type) ?? null
 
 // 一個月的全市場除權息（業務中台轉發 analysis-ts GET /stocks/ex-dividend-calendar；realized 是公開資訊觀測站的分派公告，announced 是證交所、
 // 櫃買中心的預告）。依除權息日、代號排序
@@ -748,7 +747,6 @@ export const getExDividendMonth = defineCachedFunction(
         exDate: entry.exDate,
         symbol: entry.symbol,
         name: entry.companyName ?? entry.symbol,
-        // 2026-11-16 起叫 type（原 securityType）
         kind: kindOf(entry.type),
         exType: entry.exType,
         cash: entry.distributionPerUnit ?? entry.cashDividend,

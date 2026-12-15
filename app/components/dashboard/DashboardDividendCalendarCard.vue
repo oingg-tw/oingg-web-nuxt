@@ -151,7 +151,7 @@ const eventName = (event: { symbol: string; companyName: string | null }) => [ev
 function amountText(event: DividendCalendarEvent): string | null {
   const cash = event.distributionPerUnit ?? event.cashDividend
   const parts = [
-    cash ? `${event.type?.toUpperCase() === 'ETF' ? '每單位配息' : '現金'} ${perShareText(cash)} 元` : null,
+    cash ? `${event.type === 'etf' ? '每單位配息' : '現金'} ${perShareText(cash)} 元` : null,
     event.stockDividendRatio ? `每張配股 ${sharesPerLotText(event.stockDividendRatio)} 股` : null
   ].filter(Boolean)
   return parts.length ? parts.join('＋') : null

@@ -19,7 +19,7 @@ export interface HoldingFigures {
   price: number | null | undefined
   dividendPerShare: number | null | undefined
   // 這批持股領過的現金股利（業務中台 1074647，2026-10-23）：除息日計入、股數用除息前一天的持股，部位歸零後重新買進從 0 算。
-  // 沒有（舊版或匯入預覽）當 0
+  // 匯入預覽沒有，當 0
   dividendsReceived?: number | null
 }
 
@@ -124,11 +124,8 @@ export function summarizeHoldings(rows: HoldingFigures[]): HoldingsTotals {
   }
 }
 
-// ---- 報酬與大盤、績效統計的口徑（2026-10-23，業務中台 ae4c135；使用者選兩邊都含息：「比較接近用戶的真實報酬」）----
-// returnBasis "total"：持股的現金股利在除息日計入、大盤用加權報酬指數（/market/taiex-daily-price 的 totalReturnClose）；舊版沒有這個
-// 欄位＝都不含息、價格型加權指數。還沒讀到時當成含息（現在的業務中台都是），表頭與註腳才不會從「加權指數」換成「加權報酬指數」
-export const isTotalReturn = (outcome: { ok: true; result: { returnBasis?: string } } | { ok: false } | null | undefined): boolean => !outcome?.ok || outcome.result.returnBasis === 'total'
-export const benchmarkName = (totalReturn: boolean): string => (totalReturn ? '加權報酬指數' : '加權指數')
+// 報酬與大盤、績效統計比的大盤。兩邊都含息（2026-10-23，業務中台 ae4c135；使用者：「比較接近用戶的真實報酬」）：持股的現金股利在除息日計入
+export const BENCHMARK_NAME = '加權報酬指數'
 
 // ---- 組合殖利率（市值加權） ----
 //

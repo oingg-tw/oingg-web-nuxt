@@ -39,10 +39,6 @@ watch([authResolved, holdingsScope, range, ledgerVersion], ([resolved, uid]) => 
   else performance.value = null
 }, { immediate: true })
 
-// 含息（returnBasis total）時大盤是加權報酬指數
-const totalReturn = computed(() => isTotalReturn(performance.value))
-const indexName = computed(() => benchmarkName(totalReturn.value))
-
 // 大盤的累積報酬由 業務中台 對齊好（3078dcf，2026-11-02，原本這頁下載 2,100 天加權指數自己算）：兩條線從持股第一天起算，
 // 基準是它前一個指數交易日的收盤。持股第一天之前的點兩邊都是 null，走勢圖從持股第一天畫起
 const percentOf = (value: number | null | undefined) => (value == null ? null : value * 100)
@@ -56,12 +52,12 @@ const comparison = computed(() => {
     label: point.tradeDate,
     values: { portfolio: { value: percentOf(point.cumulative) }, taiex: { value: percentOf(point.benchmarkCumulative) } }
   }))
-  return { start: series[first]!.tradeDate, entries, benchmark: benchmarkReturn ?? null }
+  return { start: series[first]!.tradeDate, entries, benchmark: benchmarkReturn }
 })
 
 const comparisonSeries = computed<LineSeriesSpec[]>(() => [
   { code: 'portfolio', name: '你的持股', lineType: 'solid', symbol: 'circle', baseline: true },
-  { code: 'taiex', name: indexName.value, lineType: 'dashed', symbol: 'triangle' }
+  { code: 'taiex', name: BENCHMARK_NAME, lineType: 'dashed', symbol: 'triangle' }
 ])
 
 // 走勢圖的可及名稱：期間與終點的兩個數字（2026-10-07 a11y 盤點：原本沒有 role 與名稱）。同期間的逐年、逐月數字
@@ -71,7 +67,7 @@ const chartLabel = computed(() => {
   if (!result) return ''
   const portfolio = holdingsMetricText(result.twr, 'signedPct', '－', 2)
   const benchmark = comparison.value ? holdingsSignedPct(comparison.value.benchmark) : '－'
-  return `${result.from} 到 ${result.to} 的累積報酬走勢：你的持股 ${portfolio}，同期${indexName.value} ${benchmark}`
+  return `${result.from} 到 ${result.to} 的累積報酬走勢：你的持股 ${portfolio}，同期${BENCHMARK_NAME} ${benchmark}`
 })
 
 function pctAxis(value: number | null): string {
@@ -153,7 +149,7 @@ const skeletonYearRows = computed(() => Array.from({ length: yearCountHint.value
                  對照表跟下面逐年報酬同一個元件，中性色、不用漲跌色暗示好壞。
                  同日先放過一句答句「這樣進出，比同樣時間買賣大盤多／少 X 元」，使用者看到自己的數字：「這太傷心了請拿掉」——
                  不要把輸給大盤的金額寫成大字答句，只留表格裡的百分比 -->
-            <HoldingsMetricTable class="performance-page__pairs" :caption="`你的持股與${indexName}的報酬對照`" :rows="pairRows" :market-label="indexName" meaning-label="比的是" :loading="loading" />
+            <HoldingsMetricTable class="performance-page__pairs" :caption="`你的持股與${BENCHMARK_NAME}的報酬對照`" :rows="pairRows" :market-label="BENCHMARK_NAME" meaning-label="比的是" :loading="loading" />
 
             <StockMultiSeriesLineChart
               v-if="loading || comparison?.entries.length"
@@ -173,7 +169,7 @@ const skeletonYearRows = computed(() => Array.from({ length: yearCountHint.value
             </p>
 
             <p class="performance-page__footnote">
-              {{ totalReturn ? '兩邊都含現金股利：你的在除息日計入，大盤用加權報酬指數。' : '兩邊都不含股利。' }}大盤不扣交易成本，你的手續費與證交稅算在你這邊。<template v-if="!loading && sameFlowsOversold">你賣出的金額比同樣時間買大盤能拿回的還多，大盤那邊算不出資金加權報酬。</template>
+              兩邊都含現金股利：你的在除息日計入，大盤用加權報酬指數。大盤不扣交易成本，你的手續費與證交稅算在你這邊。<template v-if="!loading && sameFlowsOversold">你賣出的金額比同樣時間買大盤能拿回的還多，大盤那邊算不出資金加權報酬。</template>
             </p>
           </template>
         </template>
@@ -182,10 +178,10 @@ const skeletonYearRows = computed(() => Array.from({ length: yearCountHint.value
       <template v-if="loading || report">
         <section v-if="loading ? yearCountHint : yearlyRows.length" aria-labelledby="performance-period-title" :aria-busy="loading">
           <h2 id="performance-period-title" class="performance-page__section-title">逐年與逐月報酬</h2>
-          <HoldingsMetricTable :caption="`持股與${indexName}的逐年報酬`" :rows="loading ? skeletonYearRows : yearlyRows" :loading="loading" name-label="年度" value-label="你的持股" :market-label="indexName" meaning-label="交易日數" />
+          <HoldingsMetricTable :caption="`持股與${BENCHMARK_NAME}的逐年報酬`" :rows="loading ? skeletonYearRows : yearlyRows" :loading="loading" name-label="年度" value-label="你的持股" :market-label="BENCHMARK_NAME" meaning-label="交易日數" />
           <details v-if="loading || monthlyRows.length" class="performance-page__details app-disclosure">
             <summary>逐月報酬<span v-if="loading" class="app-skeleton app-skeleton--flow" aria-hidden="true">（12 個月）</span><template v-else>（{{ monthlyRows.length }} 個月）</template></summary>
-            <HoldingsMetricTable :caption="`持股與${indexName}的逐月報酬`" :rows="monthlyRows" name-label="月份" value-label="你的持股" :market-label="indexName" meaning-label="交易日數" />
+            <HoldingsMetricTable :caption="`持股與${BENCHMARK_NAME}的逐月報酬`" :rows="monthlyRows" name-label="月份" value-label="你的持股" :market-label="BENCHMARK_NAME" meaning-label="交易日數" />
           </details>
         </section>
 

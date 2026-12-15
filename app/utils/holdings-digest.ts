@@ -16,8 +16,8 @@ export interface DigestRiverBand {
   peRatioRiverBand: number
   knowledgeDate: string | null
   // 河流圖本益比（數據中台 riverPeRatio，2026-11-30）：河道判斷層級用的那個比值（收盤 ÷ 當天生效的近四季 EPS），跟位置永遠對得上；即時本益比的分母不同。
-  // 業務中台加進來之前沒有這一欄，收盤批次寫值之前是 null：沒有就只寫位置
-  riverPeRatio?: number | null
+  // 收盤批次寫值之前是 null：沒有就只寫位置
+  riverPeRatio: number | null
 }
 // 公告類四種（業務中台照轉數據中台的 POST /stocks/events，每一類是「資料到哪一天」加 entries；取不到時那一類是 null）
 export interface DigestAnnouncements {

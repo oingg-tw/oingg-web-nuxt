@@ -84,7 +84,7 @@ async function reauthenticate(password: string): Promise<string | null> {
 // 已用 Google／email 登入的人把 LINE 綁上來，之後用 LINE 登入就是這個帳號（業務中台 POST /auth/line/link 記下 LINE → 這個帳號）。
 // 只有這一條：不做 email 自動對應（使用者聽完風險後決定——LINE 不保證 email 驗證過）。綁定成功後業務中台會刪掉空的 line:{sub}。
 // 綁定會讓帳號多一種登入方式，所以最近 5 分鐘內沒登入過要先重新驗證（同刪帳號；業務中台也會再檢查一次）。
-// lineLinked 來自 GET /users/me：loading＝還在問；unknown＝讀不到或舊版 業務中台 沒有這欄（不給按鈕，按了也只會失敗）。
+// lineLinked 來自 GET /users/me：loading＝還在問；unknown＝讀不到（不給按鈕，按了也只會失敗）。
 // LINE 那一列一開始就畫、右邊先留按鈕大小的空位，說明也固定一句：原本等回應才長出那一列與說明，把下面的方案往下推 120～145px
 //（2026-10-20 正式建置量到 /profile 位移 0.013／0.048）。綁定與解除綁定在下面的 LINE 對話框（解除 2026-11-09，對話框 2026-11-24）
 const lineStatus = ref<'loading' | 'linked' | 'unlinked' | 'unknown'>('loading')
