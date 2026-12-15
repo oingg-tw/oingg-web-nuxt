@@ -226,7 +226,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   rdIntensity: {
-    pin: '631f63139ff3',
+    pin: '68d2dd85d9d4',
     definition:
       '每收到 100 元營收，公司拿多少去做研發。'
   },
