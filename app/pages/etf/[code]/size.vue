@@ -36,8 +36,8 @@ const custodyAnswer = computed(() => {
   const latest = custodyMonths.value[0]
   const first = custodyMonths.value.at(-1)
   if (!latest || !first) return null
-  // 最新一期的月增率用上游的（它拿得到更早的月份），沒有才用這裡算的
-  const rate = num('custodyAccountCountMonthlyChangeRate') ?? latest.change
+  // 月增率跟表格同一個算法；月資料只有一個月時才用上游的，而且要是同一個月（兩份快取的新舊可能差一期：00878 的 11 月戶數配到 10 月的 2.02%）
+  const rate = latest.change ?? (latest.yearMonth === etfFieldMonth('custodyAccountCountMonthlyChangeRate', etf.value) ? num('custodyAccountCountMonthlyChangeRate') : null)
   const pct = rate === null ? null : Math.abs(rate).toFixed(2)
   const change = rate === null ? '' : pct === '0.00' ? '，跟上個月持平' : `，比上個月${rate > 0 ? '增加' : '減少'} ${pct}%`
   const since = custodyMonths.value.length > 2 ? `；${monthText(first.yearMonth)}是 ${accounts(first.count)}` : ''
