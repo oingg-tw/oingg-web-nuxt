@@ -122,14 +122,14 @@ for (const device of DEVICES) {
 
     if (device.phone && route.startsWith('/screener/etf')) {
       const split = await page.evaluate(() => [...document.querySelectorAll('.smt-card__value dt')].flatMap((dt) => {
-        const match = /\d{4}-\d{2}/.exec(dt.textContent)
+        const match = /\d{4}\u2060?-\u2060?\d{2}/.exec(dt.textContent)
         if (!match || !dt.firstChild) return []
         const range = document.createRange()
         range.setStart(dt.firstChild, match.index)
         range.setEnd(dt.firstChild, match.index + match[0].length)
         return new Set([...range.getClientRects()].map(r => Math.round(r.top))).size > 1 ? [dt.textContent] : []
       }))
-      const labels = await page.locator('.smt-card__value dt').filter({ hasText: /\d{4}-\d{2}/ }).count()
+      const labels = await page.locator('.smt-card__value dt').filter({ hasText: /\d{4}\u2060?-\u2060?\d{2}/ }).count()
       if (!labels) fail(key, 'ETF 卡片沒有帶月份的欄名，量不到')
       for (const label of new Set(split)) fail(key, `ETF 卡片欄名「${label}」在月份中間折行`)
     }

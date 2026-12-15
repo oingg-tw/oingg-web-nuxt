@@ -89,7 +89,7 @@ await page.waitForTimeout(800)
 check(patches.join(' | ') === 'e-a {"lastColumnPresetId":null}', '選內建的「基本欄位」→ 這一組的記憶清掉（null）', patches.join(' | '))
 await choose(1, '上游拿掉一欄')
 const heads = (await page.locator('.smt-table-view .el-table__header th .screener-result-table__column-label').allTextContents()).join('、')
-check(/^代號、名稱、規模( \d{4}-\d{2})?$/.test(heads), '欄位組合裡上游拿掉的欄位不畫（表頭不是欄位 id）', heads)
+check(/^代號、名稱、規模( \d{4}-\d{2})?$/.test(heads.replaceAll(String.fromCharCode(0x2060), '')), '欄位組合裡上游拿掉的欄位不畫（表頭不是欄位 id）', heads)
 
 // 連按兩個 ×（2026-11-09 起條件一改就查、不再等 0.6 秒）：兩次存檔要一個接一個，先送的那份晚寫進去，帳號就存回舊條件
 await choose(0, '三個條件')
