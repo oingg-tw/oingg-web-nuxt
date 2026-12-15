@@ -31,9 +31,11 @@ const props = defineProps<{
   partCodes?: string[]
   // 成分的顯示名稱，由呼叫端從型錄取（這個元件不碰型錄）。
   partNames?: string[]
-  // 要變號的成分（業外損益組成的財務成本是正數、是支出），與小項併進哪一個其他（成分代碼對成分代碼），見 METRIC_PAGES
+  // 要變號的成分（業外損益組成的財務成本是正數、是支出），小項併進哪一個其他（成分代碼對成分代碼），與只揭露合計的期別改畫哪一支合計，
+  // 見 METRIC_PAGES
   negatedPartCodes?: string[]
   partOthers?: Record<string, string>
+  partTotals?: Record<string, string>
   // 一起畫的第二支指標（METRIC_PAGES 的 compareMetricCode）。**由我們決定，沒有選單。**
   // 2026-09-29 一度做成讓讀者自選的下拉：候選是型錄裡所有同單位的指標，於是毛利率頁列出 33 項、
   // 負債比率頁列出 41 項，裡面大半是這家公司根本沒有的（2330 也選得到銀行專用的資本適足率）。
@@ -88,6 +90,7 @@ const codesRef = computed(() => [
   props.metricCode,
   ...(props.holdingMetricCode ? [props.holdingMetricCode] : []),
   ...(props.partCodes ?? []),
+  ...Object.values(props.partTotals ?? {}),
   ...(compareCode.value ? [compareCode.value] : []),
   ...(rightCode.value ? [rightCode.value] : [])
 ])
@@ -132,12 +135,16 @@ const allPoints = computed(() => {
   const list = disclosed.value
     .map((entry) => {
       const point = entry.values[metricCode.value]
+      const partCodes = props.partCodes ?? []
+      // 沒有明細的那一組：合計畫在其餘那一層，同組的其他幾項是 null（沒揭露，不是 0），提示框不列
+      const undetailed = undetailedTotals(entry.values, props.partTotals)
       // 挑期別的規則跟組成表共用同一支（shared/utils/metric-composition.ts），所以圖與表不會各自
       // 判斷一次而給出不同的期別集合。
       const parts = compositionRow({
         parent: point?.value ?? null,
-        parts: (props.partCodes ?? []).map(code => signedPart(code, entry.values[code]?.value ?? null))
-      })?.parts ?? null
+        parts: partCodes.map(code => signedPart(code, entry.values[undetailed[code] ?? code]?.value ?? null))
+      })?.parts.map((value, i) => (undetailed[props.partOthers?.[partCodes[i]!] ?? ''] ? null : value)) ?? null
+      const undetailedNames = Object.values(undetailed).map(code => METRIC_PAGES.find(page => page.metricCode === code)?.topic.replace('每股', ''))
       // 畫成「未拆解」的那一根：為什麼拆不開寫在成分那幾格（合計有值，不帶這一則，見 periodNotesText）
       const unsplit = !!props.partCodes?.length && !parts
       return {
@@ -146,7 +153,8 @@ const allPoints = computed(() => {
         value: point?.value ?? null,
         nullReason: point?.nullReason ?? null,
         // 這一期的說明（2026-11-21）：柱狀圖與堆疊圖的提示框接在數字下面
-        remark: periodNotesText([point, ...(unsplit ? props.partCodes!.map(code => entry.values[code]) : [])], unsplit) || undefined,
+        remark: periodNotesText([point, ...(unsplit ? partCodes.map(code => entry.values[code]) : [])], unsplit)
+          + (undetailedNames.length ? `這一期的財報沒有揭露${undetailedNames.join('、')}的明細，圖上是合計。` : '') || undefined,
         parts
       }
     })
@@ -236,9 +244,9 @@ const stacked = computed(() => {
   if (!usable) return null
   const order = names.map((_, i) => i).sort((a, b) => Math.abs(usable.parts![b]!) - Math.abs(usable.parts![a]!))
   // 全期都是 0 的成分不畫（2330 的每股預期信用減損在每一期都是 0）。
-  const shown = order.filter(i => points.value.some(point => point.parts && point.parts[i] !== 0))
+  const shown = order.filter(i => points.value.some(point => point.parts?.[i]))
   if (!shown.length) return null
-  const layers = shown.map(i => ({ name: names[i]!, values: points.value.map(point => point.parts?.[i] ?? 0) }))
+  const layers = shown.map(i => ({ name: names[i]!, values: points.value.map(point => (point.parts ? point.parts[i] ?? null : 0)) }))
   // 拆不開的期別：成分全部 0，總額整根放進中性層。這一層完全是 0 的話就不加，否則 93% 的公司會多
   // 一個永遠空白的圖例。
   const unsplit = points.value.map(point => (point.parts ? 0 : (point.value ?? 0)))

@@ -32,6 +32,13 @@ export function compositionRow(input: CompositionInput): CompositionResult | nul
   return { parent, parts: parts.map(value => value ?? 0) }
 }
 
+// 一期裡只有合計、沒有明細的那幾組（2026-12-15，業外損益組成：2013～2017 年的財報多半只揭露其他收入、其他利益及損失的合計，數據中台把明細從 0
+// 改成空值）。partTotals 是「其餘那一項 → 那一組的合計」；其餘沒有值、合計有值的才回傳。圖把合計畫在其餘那一層，恆等式照驗：
+// 同組有一項其實有值的話會重複計算、對不起來，那一期照舊整根未拆解
+export function undetailedTotals(values: CompositionCells['values'], partTotals: Record<string, string> = {}): Record<string, string> {
+  return Object.fromEntries(Object.entries(partTotals).filter(([rest, total]) => values[rest]?.value == null && values[total]?.value != null))
+}
+
 // 一支指標的組成頁畫不畫得成（StockMetricCompositionSection 的圖與表、那一頁的 noindex 與描述讀同一份）：拆得開的期別（rows）至少兩期，
 // 而且至少有一個成分不是每一期都 0（shown，成分的位置；每一期都 0 的不畫也不列）。只有一個成分有東西也畫：2615 萬海的營業費用全部是管理費用，
 // 原本要兩個成分以上，那一頁整段不畫、是空白的（2026-11-28）。unsplit 是合計有值、拆不開的期別，圖上畫成「未拆解」。

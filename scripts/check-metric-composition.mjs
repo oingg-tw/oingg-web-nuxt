@@ -3,7 +3,7 @@
 // 跑：node scripts/check-metric-composition.mjs
 import assert from 'node:assert/strict'
 // shared/utils/metric-composition.ts 沒有 import，Node 直接剝型別載入（2026-10-08，取代原本用正規表達式剝型別註記的做法）
-import { COMPOSITION_TOLERANCE, compositionRow, compositionTableColumns, foldSmallLayers, metricComposition, SMALL_LAYER_SHARE } from '../shared/utils/metric-composition.ts'
+import { COMPOSITION_TOLERANCE, compositionRow, compositionTableColumns, foldSmallLayers, metricComposition, SMALL_LAYER_SHARE, undetailedTotals } from '../shared/utils/metric-composition.ts'
 
 assert.equal(COMPOSITION_TOLERANCE, 0.03, '容差是 5 × 0.005 的進位預算，改動要連同註解一起想清楚')
 
@@ -33,6 +33,18 @@ assert.equal(compositionRow({ parent: null, parts: [1, 2, 3, null] }), null)
 // 容差是雙向的，而且剛好在邊界上要通過（0.03 是「各項進位加起來」的上限，不是「超過就錯」的下限）。
 assert.ok(compositionRow({ parent: 10, parts: [5, 4.97, null, null] }), '差 0.03 應該通過')
 assert.equal(compositionRow({ parent: 10, parts: [5, 4.96, null, null] }), null, '差 0.04 應該擋掉')
+
+// 只揭露合計的那一組（undetailedTotals，2026-12-15）。2330 2016Q4 近四季的業外損益：其他收入有明細，其他利益及損失只有合計 0.05。
+// 沒有合計時差 0.06、整期未拆解；合計放在其餘那一項就對得起來（0.24＋0.01＋0.05＋0.13−0.13＝0.30，母項 0.31）
+const cell = value => ({ value })
+const tsmc2016 = { interest: cell(0.24), dividend: cell(0), otherRest: cell(0.01), fx: cell(null), gainsRest: cell(null), associates: cell(0.13), finance: cell(-0.13), other: cell(0.01), gains: cell(0.05) }
+const totals = { otherRest: 'other', gainsRest: 'gains' }
+const tsmcParts = read => ['interest', 'dividend', 'otherRest', 'fx', 'gainsRest', 'associates', 'finance'].map(code => tsmc2016[read[code] ?? code].value)
+assert.deepEqual(undetailedTotals(tsmc2016, totals), { gainsRest: 'gains' }, '其他收入有明細，不換成合計')
+assert.equal(compositionRow({ parent: 0.31, parts: tsmcParts({}) }), null)
+assert.deepEqual(compositionRow({ parent: 0.31, parts: tsmcParts(undetailedTotals(tsmc2016, totals)) })?.parts, [0.24, 0, 0.01, 0, 0.05, 0.13, -0.13])
+assert.deepEqual(undetailedTotals({ ...tsmc2016, gains: null }, totals), {}, '合計也沒有值就不換')
+assert.deepEqual(undetailedTotals(tsmc2016), {}, '沒有登記合計的指標照舊')
 
 // ---- 小項併進「其他」（foldSmallLayers）----
 assert.equal(SMALL_LAYER_SHARE, 0.02, '門檻是量過畫面才訂的，改動要重量（見 metric-composition.ts）')
