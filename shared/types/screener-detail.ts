@@ -106,6 +106,8 @@ export interface EtfMonthlyPoint {
   dcaAmount?: number | null
   dcaAccountCount?: number | null
   marketShareRate: number | null
+  // 集保戶數（業務中台 00211，2026-12-15）：同一個日曆月，2026-08 起；集保還沒公布那個月、或集保沒有這檔是 null
+  custodyAccountCount?: number | null
   nav: number | null
   statutoryAumThreshold: number | null
   belowStatutoryThreshold: boolean | null

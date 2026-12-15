@@ -29,15 +29,19 @@ const answer = computed(() => {
 })
 const tableItems = computed(() => ['規模', '受益人數', ...(hasUnits.value ? ['受益權單位數'] : []), '淨申購', ...(hasDca.value ? ['定期定額金額'] : []), ...(hasDcaAccounts.value ? ['定期定額戶數'] : []), ...(hasShare.value ? ['市占率'] : [])])
 
-// 集保戶數（2026-12-14）：篩選結果的集保戶數格子連到這一段（#etf-custody）。集保結算所只有最新一期，沒有逐月的，所以只有一句；月份是集保自己的
+// 集保戶數（2026-12-14）：篩選結果的集保戶數格子連到這一段（#etf-custody）。月份是集保自己的；逐月表 2026-08 起（12-15，使用者
+// 「要，請數據中台補集保戶數逐月資料」），每個月多一列
+const custodyMonths = computed(() => etfCustodyMonths(data.value?.monthly ?? null, { yearMonth: etfFieldMonth('custodyAccountCount', etf.value), count: num('custodyAccountCount') }))
 const custodyAnswer = computed(() => {
-  const count = num('custodyAccountCount')
-  const month = etfFieldMonth('custodyAccountCount', etf.value)
-  if (count === null || !month) return null
-  const rate = num('custodyAccountCountMonthlyChangeRate')
+  const latest = custodyMonths.value[0]
+  const first = custodyMonths.value.at(-1)
+  if (!latest || !first) return null
+  // 最新一期的月增率用上游的（它拿得到更早的月份），沒有才用這裡算的
+  const rate = num('custodyAccountCountMonthlyChangeRate') ?? latest.change
   const pct = rate === null ? null : Math.abs(rate).toFixed(2)
   const change = rate === null ? '' : pct === '0.00' ? '，跟上個月持平' : `，比上個月${rate > 0 ? '增加' : '減少'} ${pct}%`
-  return `${monthText(month)}的集保戶數是 ${accounts(count)}${change}。`
+  const since = custodyMonths.value.length > 2 ? `；${monthText(first.yearMonth)}是 ${accounts(first.count)}` : ''
+  return `${monthText(latest.yearMonth)}的集保戶數是 ${accounts(latest.count)}${change}${since}。`
 })
 </script>
 
@@ -74,7 +78,23 @@ const custodyAnswer = computed(() => {
       <p class="hub-answer">規模跌破法定門檻、而且一段時間沒有回升，ETF 可能依規定下市清算（以發行投信的公告為準）。基金月報的資料從 2024 年 1 月起。</p>
     </StockQuestionSection>
     <StockQuestionSection v-if="custodyAnswer" id="etf-custody" :question="`${shortName}（${code}）的集保戶數有多少？`" :answer="custodyAnswer">
-      <p class="hub-answer">集保戶數是臺灣集中保管結算所每月公布、透過集保持有這檔 ETF 的戶數，跟受益人數的算法不同，通常略少。</p>
+      <SharedTable v-if="custodyMonths.length > 1" :label="`${shortName}每月集保戶數`" :caption="`${shortName} ${code} 每月集保戶數（臺灣集中保管結算所，新的在上）`">
+        <thead>
+          <tr>
+            <th scope="col">月份</th>
+            <th scope="col" class="seo-table__num">集保戶數</th>
+            <th scope="col" class="seo-table__num">比上個月</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in custodyMonths" :key="row.yearMonth">
+            <th scope="row">{{ row.yearMonth }}</th>
+            <td class="seo-table__num">{{ accounts(row.count) }}</td>
+            <td class="seo-table__num">{{ row.change === null ? '－' : fixedSignedRateText(row.change) }}</td>
+          </tr>
+        </tbody>
+      </SharedTable>
+      <p class="hub-answer">集保戶數是臺灣集中保管結算所每月公布、透過集保持有這檔 ETF 的戶數，跟受益人數的算法不同，通常略少。逐月資料從 2026 年 8 月起。</p>
     </StockQuestionSection>
   </EtfPage>
 </template>
