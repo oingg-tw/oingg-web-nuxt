@@ -106,5 +106,3 @@ export function tradingStatusItems(statuses: TradingStatuses | null | undefined)
   if (statuses.attention && !disposed && !clauses.length) items.push({ label: '注意股', text: `注意股票（${monthDay(statuses.attention.tradeDate, false)} 公布）` })
   return items
 }
-
-export const tradingStatusTexts = (statuses: TradingStatuses | null | undefined): string[] => tradingStatusItems(statuses).map(item => item.text)

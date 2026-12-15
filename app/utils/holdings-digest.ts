@@ -246,12 +246,6 @@ export function nextDayWords(today: string, next: string | null): { title: strin
   return { title: `下一個交易日（${monthDay(next)} 週${weekdayOf(next)}）有什麼？`, lead: `${monthDay(next)}` }
 }
 
-// 河道位置是哪一天的收盤：列出來的幾檔裡最新的那一天
-export function closeDateNote(entries: DigestRiverBand[]): string | null {
-  const latest = entries.map(entry => entry.knowledgeDate).filter((day): day is string => !!day).sort().at(-1)
-  return latest ? `收盤資料 ${monthDay(latest)}` : null
-}
-
 // 每一塊底下那一行：重大訊息到哪一刻、收盤資料（注意股與處置股的名單、河道位置）是哪一天；列出注意股或處置股時照全站規則寫交易所的出處
 //（2026-11-24，證交所網站使用條款第 8 條）
 export function eventsNote(events: DigestStockEvents | undefined, closeDates: (string | null | undefined)[] = []): { text: string | null; credit: string | null } {

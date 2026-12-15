@@ -30,7 +30,7 @@ const unseen = useInboxUnseen()
     <!-- 有未讀的站內信時（2026-11-16）圖示右上角疊數字，不佔寬度（logo 才不會移動）；選單裡多一列「站內信」 -->
     <button type="button" class="app-bar-item mobile-header__btn" @click="toggle('menu')">
       <el-icon aria-hidden="true"><Menu /></el-icon>選單
-      <span v-if="unseen" class="mobile-header__badge" aria-hidden="true">{{ unseenText(unseen) }}</span>
+      <span v-if="unseen" class="app-bar-item__badge mobile-header__badge" aria-hidden="true">{{ unseenText(unseen) }}</span>
       <span v-if="unseen" class="visually-hidden">，{{ unseen }} 則未讀站內信</span>
     </button>
     <!-- 「logo/站名 請水平置中」：兩顆按鈕一樣寬，justify-content: space-between 把 logo 放在正中間（.mobile-header）。原本左右各一個
@@ -87,26 +87,12 @@ const unseen = useInboxUnseen()
   }
 }
 
-/* 未讀站內信的數字（2026-11-16）：疊在選單圖示右上角，不佔寬度；樣子同頁首「帳號」上的那個（UserMenuButton） */
 .mobile-header__btn {
   position: relative;
 }
 
 .mobile-header__badge {
-  position: absolute;
-  top: 0.125rem;
   left: 1.375rem;
-  min-width: 1.25rem;
-  height: 1.25rem;
-  box-sizing: border-box;
-  padding: 0 0.375rem;
-  border-radius: 999px;
-  background: var(--el-text-color-primary);
-  color: var(--el-bg-color);
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.25rem;
-  text-align: center;
 }
 
 /* flex-shrink: 0 like the buttons (.app-bar-item): without it the logo/name group, the widest child,

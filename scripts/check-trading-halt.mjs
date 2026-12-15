@@ -1,6 +1,8 @@
 // 摘要卡的停止買賣那一句（app/utils/trading-halt.ts）。前三例是 2026-10-22 業務中台 GET /stocks 的真實資料。Run: node scripts/check-trading-halt.mjs
 import assert from 'node:assert/strict'
-import { delistingText, tradingHaltText, tradingStatusItems, tradingStatusTexts } from '../app/utils/trading-halt.ts'
+import { delistingText, tradingHaltText, tradingStatusItems } from '../app/utils/trading-halt.ts'
+
+const tradingStatusTexts = statuses => tradingStatusItems(statuses).map(item => item.text)
 
 // 1516 川飛：減資換發中
 assert.equal(tradingHaltText({ status: 'active', reason: 'capital_reduction', haltStartDate: '2026-10-15', haltEndDate: '2026-10-23', resumeDate: '2026-10-27' }), '停止買賣中（減資換發，10/15～10/23），預計 10/27 恢復')

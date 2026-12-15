@@ -15,14 +15,7 @@ export interface DailyPriceHistoryEntry {
   volume: number | null
 }
 
-// Extracted 2026-09-17 out of stock/[code].vue's own top-of-file logic (unchanged, just moved),
-// per direct request ("整頁滑動的概念完全捨棄...只有Header部分會長相一樣") — 股利怎麼來/財務報表
-// moved out to their own real routes (dividend-source.vue/financial-statements.vue), each needing
-// the exact same StockSummaryCard header stock/[code].vue itself renders, so this is the shared
-// slice both the main page and those new pages call instead of stock/[code].vue duplicating its
-// own fetch/computed logic twice more. See stock/[code].vue's own git history for this logic's
-// original comments (real bugs fixed: dividendYield mismatch 2026-09-14, /api/stocks 404 2026-09-14,
-// change/volume 404 2026-09-14) — none of that reasoning changed, only its location.
+// 個股每一頁最上面那張摘要卡（StockSummaryCard）的資料，各頁共用這一支
 export function useStockDetailSummary(code: Ref<string>) {
   const { data: summary } = useStockSummary(code)
   const { data: profile, pending: profilePending, error: profileError, refresh: refreshProfile } = useCompanyProfile(code)

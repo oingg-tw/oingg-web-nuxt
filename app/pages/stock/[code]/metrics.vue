@@ -20,9 +20,7 @@ import type { FinancialCard } from '~/utils/financial-profile'
 //
 // ## 手風琴為什麼是原生 <details>
 //
-// 重用 main.css 既有的 `.hub-details`（index.vue 與 industry/[sector].vue 已在用），它的註解自己
-// 寫明「收合狀態也完整在 SSR HTML 裡，爬蟲與 check-click-depth.mjs 的 regex 兩種狀態都讀得到」。
-// 這是整個選型的唯一理由：**check-click-depth.mjs 用 regex 讀原始 HTML、不跑瀏覽器**，而這一頁是
+// 收合狀態也完整在 SSR HTML 裡，爬蟲與 check-click-depth.mjs 的 regex 兩種狀態都讀得到。這是整個選型的唯一理由：**check-click-depth.mjs 用 regex 讀原始 HTML、不跑瀏覽器**，而這一頁是
 // 那 60 幾頁唯一的集中入口。SharedExpandToggle 的內容是 v-if，收合時連結根本不在 HTML 裡，會直接
 // 斷鏈；el-collapse 同樣的問題再加一組 role="button" 的 div。
 //
@@ -391,9 +389,8 @@ const { breadcrumbs } = useStockPageSeo({
   gap: 8px;
 }
 
-/* 不用 main.css 的 .hub-details（2026-09-28「如果要用類似表格的形式呈現，那就不需要放在卡片中，
-   這樣版面更乾淨」）。那一支給的是卡片外觀——外框、圓角、底色、四邊 16px 內距——而這一頁的內容
-   本來就是表格，卡片只是多一層框。這裡只留「一條分隔線 + 可點的標題列」，內容齊左貼齊表格。 */
+/* 每一類不放進卡片（2026-09-28「如果要用類似表格的形式呈現，那就不需要放在卡片中，這樣版面更乾淨」）：
+   這裡只留「一條分隔線 + 可點的標題列」，內容齊左貼齊表格。 */
 /* 分隔線是全站表格那一條淡的（--app-divider，2026-10-23；原本是元件外框那個 3:1 的深灰）；第一組上面也一條，整串上下對稱 */
 .stock-metric-index-page__group {
   border-bottom: 1px solid var(--app-divider);

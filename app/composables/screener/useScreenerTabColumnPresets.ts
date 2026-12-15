@@ -421,7 +421,6 @@ export function useScreenerTabColumnPresets(ctx: {
     ensureOverviewColumnPreset,
     // 頁面要用的。
     switchColumnPreset,
-    addColumnPresetOption,
     newColumnPresetDialogVisible,
     openNewColumnPresetDialog,
     confirmCustomColumnPreset,

@@ -27,17 +27,13 @@ export type ThemeColor = 'GOLD' | 'BLUE' | 'GREEN' | 'PURPLE' | 'ORANGE' | 'RED'
 // hardcode --el-color-danger/success directly for an "up"/"down" class in the first place.
 //
 // 'ACCESSIBLE' is a third, independent option — not a variant of ASIA or WESTERN — built
-// from docs/ui-ux/色盲友善股票介面設計.md's recommended IBM blue/orange pair (also independently
-// recommended in docs/Dark-Mode Homepage Design Guide .md for the same CVD reasons; Bloomberg
-// uses the same blue/red-family swap in its own CVD mode). Deliberately its own palette
-// rather than a config of ASIA/WESTERN's red/green, since no amount of red/green retuning
-// clears the red-green confusion line for protanopia/deuteranopia (~8% of men) — see that
-// doc's "混淆線" section. Contrast re-verified against this app's actual dark surfaces
-// (#121212/#1e1e1e/#2a2a2a, not the doc's own #131722 reference bg) — both colors clear
-// 4.5:1 (AA normal text) against page and card, and 3:1 (AA UI/large text) against overlay.
+// from IBM's colour-blind-safe blue/orange pair (Bloomberg uses the same blue/red-family swap
+// in its own CVD mode). Deliberately its own palette rather than a config of ASIA/WESTERN's
+// red/green, since no amount of red/green retuning clears the red-green confusion line for
+// protanopia/deuteranopia (~8% of men). The two colours and their contrast numbers: theme.css.
 export type MarketConvention = 'ASIA' | 'WESTERN' | 'ACCESSIBLE'
 
-// LIGHT, not DARK — per 首頁.md §4 (2026-09-06 update): "決定預設主題的關鍵原則是session長度而非
+// LIGHT, not DARK — per oingg-conductor-ts docs/3_audiences/前端工程師/首頁.md §4 (2026-09-06 update): "決定預設主題的關鍵原則是session長度而非
 // 美學"，正對比極性（深字淺底）在短暫瀏覽情境（如首次造訪的行銷頁）更利可讀與校對，深色留給使用者
 // 自己切換。Only affects genuinely first-time visitors — this is the `useCookie` default, used
 // only when no 'theme-mode' cookie exists yet; anyone who already has one (including everyone

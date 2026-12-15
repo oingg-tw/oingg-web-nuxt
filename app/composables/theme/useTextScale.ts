@@ -1,7 +1,5 @@
-// 字型大小 — added 2026-09-16 per direct request, alongside
-// docs/0_researches/數位無障礙文字縮放標準與字級階層工程實施規範.md (oingg-conductor-ts). That
-// research doc's own conclusion: a custom scale control is WCAG Technique G178, not the
-// recommended path (browser-native zoom, Technique G142, is).
+// 字型大小 — added 2026-09-16 per direct request. A custom scale control is WCAG Technique
+// G178, not the recommended path (browser-native zoom, Technique G142, is).
 //
 // Re-scoped 2026-09-17 per direct request, after being shown 通傳會 (NCC)'s own 網站無障礙規範
 // 2.0 版 PDF — that government standard's own reference implementation uses a modest 3-step

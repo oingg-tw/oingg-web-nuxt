@@ -5,10 +5,8 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   // 部落格文章 2026-11-20 起在業務中台（管理站寫、人按發布），經 /api/cached 讀；@nuxt/content、content/blog 與 D1 都拿掉了
   modules: ['@element-plus/nuxt', '@nuxtjs/robots', '@nuxtjs/sitemap'],
-  // Real production domain (see docs/0_researches/oingg.com 首頁背景漸層設計研究報告.md — the
-  // actual intended domain, currently just a Squarespace placeholder, not deployed yet per
-  // this repo's own memory of "zero deploy config"). Both @nuxtjs/robots and @nuxtjs/sitemap
-  // need this for absolute URLs (sitemap <loc> entries, the "Sitemap:" line in robots.txt).
+  // 正式網域。現在還是 Squarespace 的「Coming Soon」，網站只有 DEV（見 CLAUDE.md 的 Facts the code doesn't show）。@nuxtjs/robots 與
+  // @nuxtjs/sitemap 靠它寫絕對網址（sitemap 的 <loc>、robots.txt 的 Sitemap: 那一行）
   site: {
     url: 'https://oingg.com'
   },
@@ -27,14 +25,12 @@ export default defineNuxtConfig({
   // blog posts come from 業務中台 through server/api/__sitemap__/blog.get.ts (published only,
   // /blog/{slug}) and land in `pages` with the app sources.
   //
-  // Split into two sitemaps under one index (2026-09-19): `pages` (the static app routes plus
-  // the blog posts) and `stocks` (~13,000 per-stock URLs, fed at request time by the Nitro
-  // handler server/api/__sitemap__/stocks.get.ts, chunked). The stock list lives in 業務中台, so it
-  // can't be enumerated at build time the way the blog's own markdown files can.
+  // Three sitemaps under one index (2026-09-19): `pages` (the static app routes plus the blog
+  // posts), `hubs` (below) and `stocks` (the per-stock URLs, fed at request time by the Nitro
+  // handler server/api/__sitemap__/stocks.get.ts, chunked: the stock list lives in 業務中台).
   sitemap: {
-    // Per-visitor pages (settings, holdings, watchlist, account, calendar, the internal design
-    // page) carry `robots: noindex` in their own useSeoMeta and must not be advertised here either
-    // — a noindex URL inside a sitemap is a contradiction Search Console reports (2026-09-19).
+    // Per-visitor pages (settings, holdings, watchlist, account, calendar) carry `robots: noindex`
+    // in their own useSeoMeta and must not be advertised here either — a noindex URL inside a sitemap is a contradiction Search Console reports (2026-09-19).
     // /industries/sensitivity：2026-11-04 先隱藏、導到 /industries/cycle（見那一頁），導走的網址不放進網站地圖
     // /industries 與 /industries/overview：2026-11-09 產業索引先隱藏，/industries 畫殖利率分析（標準網址是 /industries/dividend），overview 導回 /industries
     // /industries/** 與 /industry/**：產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」），轉到首頁（見 routeRules）
@@ -48,7 +44,7 @@ export default defineNuxtConfig({
         sources: ['/api/__sitemap__/stocks'],
         chunks: true
       },
-      // The hub pages' dynamic routes（/industry/…, /rank/…, /metrics/{slug}）—
+      // The hub pages' dynamic routes（/rank/…, /learn/lessons/…, /macro/…, /etf/…, /preferred/…, /reit/…）—
       // server/api/__sitemap__/hubs.get.ts, from the same cached datasets the pages render
       // (2026-09-19, the SEO build). The static hub indexes are auto-discovered under `pages`.
       hubs: {

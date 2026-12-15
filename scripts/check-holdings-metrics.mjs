@@ -4,7 +4,7 @@
 // Run: node scripts/check-holdings-metrics.mjs
 import { readFileSync } from 'node:fs'
 import { BANNED_WORDS } from '../shared/utils/compliance-words.ts'
-import { COVARIANCE_MIN_DAYS, NO_RISK_FREE, UNDER_A_YEAR, coverageText, firstReason, holdingsMetricText, partialCoverageText, riskFreeLine, sampleShortfall } from '../app/utils/holdings-metrics.ts'
+import { COVARIANCE_MIN_DAYS, NO_RISK_FREE, UNDER_A_YEAR, firstReason, holdingsMetricText, partialCoverageText, riskFreeLine, sampleShortfall } from '../app/utils/holdings-metrics.ts'
 
 let failures = 0
 const assert = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
@@ -51,9 +51,6 @@ console.log('(c) 取不到無風險利率')
 
 console.log('第二批（業務中台 9d691cd）')
 {
-  const r = fixture('a-normal-1y.risk')
-  assert(coverageText(r.fundamentals.peCoverage) === '涵蓋 88% 市值', '0056 沒有本益比：涵蓋 88%')
-  assert(coverageText(1) === null, '全部涵蓋時不寫')
   const b = fixture('b-short-window.realized')
   assert(b.tradeStats.sellCount === 0 && b.tradeStats.winRate === null, '沒有賣出的期間：統計全是 null（頁面改寫「這段期間沒有賣出」）')
 }

@@ -16,9 +16,8 @@ import { Bell, Setting } from '@element-plus/icons-vue'
 //     server pass, desyncing the shared id counter against the client's document-order run. That is
 //     why the ClientOnly was there at all, so removing the dialog removes the reason for it too.
 //
-// Its own floating "Home" button was removed earlier, 2026-09-19 (interface-complexity review): the
-// docs/0_researches/退休族流暢數位瀏覽體驗的架構規範與人機工程實踐.md reference lists a floating
-// corner button as a reach/discoverability anti-pattern for this audience. The one entry point is
+// Its own floating "Home" button was removed earlier, 2026-09-19 (interface-complexity review): a
+// floating corner button is a reach/discoverability anti-pattern for this audience. The one entry point is
 // AppMobileHeader.vue's 選單 button — 選單/搜尋 must stay reachable below 1280px, since that is the
 // only nav a phone visitor has once the desktop header hides itself.
 //

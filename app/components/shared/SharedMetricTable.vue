@@ -1166,8 +1166,8 @@ watch(() => props.loading, (loading, wasLoading) => {
   cursor: pointer;
 }
 
-/* text-decoration: none only by default — per docs/ui-ux/無障礙網站色彩規範.md's G183
-   guidance, an underline-free link needs SOME non-color state change to still read as a
+/* text-decoration: none only by default — per WCAG technique G183, an underline-free link
+   needs SOME non-color state change to still read as a
    link rather than plain text, since color: inherit means it carries zero color difference
    from the surrounding cell text either. The row itself already affords "clickable" via
    cursor:pointer/hover highlight, so this only needs to confirm it specifically on

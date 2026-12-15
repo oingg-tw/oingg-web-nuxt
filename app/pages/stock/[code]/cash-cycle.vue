@@ -78,7 +78,7 @@ const isStale = computed(() => hasCycle.value && newestPeriod.value !== null && 
 const days = (value: number | null): string => (value === null ? '－' : minusSign(`${value.toFixed(1)} 天`))
 
 // 恆等式自己驗一次再宣稱。容許值取 ±0.05 天：三個子項各自四捨五入到小數點後兩位，相加的誤差不會超過
-// 這個量級。對不起來就不印算式——跟 /dividend-source 的 reconciles() 同一條原則：不宣稱，不是不顯示。
+// 這個量級。對不起來就不印算式：不宣稱，不是不顯示。
 const closes = (parts: number[], total: number | null): boolean =>
   total !== null && Math.abs(parts.reduce((a, b) => a + b, 0) - total) <= 0.05
 
@@ -186,7 +186,7 @@ const { breadcrumbs } = useStockPageSeo({
       :answer="cycleAnswer"
       :answer-skeleton="seriesPending ? `${stockShortName}（${code}）2026 Q2 近四季的現金轉換循環 00.0 天：存貨 00.0 天、收款 00.0 天、付款 00.0 天。` : null"
     >
-      <!-- 互動時間軸包在卡片裡，跟 /dividend-source 同一個理由（2026-09-26「希望用戶知道底下的上下
+      <!-- 互動時間軸包在卡片裡（2026-09-26「希望用戶知道底下的上下
            一步跟圖表一組的」）：標題、圖、說明、按鈕是同一個元件的四部分，散在區塊裡沒有邊界的話
            按鈕讀起來像頁面層級的控制項。 -->
       <StockCashCycleTimeline v-if="latest" :entry="latest" />
@@ -264,7 +264,7 @@ const { breadcrumbs } = useStockPageSeo({
 
 <style scoped>
 
-/* 運算子獨立一欄，跟 /dividend-source 的損益表同一個做法：<th scope="row"> 是那一列的名字，
+/* 運算子獨立一欄：<th scope="row"> 是那一列的名字，
    「＋應收帳款收現天數」不是一個可搜尋的字串。 */
 .stock-cash-cycle-page__op {
   width: 1%;

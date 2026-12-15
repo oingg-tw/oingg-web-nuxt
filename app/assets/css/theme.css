@@ -383,7 +383,7 @@ html[data-market='WESTERN'] {
   --price-down-color: var(--el-color-danger);
 }
 
-/* 色盲友善：IBM 的藍／橘（docs/ui-ux/色盲友善股票介面設計.md），紅綠怎麼調都過不了紅綠色盲的混淆線。深色 #648FFF／#FE6100 對頁面／
+/* 色盲友善：IBM 的藍／橘，紅綠怎麼調都過不了紅綠色盲的混淆線。深色 #648FFF／#FE6100 對頁面／
    卡片／浮層 6.17／5.49／4.73:1；淺色另挑（2026-08-31，同一組 hex 對淺色面只有 2.74:1）#1A53C4／#A84500，色相不變、對淺色面 ≥5.38:1。 */
 html.dark[data-market='ACCESSIBLE'] {
   --price-up-color: #648fff;

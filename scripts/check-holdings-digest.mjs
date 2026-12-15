@@ -11,7 +11,7 @@ import { formatMoney } from '../shared/utils/number-format.ts'
 import { securityPath } from '../shared/utils/hub-slugs.ts'
 import { negativeEventLabel, taipeiMinute } from '../app/utils/stock-news.ts'
 import {
-  announcementSection, attentionSection, closeDateNote, dispositionSection, eventSections, eventsNote, exRightsSection, meetingSection, monthRows,
+  announcementSection, attentionSection, dispositionSection, eventSections, eventsNote, exRightsSection, meetingSection, monthRows,
   nextDayWords, paidTodaySection, paymentSection, revenueSection, riverSection
 } from '../app/utils/holdings-digest.ts'
 
@@ -80,8 +80,6 @@ const river = riverSection(bands)
 assert.equal(river.label, '本益比')
 assert.deepEqual(items(river), [['2303', null, true, null, '在近 5 年河流圖的破底', null], ['2454', '11.82 倍', true, null, '在近 5 年河流圖的底層', null]])
 assert.deepEqual(river.items.map(item => item.to), ['/stock/2303/pe-ratio', '/stock/2454/pe-ratio'])
-assert.equal(closeDateNote(bands), '收盤資料 12/10', '寫最新的那一天')
-assert.equal(closeDateNote([]), null)
 
 // 這個月入帳（照舊是表格）：今天的寫「今天」，金額沒有寫「－」，合計只加有的
 const month = monthRows([

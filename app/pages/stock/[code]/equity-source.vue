@@ -8,7 +8,7 @@ import type { StockBookValueBreakdownResponse } from '#shared/types/stock-equity
 // 而且同一輪指名財務報表那一組「就讓它忠實還原 XBRL 的內容就好」。那一組（financial-statements／
 // balance-sheet／income-statement／cash-flow-statement）現在是純還原，不放任何衍生分析。
 //
-// 這一頁是成長動能那一組的關係頁，跟 /dividend-source 之於配息、/cash-cycle 之於營運週轉同一個位置。
+// 這一頁是成長動能那一組的關係頁，跟 /cash-cycle 之於營運週轉同一個位置。
 // 開自己的 slug 而不是改寫 /equity-growth：那一頁在 METRIC_PAGES 裡，同一個 slug 不能既是登記表的
 // 指標頁、又有自己的路由檔（Nuxt 先解析路由檔，登記表那一頁就到不了）。
 //

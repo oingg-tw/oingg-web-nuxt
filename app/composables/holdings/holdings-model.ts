@@ -201,8 +201,8 @@ export interface PerformanceResult {
   // 沒成交、沿用前一個收盤價的天數。刻意不顯示（使用者 2026-10-05：「不用特別寫出來」）——逐檔列出
   // 讀起來像錯誤清單。2026-10-05 量到的大多是上櫃日線停在 9/24 的資料延遲，不是真的沒成交（已回報上游）。
   missingPrices: { symbol: string; dates: number }[]
-  // ---- 2026-10-07 加的實際績效指標（業務中台 c4c5b5a／ddb5023；欄位意義見 業務中台 holdings.types.ts 的
-  // PortfolioPerformanceReport）。全部是 6 位小數或 null；null 的原因由 utils/holdings-metrics.ts 分開命名。
+  // ---- 2026-10-07 加的實際績效指標（業務中台 c4c5b5a／ddb5023；欄位意義見業務中台 openapi.json 的
+  // GET /holdings/performance）。全部是 6 位小數或 null；null 的原因由 utils/holdings-metrics.ts 分開命名。
   // 資金加權報酬，跟 twr 同一個尺度（整段期間）
   mwr: number | null
   // 期間不滿 365 天時兩個都是 null

@@ -408,21 +408,3 @@ export function screenerTemplateNameBySlug(slug: string): string | null {
 // 選股策略（2026-11-26）：官方範本的介紹一頁看完。原本每組一頁的條件說明 /screener/common/{代稱} 收進這一頁（使用者「蓋成方案C」），
 // 舊網址 301 到 #代稱（pages/screener/common/[preset].vue）
 export const STRATEGIES_PATH = '/screener/strategies'
-
-// /metrics/{kebab-code} — GET /metrics codes are camelCase; the URL form is kebab-case. Two
-// split points: lower/digit → upper（ocfToNetIncome → ocf-to-net-income）and upper → upper+lower
-//（piotroskiFScore → piotroski-f-score, altmanZDoublePrimeScore → altman-z-double-prime-score;
-// without the second rule "FScore" stayed one word and the allow-listed slug 404'd, found live
-// 2026-09-19）. Round-trips losslessly for every current code (144 unique slugs, digits never
-// split a word) — metricCodeFromSlug re-capitalises after each hyphen.
-export function metricSlug(code: string): string {
-  return code
-    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-    .replace(/([A-Z])([A-Z][a-z])/g, '$1-$2')
-    .toLowerCase()
-}
-
-export function metricCodeFromSlug(slug: string): string {
-  return slug.replace(/-([a-z0-9])/g, (_, char: string) => char.toUpperCase())
-}
-

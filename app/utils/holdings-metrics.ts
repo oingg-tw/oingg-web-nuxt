@@ -1,5 +1,5 @@
 // 投資組合指標的顯示文字（2026-10-07，交易績效與風險頁共用；GET /holdings/performance、/holdings/risk 的
-// 欄位見 業務中台 src/application/holdings/holdings.types.ts）。不 import 任何東西：scripts/check-holdings-metrics.mjs
+// 欄位見業務中台的 openapi.json）。不 import 任何東西：scripts/check-holdings-metrics.mjs
 // 直接用 node 跑它。
 //
 // 值是 6 位小數。null 不一律寫「－」——**每一種「沒有」各自命名**：樣本天數不夠、期間不滿一年、取不到
@@ -44,9 +44,4 @@ export function riskFreeLine(riskFree: { rates: { yearMonth: string; ratePct: nu
 // 風險頁的那一行：「東聯互動 7738 2025-10-16 起、仁大 7767 無股價」——期間中才有股價（partial）或整段沒有股價（none）的持股
 export function partialCoverageText(items: { label: string; priceHistoryAvailability: string; firstPriceDate: string | null }[]): string {
   return items.map(item => `${item.label} ${item.priceHistoryAvailability === 'none' ? '無股價' : `${item.firstPriceDate} 起`}`).join('、')
-}
-
-// 「涵蓋 88% 市值」：有這個數字的持股佔市值的比例；接近 100% 時不寫（沒有要交代的）
-export function coverageText(coverage: number | null): string | null {
-  return coverage !== null && coverage < 0.9995 ? `涵蓋 ${(coverage * 100).toFixed(0)}% 市值` : null
 }

@@ -215,8 +215,7 @@ textarea {
   transform: translateY(0);
 }
 
-/* Visually hidden but still in the accessibility tree and in the crawlable DOM — the global
-   version of the page-scoped recipe guru-indicators.vue's own search label already used
+/* Visually hidden but still in the accessibility tree and in the crawlable DOM
    (clip-path: inset(50%), no negative margin — "全站嚴禁出現 負 margin 負 padding"). Never
    `display: none`/`visibility: hidden` here: both remove the content from assistive tech, which
    defeats the point. Used for chart data tables, off-screen labels, and any text that exists for
@@ -525,6 +524,24 @@ textarea {
   font-size: 1.125rem;
 }
 
+/* 未讀站內信的數字（2026-11-16），桌機的「帳號」與手機的「選單」共用：疊在圖示右上角，不佔寬度（登入前後同寬，搜尋框才不會移位）。
+   深字底反白，兩種模式都清楚；不只靠顏色，數字本身就是內容。水平位置各按鈕自己寫 */
+.app-bar-item__badge {
+  position: absolute;
+  top: 0.125rem;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  box-sizing: border-box;
+  padding: 0 0.375rem;
+  border-radius: 999px;
+  background: var(--el-text-color-primary);
+  color: var(--el-bg-color);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
 /* 資料還沒到的區塊（2026-10-20，使用者：「載入之前，可以讓用戶看的出來畫面結構，確定自己沒跑錯地方」「然後不要閃動」）：標題、說明、
    表頭照常畫，只有數字、表格的列、圖換成同樣大小的灰塊，資料到了原地換掉，旁邊與下面都不動。顏色取文字色的低透明度，壓在米色頁面、
    白色面板、深色模式上都是「比底色深一點」。--text 是一行字：1em 的條加上下 0.25em，跟 1.5 倍行高的一行一樣高。
@@ -671,32 +688,6 @@ textarea {
 .hub-chip:hover .hub-chip__count,
 .hub-chip:focus-visible .hub-chip__count {
   color: inherit;
-}
-
-/* Closed-by-default <details> wrapper for a page's "more of the same, not the point of this
-   page" content (2026-09-19, interface-complexity review) — first use: industry/[sector].vue's
-   own "其他類股" chip list. Native disclosure widget: no JS, fully in the SSR HTML regardless of
-   open/closed state (a crawler and check-hub-pages.mjs/check-click-depth.mjs's own regex-based
-   link scan both read it either way), ≥48px summary row for a real touch target. */
-
-.hub-details > summary {
-  display: flex;
-  align-items: center;
-  min-height: 3rem;
-  padding: 8px 16px;
-  cursor: pointer;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--el-text-color-primary);
-  list-style: revert;
-}
-
-.hub-details[open] > summary {
-  border-bottom: 1px solid var(--app-divider);
-}
-
-.hub-details > :not(summary) {
-  padding: 16px;
 }
 
 /* Company name lists (個股總表 sections, a sector's unranked members) — a responsive grid of
@@ -918,7 +909,7 @@ textarea {
 
 /* 頁內錨點平滑捲動，只給 opt-in 的頁面（2026-09-26「手機版在 metrics 點選單再返回畫面會抖動」）：原本掛在 html 上，而 scroll-behavior
    套到所有程式化捲動，包含 Vue Router 返回時的位置還原——逐影格量 /stock/2330/metrics，返回時從 0 花 400ms 滑回 900，頁越長飛越久。
-   guru-indicators 與 macro/market-events 仍用原生片段導覽，那裡的滑行是刻意的，所以改成 html.smooth-anchors。跳過導覽連結本來就該
+   macro/market-events 仍用原生片段導覽，那裡的滑行是刻意的，所以改成 html.smooth-anchors。跳過導覽連結本來就該
    瞬間到位；要滑行的程式碼自己傳 behavior: 'smooth'。prefers-reduced-motion 時不滑。 */
 @media (prefers-reduced-motion: no-preference) {
   html.smooth-anchors {
@@ -1312,11 +1303,4 @@ html .el-calendar-table td.is-selected {
   white-space: nowrap;
   /* 字比框長時裁掉，框的大小不能被字撐開（真的選單也是裁成刪節號） */
   overflow: hidden;
-}
-
-/* FirebaseUI 登入框的 email 按鈕是 #db4437 底白字，只有 4.0:1（2026-10-08 量到，登入框唯一剩的 axe 項目）：換深一階的紅，白字 5.4:1 */
-.el-dialog .firebaseui-idp-password,
-.el-dialog .firebaseui-idp-password:hover,
-.el-dialog .firebaseui-idp-password:focus {
-  background-color: #c0392b;
 }

@@ -3,13 +3,12 @@
 // /industries are static app pages that @nuxtjs/sitemap discovers on its own (includeAppSources).
 // Same datasets as the pages (server/utils/hub-data.ts), so a URL is in the sitemap exactly when
 // its page renders indexable:
-// - /industry/{code}-{slug}: sectors with ≥ 5 ranked rows（fewer → the page is noindex）;
+// - /industry/{code}-{slug}: sectors with ≥ 5 ranked rows（fewer → the page is noindex）; hidden since 2026-12-06;
 // - /rank/{slug}: every RANK_PAGES entry, lastmod = the ranking's own latest knowledgeDate;
-// - /screener/{slug}: AVAILABLE templates that have a slug;
 // - /learn/lessons/{課}/…: every screen of every lesson（新手專區，2026-12-04；the old /learn/{slug} pages went on 2026-12-06 and 301 to the lessons）;
 // - /preferred/{code}（2026-10-18 moved from /screener/preferred）and /etf/{code}（2026-10-18 moved from /screener/etf）: every preferred stock and ETF（2026-10-15, the per-symbol
 //   pages of the screener zone）; /reit/{code}（2026-10-30）: every listed REIT.
-// No lastmod where none is truthful（industry pages, condition pages）.
+// No lastmod where none is truthful（industry pages）.
 // const INDEXABLE_ROW_FLOOR = 5
 
 export default defineEventHandler(async () => {

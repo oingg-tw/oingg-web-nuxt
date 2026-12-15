@@ -18,9 +18,7 @@ const reportUrl = computed(
   () => `https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=${props.symbol}&SYEAR=${year.value}&SSEASON=${quarter.value}&REPORT_ID=C`
 )
 
-// Last 10 years, matching the ≥5yr/ideally-10yr lookback window this app already targets for
-// fundamental history (docs/基本面財報觀察年限分析.md — the same reasoning behind the river-chart
-// shells' own 近5年/近10年 tabs).
+// 近 10 年，跟站上圖表最長的一檔一樣
 const currentYear = new Date().getFullYear()
 const YEAR_OPTIONS = Array.from({ length: 10 }, (_, i) => currentYear - i)
 const QUARTER_OPTIONS: { value: StockQuarter; label: string }[] = [
