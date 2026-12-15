@@ -1,8 +1,11 @@
 // 近N年照日曆往回算（app/utils/lookback-window.ts 的 periodIndex／calendarIndexes／calendarWindowStart，2026-11-24）：半年報的年份一年兩點，
-// 照期數切會多出好幾年；讀不出期別的 key 退回照期數切
+// 照期數切會多出好幾年；讀不出期別的 key 退回照期數切。最後一段是 useChartPeriod：資料還沒到就選「自訂區間…」，到了要打開
 // Run: node scripts/check-lookback-window.mjs
 import assert from 'node:assert/strict'
-import { calendarIndexes, calendarWindowStart, fitLookbackWindow, insufficientLookbackYears, periodIndex } from '../app/utils/lookback-window.ts'
+import { computed, nextTick, ref, toValue, watch } from 'vue'
+import * as lookback from '../app/utils/lookback-window.ts'
+
+const { calendarIndexes, calendarWindowStart, fitLookbackWindow, insufficientLookbackYears, periodIndex } = lookback
 
 assert.equal(periodIndex('2024Q1', 4), 2024 * 4)
 assert.equal(periodIndex('2024 Q4', 4), 2024 * 4 + 3)
@@ -39,4 +42,24 @@ assert.equal(quarterly.length - calendarWindowStart(calendarIndexes(quarterly, 4
 // 有一期讀不出來就整串退回照期數
 assert.equal(calendarIndexes(['2024Q1', '其他'], 4), null)
 assert.equal(calendarIndexes([], 4), null)
+
+// useChartPeriod 的 ref、computed 與上面那些函式在網站裡是自動匯入的
+Object.assign(globalThis, { computed, ref, toValue, watch }, lookback)
+const { useChartPeriod } = await import('../app/composables/stock/useChartPeriod.ts')
+const all = ref([])
+const { period } = useChartPeriod({ all, keyOf: key => key })
+period.start()
+assert.equal(period.active.value, false, '還沒有期別，沒有東西可以選')
+all.value = quarterly
+await nextTick()
+assert.equal(period.active.value, true, '期別到了就打開')
+assert.deepEqual(period.range.value, [20, 39], '兩端是正在看的近5年')
+period.setWindow('近3年')
+all.value = []
+await nextTick()
+period.start()
+period.setWindow('近1年')
+all.value = quarterly
+await nextTick()
+assert.equal(period.active.value, false, '等資料的時候改選近N年，就不再打開自訂')
 console.log('PASS: lookback window')

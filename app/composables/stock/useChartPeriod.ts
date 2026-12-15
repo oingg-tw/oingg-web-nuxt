@@ -65,13 +65,17 @@ export function useChartPeriod<T>(options: {
   const to = ref<string | null>(null)
   const keys = computed(() => options.all.value.map(options.keyOf))
   const active = computed(() => from.value !== null && to.value !== null)
+  // 圖的資料還在路上就選了「自訂區間…」：兩端沒有期別可以填，記著，期別一到就打開（2026-12-15 前選了等於沒選，慢的手機要再選一次）
+  let waiting = false
 
   function start() {
     const shown = windowed.value
     from.value = shown.length ? options.keyOf(shown[0]!) : (keys.value[0] ?? null)
     to.value = shown.length ? options.keyOf(shown.at(-1)!) : (keys.value.at(-1) ?? null)
+    waiting = !active.value
   }
   function stop() {
+    waiting = false
     from.value = null
     to.value = null
   }
@@ -82,7 +86,9 @@ export function useChartPeriod<T>(options: {
 
   // 期別換了，選好的兩端不在新清單裡就收起。空清單是還在讀取（河流圖打開自訂時會改抓更長的一段），不算換了期別
   watch(keys, (list) => {
-    if (active.value && list.length && (!list.includes(from.value!) || !list.includes(to.value!))) stop()
+    if (!list.length) return
+    if (waiting) start()
+    else if (active.value && (!list.includes(from.value!) || !list.includes(to.value!))) stop()
   })
 
   const range = computed<[number, number]>({
