@@ -44,17 +44,24 @@ const GROUPS: Record<string, { name: string; from: number }> = {
 }
 const KIND_ORDER: Record<string, number> = { not_overdue: 0, overdue: 1, invoice_age: 2, credit_stage: 3, individual: 4, other: 5, unknown: 6 }
 
-// 表格照申報的分段列：拿掉原文裡的空白（台積電寫「未 逾 期」）；逾期的沒寫「逾期」、發票日口徑沒寫「帳齡」的補上，免得「90天內」讀不出是什麼
+// 表格照申報的分段列：拿掉原文裡的空白（台積電寫「未 逾 期」），「~」統一成「～」；逾期的沒寫「逾期」、發票日口徑沒寫「帳齡」的補上，免得「90天內」讀不出是什麼
 export function agingRowLabel(bucket: AgingBucket): string {
-  const label = bucket.label.replace(/\s+/g, '')
+  const label = bucket.label.replace(/\s+/g, '').replaceAll('~', '～')
   if (bucket.kind === 'not_overdue') return '未逾期'
   if (bucket.kind === 'overdue' && !label.includes('逾期')) return `逾期 ${label}`
   if (bucket.kind === 'invoice_age' && !label.includes('帳齡')) return `帳齡 ${label}`
   return label
 }
 
-// 圖上的一層：落在標準段的用標準段的名字（同一段的幾列加總），跨段的照申報的分段
-export const agingLayerName = (bucket: AgingBucket) => GROUPS[bucket.group ?? '']?.name ?? agingRowLabel(bucket)
+// 圖上的一層：落在標準段的用標準段的名字（同一段的幾列加總）；跨段的逾期與發票日口徑照天數寫，同一段各季的寫法不同才不會變成好幾層
+//（2026-12-15：1104 的「31天~60天」「31天～60天」「31-60天」是三層，近 5 年 21 層配 9 個顏色）。沒有天數的照申報的分段
+export function agingLayerName(bucket: AgingBucket): string {
+  const standard = GROUPS[bucket.group ?? '']
+  if (standard) return standard.name
+  const prefix = bucket.kind === 'overdue' ? '逾期' : bucket.kind === 'invoice_age' ? '帳齡' : null
+  if (!prefix || bucket.fromDays === null) return agingRowLabel(bucket)
+  return bucket.toDays === null ? `${prefix} ${bucket.fromDays} 天以上` : `${prefix} ${bucket.fromDays}～${bucket.toDays} 天`
+}
 
 // 沒有天數的（只寫「逾期90天」，分不出以內還是以上；信用風險階段）排在同類的最後，同類之間照申報的順序
 const sortKey = (bucket: AgingBucket): [number, number] => [KIND_ORDER[bucket.kind] ?? 9, GROUPS[bucket.group ?? '']?.from ?? bucket.fromDays ?? Infinity]
@@ -140,6 +147,6 @@ export function agingAnswer(period: AgingPeriod, money: (thousand: number) => st
     ? [...period.buckets].filter(bucket => bucket.kind === 'invoice_age').sort((a, b) => (a.fromDays ?? 0) - (b.fromDays ?? 0))[0]
     : undefined
   const total = period.total ?? 0
-  if (youngest?.amount != null && total > 0) return `${label} 應收帳款有 ${(youngest.amount / total * 100).toFixed(2)}% 帳齡在 ${youngest.label.replace(/\s+/g, '').replace(/^帳齡/, '')}。`
+  if (youngest?.amount != null && total > 0) return `${label} 應收帳款有 ${(youngest.amount / total * 100).toFixed(2)}% 帳齡在 ${agingLayerName(youngest).replace(/^帳齡 ?/, '')}。`
   return `${label} 應收帳款總額 ${money(total)}。`
 }

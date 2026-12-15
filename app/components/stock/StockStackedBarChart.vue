@@ -63,11 +63,9 @@ const drawn = computed(() => {
 // stackedbar顏色 有對上嗎」：股本那一層與淨值合計線同是 #303133，圖例兩項同色、線穿過股本柱時分不出來）。一律跳過、不看這張圖有沒有畫線：
 // 否則切換年限讓負值出現或消失時，股本那一層會換顏色
 const layerColors = computed(() => {
-  const ordered = palette.value
-  const neutral = ordered.at(-1)!
-  // 中性層佔掉灰色，其餘各層照順序跳過它，否則會有兩層同色。
-  if (!props.neutralLayerName) return ordered
-  const rest = ordered.filter(color => color !== neutral)
+  const neutral = palette.value.at(-1)!
+  // 中性層佔掉灰色，其餘各層照順序跳過它，否則會有兩層同色。不能併的層還是比顏色多時（帳齡分段改過好幾次的公司，219 家裡 2 家）從頭再用一輪
+  const rest = props.neutralLayerName ? palette.value.filter(color => color !== neutral) : palette.value
   let i = 0
   return drawn.value.map(layer => (layer.name === props.neutralLayerName ? neutral : rest[i++ % rest.length]!))
 })
