@@ -49,7 +49,7 @@
 //   node scripts/check-metric-identities.mjs --all        # 全市場，慢（每家 2 次請求）
 //   node scripts/check-metric-identities.mjs --symbols 5904,6546
 const API = process.env.BUSINESS_BASE ?? 'http://localhost:5400'
-const SITE = process.env.SITE_BASE ?? 'http://localhost:3000'
+const SITE = process.env.BASE ?? 'http://localhost:3000'
 
 // 門檻取自實測分布，不是拍腦袋：A 的正常範圍是 0.738~1.403（n=180），異常是 10 倍以上。訂在
 // 0.70/1.45 留了一點邊，而離最近的異常還有 7 倍距離。B 的正常是 0.97~1.10，訂 0.80/1.25。

@@ -1,7 +1,7 @@
 // 部落格的檢查（2026-11-19 主題篩選，使用者選「少數大主題」、一篇一類；2026-11-20 文章搬到業務中台後加網站地圖與 404）。對著跑著的網站：
-//   node scripts/check-blog.mjs            （BLOG_URL 可覆寫，例如 DEV 的網址）
+//   node scripts/check-blog.mjs            （BASE 可覆寫，例如 DEV 的網址）
 // 照 /changelog 的做法：篩選是連結（?category=），伺服器就篩好，canonical 不帶查詢字串；只列有文章的主題。
-const base = (process.env.BLOG_URL ?? 'http://localhost:3000').replace(/\/$/, '')
+const base = (process.env.BASE ?? 'http://localhost:3000').replace(/\/$/, '')
 const failures = []
 const expect = (condition, message) => {
   if (!condition) failures.push(message)

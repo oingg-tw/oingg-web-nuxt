@@ -1,10 +1,10 @@
 // 手機畫面的四邊與鍵盤（2026-11-07，使用者看過 iOS 文件後：「值得做的先做」）：鍵盤打開時貼底的東西不能被蓋住、雙指放大不能當成鍵盤、
 // 橫拿時內容不進瀏海底下、捲到底不帶動後面的頁面、連按不會放大。真的鍵盤與瀏海這裡叫不出來：鍵盤換掉 window.visualViewport 自己送數字，
 // 瀏海用 Chromium 的安全區模擬。iOS 上實際的時序要實機看，這支擋的是規則有沒有被改壞。
-// Run: 本機 dev（:3000）開著，node scripts/check-phone-edges.mjs（BASE_URL 可換正式版）
+// Run: 本機 dev（:3000）開著，node scripts/check-phone-edges.mjs（BASE 可換正式版）
 import { chromium } from 'playwright'
 
-const base = process.env.BASE_URL ?? 'http://localhost:3000'
+const base = process.env.BASE ?? 'http://localhost:3000'
 let failures = 0
 const check = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
 

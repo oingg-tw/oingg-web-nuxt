@@ -6,11 +6,11 @@
 //   - 面板：打開時焦點在面板裡，Esc 關掉，焦點回到打開它的那個按鈕
 //   - 320px 寬沒有橫向捲動（1.4.10）
 // 訪客模式、不寫任何資料（只點開再 Esc）。開發伺服器要開著：`node scripts/check-screener-setup-a11y.mjs`
-// 環境變數：SETUP_A11Y_URL（預設 http://localhost:3000）、ROUTES（用 | 分隔，類別條件的值本身有逗號）、WIDTHS、MODES
+// 環境變數：BASE（預設 http://localhost:3000）、ROUTES（用 | 分隔，類別條件的值本身有逗號）、WIDTHS、MODES
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
 
-const base = process.env.SETUP_A11Y_URL ?? 'http://localhost:3000'
+const base = process.env.BASE ?? 'http://localhost:3000'
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
 // 數字條件（普通股範本）、類別條件（ETF 市場別）、沒有條件（特別股「全部」）
 const routes = (process.env.ROUTES ?? '/screener/common?template=low-pb-financial-strength|/screener/etf?f=market:sii|/screener/preferred').split('|')

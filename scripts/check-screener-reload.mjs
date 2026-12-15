@@ -4,11 +4,11 @@
 // ETF、特別股只剩代號與名稱、帳號有了第一組之後其他篩選停在「請選擇」、別的篩選用的組合被刪掉之後表格還是舊的欄位、特別股的排序沒有存、普通股晚到的舊結果蓋掉新的、
 // 離開普通股再回來之後一次編輯查兩次（晚到的失敗清掉表格、檔數還是上一次的）。
 // 登入的流程用測試帳號，但篩選與欄位組合全是這支腳本假的（記得住狀態，存了下次讀得到）：帳號裡什麼都不會變，其他寫入一律擋下。訪客的流程是真的查。
-// Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-screener-reload.mjs [流程名稱的一部分]（要 A11Y_TEST_EMAIL／PASSWORD；BASE_URL 可換 DEV）
+// Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-screener-reload.mjs [流程名稱的一部分]（要 A11Y_TEST_EMAIL／PASSWORD；BASE 可換 DEV）
 import { chromium } from 'playwright'
 import { signedInState } from './sign-in.mjs'
 
-const base = process.env.BASE_URL ?? 'http://localhost:3000'
+const base = process.env.BASE ?? 'http://localhost:3000'
 const only = process.argv[2]
 const browser = await chromium.launch()
 

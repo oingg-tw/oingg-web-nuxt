@@ -4,7 +4,7 @@
 // WARN；缺名稱的控制項另列；page error 要是 0，hydration 警告列出不算失敗。個股的文件頁、排行、新手專區、總經頁有各自的腳本，
 // 同一組 axe 標籤，這裡不重複。結果寫成 report.json＋summary.md，讓第三方重跑：`node --env-file=.env scripts/check-a11y-pages.mjs`。
 //
-// 環境變數：A11Y_PAGES_URL；A11Y_PAGES_ROUTES（逗號分隔子集，Git Bash 下寫不帶斜線的 `calendar`，`index` 指首頁）；
+// 環境變數：BASE；A11Y_PAGES_ROUTES（逗號分隔子集，Git Bash 下寫不帶斜線的 `calendar`，`index` 指首頁）；
 // A11Y_PAGES_MODES=light,dark；A11Y_PAGES_WIDTHS=375,1440（驗 1.4.10 另跑 320）；A11Y_PAGES_TEXT_SCALE=100|110|120；
 // A11Y_REPORT_DIR（預設 a11y-report/<時間>，已 gitignore）；A11Y_LOGIN=1 用 .env 的 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD 登入後跑登入頁。
 // 上游讀不到（讀取失敗彈窗開著）的頁面記為 skip 不是 fail：那是環境不是頁面，但 summary 會列出來，認證用的那一份不能有 skip。
@@ -14,7 +14,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { signInWithEmail } from './sign-in.mjs'
 import { ALL_ROUTES, STOCK_DOCUMENTS } from './site-routes.mjs'
 
-const baseUrl = process.env.A11Y_PAGES_URL ?? 'http://localhost:3000'
+const baseUrl = process.env.BASE ?? 'http://localhost:3000'
 const modes = (process.env.A11Y_PAGES_MODES ?? 'light,dark').split(',').map(entry => entry.trim()).filter(Boolean)
 const widths = (process.env.A11Y_PAGES_WIDTHS ?? '375,1440').split(',').map(Number).filter(Boolean)
 const textScale = process.env.A11Y_PAGES_TEXT_SCALE ?? '100'
@@ -40,7 +40,8 @@ const LOGIN_ROUTES = ['/holdings', '/today', '/holdings/dividends', '/holdings/p
 // 打開 → axe → Esc 的對話框，用看得見的按鈕名稱找；找不到就記 skip（頁面狀態不同時按鈕可能不在）。其餘對話框列在 docs/a11y/README.md 的人工清單。
 const DIALOGS = {
   '/screener/common': [
-    { name: '新增條件', open: page => page.getByRole('button', { name: '新增條件' }).first().click() },
+    // 手機的條件收在「篩選條件 N 個」後面（操作區方案 B），打開的是同一個面板
+    { name: '條件面板', open: page => page.locator('.screener-shell__conditions-open:visible').or(page.getByRole('button', { name: '新增條件' })).first().click() },
     { name: '新增篩選', open: page => page.getByRole('button', { name: '新增篩選' }).first().click() }
   ]
 }

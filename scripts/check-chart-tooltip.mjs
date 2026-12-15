@@ -2,9 +2,9 @@
 // 提示框最寬是畫面減左右各 16px、長的那一行換行（app/utils/chart-palette.ts 的 tooltip）；關著的搜尋與選單圖層看不見（AppSlideLayer）。
 // 量的是提示框最寬的三張組成圖（項目名稱長，例如「其他非流動資產（含使用權資產、無形資產、採權益法投資）」，修之前 412～540px），320 與 375 寬
 //
-// Run: 本機 dev（:3000）開著，node scripts/check-chart-tooltip.mjs [網站網址]
+// Run: 本機 dev（:3000）開著，node scripts/check-chart-tooltip.mjs（BASE= 換伺服器）
 import { chromium } from 'playwright'
-const base = process.argv[2] ?? 'http://localhost:3000'
+const base = process.env.BASE ?? 'http://localhost:3000'
 let failures = 0
 const check = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
 

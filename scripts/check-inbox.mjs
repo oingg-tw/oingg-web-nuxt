@@ -5,7 +5,7 @@
 // Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-inbox.mjs（要 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD）
 import { chromium } from 'playwright'
 import { signedInState } from './sign-in.mjs'
-const base = 'http://localhost:3000'
+const base = process.env.BASE ?? 'http://localhost:3000'
 let failures = 0
 const check = (ok, label) => { console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${label}`); if (!ok) failures++ }
 const recent = days => new Date(Date.now() - days * 86_400_000).toISOString()

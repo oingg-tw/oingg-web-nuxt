@@ -12,7 +12,7 @@
 // Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-account-contract.mjs（要 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD）
 import { chromium } from 'playwright'
 import { signedInState } from './sign-in.mjs'
-const base = 'http://localhost:3000'
+const base = process.env.BASE ?? 'http://localhost:3000'
 let failures = 0
 const check = (ok, label) => { console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${label}`); if (!ok) failures++ }
 const problem = (status, code, extra = {}) => ({ status, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'x', status, detail: 'english detail', code, ...extra }) })

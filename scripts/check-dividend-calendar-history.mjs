@@ -8,11 +8,11 @@
 // 2026-11-08 起也驗今天與手機的一週：標頭寫今天、桌機沒有一週、手機預設一週五天、「顯示其餘」展開、切到月格
 // 2026-11-24 起彈窗是方案 B 的分組表格：標題「11/10（二）」、組的那一列、超過 20 筆有搜尋框且照代號篩、手機是貼底的面板
 //
-// Run: node scripts/check-dividend-calendar-history.mjs   (dev server must be up)
+// Run: node scripts/check-dividend-calendar-history.mjs   (dev server must be up; BASE= for another server)
 import { chromium } from 'playwright'
 import { dividendPath, securityPath } from '../shared/utils/hub-slugs.ts'
 
-const BASE = process.env.BASE_URL ?? "http://localhost:3000/calendar"
+const BASE = `${process.env.BASE ?? 'http://localhost:3000'}/calendar`
 const failures = []
 const ok = (label) => console.log(`  PASS  ${label}`)
 const check = (cond, label, detail = '') => {

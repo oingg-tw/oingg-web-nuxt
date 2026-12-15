@@ -10,9 +10,9 @@
 //   讀取中的骨架：占位的透明字（「1,234,567 元」）不能被系統上色，看起來會像真的數字
 // 樣式在 element-plus.css（Element 的元件）、main.css（晶片、月曆、原生的 .app-select／.app-input、.app-keep-colors）、SharedColumnMenu.vue（表頭選單）、LearnLessonShell.vue（步驟線）
 //
-// Run: 本機 dev（:3000）開著，node scripts/check-forced-colors.mjs [網站網址]
+// Run: 本機 dev（:3000）開著，node scripts/check-forced-colors.mjs（BASE= 換伺服器）
 import { chromium } from 'playwright'
-const base = process.argv[2] ?? 'http://localhost:3000'
+const base = process.env.BASE ?? 'http://localhost:3000'
 let failures = 0
 const check = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
 

@@ -1,10 +1,10 @@
 // ETF 篩選的基金月報欄位，欄名寫月份（2026-11-07）：規模、報酬率是月底的數字，跟逐日的收盤價、淨值放在一起要看得出不是同一天。
 // 集保戶數與月增率寫集保自己的月份（2026-12-14，數據中台 custodyYearMonth；上游還沒給時照舊寫 yearMonth）。
 // 月份要等查詢回來，欄位物件早就建好了，這裡驗表頭真的跟著變。訪客，查詢是真的，只在回應改月份（本機上游還沒有這些欄位時也驗得到）。
-// Run: 本機 dev（:3000）開著，node scripts/check-etf-report-month.mjs（BASE_URL 可換 DEV）
+// Run: 本機 dev（:3000）開著，node scripts/check-etf-report-month.mjs（BASE 可換 DEV）
 import { chromium } from 'playwright'
 
-const base = process.env.BASE_URL ?? 'http://localhost:3000'
+const base = process.env.BASE ?? 'http://localhost:3000'
 const path = '/screener/etf?c=close,nav,aum,return1y,custodyAccountCount,custodyAccountCountMonthlyChangeRate'
 const browser = await chromium.launch()
 

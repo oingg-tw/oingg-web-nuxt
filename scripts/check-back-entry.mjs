@@ -5,9 +5,9 @@
 //   - 平板（768 寬以上，2026-12-14 設計頁的甲）：清單是目錄上方的卡片、前後頁鈕還在；打開時按後一頁，返回一樣回到打開前那一頁
 //     （按鈕時焦點已經離開清單，只看清單的話那一下就收起、先退掉那一筆）；Tab 到前後頁鈕時卡片還開著；卡片的 × 收起後焦點回到底部條
 //
-// Run: 本機 dev（:3000）開著，node scripts/check-back-entry.mjs
+// Run: 本機 dev（:3000）開著，node scripts/check-back-entry.mjs（BASE= 換伺服器）
 import { chromium } from 'playwright'
-const base = process.argv[2] ?? 'http://localhost:3000'
+const base = process.env.BASE ?? 'http://localhost:3000'
 let failures = 0
 const check = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
 

@@ -1,13 +1,13 @@
 // 讀取失敗提示的行為檢查（2026-10-11，使用者：「太容易跳出來了，而且也不會自關掉」）。對著跑著的 `pnpm run dev`：
-//   node scripts/check-load-failure.mjs            （LOAD_FAILURE_URL／LOAD_FAILURE_WIDTH 可覆寫；LOAD_FAILURE_ONLY=橫幅 只跑名字裡有這兩個字的情境）
-// Cookie 說明只有正式建置才出現（useAnalyticsConsent 的 asks）：提示有沒有讓開它，要把 LOAD_FAILURE_URL 指到正式建置才驗得到。
+//   node scripts/check-load-failure.mjs            （BASE／LOAD_FAILURE_WIDTH 可覆寫；LOAD_FAILURE_ONLY=橫幅 只跑名字裡有這兩個字的情境）
+// Cookie 說明只有正式建置才出現（useAnalyticsConsent 的 asks）：提示有沒有讓開它，要把 BASE 指到正式建置才驗得到。
 // 只能攔瀏覽器發出的請求，所以每個情境挑的都是瀏覽器端的讀取：個股子頁「客戶端換頁」時的 /api/stock/…、
 // ETF 專區掛上後才送的 POST /etf-screener、每頁都在瀏覽器抓的公司索引 GET /securities；全站橫幅是讓公司索引失敗、再假造 /api/system-health
 //（2026-11-27 起橫幅只在訪客自己的讀取失敗時才查，平常不問）。
 // 時間點跟著 LOAD_FAILURE_GRACE_MS（8 秒）與第一次退避（5 秒，隨機多等最多一半：5～7.5 秒）走，改了那兩個要一起改這裡。
 import { chromium } from 'playwright'
 
-const baseUrl = process.env.LOAD_FAILURE_URL ?? 'http://localhost:3000'
+const baseUrl = process.env.BASE ?? 'http://localhost:3000'
 const width = Number(process.env.LOAD_FAILURE_WIDTH ?? 1440)
 const GRACE_MS = 8_000
 const only = process.env.LOAD_FAILURE_ONLY

@@ -12,10 +12,10 @@
 // LINE 的錯誤頁，網站收不到回呼。要用一個不是管理員或測試人員的 LINE 帳號，在 LINE 裡掃 QR 碼登入一次才驗得到
 //（docs/cloudflare-migration-plan.md 的上線清單）。「接不上」之後的重試（disable_auto_login）在 check-account-contract.mjs。
 //
-// Run: node scripts/check-line-inapp.mjs [網址]（預設本機 :3000；DEV 也可以：LINE 與業務中台的換登入都在瀏覽器裡模擬，其他寫入擋下）
+// Run: node scripts/check-line-inapp.mjs（BASE= 換伺服器，預設本機 :3000；DEV 也可以：LINE 與業務中台的換登入都在瀏覽器裡模擬，其他寫入擋下）
 import { chromium } from 'playwright'
 
-const base = (process.argv[2] ?? 'http://localhost:3000').replace(/\/$/, '')
+const base = (process.env.BASE ?? 'http://localhost:3000').replace(/\/$/, '')
 const scanned = '/stock/2330'
 let failures = 0
 const check = (ok, label) => { console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${label}`); if (!ok) failures++ }

@@ -1,7 +1,7 @@
 // 三組篩選（普通股、特別股、ETF）的一致性檢查（2026-10-15 三組篩選重新設計）。使用者：「三組最後使用UIUX要接近，降低用戶負擔」。
 // 一致性主要靠架構（三頁都只是 ScreenerPageShell 加一個資料來源），這一支是架構的安全網：同一組斷言跑三頁，任何一頁少一樣就失敗。
 //
-// 用 `node scripts/check-screener-consistency.mjs` 對著跑起來的 `pnpm run dev`（SCREENER_CHECK_URL 可覆寫）。
+// 用 `node scripts/check-screener-consistency.mjs` 對著跑起來的 `pnpm run dev`（BASE 可覆寫）。
 // 全程以訪客身分跑：普通股的訪客要先選範本（使用者決定的進入方式），所以從 ?template=low-pb-financial-strength 進；特別股與 ETF 一進來就列出全部。
 //
 // 每一頁斷言：
@@ -15,7 +15,7 @@
 import { chromium } from 'playwright'
 import { isOneChartOneTable, pageShape } from './page-shape.mjs'
 
-const baseUrl = process.env.SCREENER_CHECK_URL ?? 'http://localhost:3000'
+const baseUrl = process.env.BASE ?? 'http://localhost:3000'
 
 // SCREENER_CHECK_ONLY=特別股,ETF 只跑其中幾頁
 const only = process.env.SCREENER_CHECK_ONLY?.split(',')

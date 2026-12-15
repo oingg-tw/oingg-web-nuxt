@@ -15,7 +15,7 @@ import { chromium } from 'playwright'
 import { ALL_ROUTES } from './site-routes.mjs'
 import { signedInState } from './sign-in.mjs'
 
-const baseUrl = process.env.LAYOUT_SHIFT_URL ?? 'http://localhost:3100'
+const baseUrl = process.env.BASE ?? 'http://localhost:3100'
 const widths = (process.env.LAYOUT_SHIFT_WIDTHS ?? '1440,375').split(',').map(Number).filter(Boolean)
 // 同 check-screener-consistency 的門檻：要抓得到頁首那種最小的一段（0.011）
 const CLS_LIMIT = 0.005

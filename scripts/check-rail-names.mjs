@@ -4,9 +4,9 @@
 //   - 每個組標題（.rail-heading）都有 id，有清單或群組用 aria-labelledby 指向它，它自己不是清單裡的一列（不跟連結一起算項數）
 // 每一種側欄挑一頁：排行（RankNav）、持股（SharedSectionNav，有組標題）、總經、個股與 ETF（StockPageNavList）、類股、新手專區（LearnNav，組標題是七堂課；課程本身 2026-12-07 起沒有側欄）。兩份清單都在 DOM 裡，量一個寬度就夠
 //
-// Run: 本機 dev（:3000）開著，node scripts/check-rail-names.mjs [網站網址]
+// Run: 本機 dev（:3000）開著，node scripts/check-rail-names.mjs（BASE= 換伺服器）
 import { chromium } from 'playwright'
-const base = process.argv[2] ?? 'http://localhost:3000'
+const base = process.env.BASE ?? 'http://localhost:3000'
 let failures = 0
 const check = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
 

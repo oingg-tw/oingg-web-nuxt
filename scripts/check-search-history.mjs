@@ -1,12 +1,12 @@
 // 搜尋紀錄的檢查（2026-11-20，使用者：「搜尋能否加上歷史搜尋紀錄？手機版就直接呈現，電腦版則是focus後把搜尋歷史作為預測打開」）。
 // 對著跑著的網站，真的瀏覽器：
-//   node scripts/check-search-history.mjs            （SEARCH_HISTORY_URL 可覆寫，例如 DEV 的網址）
+//   node scripts/check-search-history.mjs            （BASE 可覆寫，例如 DEV 的網址）
 // 電腦版：沒有紀錄時聚焦不開下拉；搜過之後聚焦打開「最近搜尋」，新的在前，最後一列是「清除搜尋紀錄」，方向鍵＋Enter 選得到；重新整理還在。
 // 手機版：搜尋層還沒打字就列出來，「清除」之後焦點回到輸入框。
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)('playwright')
 
-const base = (process.env.SEARCH_HISTORY_URL ?? 'http://localhost:3000').replace(/\/$/, '')
+const base = (process.env.BASE ?? 'http://localhost:3000').replace(/\/$/, '')
 const failures = []
 const expect = (condition, message) => {
   if (!condition) failures.push(message)

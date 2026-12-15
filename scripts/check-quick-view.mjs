@@ -12,8 +12,8 @@ import { chromium } from 'playwright'
 //   - 個股輪廓（2026-12-05 拿出預設，使用者：「只要讓輪廓卡片不要成為預設速覽就好了」）：預設裡沒有它；釘了之後雷達圖畫得出來、
 //     不比圖表卡高、軸名不黏在一起
 // 用法：先開伺服器（正式建置：PORT=3100 node --env-file=.env .output/server/index.mjs），
-//   QUICK_VIEW_CHECK_URL=http://localhost:3100 node scripts/check-quick-view.mjs
-const baseUrl = process.env.QUICK_VIEW_CHECK_URL ?? 'http://localhost:3000'
+//   BASE=http://localhost:3100 node scripts/check-quick-view.mjs
+const baseUrl = process.env.BASE ?? 'http://localhost:3000'
 
 // 每種 kind 一支，列名同指標目錄（STOCK_METRIC_INDEX）。一次最多釘 12 支，所以分兩批。股東總回饋率是畫成分的指標頁（partsOnPage，2026-12-08 股東回饋組成併進來），業外損益組成是自己的組成頁
 const BATCHES = [

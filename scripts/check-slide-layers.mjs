@@ -7,7 +7,7 @@
 //
 // Run: 本機 dev（:3000）開著，node scripts/check-slide-layers.mjs
 import { chromium } from 'playwright'
-const base = 'http://localhost:3000'
+const base = process.env.BASE ?? 'http://localhost:3000'
 let failures = 0
 const check = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
 

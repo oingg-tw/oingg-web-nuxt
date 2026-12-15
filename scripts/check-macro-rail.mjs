@@ -13,7 +13,7 @@
 // Run: node scripts/check-macro-rail.mjs   (dev server must be up)
 import { chromium } from 'playwright'
 
-const BASE = process.env.BASE_URL ?? 'http://localhost:3000'
+const BASE = process.env.BASE ?? 'http://localhost:3000'
 const failures = []
 const check = (cond, label, detail = '') => {
   console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}${!cond && detail ? ` — ${detail}` : ''}`)

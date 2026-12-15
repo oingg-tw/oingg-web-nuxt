@@ -1,10 +1,10 @@
 // 查詢途中捲到底，下一頁不能就這樣沒了（2026-11-05，check-screener-operations 偶爾「捲到底沒有多載一頁」，等 45 秒都沒有請求）。
 // 那次碰到底被 loadMoreResults 擋掉（還在查），查完列數一樣是 20，哨兵也還在畫面裡，IntersectionObserver 不會再通知；使用者要捲開再捲回來才動。
 // 把查詢放慢就能穩定重現。訪客，查詢是真的，只是放慢。
-// Run: 本機 dev（:3000）開著，node scripts/check-screener-load-more.mjs（BASE_URL 可換 DEV）
+// Run: 本機 dev（:3000）開著，node scripts/check-screener-load-more.mjs（BASE 可換 DEV）
 import { chromium } from 'playwright'
 
-const base = process.env.BASE_URL ?? 'http://localhost:3000'
+const base = process.env.BASE ?? 'http://localhost:3000'
 const browser = await chromium.launch()
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage()
 

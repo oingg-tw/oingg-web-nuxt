@@ -4,10 +4,10 @@
 //   - 手機上疊起來的控制項上下也是 8px：我的篩選、存成我的篩選、篩選條件 N 個；顯示欄位、欄位 N 個、排序
 //   - 面板（條件清單、選指標、設定範圍、管理、欄位設定）的內容跟標題、頁尾的按鈕對齊，離面板邊 16px（原本內容內縮到 20px）
 //   - ETF 手機卡片的欄名不在月份中間折行（原本「近1年報酬率 2026-」換行「09」）
-// 訪客、不寫資料（只點開再 Esc）。開發伺服器要開著：`node scripts/check-screener-spacing.mjs`；環境變數 SPACING_URL（預設 http://localhost:3000）
+// 訪客、不寫資料（只點開再 Esc）。開發伺服器要開著：`node scripts/check-screener-spacing.mjs`；環境變數 BASE（預設 http://localhost:3000）
 import { chromium } from 'playwright'
 
-const base = process.env.SPACING_URL ?? 'http://localhost:3000'
+const base = process.env.BASE ?? 'http://localhost:3000'
 const GAP = 8
 const INSET = 16
 // 數字條件三個（網址帶入、未儲存，所以「存成我的篩選」也在）；類別條件（ETF 市場別）；沒有條件

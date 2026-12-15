@@ -5,7 +5,7 @@
 // Run（CI 的 workers smoke 照這樣跑）：
 //   node scripts/check-concurrent-upstream.mjs serve &       # 假業務中台，127.0.0.1:8799，每次 1.5 秒才回
 //   wrangler dev --port 8788 --var NUXT_BUSINESS_BASE:http://127.0.0.1:8799 …
-//   CHECK_BASE=http://127.0.0.1:8788 node scripts/check-concurrent-upstream.mjs
+//   BASE=http://127.0.0.1:8788 node scripts/check-concurrent-upstream.mjs
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 
@@ -15,7 +15,7 @@ if (process.argv[2] === 'serve') {
     res.end('{"symbol":"2330","entries":[]}')
   }, 1500)).listen(8799, '127.0.0.1')
 } else {
-  const base = process.env.CHECK_BASE ?? 'http://127.0.0.1:8788'
+  const base = process.env.BASE ?? 'http://127.0.0.1:8788'
   // daily-price-history?limit=<隨機>：每次都是沒快取的新鍵（業務中台上限 2000；頁面用的是 2 與 2000）
   const fresh = () => `${base}/api/cached/stocks/2330/daily-price-history?limit=${3 + Math.floor(Math.random() * 1996)}`
   const statuses = urls => Promise.all(urls.map(url => fetch(url).then(res => res.status)))

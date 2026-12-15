@@ -2,10 +2,10 @@
 // 站名、按「登入」沒有反應；在站內碰過一次錯誤頁之後，登入後的同步也不再動，改自選指標存不進帳號。外觀、標題與 axe 由 check-a11y-pages 的
 // /this-page-does-not-exist 驗，這裡驗其餘的：只寫中文的原因、在錯誤頁登入得了、碰過錯誤頁之後改自選指標仍然會送 PUT（攔下來，不寫進帳號）。
 //
-// Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-error-page.mjs [網站網址]（登入用 .env 的 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD，永不印出）
+// Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-error-page.mjs（BASE= 換伺服器；登入用 .env 的 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD，永不印出）
 import { chromium } from 'playwright'
 import { signInWithEmail } from './sign-in.mjs'
-const base = process.argv[2] ?? 'http://localhost:3000'
+const base = process.env.BASE ?? 'http://localhost:3000'
 let failures = 0
 const check = (cond, label) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${label}`); if (!cond) failures++ }
 

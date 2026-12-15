@@ -7,10 +7,10 @@
 // 每個彈窗打開時，背景（<main>）的左緣與寬度跟打開前一樣（2026-12-15，使用者：「彈窗打開關閉時 背景的畫面左右跳動」：Element 鎖捲動時把 body
 // 縮掉一條捲軸寬，而 scrollbar-gutter 已經留著那條，整頁窄 15px）。瀏覽器開真的捲軸（Playwright 預設藏掉，就量不到這件事），同 Windows。
 //
-// Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-dialog-center.mjs [網站網址]（登入用 .env 的 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD，永不印出）
+// Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-dialog-center.mjs（BASE= 換伺服器；登入用 .env 的 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD，永不印出）
 import { chromium } from 'playwright'
 import { signInWithEmail } from './sign-in.mjs'
-const base = process.argv[2] ?? 'http://localhost:3000'
+const base = process.env.BASE ?? 'http://localhost:3000'
 let failures = 0
 const check = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
 

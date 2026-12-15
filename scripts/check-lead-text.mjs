@@ -5,12 +5,12 @@
 //
 // 用法（只量字數，pnpm dev 也可以）：
 //   node scripts/check-lead-text.mjs
-//   LEAD_TEXT_URL=http://localhost:3100 node scripts/check-lead-text.mjs
+//   BASE=http://localhost:3100 node scripts/check-lead-text.mjs
 //   LEAD_TEXT_ROUTES=/industries/dividend,/macro node scripts/check-lead-text.mjs   只跑幾頁
 import { chromium } from 'playwright'
 import { ALL_ROUTES } from './site-routes.mjs'
 
-const baseUrl = process.env.LEAD_TEXT_URL ?? 'http://localhost:3000'
+const baseUrl = process.env.BASE ?? 'http://localhost:3000'
 const LEAD_MAX = 80
 const GAP_MAX = 160
 const EXEMPT = /^\/($|\?|learn|blog|sitemap|account)/

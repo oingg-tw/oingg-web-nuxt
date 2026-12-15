@@ -156,7 +156,7 @@ jobs:
             curl -sf -o /dev/null http://127.0.0.1:8788/accessibility && break
             sleep 1
           done
-          CHECK_BASE=http://127.0.0.1:8788 node scripts/check-concurrent-upstream.mjs || { cat wrangler-concurrent.log; exit 1; }
+          BASE=http://127.0.0.1:8788 node scripts/check-concurrent-upstream.mjs || { cat wrangler-concurrent.log; exit 1; }
 
   dependabot-merge:
     needs: [checks, workers]

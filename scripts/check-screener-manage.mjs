@@ -13,7 +13,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { chromium } from 'playwright'
 import { signedInState } from './sign-in.mjs'
 
-const base = process.env.BASE_URL ?? 'http://localhost:3000'
+const base = process.env.BASE ?? 'http://localhost:3000'
 const browser = await chromium.launch()
 let failures = 0
 const check = (cond, label, detail = '') => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}${detail ? `（${detail}）` : ''}`); if (!cond) failures++ }

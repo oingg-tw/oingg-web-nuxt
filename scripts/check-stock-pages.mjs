@@ -1,7 +1,7 @@
 // Verification for the /stock/:code pages' accessibility + SEO structure (2026-09-19 redesign),
 // run with `node scripts/check-stock-pages.mjs` against
 // a running `pnpm run dev` (defaults to http://localhost:3000 and symbol 2330; override with
-// STOCK_PAGES_URL / STOCK_PAGES_SYMBOL / STOCK_PAGES_WIDTH). Cookie-less contexts on purpose: that is what every
+// BASE / STOCK_PAGES_SYMBOL / STOCK_PAGES_WIDTH). Cookie-less contexts on purpose: that is what every
 // crawler and every first-time visitor gets (see StockPageNav.vue's own comment).
 //
 // Per route it checks the server-rendered HTML (one <h1>, a h1→h2→h3 outline with no skipped
@@ -19,7 +19,7 @@ import { STOCK_DOCUMENTS } from './site-routes.mjs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
 
-const baseUrl = process.env.STOCK_PAGES_URL ?? 'http://localhost:3000'
+const baseUrl = process.env.BASE ?? 'http://localhost:3000'
 const symbol = process.env.STOCK_PAGES_SYMBOL ?? '2330'
 // 1440 = desktop shell (rail + desktop header); 375 = phone shell. Both are the same DOM
 // (AppShell.vue), only CSS differs, so a run at each width is the whole matrix.

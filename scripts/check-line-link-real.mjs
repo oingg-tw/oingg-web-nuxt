@@ -7,13 +7,13 @@
 // 除了綁定本身不寫任何東西：/api/core 的其他寫入一律擋下並列出；絕不刪帳號。綁定目前不能解除（要業務中台手動清）。
 // 對著 DEV 網站跑：LINE 只導回 LINE 後台登記過的網址（localhost 沒驗證過）。
 //
-// Run: node scripts/check-line-link-real.mjs（LINE_REAL_BASE 可換網址；等使用者操作最多 10 分鐘）
+// Run: node scripts/check-line-link-real.mjs（BASE 可換網址；等使用者操作最多 10 分鐘）
 import { chromium } from 'playwright'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const base = process.env.LINE_REAL_BASE ?? 'https://oingg-web-nuxt-dev.oingg-web-nuxt.workers.dev'
+const base = process.env.BASE ?? 'https://oingg-web-nuxt-dev.oingg-web-nuxt.workers.dev'
 const WAIT_FOR_PERSON = 10 * 60 * 1000
 let failures = 0
 const check = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }

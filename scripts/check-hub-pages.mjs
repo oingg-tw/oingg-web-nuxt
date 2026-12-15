@@ -1,7 +1,7 @@
 // Verification for the hub pages of the 2026-09-19 SEO build（/stock 個股總表, /industry/…, and
 // later /rank/…, /screener/{slug}, /metrics/…）plus the landing page's new link sections — the
 // sibling of check-stock-pages.mjs. Run with `node scripts/check-hub-pages.mjs` against a running
-// `pnpm run dev`（HUB_PAGES_URL / HUB_PAGES_WIDTH to override）. Cookie-less contexts on purpose:
+// `pnpm run dev`（BASE / HUB_PAGES_WIDTH to override）. Cookie-less contexts on purpose:
 // that is what every crawler and first-time visitor gets.
 //
 // Per route, the server-rendered HTML must have: exactly one <h1>; an h1→h2→h3 outline with no
@@ -19,7 +19,7 @@ import { LEARN_LESSONS, learnLessonPaths, learnRealPath } from '../shared/utils/
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
 
-const baseUrl = process.env.HUB_PAGES_URL ?? 'http://localhost:3000'
+const baseUrl = process.env.BASE ?? 'http://localhost:3000'
 const width = Number(process.env.HUB_PAGES_WIDTH ?? 1440)
 // HUB_PAGES_ONLY=/learn：只跑路徑以它開頭的頁（狀態碼那幾條照跑）
 const only = process.env.HUB_PAGES_ONLY ?? ''

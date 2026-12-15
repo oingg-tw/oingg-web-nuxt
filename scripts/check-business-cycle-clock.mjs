@@ -24,7 +24,7 @@ assert.deepEqual(clockMonths(months, '2016-04', null).map(point => point.period)
 assert.deepEqual(clockMonths(months, '1975-02', '1983-02'), [], '資料以前的循環')
 console.log('ok clockMonths 3 cases')
 
-const APP = process.env.APP_URL ?? 'http://localhost:3000'
+const APP = process.env.BASE ?? 'http://localhost:3000'
 const response = await fetch(`${APP}/api/hub/macro-business-cycle-clock`).catch(() => null)
 if (!response) {
   console.log('skip data check (dev server not running)')

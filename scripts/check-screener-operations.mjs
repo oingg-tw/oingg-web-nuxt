@@ -1,6 +1,6 @@
 // 篩選器的「操作」檢查：走過一遍使用者真的會做的動作，每一步斷言 DOM 上看得見的結果。
 // 用 `node scripts/check-screener-operations.mjs` 對著跑起來的 `pnpm run dev`
-//（SCREENER_OPS_URL / SCREENER_OPS_WIDTH 可覆寫）。
+//（BASE / SCREENER_OPS_WIDTH 可覆寫）。
 //
 // 為什麼要有這一支（2026-10-02 寫）：`app/composables/screener/useScreenerTabs.ts` 有 1410 行、
 // 回傳 48 個符號，而它大部分的行為**完全沒有任何東西在驗**。既有的瀏覽器檢查對 /screener 只有 8 條
@@ -32,7 +32,7 @@
 //   - 不要跟 check-stock-pages 串著跑，也不要在它跑的時候做別的事（連手動開一個 /screener 都算）
 import { chromium } from 'playwright'
 
-const baseUrl = process.env.SCREENER_OPS_URL ?? 'http://localhost:3000'
+const baseUrl = process.env.BASE ?? 'http://localhost:3000'
 const width = Number(process.env.SCREENER_OPS_WIDTH ?? 1440)
 
 const failures = []

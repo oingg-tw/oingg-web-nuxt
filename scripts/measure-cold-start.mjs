@@ -13,7 +13,7 @@
 //   5. 結果記進計畫文件（日期、台北時刻、條件、入口與 rtt、n），再通知管理站恢復輪詢。
 //
 // Run: node scripts/measure-cold-start.mjs /stock/1240/dividend（Git Bash 要在前面加 MSYS_NO_PATHCONV=1，不然 /stock/… 會被改成 Windows 路徑）
-//   COLD_BASE（預設 DEV）、COLD_IDLE_MINUTES、COLD_SKIP_IDLE_CHECK=1（只在刻意量「後端熱」的對照組時用）
+//   BASE（預設 DEV）、COLD_IDLE_MINUTES、COLD_SKIP_IDLE_CHECK=1（只在刻意量「後端熱」的對照組時用）
 // 需要本機 gcloud 已登入（讀兩邊的 Cloud Run 請求紀錄）與 playwright。
 import { execSync } from 'node:child_process'
 import { chromium } from 'playwright'
@@ -23,7 +23,7 @@ if (!path?.startsWith('/')) {
   console.error('用法：node scripts/measure-cold-start.mjs /stock/{沒開過的代號}/dividend')
   process.exit(2)
 }
-const base = process.env.COLD_BASE ?? 'https://oingg-web-nuxt-dev.oingg-web-nuxt.workers.dev'
+const base = process.env.BASE ?? 'https://oingg-web-nuxt-dev.oingg-web-nuxt.workers.dev'
 const idleMinutes = Number(process.env.COLD_IDLE_MINUTES ?? 20)
 const BACKENDS = [
   // 業務中台 Rust 版（10/30 起；Go 版同日刪掉）

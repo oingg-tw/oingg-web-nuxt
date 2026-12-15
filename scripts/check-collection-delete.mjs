@@ -10,7 +10,7 @@ import { chromium } from 'playwright'
 import { signedInState } from './sign-in.mjs'
 
 // Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-collection-delete.mjs（要 A11Y_TEST_EMAIL／PASSWORD）
-const base = process.env.COLLECTION_DELETE_URL ?? 'http://localhost:3000'
+const base = process.env.BASE ?? 'http://localhost:3000'
 const STUBS = {
   '/api/core/portfolios': { portfolios: [{ id: 'p-a', name: '元大', brokerCode: null, position: 0, createdAt: '2026-10-01T00:00:00Z' }, { id: 'p-b', name: '國泰', brokerCode: null, position: 1, createdAt: '2026-10-02T00:00:00Z' }] },
   '/api/core/holdings': { holdings: [] },

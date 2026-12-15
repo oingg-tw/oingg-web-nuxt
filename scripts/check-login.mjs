@@ -7,11 +7,11 @@
 // 會寫進那個網站的 Firebase 與業務中台（臨時帳號 check-login-<時間>@example.com），跑完用 DELETE /users/me 刪，刪不掉的會列出來。
 // 臨時帳號要標成已驗證信箱（否則 UserEmailVerificationGate 擋住整站），用 gcloud 目前登入的身分呼叫 Firebase 管理 API。
 //
-// Run: pnpm login:check [網址]（預設 Workers DEV）
+// Run: pnpm login:check（BASE= 換伺服器，預設 Workers DEV）
 import { chromium } from 'playwright'
 import { execSync } from 'node:child_process'
 
-const base = (process.argv[2] ?? 'https://oingg-web-nuxt-dev.oingg-web-nuxt.workers.dev').replace(/\/$/, '')
+const base = (process.env.BASE ?? 'https://oingg-web-nuxt-dev.oingg-web-nuxt.workers.dev').replace(/\/$/, '')
 let failures = 0
 const check = (ok, label, detail = '') => { console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? `（${detail}）` : ''}`); if (!ok) failures++ }
 

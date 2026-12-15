@@ -6,11 +6,11 @@
 // 2026-12-07 起課程是自己的一層（使用者看過設計選方案 C：「按照建議改動」；12-06～07 用過網站的版面）：沒有網站的頁首、側欄、底部列與頁尾，
 // 一個畫面量到視窗底，電腦另外量 1280×720（使用者給的電腦版設計指南：筆電實際看得到 720～864px）；課程列的 ✕ 在右上、回新手專區，
 // 回去時新手專區不先畫在網站外框之外；每一步一段、是連到那一步的連結，目前那一步標出來；電腦上課程列與內容是同一個置中的容器。
-// Run: 本機 dev（:3000）開著，node scripts/check-learn-lessons.mjs（LEARN_URL= 換伺服器）
+// Run: 本機 dev（:3000）開著，node scripts/check-learn-lessons.mjs（BASE= 換伺服器）
 import { chromium } from 'playwright'
 import { LEARN_LESSONS, learnLessonPath, learnLessonPaths, learnRealPath } from '../shared/utils/learn-lessons.ts'
 
-const base = process.env.LEARN_URL ?? 'http://localhost:3000'
+const base = process.env.BASE ?? 'http://localhost:3000'
 const failures = []
 const check = (ok, message) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${message}`); if (!ok) failures.push(message) }
 // 課程本身有沒有在第一個畫面裡結束：手機（按鈕 sticky）內容要在按鈕上面結束、按鈕在底部列上面；電腦到視窗底。沒有橫向捲軸
