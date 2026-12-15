@@ -17,8 +17,11 @@ assert.equal(validate({ value: undefined, mtime: Date.now() }), false, '沒有�
 assert.equal(validate({ value: 1 }), false, '沒有寫入時間的舊格式當作太舊')
 
 // KV 的鍵跟著這個上限過期（2026-11-14，管理站盤點：「KV 快取的上游資料永遠不會過期」，使用者「好加上」）：Nitro 只在沒開 swr 時給 KV
-// expirationTtl，這裡每支都開 swr，所以 patches/nitropack@2.13.6.patch 讓 swr 的寫入帶 maxAge＋staleMaxAge。升級 Nitro 掉了這段補丁就會在這裡失敗
+// expirationTtl，這裡每支都開 swr，所以 patches/nitropack.patch 讓 swr 的寫入帶 maxAge＋staleMaxAge。
+// 補丁的另一處：快取函式沒傳 event，背景更新就掛在 async context 的那個請求上（不掛的話 Workers 回應送完就砍掉）。升級 Nitro 掉了哪一處都會在這裡失敗
 const nitroCache = join(dirname(createRequire(createRequire(import.meta.url).resolve('nuxt/package.json')).resolve('nitropack/package.json')), 'dist/runtime/internal/cache.mjs')
-assert.match(readFileSync(nitroCache, 'utf8'), /opts\.staleMaxAge > 0\) \{[^}]*ttl: opts\.maxAge \+ opts\.staleMaxAge/, '裝好的 Nitro 有 swr 鍵過期的補丁')
+const patched = readFileSync(nitroCache, 'utf8')
+assert.match(patched, /opts\.staleMaxAge > 0\) \{[^}]*ttl: opts\.maxAge \+ opts\.staleMaxAge/, '裝好的 Nitro 有 swr 鍵過期的補丁')
+assert.match(patched, /isEvent\(args\[0\]\) \? args\[0\] : nitroAsyncContext\.tryUse\(\)\?\.event/, '裝好的 Nitro 有背景更新掛在請求上的補丁')
 
 console.log('PASS: swr cache cap')
