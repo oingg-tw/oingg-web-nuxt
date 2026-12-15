@@ -12,12 +12,12 @@ const TOPIC = '持有人結構'
 const { stock, profile, stockShortName, stockPending } = useStockDetailSummary(code)
 // 董監質押比例（2026-11-21；使用者 11-16「先放最新一份，標出表日」）：只寫最新一份與出表日。數據中台 2026-12-15 起讀公開觀測站（原本是兩所，
 // 只有 2026-08-19 一份）：2013 年起每月一筆、含興櫃，歷年的圖還沒做。讀不到只是不寫，不擋整頁
-interface PledgeRatioHistory { dataSince: string | null; entries: { generatedDate: string; pledgePct: number | null }[] }
+interface PledgeRatioHistory { entries: { yearMonth: string; pledgePct: number | null }[] }
 // 兩份一起等它到了才換頁（Nitro 快取的小回應）：頁面沒有讀取中的樣子，就不會有資料晚到把版面往下推
 // 股權分散表（2026-11-22）也一起等：讀不到（404 不在名單）只是不寫那一段
 const [{ data, error, refresh }, { data: pledge }, { data: distribution }] = await Promise.all([
   useFetch<ShareholdingDistribution>(() => `/api/stock/${code.value}/holders`, { key: () => `stock-holders-${code.value}`, watch: [code] }),
-  useFetch<PledgeRatioHistory>(() => `/api/cached/stocks/${code.value}/pledge-ratio-history`, { key: () => `stock-pledge-${code.value}`, watch: [code] }),
+  useFetch<PledgeRatioHistory>(() => `/api/cached/stocks/${code.value}/pledge-ratio-history`, { key: () => `stock-pledge-${code.value}`, query: { limit: 12 }, watch: [code] }),
   useFetch<ShareholderDistribution>(() => `/api/cached/stocks/${code.value}/shareholder-distribution`, { key: () => `stock-shareholder-distribution-${code.value}`, watch: [code] })
 ])
 watchLoadFailure(() => `stock-holders:${code.value}`, () => error.value, refresh)
@@ -44,8 +44,8 @@ const { breadcrumbs } = useStockPageSeo({
   noindex: missing
 })
 
-const latestPledge = computed(() => [...(pledge.value?.entries ?? [])].filter(entry => entry.pledgePct !== null).sort((a, b) => b.generatedDate.localeCompare(a.generatedDate))[0] ?? null)
-const pledgeAnswer = computed(() => (latestPledge.value ? `董監質押比例 ${minusSign(latestPledge.value.pledgePct!.toFixed(2))}%（資料出表日 ${latestPledge.value.generatedDate}）。` : null))
+const latestPledge = computed(() => [...(pledge.value?.entries ?? [])].filter(entry => entry.pledgePct !== null).sort((a, b) => b.yearMonth.localeCompare(a.yearMonth))[0] ?? null)
+const pledgeAnswer = computed(() => (latestPledge.value ? `董監質押比例 ${minusSign(latestPledge.value.pledgePct!.toFixed(2))}%（${latestPledge.value.yearMonth.slice(0, 4)} 年 ${Number(latestPledge.value.yearMonth.slice(5))} 月）。` : null))
 
 // 哪一類股東持有最多（股權分散表，2026-11-22）：答句寫最大的兩組，圖是一條比例條（一期、七組，用不到圖表套件），表格照 MOPS 列 11 類
 const typeAnswer = computed(() => holderTypeAnswer(distribution.value))

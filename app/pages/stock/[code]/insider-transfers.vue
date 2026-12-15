@@ -13,7 +13,7 @@ const TOPIC = '內部人申報轉讓'
 const { stock, profile, stockShortName, stockPending } = useStockDetailSummary(code)
 // 申報與公司資料（普通股股數算占比）一起等它到了才換頁：頁面沒有讀取中的樣子，資料晚到不會把版面往下推
 const [{ data, error, refresh }, { data: detail }] = await Promise.all([
-  useFetch<InsiderTransfers>(() => `/api/cached/stocks/${code.value}/insider-transfers`, { key: () => `stock-insider-transfers-${code.value}`, watch: [code], transform: recentInsiderTransfers }),
+  useFetch<InsiderTransfers>(() => `/api/cached/stocks/${code.value}/insider-transfers`, { key: () => `stock-insider-transfers-${code.value}`, query: { limit: 500 }, watch: [code], transform: recentInsiderTransfers }),
   useCompanyProfileDetail(code)
 ])
 // 404（不在名單）是沒有資料，不是讀不到

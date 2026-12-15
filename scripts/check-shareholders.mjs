@@ -28,7 +28,7 @@ assert.equal(holderTypeAnswer({ ...tsmc, dataDate: null, categories: [] }), null
 
 // 1540 的兩位申報人（DEV 實測）：贈與寫幾人、不寫是誰；轉讓後只剩 36 股寫不到 1 張
 const shares = own => ({ own, trust: 0 })
-const gift = (role, count, planned, before, after) => ({ generatedDate: '2026-11-20', declarantRole: role, transferMethod: '贈與', transfereeCount: count, plannedTransferShares: shares(planned), sharesBefore: shares(before), sharesAfter: shares(after), transferStartDate: '2026-11-20', transferEndDate: '2026-11-22', untransferred: null })
+const gift = (role, count, planned, before, after) => ({ declarationDate: '2026-11-20', declarantRole: role, transferMethod: '贈與', transfereeCount: count, plannedTransferShares: shares(planned), sharesBefore: shares(before), sharesAfter: shares(after), transferStartDate: '2026-11-20', transferEndDate: '2026-11-22', untransferred: null })
 const director = gift('董事本人', 5, 954000, 1153171, 199171)
 const spouse = gift('董事配偶', 3, 693000, 693036, 36)
 assert.equal(transferMethodText(director), '贈與（5 人）')
@@ -45,18 +45,17 @@ assert.equal(insiderTransferAnswer([{ ...spouse, transferEndDate: '2027-01-22' }
 assert.equal(insiderTransferAnswer([gift('子公司法人董事代表人本人', 0, 150000, 2782930, 2632930)], 12_000_000_000, '2026'), '11/20 有 1 位內部人申報轉讓，合計 150 張，占普通股不到 0.01%；轉讓期間到 11/22。')
 
 // 2890：一般交易換成短的寫法、沒有受讓人不寫人數；跨年的期間帶年份；分組照申報日、新到舊
-const daily = { ...gift('子公司經理人本人', 0, 235567, 235567, 0), generatedDate: '2026-10-20', transferMethod: '一般交易(每日得轉讓股數限制)', transferStartDate: '2026-12-23', transferEndDate: '2027-01-22' }
+const daily = { ...gift('子公司經理人本人', 0, 235567, 235567, 0), declarationDate: '2026-10-20', transferMethod: '一般交易(每日得轉讓股數限制)', transferStartDate: '2026-12-23', transferEndDate: '2027-01-22' }
 assert.equal(transferMethodText(daily), '一般交易（每日有上限）')
 assert.equal(transferPeriodText(daily), '2026/12/23～2027/1/22')
 assert.deepEqual(insiderTransferGroups([director, spouse, daily]).map(group => `${group.day}:${group.items.length}`), ['2026-11-20:2', '2026-10-20:1'])
-// 頁面只留最近 100 筆，總筆數與最早那一年寫在表後；最近那一天超過 100 筆（中信金 448 位同一天）不切斷，答句才數得對。上游給了總數就用上游的
+// 頁面只留最近 100 筆，總筆數與最早那一年（上游給的）寫在表後；最近那一天超過 100 筆（中信金 448 位同一天）不切斷，答句才數得對
 const sameDay = Array.from({ length: 448 }, () => director)
-const recent = recentInsiderTransfers({ symbol: '2891', entries: [...sameDay, { ...daily, generatedDate: '2013-01-02' }] })
-assert.deepEqual([recent.entries.length, recent.count, olderInsiderTransfersText(recent)], [448, 449, '只列最近 448 筆；2013 年起共 449 筆。'])
-assert.equal(recentInsiderTransfers({ symbol: '2330', entries: [director, ...Array.from({ length: 128 }, () => daily)] }).entries.length, 100)
-assert.equal(recentInsiderTransfers({ symbol: '2891', entries: sameDay, count: 2814, earliestDeclarationDate: '2013-01-02' }).count, 2814)
-assert.equal(olderInsiderTransfersText(recentInsiderTransfers({ symbol: '2890', entries: [director, spouse] })), null)
-assert.deepEqual(recentInsiderTransfers({ symbol: '6660', entries: [] }), { symbol: '6660', entries: [], count: 0, earliestDeclarationDate: null })
+const recentOf = (entries, count = entries.length) => recentInsiderTransfers({ symbol: '2891', entries, count, earliestDeclarationDate: count ? '2013-01-02' : null })
+assert.equal(olderInsiderTransfersText(recentOf([...sameDay, daily], 2814)), '只列最近 448 筆；2013 年起共 2,814 筆。')
+assert.equal(recentOf([director, ...Array.from({ length: 128 }, () => daily)]).entries.length, 100)
+assert.equal(olderInsiderTransfersText(recentOf([director, spouse])), null)
+assert.equal(olderInsiderTransfersText(recentOf([])), null)
 // 期滿沒轉讓：那一列底下寫一句
 assert.equal(untransferredText({ ...director, untransferred: { reason: '股價因素', ownShares: 954000, trustShares: 0 } }), '期間內沒有轉讓 954 張：股價因素。')
 assert.equal(untransferredText(director), null)

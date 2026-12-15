@@ -46,9 +46,9 @@ const mock = async (ctx, saved) => {
       const run = p.match(/^\/api\/core\/screener\/presets\/([^/]+)\/run$/)
       if (run) {
         const target = saved.presets.find(item => item.id === run[1])
-        if (!target) return route.fulfill({ status: 404, json: { detail: `Screener preset ${run[1]} not found` } })
+        if (!target) return route.fulfill({ status: 404, json: { code: 'screener_preset_not_found', detail: `Screener preset ${run[1]} not found` } })
         const asked = url.searchParams.get('columnPresetId')
-        if (asked && !saved.sets.some(item => item.id === asked)) return route.fulfill({ status: 404, json: { detail: `Column preset ${asked} not found` } })
+        if (asked && !saved.sets.some(item => item.id === asked)) return route.fulfill({ status: 404, json: { code: 'column_preset_not_found', detail: `Column preset ${asked} not found` } })
         if (asked) target.lastColumnPresetId = asked
         const columnSet = saved.sets.find(item => item.id === (asked || target.lastColumnPresetId)) ?? saved.sets.find(item => item.isDefault)
         // 同 resolve_screener_columns（業務中台 448b511）：型錄沒有的欄位略過，一欄都不剩（或這個帳號一組都沒有）就退回官方總覽，columnPresetId 是 null
@@ -73,10 +73,10 @@ const mock = async (ctx, saved) => {
       const one = p.match(/^\/api\/core\/screener\/presets\/([^/]+)$/)
       if (one && m === 'PATCH') {
         const target = saved.presets.find(item => item.id === one[1])
-        if (!target) return route.fulfill({ status: 404, json: { detail: `Screener preset ${one[1]} not found` } })
+        if (!target) return route.fulfill({ status: 404, json: { code: 'screener_preset_not_found', detail: `Screener preset ${one[1]} not found` } })
         const patch = req.postDataJSON()
         // 帶了不在帳號裡的欄位組合，整個 PATCH 回 404（業務中台 2026-12-15 指出）
-        if (patch.lastColumnPresetId && !saved.sets.some(item => item.id === patch.lastColumnPresetId)) return route.fulfill({ status: 404, json: { detail: `Column preset ${patch.lastColumnPresetId} not found` } })
+        if (patch.lastColumnPresetId && !saved.sets.some(item => item.id === patch.lastColumnPresetId)) return route.fulfill({ status: 404, json: { code: 'column_preset_not_found', detail: `Column preset ${patch.lastColumnPresetId} not found` } })
         Object.assign(target, patch)
         return route.fulfill({ json: { preset: target } })
       }

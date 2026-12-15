@@ -12,7 +12,7 @@ export interface InsiderShares {
 
 export interface InsiderTransfer {
   // 申報日，頁面依它分組
-  generatedDate: string
+  declarationDate: string
   // 身分、轉讓方式照原文
   declarantRole: string
   transferMethod: string
@@ -30,26 +30,21 @@ export interface InsiderTransfer {
 export interface InsiderTransfers {
   symbol: string
   entries: InsiderTransfer[]
-  // 一共幾筆、最早一筆的申報日：entries 只留最近的
-  count?: number
-  earliestDeclarationDate?: string | null
+  // 一共幾筆、最早一筆的申報日：entries 只是最近的
+  count: number
+  earliestDeclarationDate: string | null
 }
 
 // 只帶最近 100 筆到瀏覽器：中信金 2013 年起有 2,814 筆，整份寫進頁面是 1 MB。最近那一天不切斷，答句要數那一天有幾位（中信金 2026-01-28 有 448 位）
 const RECENT = 100
 export function recentInsiderTransfers(page: InsiderTransfers): InsiderTransfers {
   const { entries } = page
-  const latestDay = entries.filter(entry => entry.generatedDate === entries[0]!.generatedDate).length
-  return {
-    ...page,
-    entries: entries.slice(0, Math.max(RECENT, latestDay)),
-    count: page.count ?? entries.length,
-    earliestDeclarationDate: page.earliestDeclarationDate ?? entries.at(-1)?.generatedDate ?? null
-  }
+  const latestDay = entries.filter(entry => entry.declarationDate === entries[0]!.declarationDate).length
+  return { ...page, entries: entries.slice(0, Math.max(RECENT, latestDay)) }
 }
 
 // 沒列出來的寫一句；全列了就不寫
-export function olderInsiderTransfersText({ entries, count = 0, earliestDeclarationDate }: InsiderTransfers): string | null {
+export function olderInsiderTransfersText({ entries, count, earliestDeclarationDate }: InsiderTransfers): string | null {
   return count > entries.length ? `只列最近 ${entries.length} 筆；${earliestDeclarationDate!.slice(0, 4)} 年起共 ${groupThousands(count)} 筆。` : null
 }
 
@@ -88,7 +83,7 @@ export function untransferredText(entry: InsiderTransfer): string | null {
 export function insiderTransferGroups(entries: InsiderTransfer[]): { day: string; items: InsiderTransfer[] }[] {
   const groups: { day: string; items: InsiderTransfer[] }[] = []
   for (const entry of entries) {
-    if (groups.at(-1)?.day !== entry.generatedDate) groups.push({ day: entry.generatedDate, items: [] })
+    if (groups.at(-1)?.day !== entry.declarationDate) groups.push({ day: entry.declarationDate, items: [] })
     groups.at(-1)!.items.push(entry)
   }
   return groups

@@ -32,7 +32,7 @@ const runResult = target => ({ screener: { count: 1, page: 1, pageSize: 20, tota
 
 // failRun：普通股查詢回 400（欄位組合帶著拿掉的欄位，業務中台修好之前就是這樣）
 // reject：上游已經拿掉、網站型錄還列著的欄位。條件或自己帶的欄位用到它，就照業務中台的寫法回 400（普通股英文、ETF 中文）
-const rejectBody = (path, field) => ({ status: 400, contentType: 'application/problem+json', json: { title: 'Bad Request', status: 400, detail: path.includes('etf') ? `"${field}" 不是 GET /etf-screener/filters 列出的欄位。` : `Unknown filter field "${field}"` } })
+const rejectBody = (path, field) => ({ status: 400, contentType: 'application/problem+json', json: { title: 'Bad Request', status: 400, code: 'unknown_filter_field', field, detail: path.includes('etf') ? `"${field}" 不是 GET /etf-screener/filters 列出的欄位。` : `Unknown filter field "${field}"` } })
 const mock = async (ctx, target, log, failRun = false, reject = null) => {
   await ctx.route('**/*', async (route) => {
     const req = route.request(); const url = new URL(req.url()); const p = url.pathname; const m = req.method()
@@ -42,7 +42,7 @@ const mock = async (ctx, target, log, failRun = false, reject = null) => {
       if (/^\/api\/core\/screener\/presets\/[^/]+\/run$/.test(p)) {
         log.push(`run ${url.search}`)
         if (reject && (target.current ?? target.presets[0].filters).some(filter => filter.field === reject)) return route.fulfill(rejectBody(p, reject))
-        return failRun ? route.fulfill({ status: 400, contentType: 'application/problem+json', json: { title: 'Bad Request', status: 400, detail: `Unknown filter field "${GONE}.TTM"` } }) : route.fulfill({ json: runResult(target) })
+        return failRun ? route.fulfill({ status: 400, contentType: 'application/problem+json', json: { title: 'Bad Request', status: 400, code: 'unknown_filter_field', field: `${GONE}.TTM`, detail: `Unknown filter field "${GONE}.TTM"` } }) : route.fulfill({ json: runResult(target) })
       }
       if (/^\/api\/core\/screener\/column-presets\/[^/]+$/.test(p) && m === 'PATCH') {
         log.push(`column-patch ${req.postData()}`)

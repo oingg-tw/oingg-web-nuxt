@@ -1,7 +1,7 @@
 // 業務中台的錯誤回應（RFC 9457 problem+json：`detail` 是說明、`code` 給程式分支用），讀法只寫這一份。
 //
 // `error` 是 unknown，網路層的失敗沒有 data，每一層都可能不是物件：在這裡擋掉、不丟 TypeError，呼叫端的契約是「同步失敗不要把畫面弄壞」
-function problemOf(error: unknown): { detail?: unknown; code?: unknown } {
+function problemOf(error: unknown): { detail?: unknown; code?: unknown; field?: unknown } {
   const data = (error as { data?: unknown } | null | undefined)?.data
   return data && typeof data === 'object' ? data : {}
 }
@@ -37,4 +37,10 @@ export function businessErrorStatus(error: unknown): number | null {
 export function businessErrorCode(error: unknown): string | null {
   const { code } = problemOf(error)
   return typeof code === 'string' ? code.toLowerCase() : null
+}
+
+// 跟著代碼一起給的欄位代號（unknown_filter_field）
+export function businessErrorField(error: unknown): string | null {
+  const { field } = problemOf(error)
+  return typeof field === 'string' ? field : null
 }
