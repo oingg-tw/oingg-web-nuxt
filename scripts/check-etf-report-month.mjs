@@ -24,11 +24,23 @@ async function headsWith(months) {
   })
   await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded', timeout: 90000 })
   await page.locator('.el-table__body tbody tr').first().waitFor({ timeout: 60000 })
-  const heads = (await page.locator('.screener-result-table__column-label').allInnerTexts()).map(text => text.trim())
+  const labels = page.locator('.screener-result-table__column-label')
+  const heads = (await labels.allInnerTexts()).map(text => text.trim().replace(/\u2060/g, ''))
+  // 月份整個在同一行，不從連字號斷開（2026-12-15：窄的欄寫成「規模 2026-」換行「11」）。欄寬壓到最窄的 104px 量
+  const split = await labels.evaluateAll(nodes => nodes.filter((node) => {
+    const text = node.firstChild
+    const at = text.data.search(/\d{4}\u2060?-/)
+    if (at < 0) return false
+    node.style.width = '80px'
+    const range = document.createRange()
+    range.setStart(text, at)
+    range.setEnd(text, text.length)
+    return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size > 1
+  }).map(node => node.textContent))
   // 集保戶數的格子連到規模那一頁的集保戶數那一段（2026-12-14，原本連到頁首，那一頁沒有這個數字）
   const custodyLinks = await page.locator('.el-table__body a[href$="/size#etf-custody"]').count()
   await context.close()
-  return { heads, custodyLinks }
+  return { heads, custodyLinks, split }
 }
 
 const failures = []
@@ -36,8 +48,9 @@ for (const [name, months, custodyMonth] of [
   ['上游還沒給集保的月份', { yearMonth: '2026-09' }, '2026-09'],
   ['集保的月份比月報早一個月', { yearMonth: '2026-09', custodyYearMonth: '2026-08' }, '2026-08']
 ]) {
-  const { heads, custodyLinks } = await headsWith(months)
+  const { heads, custodyLinks, split } = await headsWith(months)
   console.log(`${name}：${heads.join('、')}；集保戶數連到 #etf-custody 的格子 ${custodyLinks} 個`)
+  failures.push(...split.map(label => `${name}：「${label}」的月份斷成兩行`))
   if (!custodyLinks) failures.push(`${name}：集保戶數的格子沒有連到 /size#etf-custody`)
   const custody = heads.filter(label => label.startsWith('集保戶數'))
   failures.push(
