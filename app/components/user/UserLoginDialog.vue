@@ -106,7 +106,7 @@ function handleClose() {
        always mounts during SSR too. Vue's SSR renderer buffers teleported content into a
        pass that runs after the rest of the tree, while the client mounts it in normal
        document order — that shifts the shared useId() counter differently on each side and
-       can desync id-based siblings that come later (e.g. StockSearchBar's autocomplete).
+       can desync id-based siblings that come later (e.g. the header search's autocomplete).
        Login only ever happens after a click, well after hydration, so deferring this to
        client-only is free. -->
   <ClientOnly>

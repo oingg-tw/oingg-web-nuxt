@@ -30,7 +30,7 @@ function goHome() {
 
 <template>
   <NuxtLayout name="landing">
-    <main id="main-content" class="error-page" tabindex="-1">
+    <div class="error-page">
       <h1 class="error-page__title">{{ title }}</h1>
       <p class="error-page__message">
         <template v-if="isNotFound">這個網址沒有對應的頁面：可能是輸入有誤、頁面已移除，或代碼不在本站收錄範圍內。</template>
@@ -45,7 +45,7 @@ function goHome() {
         </ul>
       </nav>
       <el-button type="primary" class="error-page__button" @click="goHome">回首頁</el-button>
-    </main>
+    </div>
   </NuxtLayout>
 </template>
 

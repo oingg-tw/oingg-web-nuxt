@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Search, Setting } from '@element-plus/icons-vue'
-// 桌機頁首——layouts/default.vue 在每個寬度都掛它（CSS 在桌機版面以外藏起來、改顯示 AppMobileHeader），landing.vue 也掛。
+// 桌機頁首——AppShell.vue 在每個寬度都掛它（CSS 在桌機版面以外藏起來、改顯示 AppMobileHeader）。
 // 2026-09-06 從單一共用元件拆成桌機／手機兩支；2026-09-19 根元素是 <header>（el-menu 當根時 logo 與搜尋列落在 role="menubar" 裡，
 // axe 每頁報 critical）。
 //

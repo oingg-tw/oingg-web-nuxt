@@ -4,8 +4,7 @@
 // padding stay correct even if a header's height changes later (e.g. the mobile header wrapping
 // to two rows at some width).
 //
-// Since layouts/default.vue (2026-09-19) BOTH headers are mounted at every width and CSS hides
-// one of them — a `display: none` header measures 0px, which must never win: only a real
+// BOTH headers are mounted at every width (AppShell.vue) and CSS hides one of them — a `display: none` header measures 0px, which must never win: only a real
 // (non-zero) height is written, so the var always reflects whichever header is visible, and
 // crossing the breakpoint hands it over the moment the other header's box appears.
 export function useHeaderHeightMeasure(elRef: Ref<HTMLElement | undefined>) {

@@ -2,7 +2,7 @@
 import { Message } from '@element-plus/icons-vue'
 // 全站共用的頁尾（法律／聯絡資訊＋語意化導覽），2026-09-07 起 landing.vue 與登入後的 app shell 都用它；app shell 原本那份較簡短
 // 的頁尾已刪，免責聲明一律用付費／登入情境下較嚴的措辭（對價關係較強）。
-// 兩個掛載處需要兩種寬度行為：landing.vue 把它放在 .landing-shell__content 的兄弟位置，整個視窗寬的滿版列，靠
+// 兩個掛載處需要兩種寬度行為：landing.vue 把它放在 .landing-content 的兄弟位置，整個視窗寬的滿版列，靠
 // .shared-footer__inner 自己的 max-width:1080px 對齊上面 1080px 的閱讀欄；layouts/default.vue 把它放在 .app-shell__inner 裡面，
 // 那裡已經決定了頁面寬度（滿版或 useContentWidthMode 的置中上限），再疊一個 1080px 就比正上方的內容窄（「dashboard 畫面 footer
 // 看起來很窄」）——`matchContainerWidth` 拿掉那個上限，讓頁尾貼齊父容器。
@@ -31,10 +31,7 @@ async function reopenConsent() {
 </script>
 
 <template>
-  <!-- id/tabindex 2026-09-16 — Alt+H accesskey target (app/pages/sitemap.vue documents the
-       full scheme); layouts/default.vue's own skip-link-styled `#app-footer` anchor jumps
-       here, same tabindex="-1" convention `#main-content` already uses so this element can
-       actually receive focus even though it's not natively focusable. -->
+  <!-- id 與 tabindex="-1"：「跳至頁尾」（Alt+Z，AppShell.vue 的快速跳轉）跳到這裡，焦點才落得上來 -->
   <footer id="app-footer" tabindex="-1" class="shared-footer" :class="{ 'shared-footer--match-container-width': matchContainerWidth }" role="contentinfo">
     <div class="shared-footer__inner">
       <div class="shared-footer__brand">

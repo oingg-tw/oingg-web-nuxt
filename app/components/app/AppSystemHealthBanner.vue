@@ -58,12 +58,12 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* Fixed, right below the header — matches StockSearchBar's own positioning so the two stack
-   cleanly; see the ResizeObserver above for how everything below this clears its height. */
+/* Fixed, right below the header; see the ResizeObserver above for how everything below this
+   clears its height. */
 .app-system-health-banner {
   position: fixed;
   top: var(--app-header-height);
-  /* 圖層滑動時補回畫面上緣（layouts/default.vue 的 stageStyle） */
+  /* 圖層滑動時補回畫面上緣（AppShell.vue 的 stageStyle） */
   translate: 0 var(--app-stage-top, 0px);
   /* also the positioning context for .app-system-health-banner__close below */
   left: 0;

@@ -5,8 +5,7 @@
 //   * `transform: translateY(max(...))` 夾住，200% 瀏覽器縮放時第一個導覽項才不會躲在頁首後面（2026-09-20 實測）
 //   * 置中模式的 `left` 算式照抄 layouts/default.vue 的 padding-left，兩者共用同一組變數，改 --app-sidebar-gap-centered 會一起動
 // 它直接渲染 slot、在呼叫端自己的 DOM 位置——不是給頁面 <Teleport> 的掛載點（Vue SSR 不會把 Teleport 內容渲染進具名目標，
-// 量測見 StockPageNav）。窄寬度的第二份清單仍由呼叫端自己渲染、用 CSS 藏掉其中一份：只有呼叫端知道窄版該長什麼樣
-// （總經特區是七個平行項的膠囊列，個股頁面是三層樹）。
+// 量測見 StockPageNav）。窄寬度的第二份清單由呼叫端放進 AppBottomNav 的「目錄」，用 CSS 藏掉其中一份。
 // 外框不是地標、不取名（2026-12-06，對照使用者給的側欄設計文件，使用者選「讀屏器不念兩次」）：原本是 <aside aria-label="X導覽（釘選）">
 // 包著呼叫端的 <nav aria-label="X">，讀屏器進來先念一次區段名稱、再念一次。名稱只留在 <nav>；兩份清單同時只有一份看得到
 // （另一份 display: none，不在無障礙樹裡），用不著「釘選」來分。側欄裡 <nav> 以外的東西（持股的帳戶切換）仍在 <main> 裡
@@ -21,7 +20,7 @@ const contentWidthMode = useContentWidthMode()
     <!-- tabindex="0"：這個區塊會捲動，而鍵盤要捲動一個 overflow 容器得先聚焦它（Tab 只在連結之間移動，不會捲動）。
          潛伏到 2026-09-24 才發作——側欄只在最深的分支展開時溢出（scrollHeight 816 對 clientHeight 802）。修在這裡而不是
          縮短導覽，下一列加進來也不會再壞。這裡不取名：名稱只在裡面的 <nav>，免得被唸兩次。 -->
-    <!-- 左側功能區塊的定位點（Alt+L）是下面這個會捲動的容器（本來就 tabindex="0"）；跳轉連結在 layouts/default.vue 的「快速跳轉」裡 -->
+    <!-- 左側功能區塊的定位點（Alt+L）是下面這個會捲動的容器（本來就 tabindex="0"）；跳轉連結在 AppShell.vue 的「快速跳轉」裡 -->
     <div id="app-nav-rail-scroll" class="app-nav-rail__scroll" tabindex="0">
       <slot />
     </div>
@@ -62,7 +61,7 @@ const contentWidthMode = useContentWidthMode()
   }
 }
 
-/* Centered content mode (see StockSearchBar's switch / useContentWidthMode): the rail detaches
+/* Centered content mode (switched on /appearance, useContentWidthMode): the rail detaches
    from the viewport's true edges — "if switched to centered layout, the sidebar should float too:
    capped height, clear of the top/bottom, attached to content's own left edge; the sidebar stays
    vertically centered on screen regardless of how long the content scrolls" (position: fixed

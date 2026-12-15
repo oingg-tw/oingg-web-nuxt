@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import zhTw from 'element-plus/es/locale/lang/zh-tw'
-// One app-shell layout for every width (layouts/default.vue, 2026-09-19 — see its own comment
-// for why the former desktop/mobile split, chosen here from a cookie-seeded isWide, re-mounted
-// the whole page on every cookie-less first visit). A page can still opt into the standalone
-// landing layout via definePageMeta({ layout: 'landing' }) (index.vue, blog, design).
+// 版面：layouts/default.vue（每一頁）、landing.vue（首頁、部落格）、bare.vue（課程），前兩個共用外框 AppShell.vue。手機與桌機同一份
+// 標籤（理由在 AppShell）：原本這裡照 cookie 記的寬度選手機或桌機的版面，第一次來的人整頁會重新掛載一次
 // <NuxtLayout> 不帶 name（2026-12-06）：Nuxt 自己照頁面的 layout 算，結果跟原本這裡算的一樣；帶了 name，Nuxt 就不提供「換版面時舊版面
 // 留著舊頁」的保護，換頁那一刻新頁先畫在舊的那一層、外框到了才跳到原位（使用者：「電腦版 learn/lessons/earnings 點下左上關閉時 會跳動」）
 

@@ -42,8 +42,8 @@ export function useSlideLayer() {
   // the stock pages' bottom sheet) — at rest the stage is taller than the viewport, so a "fixed"
   // header would scroll away with the page. Applying a class only while the screen slides keeps the
   // resting computed value at `transform: none`, which creates no containing block. While it slides
-  // the fixed chrome is anchored to the stage, and the layout hands it the offsets back to the
-  // screen's edges (--app-stage-top／--app-stage-bottom, layouts/default.vue).
+  // the fixed chrome is anchored to the stage, and AppShell.vue hands it the offsets back to the
+  // screen's edges (--app-stage-top／--app-stage-bottom).
   //
   // 滑回來的那 0.22 秒也要帶著 transform（is-settling＝translateX(0)），到 endSliding 才拿掉，跟那兩個補位的變數同一刻（2026-11-10，使用者：
   // 「手機版本 功能選單 回上一步以後 MENU有跳動的情形」）：原本關掉的那一刻就換回不帶 class，過渡動畫裡頁首改以舞台為準卻沒有補位，

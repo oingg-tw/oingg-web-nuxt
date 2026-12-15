@@ -13,8 +13,7 @@ import { Calendar, Filter, /* OfficeBuilding（產業索引先隱藏）, */ Read
 import type { HomePageData /* , HubSector（產業索引先隱藏） */ } from '#shared/types/hub'
 import { Podium, type SiteMapGroup } from '~/utils/app-features'
 
-// Own standalone layout (see layouts/landing.vue and app.vue) instead of the app-shell
-// desktop/mobile split every other page uses — no pinned sidebar or stock search bar here.
+// 沒有側欄的版面，見 layouts/landing.vue
 definePageMeta({ layout: 'landing' })
 
 useSeoMeta({

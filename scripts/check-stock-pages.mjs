@@ -21,8 +21,8 @@ import AxeBuilder from '@axe-core/playwright'
 
 const baseUrl = process.env.STOCK_PAGES_URL ?? 'http://localhost:3000'
 const symbol = process.env.STOCK_PAGES_SYMBOL ?? '2330'
-// 1440 = desktop shell (rail + desktop header); 375 = phone shell. Both are the same DOM since
-// layouts/default.vue — only CSS differs — so a run at each width is the whole matrix.
+// 1440 = desktop shell (rail + desktop header); 375 = phone shell. Both are the same DOM
+// (AppShell.vue), only CSS differs, so a run at each width is the whole matrix.
 const width = Number(process.env.STOCK_PAGES_WIDTH ?? 1440)
 // The registry-backed routes are DERIVED from shared/utils/metric-pages.ts rather than listed here.
 // This used to be one hand-maintained array holding all 40, which made it a second copy of the page
@@ -180,7 +180,7 @@ for (const route of ROUTES) {
   const banned = [...new Set([...visibleText(ssrHtml).matchAll(BANNED_WORDS_PATTERN)].map(m => m[0]))]
   // No sideways scroll. A transformed element still contributes scrollable overflow, and this repo
   // has shipped that bug once already（「反覆點選功能選單與上一頁按鈕…跑出橫向的scrollbar」, measured
-  // scrollWidth 750 at a 390px viewport — layouts/default.vue:96-106）. Nothing in scripts/ checked
+  // scrollWidth 750 at a 390px viewport — AppShell.vue）. Nothing in scripts/ checked
   // for it until 2026-09-25, when a nine-slot 300%-wide track was added to /dividend-source. +1 for
   // sub-pixel layout rounding.
   const horizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)

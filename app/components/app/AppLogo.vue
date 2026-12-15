@@ -1,12 +1,11 @@
 <script setup lang="ts">
-// AppHeaderMenu、SharedFooter 與 layouts/landing.vue 共用的 logo。白色字形（public/images/logo-white.png）放在底色為
+// 兩個頁首與頁尾（AppHeaderMenu、AppMobileHeader、SharedFooter）共用的 logo。白色字形（public/images/logo-white.png）放在底色為
 // var(--el-color-primary) 的 .app-logo__mark 色塊上，標誌才會跟著使用者選的主色與明暗模式變（2026-09-06，「請用純色色塊當他的
 // 背景，這樣才可以跟著主色調變色」——固定金色的 SVG 在某些配色下對比低到看不見）。
 const props = withDefaults(defineProps<{
-  // 預設（false）在 1280px 以下藏站名：AppHeaderMenu 那一列寬度不夠。landing.vue 的品牌列沒有這個問題，而且藏了就是
-  // 「沒見到首頁有網站名稱」（2026-09-05），所以那邊選擇一律顯示。
+  // 預設（false）在桌機版面以下藏站名。手機頁首一律顯示：藏了就是「沒見到首頁有網站名稱」（2026-09-05）。
   alwaysShowName?: boolean
-  // accesskey 快速鍵（2026-09-16，完整配置見 pages/sitemap.vue）。這個元件也用在 SharedFooter 與 landing.vue，而 accesskey
+  // accesskey 快速鍵（2026-09-16，完整配置見 pages/sitemap.vue）。這個元件也用在 SharedFooter，而 accesskey
   // 每頁必須唯一，所以不能寫死在 NuxtLink 上——只有一頁一個的頁首（AppHeaderMenu／AppMobileHeader）傳 true。
   homeAccesskey?: boolean
 }>(), {

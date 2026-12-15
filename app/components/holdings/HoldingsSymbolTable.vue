@@ -36,7 +36,7 @@ import type { ColumnMenuAction } from '~/components/shared/SharedColumnMenu.vue'
 // 持股的「一檔一列、可展開明細」表格（2026-10-08 從持股總覽抽出來，使用者：「持股總覽的 Table 做得很好，
 // 已經實現損益的頁面不能用嗎? 我希望可以設計共用元件」）。持股總覽與已實現損益共用。
 //
-// 寬螢幕 el-table、窄的是卡片——兩份 DOM、CSS 決定哪個顯示（不在渲染時看寬度，見 layouts/default.vue）。
+// 寬螢幕 el-table、窄的是卡片——兩份 DOM、CSS 決定哪個顯示（不在渲染時看寬度，理由見 AppShell.vue）。
 // 排序（2026-11-14 方案 A）：寬螢幕點表頭打開排序選單（SharedColumnMenu，同指標檢視），卡片上是一行字的排序與方向；兩邊同一個狀態，
 // 見下面的 sort。
 //

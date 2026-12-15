@@ -521,9 +521,8 @@ function selectIndicator(entry: IndicatorEntry) {
   flex-shrink: 0;
 }
 
-/* Same reasoning as StockSearchBar's own override: Element Plus's 14px default is an
-   accepted exception for dense table/form cells, not for a primary, always-reachable search
-   input like this one. */
+/* Element Plus's 14px default is an accepted exception for dense table/form cells, not for a
+   primary, always-reachable search input like this one. */
 .indicator-dialog__search :deep(.el-input__inner) {
   font-size: 1rem;
 }

@@ -155,7 +155,7 @@ useHead({ bodyAttrs: { class: 'has-bottom-nav-bar' } })
   z-index: 10;
   display: flex;
   align-items: flex-end;
-  /* 圖層滑動時補回畫面下緣（layouts/default.vue 的 stageStyle） */
+  /* 圖層滑動時補回畫面下緣（AppShell.vue 的 stageStyle） */
   translate: 0 var(--app-stage-bottom, 0px);
   background: var(--el-bg-color-overlay);
   border-top: 1px solid var(--app-divider);

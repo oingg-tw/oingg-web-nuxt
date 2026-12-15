@@ -1261,7 +1261,7 @@ watch(() => props.loading, (loading, wasLoading) => {
    表頭黏在頁首下面、橫向捲軸黏在畫面底部：一進來捲軸就在第一個畫面、滑鼠拖得到；往下捲整個畫面都是表格，表身不再自己上下捲
    （原本滑鼠停在表格上滾輪只捲框裡，列一直擠在畫面下半部）。
    Element 在根元素、body-wrapper、el-scrollbar 三層用 overflow: hidden——那會讓它們成為捲動容器，sticky 只相對它們黏，等於沒黏。
-   clip 裁切一樣，但不是捲動容器（同 layouts/default.vue 的 .app-shell--layer-open）。 */
+   clip 裁切一樣，但不是捲動容器（同 AppShell 的 .app-shell--layer-open）。 */
 .screener-result-table--sticky,
 .screener-result-table--sticky :deep(.el-table__body-wrapper),
 .screener-result-table--sticky :deep(.el-table__body-wrapper > .el-scrollbar) {

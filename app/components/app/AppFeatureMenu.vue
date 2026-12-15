@@ -2,8 +2,7 @@
 import { Bell, Setting } from '@element-plus/icons-vue'
 
 // The CONTENTS of the 選單 slide-in layer — 手機版左側全螢幕圖層（2026-09-23）. Rendered by
-// layouts/default.vue and layouts/landing.vue inside AppSlideLayer.vue's slot; it has neither a
-// trigger nor a shell of its own.
+// AppShell.vue inside AppSlideLayer.vue's slot; it has neither a trigger nor a shell of its own.
 //
 // It WAS a fullscreen el-dialog until then, and that shell is gone rather than restyled, because
 // two of its properties were the problem rather than its looks:
