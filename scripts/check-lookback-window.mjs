@@ -32,6 +32,10 @@ assert.equal(span, 32)
 assert.deepEqual(insufficientLookbackYears(span, 4), [10])
 assert.equal(fitLookbackWindow('近10年', span, 4), '近5年')
 assert.equal(fitLookbackWindow('近10年', 40, 4), '近10年', '40 季剛好是近10年')
+// 年度資料：三期縮成近3年；只有兩期不縮成近1年（一根柱子畫不成圖），兩期都畫；自己選近1年照舊
+assert.equal(fitLookbackWindow('近5年', 3, 1), '近3年')
+assert.equal(fitLookbackWindow('近5年', 2, 1), null)
+assert.equal(fitLookbackWindow('近1年', 2, 1), '近1年')
 // 近5年從 2021 Q4 開始（照期數的最後 20 期是從 2020 Q2）；近3年從 2023 Q4
 assert.equal(keys[calendarWindowStart(indexes, '近5年', 4)], '2021 Q4')
 assert.equal(keys[calendarWindowStart(indexes, '近3年', 4)], '2023 Q4')

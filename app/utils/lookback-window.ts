@@ -37,6 +37,9 @@ export function insufficientLookbackYears(total: number | null, perYear = 4): nu
 export function fitLookbackWindow(chosen: LookbackWindow, total: number | null, perYear = 4): LookbackWindow | null {
   const fits = LOOKBACK_YEARS.filter(years => years <= LOOKBACK_WINDOW_YEARS[chosen] && (total === null || total >= years * perYear))
   const best = fits[fits.length - 1]
+  // 年度資料只有兩期：縮成近1年只剩一根柱子，圖會寫「沒有足夠的資料」，其實兩期都畫得出來（2026-12-15，7711 的股東總回饋率）。
+  // 不縮，兩期都畫；讀者自己選近1年照舊
+  if (perYear === 1 && total === 2 && chosen !== '近1年') return null
   return best === undefined ? null : (`近${best}年` as LookbackWindow)
 }
 
