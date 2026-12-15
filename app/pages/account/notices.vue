@@ -35,7 +35,7 @@ watch(currentUser, async (user) => {
 
 <template>
   <AccountPageShell title="站內信">
-    <p class="inbox-page__lead">網站有重大變更時通知你；每一則也都在更新紀錄裡。</p>
+    <p class="inbox-page__lead">網站有重大變更時通知你。</p>
     <!-- 讀的時候兩張同樣大小的骨架卡 -->
     <ol v-if="!data && !error" class="inbox-page__list" aria-hidden="true">
       <li v-for="n in 2" :key="n" class="app-card inbox-page__item">
@@ -59,7 +59,7 @@ watch(currentUser, async (user) => {
         </ul>
       </li>
     </ol>
-    <p v-else class="inbox-page__empty">目前沒有站內信。網站有重大變更時會寄到這裡。</p>
+    <p v-else class="inbox-page__empty">目前沒有站內信。</p>
     <p class="inbox-page__footnote">只列近 12 個月。</p>
   </AccountPageShell>
 </template>
