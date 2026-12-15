@@ -5,7 +5,7 @@ import { formatMoney, groupThousands } from '../shared/utils/number-format.ts'
 import { nullReasonShortText, nullReasonTitle } from '../app/utils/metric-null-reason.ts'
 // keyManagementAnswer、staffPay* 用自動匯入的這幾支（同 check-http-error.mjs 頂替 Nitro 的自動匯入）
 Object.assign(globalThis, { formatMoney, groupThousands, nullReasonShortText, nullReasonTitle })
-const { fullYears, officerText, officersOf, websiteHref, keyManagementAnswer, keyManagementYears, staffPayYears, staffPayAnswer, staffPayCell, meetingText, DIVIDEND_FREQUENCY_TEXT } = await import('../app/utils/company-profile.ts')
+const { fullYears, officerText, officersOf, websiteHref, keyManagementAnswer, keyManagementYears, staffPayYears, staffPayAnswer, staffPayGenderText, staffPayCell, meetingText, DIVIDEND_FREQUENCY_TEXT } = await import('../app/utils/company-profile.ts')
 
 // 滿幾年：還沒到週年要少一年；日期在今天之後或讀不懂是 null
 assert.equal(fullYears('1994-09-05', '2026-11-08'), 32)
@@ -68,6 +68,20 @@ assert.deepEqual(gappy.map(year => year.fiscalYear), [2021, 2020, 2019])
 assert.deepEqual(staffPayCell(gappy[1].mean, true), { text: '未申報', title: '這一年沒有申報這份薪資資訊' })
 assert.equal(staffPayAnswer(gappy), '2021 年非主管全時員工 120 人，平均薪資 52萬元、中位數 47萬元。')
 assert.equal(staffPayAnswer(staffPayYears([])), null)
+// 男女各一句（2026-12-15）：數據中台 DEV 的 2025 年度實測（元）。2412 女性比男性高也照寫；沒申報（不必報、113 年度以前）的公司沒有這一句；只有一邊有值就只寫那一邊
+const genderEntry = (fiscalYear, male, female) => ({ fiscalYear, fiscalQuarter: 4, values: {
+  nonManagerialEmployeeCount: { value: 1000, nullReason: null }, nonManagerialEmployeeSalaryMean: { value: 1000000, nullReason: null },
+  nonManagerialMaleEmployeeSalaryMean: { value: male?.[0] ?? null, nullReason: male ? null : 'not_published_by_exchange' },
+  nonManagerialMaleEmployeeSalaryMedian: { value: male?.[1] ?? null, nullReason: male ? null : 'not_published_by_exchange' },
+  nonManagerialFemaleEmployeeSalaryMean: { value: female?.[0] ?? null, nullReason: female ? null : 'not_published_by_exchange' },
+  nonManagerialFemaleEmployeeSalaryMedian: { value: female?.[1] ?? null, nullReason: female ? null : 'not_published_by_exchange' }
+} })
+assert.equal(staffPayGenderText(staffPayYears([genderEntry(2024, null, null), genderEntry(2025, [4678000, 3666000], [2879000, 2125000])])), '2025 年男性平均 467.8萬元、中位數 366.6萬元；女性平均 287.9萬元、中位數 212.5萬元。')
+assert.equal(staffPayGenderText(staffPayYears([genderEntry(2025, [1684000, 1604000], [1730000, 1720000])])), '2025 年男性平均 168.4萬元、中位數 160.4萬元；女性平均 173萬元、中位數 172萬元。')
+assert.equal(staffPayGenderText(staffPayYears([genderEntry(2025, null, null)])), null)
+assert.equal(staffPayGenderText(staffPayYears([genderEntry(2025, [900000, null], null)])), '2025 年男性平均 90萬元。')
+assert.equal(staffPayGenderText(pay), null)
+assert.equal(staffPayGenderText([]), null)
 // 配息頻率與股東會（2026-11-24）：代碼換中文，不認得的種類只寫日期，沒有是「－」
 assert.equal(DIVIDEND_FREQUENCY_TEXT.quarterly, '季配')
 assert.equal(DIVIDEND_FREQUENCY_TEXT.semiannual, '半年配')

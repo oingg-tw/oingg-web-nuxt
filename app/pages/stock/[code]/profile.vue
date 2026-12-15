@@ -71,6 +71,7 @@ const keyManagementText = computed(() => keyManagementAnswer(keyManagement.value
 // 員工一年領多少（2026-12-13）：非主管全時員工薪資，答句寫最新一年與跟前一年比，表格列近 5 年；沒申報的公司整段不畫
 const staffPay = computed(() => staffPayYears(series.value?.groups.FY_STAFF_PAY_5?.entries ?? []))
 const staffPayText = computed(() => staffPayAnswer(staffPay.value))
+const staffPayGender = computed(() => staffPayGenderText(staffPay.value))
 
 const capitalAnswer = computed(() => {
   const item = detail.value
@@ -216,6 +217,7 @@ const footer = computed(() => ({
             </tr>
           </tbody>
         </SharedTable>
+        <p v-if="staffPayGender" class="hub-answer">{{ staffPayGender }}</p>
         <p class="hub-answer">人數是全年平均，不含經理人與部分工時人員；一般公司只算自己在台灣的員工，金控、投控含國內子公司。這是公司另外申報的薪資資訊，跟財報的員工福利費用算法不同，不能直接比；每年 6 月底公布前一年度。</p>
       </StockQuestionSection>
       <StockQuestionSection id="stock-profile-capital" :question="`${stockShortName}的股本多大？誰簽證財報？`" :answer="capitalAnswer">

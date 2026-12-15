@@ -165,6 +165,9 @@ export interface StaffPayYear {
   count: MetricsHistoryPoint | null
   mean: MetricsHistoryPoint | null
   median: MetricsHistoryPoint | null
+  // 男女分開的平均數與中位數：2025 年度起，實收資本額 100 億元以上的公司要申報，其他自願
+  male: { mean: number | null; median: number | null }
+  female: { mean: number | null; median: number | null }
 }
 
 export function staffPayYears(entries: MetricsHistoryEntry[]): StaffPayYear[] {
@@ -172,7 +175,9 @@ export function staffPayYears(entries: MetricsHistoryEntry[]): StaffPayYear[] {
     fiscalYear: entry.fiscalYear,
     count: entry.values.nonManagerialEmployeeCount ?? null,
     mean: entry.values.nonManagerialEmployeeSalaryMean ?? null,
-    median: entry.values.nonManagerialEmployeeSalaryMedian ?? null
+    median: entry.values.nonManagerialEmployeeSalaryMedian ?? null,
+    male: { mean: entry.values.nonManagerialMaleEmployeeSalaryMean?.value ?? null, median: entry.values.nonManagerialMaleEmployeeSalaryMedian?.value ?? null },
+    female: { mean: entry.values.nonManagerialFemaleEmployeeSalaryMean?.value ?? null, median: entry.values.nonManagerialFemaleEmployeeSalaryMedian?.value ?? null }
   })).reverse()
   const filed = (year: StaffPayYear) => year.count?.value != null || year.mean?.value != null
   while (years.length && !filed(years[0]!)) years.shift()
@@ -190,6 +195,16 @@ export function staffPayAnswer(years: StaffPayYear[]): string | null {
   const change = previous ? ((mean - previous) / previous) * 100 : null
   const changeText = change === null ? '' : Math.abs(change) < 0.005 ? '；平均跟前一年一樣' : `；平均比前一年${change > 0 ? '多' : '少'} ${Math.abs(change).toFixed(2)}%`
   return `${latest.fiscalYear} 年非主管全時員工 ${groupThousands(Math.round(count))} 人，平均薪資 ${formatMoney(mean)}${median != null ? `、中位數 ${formatMoney(median)}` : ''}${changeText}。`
+}
+
+// 男女各一句（2026-12-14，使用者「做成指標、加一句」）：只寫最新年度有值的，不另算比值、表格不加欄；一個也沒有就不寫，所以不寫原因
+export function staffPayGenderText(years: StaffPayYear[]): string | null {
+  const latest = years[0]
+  if (!latest) return null
+  const parts = ([['男性', latest.male], ['女性', latest.female]] as const)
+    .filter(([, pay]) => pay.mean != null)
+    .map(([label, pay]) => `${label}平均 ${formatMoney(pay.mean!)}${pay.median != null ? `、中位數 ${formatMoney(pay.median)}` : ''}`)
+  return parts.length ? `${latest.fiscalYear} 年${parts.join('；')}。` : null
 }
 
 export function staffPayCell(point: MetricsHistoryPoint | null, money: boolean): { text: string; title: string | undefined } {

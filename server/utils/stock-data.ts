@@ -382,8 +382,8 @@ const SERIES_GROUPS = {
   TTM_CYCLE_20: { timeframe: 'TTM', codes: ['inventoryDays', 'receivablesDays', 'payablesDays', 'operatingCycle', 'cashConversionCycle', 'inventoryToRevenueRatio'], limit: 20 },
   // 基本資料頁的「經營團隊一年領多少？」（2026-11-22，數據中台 B 批第 6 項）：年報才有，近 5 年
   FY_KEY_MGMT_5: { timeframe: 'FY', codes: ['keyManagementCompensation', 'keyManagementShareBasedPayment', 'keyManagementCompensationToNetIncome'], limit: 5 },
-  // 同一頁的「員工一年領多少？」（2026-12-13）：非主管全時員工的人數、平均數、中位數，每年 6 月底公布，近 5 年
-  FY_STAFF_PAY_5: { timeframe: 'FY', codes: ['nonManagerialEmployeeCount', 'nonManagerialEmployeeSalaryMean', 'nonManagerialEmployeeSalaryMedian'], limit: 5 },
+  // 同一頁的「員工一年領多少？」（2026-12-13）：非主管全時員工的人數、平均數、中位數，每年 6 月底公布，近 5 年；男女的平均數與中位數（12-15）只寫最新年度一句
+  FY_STAFF_PAY_5: { timeframe: 'FY', codes: ['nonManagerialEmployeeCount', 'nonManagerialEmployeeSalaryMean', 'nonManagerialEmployeeSalaryMedian', 'nonManagerialMaleEmployeeSalaryMean', 'nonManagerialMaleEmployeeSalaryMedian', 'nonManagerialFemaleEmployeeSalaryMean', 'nonManagerialFemaleEmployeeSalaryMedian'], limit: 5 },
   // 背書保證與資金貸與頁（2026-11-23，數據中台第 4 項）：圖的兩條占淨值比，加上關係人交易那一段答句的銷貨、進貨比；近 8 年
   Q_GUARANTEES_40: { timeframe: 'Q', codes: ['endorsementGuaranteeToEquity', 'loansToOthersToEquity', 'relatedPartySalesToRevenue', 'relatedPartyPurchasesToCostOfRevenue'], limit: STOCK_CHART_HISTORY_LIMIT },
   // 轉投資頁（同日，第 5 項）：大陸投資帳面占淨值比，近 8 年
