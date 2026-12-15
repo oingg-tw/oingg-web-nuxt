@@ -73,7 +73,7 @@ const breadcrumbs = [
         <thead>
           <tr>
             <th scope="col">期別</th>
-            <th v-for="spec in page.series" :key="spec.key" scope="col" class="seo-table__num">{{ spec.name }}（{{ unit }}）</th>
+            <th v-for="spec in page.series" :key="spec.key" scope="col" class="seo-table__num seo-table__text">{{ spec.name }}（{{ unit }}）</th>
           </tr>
         </thead>
         <tbody>

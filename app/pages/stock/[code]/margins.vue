@@ -380,7 +380,7 @@ const { breadcrumbs } = useStockPageSeo({
             </tr>
             <template v-if="hasExpenseBreakdown">
               <tr>
-                <th scope="row">減：推銷及管理費用率</th>
+                <th scope="row" class="seo-table__text">減：推銷及管理費用率</th>
                 <td>{{ fixedRateText(expenseRatio) }}</td>
               </tr>
               <tr>
@@ -388,12 +388,12 @@ const { breadcrumbs } = useStockPageSeo({
                 <td>{{ fixedRateText(rdIntensity) }}</td>
               </tr>
               <tr>
-                <th scope="row">加減：其他收益及費損（含四捨五入差額）</th>
+                <th scope="row" class="seo-table__text">加減：其他收益及費損（含四捨五入差額）</th>
                 <td>{{ fixedSignedRateText(otherOperating) }}</td>
               </tr>
             </template>
             <tr v-else>
-              <th scope="row">減：營業費用合計</th>
+              <th scope="row" class="seo-table__text">減：營業費用合計</th>
               <td>{{ fixedRateText(expenseTotal) }}</td>
             </tr>
             <tr>
@@ -401,7 +401,7 @@ const { breadcrumbs } = useStockPageSeo({
               <td>{{ fixedRateText(operatingMargin) }}</td>
             </tr>
             <tr>
-              <th scope="row">加減：業外損益與所得稅</th>
+              <th scope="row" class="seo-table__text">加減：業外損益與所得稅</th>
               <td>{{ fixedSignedRateText(nonOperatingAndTax) }}</td>
             </tr>
             <tr>

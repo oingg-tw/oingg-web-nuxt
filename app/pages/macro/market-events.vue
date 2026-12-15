@@ -339,8 +339,8 @@ useHead({ htmlAttrs: { class: 'smooth-anchors' } })
                mid-cell trips the SSR-vs-live table comparison（tag stripping inserts a space
                there, innerText does not）, and a link reading「1987-10（3,590）」is the better
                link text anyway. -->
-          <th scope="row"><a :href="`#phase-${phase.peakPeriod}`">{{ phase.peakPeriod }}（{{ indexText(phase.peakValue) }}）</a></th>
-          <td>{{ phase.troughPeriod }}（{{ indexText(phase.troughValue) }}）<template v-if="phase.open">，仍在下跌</template></td>
+          <th scope="row" class="seo-table__text"><a :href="`#phase-${phase.peakPeriod}`">{{ phase.peakPeriod }}（{{ indexText(phase.peakValue) }}）</a></th>
+          <td class="seo-table__text">{{ phase.troughPeriod }}（{{ indexText(phase.troughValue) }}）<template v-if="phase.open">，仍在下跌</template></td>
           <td>{{ pctText(phase.declinePct) }}</td>
           <td>{{ monthsBetween(phase.peakPeriod, phase.troughPeriod) }} 個月</td>
           <td>{{ phase.recoveryPeriod ?? '尚未' }}</td>
@@ -389,8 +389,8 @@ useHead({ htmlAttrs: { class: 'smooth-anchors' } })
         :caption="`加權股價指數每日收盤自 ${firstDay} 起，從高點回落超過 ${BEAR_THRESHOLD_PCT}% 的每一段`"
       >
         <template #row="{ row: phase }">
-          <th scope="row"><a :href="`#fast-${phase.peakPeriod}`">{{ phase.peakPeriod }}（{{ indexText(phase.peakValue) }}）</a></th>
-          <td>{{ phase.troughPeriod }}（{{ indexText(phase.troughValue) }}）<template v-if="phase.open">，仍在下跌</template></td>
+          <th scope="row" class="seo-table__text"><a :href="`#fast-${phase.peakPeriod}`">{{ phase.peakPeriod }}（{{ indexText(phase.peakValue) }}）</a></th>
+          <td class="seo-table__text">{{ phase.troughPeriod }}（{{ indexText(phase.troughValue) }}）<template v-if="phase.open">，仍在下跌</template></td>
           <td>{{ pctText(phase.declinePct) }}</td>
           <td>{{ daysBetween(phase.peakPeriod, phase.troughPeriod) }} 天</td>
           <td>{{ phase.recoveryPeriod ?? '尚未' }}</td>

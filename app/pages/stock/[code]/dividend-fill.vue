@@ -86,7 +86,7 @@ const { breadcrumbs } = useStockPageSeo({
           <tr>
             <th scope="col">除息日</th>
             <th scope="col">現金股利（元）</th>
-            <th scope="col">除息前一交易日收盤價（元）</th>
+            <th scope="col" class="seo-table__text">除息前一交易日收盤價（元）</th>
             <th scope="col">回到該價位的日期</th>
             <th scope="col">經過交易日數</th>
           </tr>

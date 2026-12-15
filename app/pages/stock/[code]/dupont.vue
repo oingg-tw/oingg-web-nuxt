@@ -210,22 +210,22 @@ const { breadcrumbs } = useStockPageSeo({
           <tr>
             <th scope="row">稅後淨利率</th>
             <td>{{ fixedRateText(netProfitMargin) }}</td>
-            <td>每 100 元營收最後留下多少</td>
+            <td class="seo-table__text">每 100 元營收最後留下多少</td>
           </tr>
           <tr>
             <th scope="row">資產週轉率</th>
             <td>{{ timesText(assetTurnover) }}</td>
-            <td>資產{{ turnoverPeriodWord }}做出幾倍營收</td>
+            <td class="seo-table__text">資產{{ turnoverPeriodWord }}做出幾倍營收</td>
           </tr>
           <tr>
             <th scope="row">權益乘數</th>
             <td>{{ multipleText(equityMultiplier) }}</td>
-            <td>總資產是自有資本的幾倍（槓桿）</td>
+            <td class="seo-table__text">總資產是自有資本的幾倍（槓桿）</td>
           </tr>
           <tr>
             <th scope="row">三項相乘＝ROE</th>
             <td>{{ fixedRateText(roe) }}</td>
-            <td>股東每 1 元一年賺回多少</td>
+            <td class="seo-table__text">股東每 1 元一年賺回多少</td>
           </tr>
         </tbody>
       </SharedTable>
@@ -272,12 +272,12 @@ const { breadcrumbs } = useStockPageSeo({
             <tr>
               <th scope="row">EBIT 利潤率</th>
               <td>{{ fixedRateText(ebitMargin) }}</td>
-              <td>每 100 元營收的本業獲利</td>
+              <td class="seo-table__text">每 100 元營收的本業獲利</td>
             </tr>
             <tr>
-              <th scope="row">三項相乘＝稅後淨利率</th>
+              <th scope="row" class="seo-table__text">三項相乘＝稅後淨利率</th>
               <td>{{ fixedRateText(netProfitMargin) }}</td>
-              <td>每 100 元營收最後留下多少</td>
+              <td class="seo-table__text">每 100 元營收最後留下多少</td>
             </tr>
           </tbody>
         </SharedTable>

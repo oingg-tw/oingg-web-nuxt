@@ -110,18 +110,18 @@ const GUIDE = [
                 <th scope="col">關係</th>
                 <th scope="col" class="seo-table__num">期末餘額</th>
                 <th scope="col" class="seo-table__num">占淨值</th>
-                <th scope="col" class="seo-table__num">限額（單一對象／總額）</th>
+                <th scope="col" class="seo-table__num seo-table__text">限額（單一對象／總額）</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="(row, index) in guaranteeRows" :key="index">
-                <th scope="row" class="stock-guarantees-page__name">{{ row.counterparty ?? '－' }}</th>
-                <td v-if="severalEndorsers" class="stock-guarantees-page__name">{{ row.endorser ?? '－' }}</td>
+                <th scope="row" class="seo-table__text stock-guarantees-page__name">{{ row.counterparty ?? '－' }}</th>
+                <td v-if="severalEndorsers" class="seo-table__text stock-guarantees-page__name">{{ row.endorser ?? '－' }}</td>
                 <td>{{ groupText(row.intraGroup) }}</td>
                 <td>{{ relationshipText(row) }}</td>
                 <td class="seo-table__num">{{ amount(row.endingBalance) }}</td>
                 <td class="seo-table__num">{{ percentText(row.endingBalanceToEquity) }}</td>
-                <td class="seo-table__num">{{ guaranteeLimitText(row, money) }}</td>
+                <td class="seo-table__num seo-table__text stock-guarantees-page__limit">{{ guaranteeLimitText(row, money) }}</td>
               </tr>
               <tr class="is-latest">
                 <th scope="row">集團外 {{ externalCount(guaranteeRows) }} 筆合計</th>
@@ -158,8 +158,8 @@ const GUIDE = [
             </thead>
             <tbody>
               <tr v-for="(row, index) in loanRows" :key="index">
-                <th scope="row" class="stock-guarantees-page__name">{{ row.counterparty ?? '－' }}</th>
-                <td v-if="severalLenders" class="stock-guarantees-page__name">{{ row.lender ?? '－' }}</td>
+                <th scope="row" class="seo-table__text stock-guarantees-page__name">{{ row.counterparty ?? '－' }}</th>
+                <td v-if="severalLenders" class="seo-table__text stock-guarantees-page__name">{{ row.lender ?? '－' }}</td>
                 <td>{{ groupText(row.intraGroup) }}</td>
                 <td>{{ row.isRelatedParty === null ? '－' : row.isRelatedParty ? '是' : '否' }}</td>
                 <td>{{ natureText(row) }}</td>
@@ -211,16 +211,13 @@ const GUIDE = [
 </template>
 
 <style scoped>
-/* 對象、背書者的名稱可能很長（CTCI Engineering ＆ Construction Sdn. Bhd.）：折行，第一欄固定在左邊時不會占掉手機大半個寬度 */
+/* 對象、背書者的名稱可能很長（CTCI Engineering ＆ Construction Sdn. Bhd.）：桌機上也折行，不把數字欄擠到要左右捲 */
 .stock-guarantees-page__name {
-  min-width: 8em;
   max-width: 14em;
-  white-space: normal;
 }
 
-@media not all and (min-width: 768px) {
-  .stock-guarantees-page__name {
-    max-width: 9em;
-  }
+/* 兩個限額折行時一個一行，不把後面那個的單位擠到下一行 */
+.stock-guarantees-page__limit {
+  text-wrap: balance;
 }
 </style>

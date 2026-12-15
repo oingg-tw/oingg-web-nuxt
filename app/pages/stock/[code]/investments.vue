@@ -93,8 +93,8 @@ const GUIDE = [
             </thead>
             <tbody>
               <tr v-for="(row, index) in mainland.investees" :key="index">
-                <th scope="row" class="stock-investments-page__name">{{ row.investee ?? '－' }}</th>
-                <td class="stock-investments-page__text">{{ row.mainBusinesses ?? '－' }}</td>
+                <th scope="row" class="seo-table__text stock-investments-page__name">{{ row.investee ?? '－' }}</th>
+                <td class="seo-table__text stock-investments-page__text">{{ row.mainBusinesses ?? '－' }}</td>
                 <td class="seo-table__num">{{ percentText(row.ownershipPct) }}</td>
                 <td class="seo-table__num">{{ amount(row.bookValue) }}</td>
                 <td class="seo-table__num">{{ amount(row.investmentIncomeRecognized) }}</td>
@@ -120,11 +120,11 @@ const GUIDE = [
             </thead>
             <tbody>
               <tr v-for="(row, index) in investees.rows" :key="index">
-                <th scope="row" class="stock-investments-page__name">{{ row.investee ?? '－' }}</th>
-                <td v-if="severalInvestors" class="stock-investments-page__name">{{ row.investor ?? '－' }}</td>
+                <th scope="row" class="seo-table__text stock-investments-page__name">{{ row.investee ?? '－' }}</th>
+                <td v-if="severalInvestors" class="seo-table__text stock-investments-page__name">{{ row.investor ?? '－' }}</td>
                 <td>{{ investeeKindText(row.intraGroup) }}</td>
                 <td>{{ row.location ?? '－' }}</td>
-                <td class="stock-investments-page__text">{{ row.mainBusinesses ?? '－' }}</td>
+                <td class="seo-table__text stock-investments-page__text">{{ row.mainBusinesses ?? '－' }}</td>
                 <td class="seo-table__num">{{ percentText(row.ownershipPct) }}</td>
                 <td class="seo-table__num">{{ amount(row.bookValue) }}</td>
                 <td class="seo-table__num">{{ amount(row.investmentIncomeRecognized) }}</td>
@@ -142,23 +142,12 @@ const GUIDE = [
 </template>
 
 <style scoped>
-/* 公司名稱可能很長：折行，第一欄固定在左邊時不會占掉手機大半個寬度 */
+/* 公司名稱與主要業務可能很長（主要業務最長 140 字，9933）：桌機上也折行，不讓表格無限變寬 */
 .stock-investments-page__name {
-  min-width: 8em;
   max-width: 14em;
-  white-space: normal;
 }
 
-/* 主要業務最長 140 字（9933）：折行，不讓表格無限變寬 */
 .stock-investments-page__text {
-  min-width: 10em;
   max-width: 20em;
-  white-space: normal;
-}
-
-@media not all and (min-width: 768px) {
-  .stock-investments-page__name {
-    max-width: 9em;
-  }
 }
 </style>

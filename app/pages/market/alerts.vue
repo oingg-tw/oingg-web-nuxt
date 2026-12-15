@@ -60,7 +60,7 @@ const GUIDE = [
             <th scope="row"><NuxtLink :to="securityPath(item.symbol)" class="seo-table__link">{{ nameOf(item) }}</NuxtLink></th>
             <td>{{ monthDay(item.dispositionStartDate) }}～{{ monthDay(item.dispositionEndDate) }}</td>
             <td>{{ item.upcoming ? '將處置' : '處置中' }}</td>
-            <td>{{ [item.reason, item.dispositionMeasures].filter(Boolean).join('・') || '－' }}</td>
+            <td class="seo-table__text">{{ [item.reason, item.dispositionMeasures].filter(Boolean).join('・') || '－' }}</td>
           </tr>
         </tbody>
       </SharedTable>
@@ -73,8 +73,8 @@ const GUIDE = [
       <SharedTable v-if="notices.length" label="最近被列為注意股票的股票">
         <thead>
           <tr>
-            <th scope="col">日期</th>
             <th scope="col">股票</th>
+            <th scope="col">日期</th>
             <th scope="col" class="seo-table__num">收盤價</th>
             <th scope="col" class="seo-table__num">六日漲跌幅</th>
           </tr>
@@ -82,8 +82,8 @@ const GUIDE = [
         <tbody>
           <template v-for="(item, index) in notices" :key="`${item.tradeDate}-${item.symbol}-${index}`">
             <tr>
-              <td>{{ item.tradeDate }}</td>
               <th scope="row"><NuxtLink :to="securityPath(item.symbol)" class="seo-table__link">{{ nameOf(item) }}</NuxtLink></th>
+              <td>{{ item.tradeDate }}</td>
               <td class="seo-table__num">{{ item.close ?? '－' }}</td>
               <td class="seo-table__num" :class="priceDirectionClass(item.sixDayChangePct)">{{ pct(item.sixDayChangePct) }}</td>
             </tr>

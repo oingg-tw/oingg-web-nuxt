@@ -235,7 +235,7 @@ const { breadcrumbs } = useStockPageSeo({
               <td>{{ fixedRateText(quickRatio) }}</td>
             </tr>
             <tr>
-              <th scope="row">減：應收帳款等其他速動資產</th>
+              <th scope="row" class="seo-table__text">減：應收帳款等其他速動資產</th>
               <td>{{ fixedRateText(receivablesShare === null ? null : Math.abs(receivablesShare)) }}</td>
             </tr>
             <tr>

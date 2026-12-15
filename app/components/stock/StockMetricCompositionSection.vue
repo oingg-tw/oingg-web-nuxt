@@ -48,6 +48,7 @@ const categories = computed(() => filterSchema.value?.categories ?? [])
 const metricOf = (code: string) => findMetricInSchema(categories.value, code)?.metric ?? null
 const nameOf = (code: string): string => metricOf(code)?.name ?? code
 const unit = computed(() => metricOf(props.parentCode)?.unit ?? '')
+const columnName = (i: number) => `${nameOf(props.partCodes[i]!)}${unit.value ? `（${unit.value}）` : ''}`
 
 // 挑期別的規則住在 shared/utils/metric-composition.ts，因為它要有一個跑得起來的檢查
 // （scripts/check-metric-composition.mjs）——.vue 裡的 computed 沒辦法從 node 呼叫。
@@ -105,7 +106,7 @@ const tableRows = computed(() => [...rows.value].reverse())
       <thead>
         <tr>
           <th scope="col">期別</th>
-          <th v-for="i in order" :key="partCodes[i]" scope="col">{{ nameOf(partCodes[i]!) }}{{ unit ? `（${unit}）` : '' }}</th>
+          <th v-for="i in order" :key="partCodes[i]" scope="col" :class="{ 'seo-table__text': columnName(i).length > 8 }">{{ columnName(i) }}</th>
         </tr>
       </thead>
       <tbody>

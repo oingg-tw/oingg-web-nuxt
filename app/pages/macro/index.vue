@@ -229,8 +229,8 @@ const { breadcrumbs } = useHubPageSeo({
         <thead>
           <tr>
             <th scope="col">月份</th>
-            <th scope="col">去趨勢值</th>
-            <th scope="col">比上個月</th>
+            <th scope="col" class="seo-table__num">去趨勢值</th>
+            <th scope="col" class="seo-table__num">比上個月</th>
             <th scope="col">所在區域</th>
           </tr>
         </thead>
@@ -239,7 +239,7 @@ const { breadcrumbs } = useHubPageSeo({
             <th scope="row">{{ monthText(row.period) }}</th>
             <td class="seo-table__num">{{ row.level.toFixed(2) }}</td>
             <td class="seo-table__num">{{ signed(row.change) }}</td>
-            <td>{{ CLOCK_ZONES[row.zone].definition }}（{{ CLOCK_ZONES[row.zone].name }}）</td>
+            <td class="seo-table__text">{{ CLOCK_ZONES[row.zone].definition }}（{{ CLOCK_ZONES[row.zone].name }}）</td>
           </tr>
         </tbody>
       </SharedTable>
@@ -262,9 +262,9 @@ const { breadcrumbs } = useHubPageSeo({
         <tbody>
           <tr v-for="cycle in [...cycles].reverse()" :key="cycle.cycleNo">
             <th scope="row">第 {{ cycle.cycleNo }} 次</th>
-            <td>{{ monthText(cycle.troughStart) }}{{ supplemented(cycle, 'troughStart') }}</td>
-            <td>{{ monthOrPending(cycle.peak) }}{{ supplemented(cycle, 'peak') }}</td>
-            <td>{{ monthOrPending(cycle.troughEnd) }}{{ supplemented(cycle, 'troughEnd') }}</td>
+            <td class="seo-table__text">{{ monthText(cycle.troughStart) }}{{ supplemented(cycle, 'troughStart') }}</td>
+            <td class="seo-table__text">{{ monthOrPending(cycle.peak) }}{{ supplemented(cycle, 'peak') }}</td>
+            <td class="seo-table__text">{{ monthOrPending(cycle.troughEnd) }}{{ supplemented(cycle, 'troughEnd') }}</td>
             <td class="seo-table__num">{{ countOrPending(cycle.expansionMonths) }}{{ supplemented(cycle, 'expansionMonths') }}</td>
             <td class="seo-table__num">{{ countOrPending(cycle.contractionMonths) }}{{ supplemented(cycle, 'contractionMonths') }}</td>
             <td class="seo-table__num">{{ countOrPending(cycle.totalMonths) }}{{ supplemented(cycle, 'totalMonths') }}</td>

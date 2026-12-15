@@ -204,11 +204,11 @@ const { breadcrumbs } = useStockPageSeo({
         <thead>
           <tr>
             <th scope="col">期別</th>
-            <th scope="col">存貨天數</th>
-            <th scope="col">收現天數</th>
-            <th scope="col">營運週期</th>
-            <th scope="col">付現天數</th>
-            <th scope="col">現金轉換循環</th>
+            <th scope="col" class="seo-table__num">存貨天數</th>
+            <th scope="col" class="seo-table__num">收現天數</th>
+            <th scope="col" class="seo-table__num">營運週期</th>
+            <th scope="col" class="seo-table__num">付現天數</th>
+            <th scope="col" class="seo-table__num">現金轉換循環</th>
           </tr>
         </thead>
         <tbody>
@@ -228,18 +228,18 @@ const { breadcrumbs } = useStockPageSeo({
       <SharedTable :label="breakdownLabel">
         <thead>
           <tr>
-            <th scope="col" aria-hidden="true"></th>
             <th scope="col">項目</th>
-            <th scope="col">天數</th>
+            <th scope="col" class="seo-table__num">天數</th>
             <th scope="col">怎麼來的</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="row in rows" :key="row.label">
-            <td class="stock-cash-cycle-page__op" aria-hidden="true">{{ row.op }}</td>
-            <th scope="row">{{ row.label }}</th>
+            <th scope="row" class="seo-table__text">
+              <span class="stock-cash-cycle-page__name"><span class="stock-cash-cycle-page__op" aria-hidden="true">{{ row.op }}</span>{{ row.label }}</span>
+            </th>
             <td class="seo-table__num">{{ row.value }}</td>
-            <td>
+            <td class="seo-table__text">
               {{ row.from }}
               <NuxtLink :to="row.to" class="hub-inline-link">看這一項</NuxtLink>
             </td>
@@ -263,13 +263,14 @@ const { breadcrumbs } = useStockPageSeo({
 </template>
 
 <style scoped>
+/* 加減號在名字前面、等寬，名字折行也對得齊；自己一欄的話手機左右捲時黏住的是它、不是名字 */
+.stock-cash-cycle-page__name {
+  display: flex;
+}
 
-/* 運算子獨立一欄：<th scope="row"> 是那一列的名字，
-   「＋應收帳款收現天數」不是一個可搜尋的字串。 */
 .stock-cash-cycle-page__op {
-  width: 1%;
-  padding-right: 0;
-  text-align: center;
+  flex: none;
+  width: 1.5em;
   color: var(--el-text-color-secondary);
 }
 </style>

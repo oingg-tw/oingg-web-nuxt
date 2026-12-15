@@ -132,7 +132,7 @@ const cell = (thousand: number, row: Row) => {
           <th scope="col">期別</th>
           <!-- 數字欄的表頭跟數字一起靠右（同股利歷史表）；無形資產只有這一欄、很寬，靠左的話表頭與數字隔整張表 -->
           <th scope="col" class="seo-table__num">{{ totalLabel }}</th>
-          <th v-for="key in order" :key="key" scope="col" class="seo-table__num">{{ labels[key] }}</th>
+          <th v-for="key in order" :key="key" scope="col" class="seo-table__num" :class="{ 'seo-table__text': labels[key]!.length > 8 }">{{ labels[key] }}</th>
         </tr>
       </thead>
       <tbody>

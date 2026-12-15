@@ -903,6 +903,14 @@ textarea {
   text-align: right;
 }
 
+/* 長的名稱、說明與欄名可以折行（2026-12-15）：格子預設不折，名稱又黏在左邊，手機上三大報表的科目就佔掉 360px 裡的 300px，金額怎麼捲都看不到
+   完整的一個；比剩下的寬度還寬的說明也一樣讀不完。掛在那一欄的 th／td 上：表格放得下時照內容寬、一行寫完，放不下才縮到 9em 折行
+  （scripts/check-table-columns.mjs：手機上每一欄捲過去都看得到完整） */
+.seo-table .seo-table__text {
+  min-width: 9em;
+  white-space: normal;
+}
+
 .seo-table .is-latest {
   font-weight: 700;
 }
