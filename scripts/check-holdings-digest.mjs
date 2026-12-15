@@ -10,13 +10,14 @@ import { periodText, priceText, ratioText } from '../app/utils/capital-increases
 import { formatMoney } from '../shared/utils/number-format.ts'
 import { securityPath } from '../shared/utils/hub-slugs.ts'
 import { negativeEventLabel, taipeiMinute } from '../app/utils/stock-news.ts'
+import { lotsText, sharesOf, transferMethodText } from '../app/utils/insider-transfers.ts'
 import {
-  announcementSection, attentionSection, dispositionSection, eventSections, eventsNote, exRightsSection, meetingSection, monthRows,
+  announcementSection, attentionSection, dispositionSection, eventSections, eventsNote, exRightsSection, insiderSection, meetingSection, monthRows,
   nextDayWords, paidTodaySection, paymentSection, revenueSection, riverSection
 } from '../app/utils/holdings-digest.ts'
 
 // 網站裡是自動匯入的
-Object.assign(globalThis, { groupThousands, formatMoney, securityPath, withExType, EX_TYPE_LABELS, monthDay, shortDayLabel, negativeEventLabel, taipeiMinute, RIVER_ZONE_NAMES, periodText, priceText, ratioText })
+Object.assign(globalThis, { groupThousands, formatMoney, securityPath, withExType, EX_TYPE_LABELS, monthDay, shortDayLabel, negativeEventLabel, taipeiMinute, RIVER_ZONE_NAMES, periodText, priceText, ratioText, lotsText, sharesOf, transferMethodText })
 
 const dividend = fields => ({ symbol: '2330', exDividendDate: null, exRightsDate: null, paymentDate: null, stockDividendDistributionDate: null, payoutStatus: 'announced', cashDividend: null, stockDividendRatio: null, sharesHeld: 3000, sharesHeldIsEstimate: true, cashAmount: null, stockShares: null, fractionalShares: null, ...fields })
 const today = '2026-12-10'
@@ -136,6 +137,17 @@ const twoMonths = revenueSection({ monthlyRevenues: { entries: [
 assert.equal(twoMonths.label, '月營收', '不同月就把月份寫在營收前面')
 assert.deepEqual(twoMonths.items.map(item => item.figures[0]), ['11 月 5,230億元', '10 月 186.4億元'])
 assert.equal(revenueSection(undefined), null)
+
+// 內部人申報轉讓：一檔一列，好幾位申報的合計張數、寫幾位；方式與申報日相同只寫一次。上游讀不到（null）或還沒有這一類就沒有這一段
+const declare = fields => ({ declarationDate: '2026-12-09', transferMethod: '贈與', plannedTransferShares: { own: 5_440_000, trust: 0 }, transferStartDate: '2026-12-12', transferEndDate: '2026-12-14', ...fields })
+const insiders = insiderSection({ insiderTransfers: { latestDeclarationDate: '2026-12-09', entries: [
+  declare({ symbol: '2313', declarantRole: '經理人本人' }),
+  declare({ symbol: '1216', declarantRole: '董事本人', transferMethod: '一般交易(每日得轉讓股數限制)', plannedTransferShares: { own: 900, trust: null } }),
+  declare({ symbol: '2313', declarantRole: '經理人配偶', plannedTransferShares: { own: 700_000, trust: 85_000 } })
+] } })
+assert.deepEqual([insiders.label, ...items(insiders)], ['內部人申報轉讓', ['1216', '不到 1 張', true, null, '董事本人・一般交易（每日有上限）・12/9 申報', null], ['2313', '6,225 張', true, null, '2 位內部人・贈與・12/9 申報', null]])
+assert.equal(insiders.items[1].to, '/stock/2313/insider-transfers')
+assert.deepEqual([insiderSection({ insiderTransfers: null }), insiderSection(events)], [null, null])
 
 // 股東會：常會、臨時會，不認得的寫股東會
 assert.deepEqual(items(meetingSection({ latestGeneratedDate: '2026-12-09', entries: [

@@ -46,10 +46,10 @@ const blockFailed = computed(() => !!digest.value && [held.value?.recentEvents, 
 watchLoadFailure('holdings-today', () => failed.value || blockFailed.value, () => load())
 
 const asOf = computed(() => digest.value?.asOfDate ?? today.value)
-// 段落的順序：先看要小心的（處置股、注意股），再看錢與觀察清單自己的訊號，最後是公告與營收
+// 段落的順序：先看要小心的（處置股、注意股），再看錢與觀察清單自己的訊號，最後是公告、營收與內部人申報
 const todaySections = computed(() => {
   const events = held.value?.recentEvents
-  return eventSections([dispositionSection(events), attentionSection(events), paidTodaySection(events?.dividends ?? [], asOf.value), announcementSection(events, asOf.value), revenueSection(events)])
+  return eventSections([dispositionSection(events), attentionSection(events), paidTodaySection(events?.dividends ?? [], asOf.value), announcementSection(events, asOf.value), revenueSection(events), insiderSection(events)])
 })
 const next = computed(() => nextDayWords(asOf.value, digest.value?.nextTradeDate ?? null))
 const nextSections = computed(() => {
@@ -61,7 +61,7 @@ const month = computed(() => monthRows(held.value?.dividendsThisMonth.dividends 
 const riverEntries = computed(() => digest.value?.watchlist.peRatioRiverBands.entries ?? [])
 const watchSections = computed(() => {
   const events = digest.value?.watchlist.recentEvents
-  return eventSections([dispositionSection(events), attentionSection(events), riverSection(riverEntries.value), announcementSection(events, asOf.value), revenueSection(events)])
+  return eventSections([dispositionSection(events), attentionSection(events), riverSection(riverEntries.value), announcementSection(events, asOf.value), revenueSection(events), insiderSection(events)])
 })
 // 每一塊底下：資料到哪一刻、哪一天的收盤，列出注意股或處置股時接著寫交易所的出處
 const noteText = (note: { text: string | null; credit: string | null }) => [note.text, note.credit].filter(Boolean).join('・')
@@ -299,10 +299,11 @@ watch([digest, namesReady], async ([value, ready]) => {
           <details class="app-disclosure">
             <summary>這一頁怎麼整理的？</summary>
             <ul class="holdings-today__how-list">
-              <li>只列有事的股票：前一個交易日到今天的重大訊息、月營收、注意股，處置中與即將處置的，和今天入帳的股利。</li>
+              <li>只列有事的股票：前一個交易日到今天的重大訊息、月營收、注意股與內部人申報轉讓，處置中與即將處置的，和今天入帳的股利。</li>
               <li>「明天」是下一個交易日，照證交所的開休市日，列除權息、股東會與增資繳款。</li>
               <li>重大訊息每天晚上 19:30、22:30 收當天的，早上 07:30 補齊前一天；22:30 以後的公告隔天早上才列。注意股與處置股的名單在收盤後公布。</li>
               <li>月營收照公開資訊觀測站第一次看到的日期，接近公司公布的那一天；2026 年 10 月以前的營收照交易所的出表日。</li>
+              <li>內部人申報轉讓在平日中午過後更新前一個工作日的，早上看到的是再前一次的申報。申報的是打算轉讓多少，信託與贈與也要申報。</li>
               <li>預估金額是股數乘以每股，還沒扣匯費與二代健保補充保費；除權息用今天的持股估算。</li>
               <li>「這個月領多少股利」照入帳日算，配息日程照除息日排。</li>
               <li>觀察清單的本益比落在它近 5 年河流圖的破底或底層才列，只寫位置；已經持有的股票只列在持股那一塊。</li>

@@ -1,12 +1,13 @@
 import type { HoldingDividendEvent } from '~/composables/holdings/holdings-model'
 import type { PayingCapitalIncrease } from '~/utils/capital-increases'
+import type { InsiderShares } from '~/utils/insider-transfers'
 
 // 今日摘要（持股每日摘要，/today，2026-11-30；設計 https://claude.ai/artifact/TJ3RcSQYGqyM6cf3GKbiPy）。資料是業務中台的 GET /holdings/digest
 //（3ed0739，合約 HoldingDigest）：每一塊各自成敗，陣列是 null 時看 nullReason。第一版有今天入帳的股利、下一個交易日的除權息與增資繳款、
 // 這個月入帳的股利、觀察清單的河流圖位置；第二版（67806cc，數據中台的 POST /stocks/events）加重大訊息、月營收、注意股、處置股、股東會與
-// 觀察清單的事件，觀察清單排除已持有的。內部人申報等公開觀測站回補完再加（只增不改）。這支只把回應寫成畫面的字，不算日期、不算金額：今天、
+// 觀察清單的事件，觀察清單排除已持有的；第三版（cb063c9，2026-12-15）加內部人申報轉讓。這支只把回應寫成畫面的字，不算日期、不算金額：今天、
 // 前後一個交易日、入帳日、範圍都照業務中台。被 scripts/check-holdings-digest.mjs 直接 import，網站裡自動匯入的（groupThousands、formatMoney、
-// withExType、EX_TYPE_LABELS、RIVER_ZONE_NAMES、monthDay、shortDayLabel、negativeEventLabel、taipeiMinute、securityPath、增資那幾支）由它掛在 globalThis
+// withExType、EX_TYPE_LABELS、RIVER_ZONE_NAMES、monthDay、shortDayLabel、negativeEventLabel、taipeiMinute、securityPath、增資與內部人申報那幾支）由它掛在 globalThis
 
 // 股利每一筆同 GET /holdings/dividends（除權息日還沒拆成 exDate／exType）
 export type DigestDividend = Omit<HoldingDividendEvent, 'exDate' | 'exType'> & { exDividendDate: string | null; exRightsDate: string | null }
@@ -34,12 +35,18 @@ export interface DigestRevenues {
 export interface DigestAttention { latestListDate: string | null; entries: { symbol: string; tradeDate: string; reason: string | null }[] }
 // status：active 處置中、upcoming 還沒開始（已結束的不列），新值照樣放行
 export interface DigestDisposition { latestListDate: string | null; entries: { symbol: string; startDate: string; endDate: string; status: string }[] }
+// 一位申報人一列；公開觀測站平日中午才有前一個工作日的申報，所以早上的申報日會比前一個交易日早
+export interface DigestInsiderTransfers {
+  latestDeclarationDate: string | null
+  entries: { symbol: string; declarationDate: string; declarantRole: string; transferMethod: string; plannedTransferShares: InsiderShares; transferStartDate: string | null; transferEndDate: string | null }[]
+}
 export interface DigestMeetings { latestGeneratedDate: string | null; entries: { symbol: string; meetingDate: string; meetingType: string }[] }
 export interface DigestStockEvents {
   materialAnnouncements?: DigestAnnouncements | null
   monthlyRevenues?: DigestRevenues | null
   attentionStocks?: DigestAttention | null
   dispositionStocks?: DigestDisposition | null
+  insiderTransfers?: DigestInsiderTransfers | null
   nullReason: string | null
 }
 export interface HoldingDigest {
@@ -158,6 +165,22 @@ export function revenueSection(events: DigestStockEvents | undefined): EventSect
       symbol: entry.symbol,
       to: `/stock/${entry.symbol}/monthly-revenue`,
       figures: [oneMonth ? money : `${monthOf(entry.yearMonth)} ${money}`, entry.yoyChangePct === null ? '' : `${entry.yoyChangePct < 0 ? '年減' : '年增'} ${Math.abs(entry.yoyChangePct).toFixed(2)}%`]
+    }
+  }))
+}
+
+// 內部人申報轉讓：一檔一列，一共要轉讓幾張在右邊；誰、怎麼轉讓、哪天申報一行小字，好幾位申報的寫幾位（每一位的張數在個股那一頁）
+export function insiderSection(events: DigestStockEvents | undefined): EventSection | null {
+  const entries = bySymbol(events?.insiderTransfers?.entries ?? [])
+  return section('insider', 'user', '內部人申報轉讓', [...new Set(entries.map(entry => entry.symbol))].map((symbol) => {
+    const own = entries.filter(entry => entry.symbol === symbol)
+    const once = (texts: string[]) => [...new Set(texts)].join('、')
+    return {
+      symbol,
+      to: `/stock/${symbol}/insider-transfers`,
+      meta: lotsText(own.reduce((sum, entry) => sum + sharesOf(entry.plannedTransferShares), 0)),
+      strong: true,
+      detail: [own.length === 1 ? own[0]!.declarantRole : `${own.length} 位內部人`, once(own.map(transferMethodText)), `${once(own.map(entry => monthDay(entry.declarationDate)))} 申報`].join('・')
     }
   }))
 }

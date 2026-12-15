@@ -61,7 +61,7 @@ export const lotsText = (shares: number) => (shares > 0 && shares < 1000 ? '不�
 
 // 原文太長的方式換成短的（手機上一格放得下），其他照原文；贈與這種有受讓人的寫幾人，不寫是誰
 const METHOD_TEXT: Record<string, string> = { '一般交易(每日得轉讓股數限制)': '一般交易（每日有上限）' }
-export const transferMethodText = (entry: InsiderTransfer) => `${METHOD_TEXT[entry.transferMethod] ?? entry.transferMethod}${entry.transfereeCount > 0 ? `（${entry.transfereeCount} 人）` : ''}`
+export const transferMethodText = ({ transferMethod, transfereeCount = 0 }: { transferMethod: string; transfereeCount?: number }) => `${METHOD_TEXT[transferMethod] ?? transferMethod}${transfereeCount > 0 ? `（${transfereeCount} 人）` : ''}`
 
 export function holdingChangeText(entry: InsiderTransfer): string {
   const before = sharesOf(entry.sharesBefore)
