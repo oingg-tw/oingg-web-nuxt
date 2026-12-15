@@ -346,6 +346,8 @@ export function chartTheme(mode: 'LIGHT' | 'DARK', ratio: number) {
     // 超出畫面右緣的部分把整頁撐寬
     tooltip: { appendTo: 'body', confine: true, extraCssText: 'max-width:min(32em,calc(100vw - 32px));white-space:normal;box-sizing:border-box', backgroundColor: CHART_TOOLTIP.backgroundColor, borderColor: CHART_TOOLTIP.borderColor, textStyle: { color: CHART_TOOLTIP_INK.primary } },
     legend: { textStyle: { color: ink.muted, fontSize } },
+    // 剛上市、只有兩三年資料的年度圖，一根會寬到三百多 px（2026-12-15，7711）；五期以上本來就比這個窄
+    bar: { barMaxWidth: 160 },
     categoryAxis: { ...valueLike, axisTick: { show: false } },
     valueAxis: numericAxis,
     logAxis: numericAxis,
