@@ -4,7 +4,10 @@
 // dropped. Pure, no network.
 //
 // Run: node scripts/check-statement-lines.mjs
-import { buildStatementLines, statementChangePercent, statementPeriodLabel } from '../app/utils/financial-statement-rows.ts'
+import { STATEMENT_DEFINITIONS, buildStatementLines, statementChangePercent, statementPeriodLabel } from '../app/utils/financial-statement-rows.ts'
+
+Object.assign(globalThis, { STATEMENT_DEFINITIONS })
+const { opensStatement, provenanceSourceText } = await import('../app/utils/metric-provenance-format.ts')
 
 let failures = 0
 const assert = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
@@ -112,6 +115,18 @@ for (const [label, ...period] of [
   ['2025年10/01–12/31', 2025, 4, 'cashFlowStatement'],
   ['2026年01/01–06/30', 2026, 2, 'incomeStatement', true]
 ]) assert(statementPeriodLabel(...period) === label, `${label}（實得 ${statementPeriodLabel(...period)}）`)
+
+console.log('計算依據的列：點開的那一份報表要有同一個數字。重編過的季，那一季的報表還是原本申報的，不能點（2026-12-16）')
+for (const [role, opens, source, extra] of [
+  ['近一年 淨利（115 年第 1 季）', true, '損益表'],
+  ['近一年 淨利（115 年第 1 季重編後）', false, '損益表（年初至今減其他季）'],
+  ['近一年 淨利（114 年下半年）', true, '損益表（全年減上半年）'],
+  ['存貨（這一期沒有這個科目）', false, '損益表', { fieldKey: null }],
+  ['收盤價', false, '收盤價 1550（2025-12-31）', { type: 'other', statementType: null, fieldKey: null, sourceDescription: '收盤價 1550（2025-12-31）' }]
+]) {
+  const entry = { role, fiscalYear: 2026, fiscalQuarter: 1, value: 1, type: 'statementField', statementType: 'incomeStatement', fieldKey: 'profit_loss', ...extra }
+  assert(opensStatement(entry) === opens && provenanceSourceText(entry) === source, `${role}：${opens ? '能點' : '不能點'}，來源「${source}」（實得 ${opensStatement(entry)}「${provenanceSourceText(entry)}」）`)
+}
 
 if (failures) {
   console.log(`\n${failures} 項失敗`)

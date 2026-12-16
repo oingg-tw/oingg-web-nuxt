@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { MetricProvenanceEntry, MetricProvenanceResponse } from '#shared/types/metric-provenance'
+import type { MetricProvenanceResponse } from '#shared/types/metric-provenance'
 // 「X 是怎麼算出來的？」那一張計算依據表，2026-10-01 從當時的徽章頁抽出來共用
 // （「eps 沒有怎麼算出來的稽核表格又是為什麼? 都補上好嗎?」）。
 //
@@ -21,17 +21,6 @@ const props = defineProps<{
   //「要標清楚 到底是單季還是近四季 數字 與 稽核 要真實可靠」）。對帳不過整段不渲染，所以這一列不會跟上面的數字矛盾
   result?: { value: string; basis: string } | null
 }>()
-
-const STATEMENT_LABELS: Record<string, string> = Object.fromEntries(
-  STATEMENT_DEFINITIONS.map(definition => [definition.key, definition.label])
-)
-
-function provenanceSourceText(item: MetricProvenanceEntry): string {
-  if (item.type !== 'statementField' || !item.statementType) return item.sourceDescription ?? '－'
-  const label = STATEMENT_LABELS[item.statementType] ?? item.statementType
-  // 只申報半年報與年報的公司，下半年是減出來的，點進去看到的是全年那一份（2026-12-15）
-  return item.role.includes('下半年') ? `${label}（全年減上半年）` : label
-}
 
 // 用收盤價算的指標，表格要說自己用的是哪一天的價格——它跟頁面上方的「目前值」可能不同（那個用
 // 今天的價，這張表用知識日當天的收盤），兩個都對，答句講清楚就不會被讀成互相矛盾（2026-10-13 起 caption 一律藏起來，
@@ -84,12 +73,7 @@ const quarterOf = (fiscalQuarter: number | null) => (annual.value ? null : fisca
       <tbody>
         <tr v-for="(item, index) in provenance.entries" :key="index">
           <th scope="row" class="seo-table__text">
-            <!-- v-if 的條件必須跟 openProvenanceEntry 的早退條件一字不差（2026-09-28）。原本只看
-                 `type === 'statementField'`，而處理函式在缺 statementType 或 fieldKey 時直接 return——
-                 於是那種列會渲染一顆按得下去、按了什麼都不會發生的按鈕。上游 2026-09-28 讓「這一期
-                 沒有對應欄位」變成一個可表達的狀態（fieldKey 給 null），所以這種列會變多。
-                 兩個條件寫兩次是刻意的：模板決定「能不能按」、函式決定「按了做什麼」，兩邊都得成立。 -->
-            <button v-if="item.type === 'statementField' && item.statementType && item.fieldKey && item.fiscalYear !== null" type="button" class="stock-provenance__link" @click="openProvenanceEntry(item, annual)">
+            <button v-if="opensStatement(item)" type="button" class="stock-provenance__link" @click="openProvenanceEntry(item, annual)">
               {{ item.role }}
             </button>
             <template v-else>{{ item.role }}</template>
@@ -124,6 +108,7 @@ const quarterOf = (fiscalQuarter: number | null) => (annual.value ? null : fisca
   border: none;
   background: transparent;
   font: inherit;
+  text-align: inherit;
   color: var(--el-color-primary-dark-2);
   text-decoration: underline;
   text-underline-offset: 2px;

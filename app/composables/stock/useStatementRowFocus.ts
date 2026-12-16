@@ -8,12 +8,9 @@ export function useStatementRowFocus() {
   return useState<{ statementType: StatementType; rowKey: string; period: StatementPeriod } | null>('statement-row-focus', () => null)
 }
 
-// **守衛的條件必須跟呼叫端模板的 v-if 一字不差**：模板決定「這一列能不能按」、這裡決定「按了
-// 做什麼」，兩邊都得成立。上游 2026-09-28 讓「這一期沒有對應欄位」變成一個可表達的狀態
-// （fieldKey 給 null），所以會走到這個 return 的列變多了。
 // fullYear：年度指標的那幾筆是整年的金額（「114 年全年」），要開全年的報表，不是第 4 季單季那一份
 export function openProvenanceEntry(entry: MetricProvenanceEntry, fullYear: boolean) {
-  if (entry.type !== 'statementField' || !entry.statementType || !entry.fieldKey || entry.fiscalYear === null) return
+  if (!opensStatement(entry)) return
   useStatementRowFocus().value = { statementType: entry.statementType, rowKey: entry.fieldKey, period: { year: entry.fiscalYear, quarter: entry.fiscalQuarter!, fullYear } }
   return navigateTo(`/stock/${useRoute().params.code}/financial-statements`)
 }

@@ -1,3 +1,4 @@
+import type { StatementType } from '#shared/types/financial-statement'
 import type { MetricProvenanceEntry } from '#shared/types/metric-provenance'
 // 溯源 entry 的數值格式化，**一份**。2026-10-01 抽出來的原因是它原本有三份一模一樣的拷貝
 // （StockMetricProvenanceSection、StockGuruBadgeDialog（已刪）、StockHistoricalStatisticsTable），
@@ -25,6 +26,24 @@ import type { MetricProvenanceEntry } from '#shared/types/metric-provenance'
 function provenanceScale(item: MetricProvenanceEntry): number {
   if (item.type !== 'statementField') return 1
   return item.fieldKey && PER_SHARE_KEYS.has(item.fieldKey) ? 1 : 1000
+}
+
+// 公司在第二、三季的財報重編過今年前面的季時，近四季用重編後的數字（申報的年初至今減今年其他季），role 寫「115 年第 1 季重編後」；那一季自己的
+// 報表照舊是原本申報的數字（2026-12-16，數據中台）。「重編後」「下半年」這兩個詞是跟數據中台講好的，要改會先說
+const isRestated = (item: MetricProvenanceEntry) => item.role.includes('重編後')
+
+// 這一列能不能點開那一期的報表，模板與 openProvenanceEntry 都讀這一支。這一期沒有對應欄位的（上游給 fieldKey null）不能點；重編過的季也不能，
+// 點開看到的是另一個數字
+export function opensStatement(item: MetricProvenanceEntry): item is MetricProvenanceEntry & { statementType: StatementType; fieldKey: string; fiscalYear: number } {
+  return item.type === 'statementField' && !!item.statementType && !!item.fieldKey && item.fiscalYear !== null && !isRestated(item)
+}
+
+export function provenanceSourceText(item: MetricProvenanceEntry): string {
+  if (item.type !== 'statementField' || !item.statementType) return item.sourceDescription ?? '－'
+  const label = STATEMENT_DEFINITIONS.find(definition => definition.key === item.statementType)?.label ?? item.statementType
+  if (isRestated(item)) return `${label}（年初至今減其他季）`
+  // 只申報半年報與年報的公司，下半年是減出來的，點進去看到的是全年那一份（2026-12-15）
+  return item.role.includes('下半年') ? `${label}（全年減上半年）` : label
 }
 
 // 期別那一格：算出來的列（平均值）與市場資料沒有期別，寫「－」；只有年度的寫「2025 年」（全站年度的寫法）
