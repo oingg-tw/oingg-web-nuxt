@@ -135,8 +135,10 @@ const labelAt = (index: number) => props.period?.labelOf(keys.value[index] ?? ''
   flex: 1;
 }
 
+/* 左右 8px 跟 .app-radio-fill 一樣：預設 15px 在手機把第五個期別擠到第二行（現金流量股利保障倍數） */
 .shared-chart-card__controls :deep(.el-radio-button__inner) {
   width: 100%;
+  padding-inline: 8px;
   justify-content: center;
 }
 
@@ -161,6 +163,7 @@ const labelAt = (index: number) => props.period?.labelOf(keys.value[index] ?? ''
 
   .shared-chart-card__controls :deep(.el-radio-button__inner) {
     width: auto;
+    padding-inline: 15px;
   }
 
   .shared-chart-card__window {

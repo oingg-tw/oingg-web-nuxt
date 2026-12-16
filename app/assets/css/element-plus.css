@@ -108,29 +108,24 @@ html .el-button {
   --el-button-outline-color: var(--el-color-primary);
 }
 
-/* 分段鈕（el-radio-group 的按鈕型，同一個丙）：整組是一條淡底的軌道（每個選項的 label 鋪淡底、上下 3px，頭尾兩個再補左右 3px 與圓角，所以
-   折行的 .app-radio-fill 每一行也是軌道），選項本身透明、圓角 6px，滑過鋪一層淡底，選中的是實心主色（Element 自己的選中規則）。
-   原本每個選項白底、互相疊著 3:1 的外框，選中的那格實心主色。選項比控制項矮 6px，整組跟旁邊的輸入框一樣高。
+/* 分段鈕（el-radio-group 的按鈕型，同一個丙）：整組是一條淡底的軌道，選項本身透明、圓角 6px，滑過鋪一層淡底，選中的是實心主色（Element
+   自己的選中規則）。原本每個選項白底、互相疊著 3:1 的外框，選中的那格實心主色。選項比控制項矮 6px，上下各 3px 留在選項的 label 上
+   （可點的就是整個控制項高度），整組跟旁邊的輸入框一樣高。
+   軌道畫在整組上（2026-12-16）：畫在每個選項上、頭尾兩個補圓角時，折成兩行的圓角落在中間、外側兩個角是直的，第二行還往左凸 3px。
+   el-radio-group 也排一般的圓鈕（分享的有效期限），所以只認裡面是按鈕的。整組跟選項一樣寬：放在格線裡會被撐開，軌道右邊就空一大段
+   （除權息月覽）；要撐滿的用 .app-radio-fill。
    Element 的 inner 用 outline 畫框、第一個還有 box-shadow，都要 !important 才蓋得掉；停用的選項 Element 給白底，改讀透明 */
+html .el-radio-group:has(> .el-radio-button) {
+  width: fit-content;
+  padding-inline: 3px;
+  border-radius: var(--el-border-radius-base);
+  background: var(--app-tonal);
+}
+
 html .el-radio-button {
   --el-button-bg-color: transparent;
   --el-button-disabled-bg-color: transparent;
   padding-block: 3px;
-  background: var(--app-tonal);
-}
-
-html .el-radio-button:first-child {
-  padding-left: 3px;
-  border-radius: var(--el-border-radius-base) 0 0 var(--el-border-radius-base);
-}
-
-html .el-radio-button:last-child {
-  padding-right: 3px;
-  border-radius: 0 var(--el-border-radius-base) var(--el-border-radius-base) 0;
-}
-
-html .el-radio-button:first-child:last-child {
-  border-radius: var(--el-border-radius-base);
 }
 
 html .el-radio-button .el-radio-button__inner {
@@ -450,8 +445,8 @@ html .el-radio-button__inner {
 }
 
 /* 撐滿整列的分段鈕，折行後每一行也撐滿、右緣對齊（2026-11-04 收成一個 class，原本 /rank、/rank/[slug]、/industries 各寫一份）。
-   左右 8px：預設 15px 在手機會把最後一個選項擠到第二行 */
-.app-radio-fill {
+   左右 8px：預設 15px 在手機會把最後一個選項擠到第二行。寫 html 與 .el-radio-group 是要蓋過上面「整組跟選項一樣寬」 */
+html .app-radio-fill.el-radio-group {
   width: 100%;
 }
 
