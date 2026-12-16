@@ -206,7 +206,8 @@ const latestQuarterly = computed(() => {
   const value = last?.values[metricCode.value]?.value ?? null
   if (!last || value === null) return null
   const growth = metricPage.quarterlyGrowthMetricCode ? (last.values[metricPage.quarterlyGrowthMetricCode]?.value ?? null) : null
-  return { fiscalYear: last.fiscalYear, fiscalQuarter: last.fiscalQuarter, value, growth, bankNames: last.values[metricCode.value]?.bankNames ?? [] }
+  const prior = entries.find(entry => entry.fiscalYear === last.fiscalYear - 1 && entry.fiscalQuarter === last.fiscalQuarter)?.values[metricCode.value]?.value ?? null
+  return { fiscalYear: last.fiscalYear, fiscalQuarter: last.fiscalQuarter, value, prior, growth, bankNames: last.values[metricCode.value]?.bankNames ?? [] }
 })
 
 // 金控的逾期放款比率、覆蓋率是旗下銀行的數字（2026-11-22，設計 https://claude.ai/artifact/BffXAybhLkibJSNAcRTDkz）：答句接在數字後面寫是哪幾家，
@@ -308,7 +309,7 @@ const valueAnswer = computed(() => {
   if (q) {
     return joinClauses([
       quarterlyLead.value,
-      q.growth !== null ? `年增 ${formatSignificantDigits(q.growth, 4)}%` : null,
+      q.growth !== null ? yearAgoClause(q.value, q.prior, fixedRateText(q.growth), valueTextOf) : null,
       hasTrailingFigure.value ? `近四季${valueTopic.value}為 ${latestValueText.value}` : null,
       latest.value.point?.knowledgeDate ? `財報公告日 ${latest.value.point.knowledgeDate}` : null
     ])

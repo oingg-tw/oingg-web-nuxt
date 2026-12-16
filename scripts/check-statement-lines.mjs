@@ -5,8 +5,10 @@
 //
 // Run: node scripts/check-statement-lines.mjs
 import { STATEMENT_DEFINITIONS, buildStatementLines, statementChangePercent, statementPeriodLabel } from '../app/utils/financial-statement-rows.ts'
+import { yearAgoClause } from '../app/utils/stock-answers.ts'
+import { fixedRateText } from '../shared/utils/number-format.ts'
 
-Object.assign(globalThis, { STATEMENT_DEFINITIONS })
+Object.assign(globalThis, { STATEMENT_DEFINITIONS, fixedRateText })
 const { opensStatement, provenanceSourceText } = await import('../app/utils/metric-provenance-format.ts')
 
 let failures = 0
@@ -107,6 +109,13 @@ console.log('增減%：數據中台改送 JSON 數字（2026-11-03），字串�
 assert(statementChangePercent(120, 100) === '20.00%' && statementChangePercent(120, 100) === '20.00%', '字串與數字算出一樣的增減%')
 assert(statementChangePercent(0, 100) === '−100.00%', `當期是 0：算得出（實得 ${statementChangePercent(0, 100)}）`)
 assert(statementChangePercent(null, 100) === '－' && statementChangePercent(100, 0) === '－', '缺值、或去年同期是 0：寫「－」')
+assert(statementChangePercent(-10817304, -539360) === '−1,905.58%', `千分位（實得 ${statementChangePercent(-10817304, -539360)}）`)
+
+console.log('答句跟去年同期比：兩期都沒虧損才寫百分比，有一期虧損就寫去年同期的數字（2026-12-16，華紙、正達）')
+for (const [now, before, expected] of [[120, 100, '年增 20.00%'], [80, 100, '年減 20.00%'], [0, 100, '年減 100.00%'], [-597, -318, '去年同期 -318'], [603, -153, '去年同期 -153'], [-39, 49, '去年同期 49'], [100, 0, '去年同期 0'], [100, null, null]]) {
+  const clause = yearAgoClause(now, before, statementChangePercent(now, before), String)
+  assert(clause === expected, `${before} → ${now}：${expected}（實得 ${clause}）`)
+}
 
 console.log('欄名：資產負債表是季底那一天，損益表與現金流量表是單季；只有年初累計的才從 1 月寫起（2026-12-15 以前單季的數字一律寫成累計）')
 for (const [label, ...period] of [

@@ -187,6 +187,5 @@ export function formatStatementAmount(raw: number | null | undefined): string {
 export function statementChangePercent(current: number | null | undefined, prior: number | null | undefined): string {
   // 明確比 null，不用 !current：0 是有值
   if (current == null || prior == null || prior === 0) return '－'
-  // 負號是減號「−」（2026-11-03，使用者：「負號統一」）
-  return `${(((current - prior) / Math.abs(prior)) * 100).toFixed(2).replace(/^-/, '−')}%`
+  return fixedRateText(((current - prior) / Math.abs(prior)) * 100)
 }

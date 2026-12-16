@@ -51,13 +51,15 @@ export async function useStockStatements(code: Ref<string>, shortName: Ref<strin
   }
 
   // One question per statement. 答句三個數字（2026-11-06，使用者：「卡片之前的文字描述過多了，會失焦」：原本四個科目各帶去年同期的金額，一段兩百多字，
-  // 每一格都在下面的表裡）：「營業收入 1.27兆元（年增 36.05%）、稅後淨利 7,068億元（年增 77.81%）、基本每股盈餘 27.25 元（年增 77.41%）。」
+  // 每一格都在下面的表裡）：「營業收入 1.27兆元（年增 36.05%）、稅後淨利 7,068億元（年增 77.81%）、每股盈餘 27.25 元（年增 77.41%）。」
   function line(statementType: StatementType, key: string, label: string, unit: '千元' | '元' = '千元'): string | null {
     const { current, prior } = statementOf(statementType)
     const now = current?.found ? current.statement?.[key] : null
     if (now === null || now === undefined) return null
-    const change = statementChangePercent(now, prior?.found ? prior.statement?.[key] : null)
-    return `${label} ${unit === '元' ? `${formatStatementAmount(now)} 元` : formatMoney(now * 1000)}${change === '－' ? '' : `（年增 ${change}）`}`
+    const before = prior?.found ? prior.statement?.[key] : null
+    const amount = (value: number) => (unit === '元' ? `${formatStatementAmount(value)} 元` : formatMoney(value * 1000))
+    const yearAgo = yearAgoClause(now, before, statementChangePercent(now, before), amount)
+    return `${label} ${amount(now)}${yearAgo ? `（${yearAgo}）` : ''}`
   }
   // 現金流量寫流入或流出，不寫年增：基期是負數時，增減的正負號讀不出方向
   function flowLine(key: string, label: string): string | null {
@@ -82,7 +84,7 @@ export async function useStockStatements(code: Ref<string>, shortName: Ref<strin
   }))
 
   const statementAnswers = computed<Record<StatementType, string | null>>(() => ({
-    incomeStatement: joinClauses([line('incomeStatement', 'revenue', '營業收入'), line('incomeStatement', 'profit_loss', '稅後淨利'), line('incomeStatement', 'basic_earnings_loss_per_share', '基本每股盈餘', '元')]),
+    incomeStatement: joinClauses([line('incomeStatement', 'revenue', '營業收入'), line('incomeStatement', 'profit_loss', '稅後淨利'), line('incomeStatement', 'basic_earnings_loss_per_share', '每股盈餘', '元')]),
     balanceSheet: joinClauses([line('balanceSheet', 'assets', '資產總計'), line('balanceSheet', 'liabilities', '負債總計'), line('balanceSheet', 'equity', '權益總計')]),
     cashFlowStatement: joinClauses([flowLine('cash_flows_from_used_in_operating_activities', '營業活動'), flowLine('net_cash_flows_from_used_in_investing_activities', '投資活動'), flowLine('cash_flows_from_used_in_financing_activities', '籌資活動')])
   }))
