@@ -5,18 +5,18 @@ const etfData = await useEtf()
 const { code, data, shortName } = etfData
 
 const fills = computed(() => data.value?.fills ?? [])
+const question = computed(() => `${shortName.value}（${code.value}）除息之後，股價填回來了嗎？`)
 const answer = computed(() => {
   if (data.value?.fills === null) return null
   if (!fills.value.length) return '目前沒有這檔 ETF 的配息紀錄。'
-  const summary = fillSummary(fills.value, '配息') ?? '這些配息都沒有逐日股價可以比對。'
-  const unavailable = fillUnavailableParts(fills.value)
-  return unavailable.length ? `${summary}另有${unavailable.join('、')}，算不出填息天數。` : summary
+  return fillSummary(fills.value, '配息') ?? '這些配息都沒有逐日股價可以比對。'
 })
+const unavailable = computed(() => fillUnavailableParts(fills.value))
 </script>
 
 <template>
-  <EtfPage :etf-data="etfData" facet="fill" :description="answer">
-    <StockQuestionSection id="etf-fill" :question="`${shortName}（${code}）除息之後，股價填回來了嗎？`" :answer="answer">
+  <EtfPage :etf-data="etfData" facet="fill" :description="answer && `${question}${answer}`">
+    <StockQuestionSection id="etf-fill" :question="question" :answer="answer">
       <SharedTable v-if="fills.length" :label="`${shortName} ${code} 的除息與填息紀錄`" :caption="`${shortName} ${code} 的除息與填息紀錄（新的在上）`">
         <thead>
           <tr>
@@ -31,12 +31,13 @@ const answer = computed(() => {
           <tr v-for="fill in fills" :key="fill.exDividendDate">
             <th scope="row">{{ fill.exDividendDate }}</th>
             <td class="seo-table__num">{{ formatSignificantDigits(fill.cashDividend, 4) }}</td>
-            <td class="seo-table__num">{{ fill.preExClose === null ? '－' : fill.preExClose.toFixed(2) }}</td>
+            <td class="seo-table__num">{{ fill.preExClose === null ? '－' : groupThousands(fill.preExClose.toFixed(2)) }}</td>
             <td>{{ fill.filledDate ?? '－' }}</td>
             <td>{{ fillDayText(fill) }}</td>
           </tr>
         </tbody>
       </SharedTable>
+      <p v-if="unavailable.length" class="hub-answer">另有 {{ unavailable.join('、') }}，算不出填息天數。</p>
       <p class="hub-answer">填息是指除息後股價回到除息前一個交易日的收盤價。沒有填息的期間，配到的錢等於是從自己的本金拿出來的。</p>
     </StockQuestionSection>
   </EtfPage>

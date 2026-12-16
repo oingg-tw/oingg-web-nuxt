@@ -130,12 +130,13 @@ const rows = computed(() => {
 })
 
 // 逐期表：只列五個數字齊全的期別。缺一個就整列不印——這一頁的主題是它們之間的關係，印一列殘缺的數字
-// 會讓讀者以為關係算不出來。
+// 會讓讀者以為關係算不出來。remark 是那一期底下的說明（更正、重編…，2026-12-16 補上，其他歷年表都有）。
+const TABLE_CODES = ['inventoryDays', 'receivablesDays', 'payablesDays', 'operatingCycle', 'cashConversionCycle']
 const history = computed(() =>
   [...entries.value].reverse()
-    .filter(entry => ['inventoryDays', 'receivablesDays', 'payablesDays', 'operatingCycle', 'cashConversionCycle']
-      .every(codeName => entry.values[codeName]?.value != null))
+    .filter(entry => TABLE_CODES.every(codeName => entry.values[codeName]?.value != null))
     .map(entry => ({
+      remark: periodNotesText(TABLE_CODES.map(codeName => entry.values[codeName])),
       period: `${entry.fiscalYear} Q${entry.fiscalQuarter}`,
       inventory: entry.values.inventoryDays!.value!,
       receivables: entry.values.receivablesDays!.value!,
@@ -212,14 +213,19 @@ const { breadcrumbs } = useStockPageSeo({
           </tr>
         </thead>
         <tbody>
-          <tr v-for="row in history" :key="row.period">
-            <th scope="row">{{ row.period }}</th>
-            <td class="seo-table__num">{{ row.inventory.toFixed(1) }}</td>
-            <td class="seo-table__num">{{ row.receivables.toFixed(1) }}</td>
-            <td class="seo-table__num">{{ row.cycle.toFixed(1) }}</td>
-            <td class="seo-table__num">{{ row.payables.toFixed(1) }}</td>
-            <td class="seo-table__num">{{ minusSign(row.cash.toFixed(1)) }}</td>
-          </tr>
+          <template v-for="row in history" :key="row.period">
+            <tr>
+              <th scope="row">{{ row.period }}</th>
+              <td class="seo-table__num">{{ row.inventory.toFixed(1) }}</td>
+              <td class="seo-table__num">{{ row.receivables.toFixed(1) }}</td>
+              <td class="seo-table__num">{{ row.cycle.toFixed(1) }}</td>
+              <td class="seo-table__num">{{ row.payables.toFixed(1) }}</td>
+              <td class="seo-table__num">{{ minusSign(row.cash.toFixed(1)) }}</td>
+            </tr>
+            <tr v-if="row.remark" class="seo-table__remark">
+              <td colspan="6"><span class="seo-table__remark-text">{{ row.remark }}</span></td>
+            </tr>
+          </template>
         </tbody>
       </SharedTable>
     </StockQuestionSection>

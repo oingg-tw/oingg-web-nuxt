@@ -120,10 +120,12 @@ export function collectMetricSources(categories: MetricCategory[], codes: readon
   return [...seen]
 }
 
-// Integers stay integers（7 年、8 分）, everything else gets two decimals; unit strings are the
-// catalog's literal suffixes（%／元／倍／分／年）; no unit is null.
+// Integers stay integers（7 年、8 分）, everything else gets two decimals, 元 up to four like the
+// dividend tables（2026-12-16，dividendAmount）; unit strings are the catalog's literal suffixes
+//（%／元／倍／分／年）; no unit is null.
 export function formatDigestValue(value: number, unit: string | null | undefined): string {
-  const number = minusSign(Number.isInteger(value) ? String(value) : value.toFixed(2))
+  const rounded = Number(value.toFixed(unit === '元' ? 4 : 2))
+  const number = minusSign(Number.isInteger(rounded) ? String(rounded) : dividendAmount(rounded))
   if (!unit) return number
   if (unit === '%') return `${number}%`
   return `${number} ${unit}`
@@ -257,8 +259,8 @@ function exDividendClause(notice: ExDividendNotice | null): string | null {
   if (!notice) return null
   const parts: string[] = []
   // 0 不寫（櫃買預告表沒有現增的列填 0）
-  if (notice.cashDividend) parts.push(`現金股利 ${notice.cashDividend.toFixed(2)} 元`)
-  if (notice.stockDividendRatio) parts.push(`股票股利比例 ${notice.stockDividendRatio}`)
+  if (notice.cashDividend) parts.push(`現金股利 ${dividendAmount(notice.cashDividend)} 元`)
+  if (notice.stockDividendRatio) parts.push(`每張配股 ${sharesPerLotText(notice.stockDividendRatio)} 股`)
   // exType is '息' | '權' | '權息' (useExDividendNotices.ts) → 除息日／除權日／除權息日.
   return `除${notice.exType}日 ${notice.exDate}${parts.length ? `，${parts.join('、')}` : ''}`
 }

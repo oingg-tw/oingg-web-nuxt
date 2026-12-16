@@ -57,14 +57,14 @@ const history = computed(() => series.value?.dividendHistory?.entries ?? [])
 // 照金額與日期猜會誤刪，例 2330 第一季與第二季都是 7 元，第一季 9-16 除息、第二季還沒
 const resolved = computed(() => [...(series.value?.dividendHistory?.resolvedNotYetDistributed ?? [])]
   .sort((a, b) => (b.boardResolutionDate ?? '').localeCompare(a.boardResolutionDate ?? '')))
-const resolvedText = (value: number | null) => (value === null ? '－' : value.toFixed(2))
+const resolvedText = (value: number | null) => (value === null ? '－' : dividendAmount(value))
 const resolvedAnswer = computed(() => {
   const latest = resolved.value[0]
   if (!latest) return null
   const resolution = latest.shareholderMeetingDate ? `股東會 ${latest.shareholderMeetingDate} 通過` : latest.boardResolutionDate ? `董事會 ${latest.boardResolutionDate} 通過` : '已經通過'
   const amounts = joinClauses([
-    latest.cashDividend ? `現金股利 ${latest.cashDividend.toFixed(2)} 元${latest.cashDividendFromCapitalSurplus ? `（其中 ${latest.cashDividendFromCapitalSurplus.toFixed(2)} 元來自資本公積）` : ''}` : null,
-    latest.stockDividend ? `股票股利 ${latest.stockDividend.toFixed(2)} 元` : null
+    latest.cashDividend ? `現金股利 ${dividendAmount(latest.cashDividend)} 元${latest.cashDividendFromCapitalSurplus ? `（其中 ${dividendAmount(latest.cashDividendFromCapitalSurplus)} 元來自資本公積）` : ''}` : null,
+    latest.stockDividend ? `股票股利 ${dividendAmount(latest.stockDividend)} 元` : null
   ], '')
   const more = resolved.value.length > 1 ? `，另外還有 ${resolved.value.length - 1} 筆` : ''
   return `${resolution} ${dividendPeriodLabel(latest.fiscalYear, latest.dividendPeriodStartDate, latest.dividendPeriodEndDate)}的股利：${amounts || '金額待公告'}，除息日還沒公布${more}。`
@@ -115,7 +115,7 @@ const historyAnswer = computed(() => {
   if (!entries.length) return null
   const latest = [...entries].sort((a, b) => b.fiscalYear - a.fiscalYear)[0]!
   const latestClauses = joinClauses([
-    latest.cashDividend !== null ? `現金股利 ${latest.cashDividend.toFixed(2)} 元` : null,
+    latest.cashDividend !== null ? `現金股利 ${dividendAmount(latest.cashDividend)} 元` : null,
     latest.exDividendDate ? `除息日 ${latest.exDividendDate}` : null
   ])
   return `${historyText.value.answer}${latestClauses ? `最近一個年度（${latest.fiscalYear} 年）：${latestClauses}` : ''}`
@@ -130,7 +130,7 @@ const exDividendAnswer = computed(() => {
   const notices = exDividendNotices.value?.[code.value] ?? []
   if (!notices.length) return exDividendNotices.value ? '目前查無排定的除權息。' : null
   const next = [...notices].sort((a, b) => a.exDate.localeCompare(b.exDate))[0]!
-  return joinClauses([`下次除${next.exType}日 ${next.exDate}`, next.cashDividend ? `現金股利 ${next.cashDividend.toFixed(2)} 元` : null, next.stockDividendRatio ? `股票股利比例 ${next.stockDividendRatio}` : null])
+  return joinClauses([`下次除${next.exType}日 ${next.exDate}`, next.cashDividend ? `現金股利 ${dividendAmount(next.cashDividend)} 元` : null, next.stockDividendRatio ? `每張配股 ${sharesPerLotText(next.stockDividendRatio)} 股` : null])
 })
 </script>
 
@@ -183,14 +183,11 @@ const exDividendAnswer = computed(() => {
       </SharedTable>
     </StockQuestionSection>
 
-    <StockQuestionSection id="stock-dividend-ex-date" question="下次除權息是什麼時候？" :answer="exDividendAnswer">
-      <template v-if="exDividendReady">
-        <StockExDividendCard :notices="exDividendNotices?.[code] ?? []" />
-        <p v-if="capitalIncreaseLine" class="stock-dividend-page__capital-increase">
-          {{ capitalIncreaseLine }}。<NuxtLink :to="`/calendar/capital-increases#ci-${code}`" class="hub-inline-link stock-dividend-page__more">看現金增資明細 ›</NuxtLink>
-        </p>
-      </template>
-      <StockExDividendCardShell v-else />
+    <StockQuestionSection id="stock-dividend-ex-date" question="下次除權息是什麼時候？" :answer="exDividendAnswer" answer-skeleton="目前查無排定的除權息。">
+      <StockExDividendCard :notices="exDividendReady ? exDividendNotices?.[code] ?? [] : null" />
+      <p v-if="exDividendReady && capitalIncreaseLine" class="stock-dividend-page__capital-increase">
+        {{ capitalIncreaseLine }}。<NuxtLink :to="`/calendar/capital-increases#ci-${code}`" class="hub-inline-link stock-dividend-page__more">看現金增資明細 ›</NuxtLink>
+      </p>
     </StockQuestionSection>
 
     <!-- 頁尾前的定義區（2026-10-14 指標頁一致性盤點，「關係頁補定義區」）：這一頁的主線是殖利率 -->

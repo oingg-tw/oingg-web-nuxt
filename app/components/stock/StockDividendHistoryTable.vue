@@ -25,9 +25,8 @@ const showStockDistribution = computed(() => rows.value.some(row => row.stockDiv
 const showLegalReserve = computed(() => rows.value.some(row => (row.cashDividendFromLegalReserve ?? 0) > 0))
 const showCapitalSurplus = computed(() => rows.value.some(row => (row.cashDividendFromCapitalSurplus ?? 0) > 0))
 
-function money(value: number | null): string {
-  return value === null ? '－' : value.toFixed(2)
-}
+const amount = (value: number | null): string => (value === null ? '－' : dividendAmount(value))
+const percent = (value: number | null): string => (value === null ? '－' : groupThousands(value.toFixed(2)))
 
 function date(value: string | null): string {
   return value ?? '－'
@@ -68,13 +67,13 @@ function resolutionText(resolution: NonNullable<DividendHistoryEntry['noDistribu
           {{ row.fiscalYear }} 年
           <span v-if="row.noDistributionResolution" class="dividend-history-table__note" :title="resolutionText(row.noDistributionResolution)">決議不分派</span>
         </th>
-        <td class="seo-table__num">{{ money(row.cashDividend) }}</td>
-        <td v-if="showLegalReserve" class="seo-table__num">{{ money(row.cashDividendFromLegalReserve ?? null) }}</td>
-        <td v-if="showCapitalSurplus" class="seo-table__num">{{ money(row.cashDividendFromCapitalSurplus ?? null) }}</td>
-        <td v-if="showStock" class="seo-table__num">{{ money(row.stockDividend) }}</td>
-        <td v-if="showStock" class="seo-table__num">{{ money(row.totalDividend) }}</td>
-        <td class="seo-table__num">{{ money(row.payoutRatio) }}</td>
-        <td v-if="showYield" class="seo-table__num">{{ money(row.yieldOnPreviousClose ?? null) }}</td>
+        <td class="seo-table__num">{{ amount(row.cashDividend) }}</td>
+        <td v-if="showLegalReserve" class="seo-table__num">{{ amount(row.cashDividendFromLegalReserve ?? null) }}</td>
+        <td v-if="showCapitalSurplus" class="seo-table__num">{{ amount(row.cashDividendFromCapitalSurplus ?? null) }}</td>
+        <td v-if="showStock" class="seo-table__num">{{ amount(row.stockDividend) }}</td>
+        <td v-if="showStock" class="seo-table__num">{{ amount(row.totalDividend) }}</td>
+        <td class="seo-table__num">{{ percent(row.payoutRatio) }}</td>
+        <td v-if="showYield" class="seo-table__num">{{ percent(row.yieldOnPreviousClose ?? null) }}</td>
         <td>{{ date(row.exDividendDate) }}</td>
         <td v-if="showStock">{{ date(row.exRightsDate) }}</td>
         <td>{{ date(row.paymentDate) }}</td>

@@ -17,6 +17,9 @@ export interface PeriodNote {
   operatingMarginAboveGrossMargin?: boolean
   // financial_report_corrected／financial_report_restated（那一期的財報更正、重編）、monthly_revenue_corrected（月營收更正）：公告日 YYYY-MM-DD
   announcementDate?: string
+  // trailing_quarters_before_restatement（近四季）：還是重編前數字的那幾季，與公司從哪一期起重編
+  quarters?: { fiscalYear: number; fiscalQuarter: number }[]
+  restatedFrom?: { fiscalYear: number; fiscalQuarter: number }
 }
 
 // 沒有申報的期別（數據中台 A 批，2026-11-22）：no_filing 沒有申報 XBRL 財報、unsupported_format 財報格式還讀不到。

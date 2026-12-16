@@ -22,7 +22,7 @@ const answer = computed(() => {
   const latest = months.value[0]
   const first = months.value.at(-1)
   if (!latest || !first) return null
-  const parts = [`${shortName.value}（${code.value}）${monthText(latest.yearMonth)}規模 ${money(latest.aum)}、受益人數 ${people(latest.holders)}`]
+  const parts = [`${monthText(latest.yearMonth)}規模 ${money(latest.aum)}、受益人數 ${people(latest.holders)}`]
   if (first !== latest && first.aum !== null && latest.aum !== null) parts.push(`${monthText(first.yearMonth)}是 ${money(first.aum)}、${people(first.holders)}`)
   const below = latest.belowStatutoryThreshold === true && latest.statutoryAumThreshold !== null
   return `${parts.join('；')}${below ? `。規模低於法定下市門檻 ${money(latest.statutoryAumThreshold)}` : ''}。`
@@ -46,7 +46,7 @@ const custodyAnswer = computed(() => {
 </script>
 
 <template>
-  <EtfPage :etf-data="etfData" facet="size" :description="answer">
+  <EtfPage :etf-data="etfData" facet="size" :description="answer && `${shortName}（${code}）${answer}`">
     <StockQuestionSection id="etf-size" :question="`${shortName}（${code}）規模多大？受益人數有沒有變？`" :answer="answer">
       <EtfFacetChart v-if="data" :data="data" facet="size" />
       <SharedTable v-if="months.length" :label="`${shortName}每月規模與受益人數`" :caption="`${shortName} ${code} 每月${tableItems.join('、')}（投信投顧公會基金月報，新的在上）`">

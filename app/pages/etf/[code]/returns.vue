@@ -18,9 +18,10 @@ const answer = computed(() => {
   if (!known.length) return null
   const longest = known.at(-1)!
   const oneYear = rows.value.find(row => row.label === '近1年')?.value ?? null
-  const longer = longest.annualizable ? `${longest.label}累積 ${etfPct(longest.value)}${longest.annualized !== null ? `、年化 ${etfPct(longest.annualized)}` : ''}` : null
-  const parts = [oneYear !== null ? `近 1 年含息報酬率 ${etfPct(oneYear)}` : null, longer ?? (oneYear === null ? `${longest.label}累積 ${etfPct(longest.value)}` : null)].filter(Boolean)
-  return `截至${month.value ?? '最新一期'}，${shortName.value}（${code.value}）${parts.join('，')}。`
+  const longestText = `${longest.label.replace(/\d+/, ' $& ')}累積 ${etfPct(longest.value)}`
+  const longer = longest.annualizable ? `${longestText}${longest.annualized !== null ? `、年化 ${etfPct(longest.annualized)}` : ''}` : null
+  const parts = [oneYear !== null ? `近 1 年含息報酬率 ${etfPct(oneYear)}` : null, longer ?? (oneYear === null ? longestText : null)].filter(Boolean)
+  return `截至${month.value ? ` ${month.value}` : '最新一期'}，${shortName.value}（${code.value}）${parts.join('，')}。`
 })
 
 // 新的年份在上面；上游由舊到新

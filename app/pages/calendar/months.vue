@@ -115,9 +115,6 @@ const SCREENER_LABEL: Record<ExDividendKind, string> = { common: '普通股', et
 const screenerLinks = computed(() => (Object.keys(SCREENER_LABEL) as ExDividendKind[])
   .filter(key => (kind.value === 'all' || kind.value === key) && selected.value.counts[key])
   .map(key => ({ key, label: SCREENER_LABEL[key], to: exDividendMonthScreenerPath(key, monthNumber(selected.value.month)) })))
-
-const cashText = (cash: number) => String(Number(cash.toFixed(4)))
-const stockText = (row: ExDividendRow) => (row.stockPerShare ? `每千股 ${Number((row.stockPerShare * 1000).toFixed(2))} 股` : '－')
 </script>
 
 <template>
@@ -195,7 +192,7 @@ const stockText = (row: ExDividendRow) => (row.stockPerShare ? `每千股 ${Numb
                   <th scope="col">代號 名稱</th>
                   <th scope="col">類型</th>
                   <th scope="col" class="seo-table__num">現金股利（元）</th>
-                  <th scope="col">配股</th>
+                  <th scope="col" class="seo-table__num">每張配股</th>
                   <th scope="col">現金發放日</th>
                 </tr>
               </thead>
@@ -206,12 +203,10 @@ const stockText = (row: ExDividendRow) => (row.stockPerShare ? `每千股 ${Numb
                     <template v-else>{{ row.name }}</template>
                     <span class="ex-month-table__code">{{ row.symbol }}</span>
                   </td>
-                  <td class="ex-month-table__meta">{{ row.exType }}<el-tag v-if="row.announced" size="small" effect="plain" class="ex-month-table__tag">預告</el-tag></td>
-                  <td class="seo-table__num" :class="{ 'is-empty': row.cash === null }">
-                    <template v-if="row.cash !== null">{{ cashText(row.cash) }}<span class="ex-month-table__unit"> 元</span></template>
-                    <template v-else>－</template>
-                  </td>
-                  <td class="ex-month-table__meta" :class="{ 'is-empty': !row.stockPerShare }"><span v-if="row.stockPerShare" class="ex-month-table__label">配股 </span>{{ stockText(row) }}</td>
+                  <td class="ex-month-table__meta">{{ EX_TYPE_LABELS[row.exType] }}<el-tag v-if="row.announced" size="small" effect="plain" class="ex-month-table__tag">預告</el-tag></td>
+                  <!-- 金額與配股的寫法同股東月曆（perShareText、sharesPerLotText）：除權列的現金 0 是「－」 -->
+                  <td class="seo-table__num" :class="{ 'is-empty': !row.cash }">{{ perShareText(row.cash) }}<span v-if="row.cash" class="ex-month-table__unit"> 元</span></td>
+                  <td class="ex-month-table__meta seo-table__num" :class="{ 'is-empty': !row.stockPerShare }"><span v-if="row.stockPerShare" class="ex-month-table__label">每張配股 </span>{{ row.stockPerShare ? `${sharesPerLotText(row.stockPerShare)} 股` : '－' }}</td>
                   <td class="ex-month-table__meta" :class="{ 'is-empty': !row.paymentDate }"><span v-if="row.paymentDate" class="ex-month-table__label">發放 </span>{{ row.paymentDate ? row.paymentDate.slice(5).replace('-', '/') : '－' }}</td>
                 </tr>
               </tbody>
@@ -496,7 +491,7 @@ html.dark .ex-bar {
   margin-left: 6px;
 }
 
-/* 寬螢幕的表頭已經寫「（元）」「配股」「現金發放日」 */
+/* 寬螢幕的表頭已經寫「（元）」「每張配股」「現金發放日」 */
 .ex-month-table__unit,
 .ex-month-table__label {
   display: none;

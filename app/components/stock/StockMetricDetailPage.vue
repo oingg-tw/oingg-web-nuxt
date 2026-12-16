@@ -183,6 +183,12 @@ const riverLead = computed(() => {
   const point = riverLatest.value
   return point ? `${stockShortName.value}以 ${point.tradeDate} 收盤 ${groupThousands(point.price)} 元、${point.baseLabel} ${point.base} 元計算，${valueTopic.value}為 ${valueTextOf(point.ratio)}` : null
 })
+// 河流圖頁的計算依據算的是歷年表最新的一列（財報公告日的收盤價），跟上面那個數字不同，表格上面先說清楚；股價淨值比上面預設還用近四季平均
+// 每股淨值，表格是期末的
+const provenanceAnswer = computed(() => {
+  const point = riverLatest.value
+  return point ? `這張表算的是歷年表最新的一列，用財報公告日的收盤價；頁面最上面的 ${valueTextOf(point.ratio)}用的是最新收盤價${riverTimeframe.value === metricPage.timeframe ? '' : `和${point.baseLabel}`}。` : null
+})
 
 // 單季 + YoY（2026-09-21，直接要求「eps 要可以呈現單季與YOY」，引用財報狗「XX 2026年第2季EPS為
 // 0.28元，季增-24.32%，近四季EPS為1.51元」為目標句型）.
@@ -451,7 +457,7 @@ const { breadcrumbs } = useStockPageSeo({
     <!-- 計算依據（2026-10-01 補上）。徽章頁從 2026-09-20 就有這張表，46 個指標頁一直沒有——
          同一個端點、同一個元件。14 支損益表逐行的每股指標上游還不支援（見 metric.get.ts 的註解），
          那些頁面的 provenance 是 null，這一段不渲染。 -->
-    <StockMetricProvenanceSection :symbol="code" :short-name="stockShortName" :topic="valueTopic" :provenance="bankless ? null : metricData?.provenance ?? null" :expected-value="latest?.point?.value ?? null" :result="latest ? { value: latestValueText, basis: timeframeLabel } : null" />
+    <StockMetricProvenanceSection :symbol="code" :short-name="stockShortName" :topic="valueTopic" :provenance="bankless ? null : metricData?.provenance ?? null" :expected-value="latest?.point?.value ?? null" :result="latest ? { value: latestValueText, basis: timeframeLabel } : null" :answer="provenanceAnswer" />
 
     <!-- 段落分三區（2026-09-30 重排，順序 2026-10-01 調整）：前面是**這家公司自己的數字**
          （是多少／組成／歷年變化／怎麼算出來的），

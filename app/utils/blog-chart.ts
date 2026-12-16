@@ -1,6 +1,6 @@
 import type { DividendYieldPoint } from '#shared/types/stock-dividend-yield-history'
 import type { MonthlyRevenueEntry } from '#shared/types/stock-monthly-revenue-page'
-import type { MetricsHistoryEntry } from '#shared/types/metrics-history'
+import type { AbsentPeriod, MetricsHistoryEntry } from '#shared/types/metrics-history'
 
 // 部落格文章裡的圖（2026-12-07，使用者在網頁前端選「開始（建議）」，重開 11-24 暫緩的部落格圖表）：部落格後台在 markdown 放 chart 區塊
 //（symbol、endpoint、query、view、caption），業務中台存草稿時打自己的端點抓數字凍結，render_markdown 換成
@@ -85,9 +85,11 @@ export function blogChartModel(spec: BlogChartSpec | null): BlogChartModel | nul
     const codes = typeof spec.query.metricCodes === 'string' ? spec.query.metricCodes.split(',').map(code => code.trim()).filter(Boolean) : []
     if (codes.length < 1 || codes.length > 3 || typeof spec.query.timeframe !== 'string') return null
     if (!entries.every(entry => typeof entry.fiscalYear === 'number' && isRecord(entry.values))) return null
-    // 由舊到新；頭尾一條線都沒有值的期別不畫，中間的留空白（全站的規則，trimEmptyEnds）
+    // 由舊到新；更正、重編的說明與沒申報的期別跟個股頁一樣（withPeriodFacts，2026-12-16）；頭尾一條線都沒有值的期別不畫，中間的留空白
+    //（全站的規則，trimEmptyEnds）
     const sorted = [...entries as unknown as MetricsHistoryEntry[]].sort((a, b) => a.fiscalYear - b.fiscalYear || (a.fiscalQuarter ?? 0) - (b.fiscalQuarter ?? 0))
-    const plotted = trimEmptyEnds(sorted, entry => codes.some(code => typeof entry.values[code]?.value === 'number'))
+    const absent = isRecord(spec.data) && Array.isArray(spec.data.absentPeriods) ? spec.data.absentPeriods.filter(isRecord) as unknown as AbsentPeriod[] : []
+    const plotted = trimEmptyEnds(withPeriodFacts(sorted, codes, absent), entry => codes.some(code => typeof entry.values[code]?.value === 'number'))
     return plotted.length > 1 ? { kind: 'metrics', symbol: spec.symbol, codes, timeframe: spec.query.timeframe, entries: plotted } : null
   }
   return null

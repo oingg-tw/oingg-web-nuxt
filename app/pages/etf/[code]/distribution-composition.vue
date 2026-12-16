@@ -30,13 +30,14 @@ function answerFor(detailed: boolean) {
   return `最近一次是 ${latest.exDividendDate} 除息：股利所得 ${share(composition.dividendIncomePct)}、利息所得 ${share(composition.interestIncomePct)}、收益平準金 ${share(composition.incomeEqualizationPct)}、已實現資本利得 ${share(composition.realizedCapitalGainPct)}（投信公告的預估比例）。`
 }
 const answer = computed(() => answerFor(false))
-const description = computed(() => answerFor(true))
+const question = computed(() => `${shortName.value}（${code.value}）配的錢從哪裡來？`)
+const description = computed(() => `${question.value}${answerFor(true)}`)
 const latestWarning = computed(() => events.value.find(event => event.distributionWarning)?.distributionWarning ?? null)
 </script>
 
 <template>
   <EtfPage :etf-data="etfData" facet="composition" :description="description">
-    <StockQuestionSection id="etf-composition" :question="`${shortName}（${code}）配的錢從哪裡來？`" :answer="answer">
+    <StockQuestionSection id="etf-composition" :question="question" :answer="answer">
       <EtfFacetChart v-if="data" :data="data" facet="composition" />
       <SharedTable v-if="listed.length" :label="`${shortName}歷次配息組成`" :caption="`${shortName} ${code} 歷次配息組成（投信公告的預估比例，新的在上）`">
         <thead>

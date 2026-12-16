@@ -273,7 +273,7 @@ const compareEntries = computed(() => {
   const shown = new Set(points.value.map(point => `${point.fiscalYear}Q${point.fiscalQuarter}`))
   return source
     .filter(entry => shown.has(`${entry.fiscalYear}Q${entry.fiscalQuarter}`))
-    .map(entry => ({ ...entry, label: periodLabel(periodKey(entry)), remark: periodNotesText([entry.values[metricCode.value], ...(compareCode.value ? [entry.values[compareCode.value]] : [])]) || undefined }))
+    .map(entry => ({ ...entry, label: periodLabel(periodKey(entry)) }))
 })
 
 // 對照那一支在這家公司身上、在目前這個基準下實際有值的期別。策展的配對也不保證每家公司都有

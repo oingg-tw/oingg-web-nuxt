@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ChartLegendGroup, ChartLegendItem } from '~/components/shared/SharedChartLegend.vue'
+import type { PeriodNote } from '#shared/types/metrics-history'
 // Several metricCodes over the same periods, one line each — extracted from
 // app/pages/stock/[code]/margins.vue on 2026-09-21 alongside StockWaterfallChart, when the
 // 償債能力比率 page needed the identical chart for its own three ratios.
@@ -89,9 +90,10 @@ export interface LineChartEntry {
   label?: string
   // 整期算不出來的原因，提示框只寫這一句（2026-11-11：近四季跨到只申報半年報的那一年，semiannualWindowNote）
   note?: string
-  // 這一期的說明（2026-11-21，periodNotesText）：接在數字下面，數字照寫
+  // 這一期的說明（2026-11-21，periodNotesText）：接在數字下面，數字照寫。不傳就讀畫出來的那幾條線的 notes（2026-12-16，原本每張圖自己算，
+  // 杜邦與部落格的圖漏了）；說明不在格子上的（月營收）才傳
   remark?: string
-  values: Record<string, { value: number | null; nullReason?: string | null } | null | undefined>
+  values: Record<string, { value: number | null; nullReason?: string | null; notes?: PeriodNote[] } | null | undefined>
 }
 
 const props = defineProps<{
@@ -293,11 +295,12 @@ const chartOption = computed(() => {
           }
           return series.type === 'range' && series.rangeTo ? `${text(series.code)}～${text(series.rangeTo)}` : text(series.code)
         }
+        const remark = entry.remark ?? periodNotesText(props.series.map(series => entry.values[series.code]))
         // 提示框預設不折行（ECharts 的 white-space:nowrap），原因那一句在手機上要折
         const rows = entry.note
           ? `<div style="white-space:normal;max-width:min(16em,calc(100vw - 48px))">${entry.note}</div>`
           : props.series.map(series => `<div>${series.name}：${valueText(series)}</div>`).join('')
-            + (entry.remark ? `<div style="white-space:normal;max-width:min(16em,calc(100vw - 48px));margin-top:4px">${entry.remark}</div>` : '')
+            + (remark ? `<div style="white-space:normal;max-width:min(16em,calc(100vw - 48px));margin-top:4px">${remark}</div>` : '')
         const inPeriod = periodRanges.value.find(range => index >= range.from && index <= range.to)
         return `<div style="font-size:1rem"><div style="font-weight:600;margin-bottom:4px">${periodLabel(entry)}${inPeriod ? `（${inPeriod.label}）` : ''}</div>${rows}</div>`
       }

@@ -59,7 +59,8 @@ export function formatScreenerValue(raw: string | number | null | undefined, uni
   // 1.14、0.99 這樣。數據中台給四位、尾巴的 0 會省掉（0.084），欄位對不齊、看起來比估計得出的還精確。只改顯示，排序與篩選照原值
   if (field?.startsWith('beta.')) return minusSign(raw.toFixed(2))
   // 千元先換成元再進位到萬／億／兆（2026-12-13：國泰金的資產總額 14,906,745,192 千元寫成「149.1億」，實際是 14.91兆）
-  const value = unit === '千元' ? Math.round(raw * 1000) : raw
+  // 元最多四位小數（2026-12-16）：每股股利是公司公告的原始小數位，2330 是 7.00000137
+  const value = unit === '千元' ? Math.round(raw * 1000) : unit === '元' ? Number(raw.toFixed(4)) : raw
   if (Math.abs(value) >= 1e6) return formatSignificantDigits(value, 4)
   return groupThousands(value)
 }

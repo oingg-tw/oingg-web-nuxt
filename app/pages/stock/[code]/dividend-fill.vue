@@ -55,8 +55,8 @@ const { breadcrumbs } = useStockPageSeo({
   description: computed(() =>
     clampDescription(
       fills.value.length
-        // 接上答句（2026-10-12）：名稱短、次數少的公司（7711 永擎，2 次）只有 49.5 字，低於 50 字的描述下限
-        ? `${stockShortName.value}（${code.value}）每一次現金配息的除息日、除息前收盤價，以及股價回到該價位所經過的交易日數，共 ${fills.value.length} 次紀錄。${fillAnswer.value ?? ''}`
+        // 接上答句（2026-10-12）：名稱短、次數少的公司（7711 永擎，2 次）只寫這一句會低於 50 字的描述下限
+        ? `${stockShortName.value}（${code.value}）每一次現金配息的除息日、除息前收盤價與填息天數，共 ${fills.value.length} 次。${fillAnswer.value ?? ''}`
         : `${stockShortName.value}（${code.value}）目前沒有可比對的現金配息紀錄。`
     )
   ),
@@ -94,8 +94,8 @@ const { breadcrumbs } = useStockPageSeo({
         <tbody>
           <tr v-for="fill in fills" :key="fill.exDividendDate">
             <th scope="row">{{ fill.exDividendDate }}</th>
-            <td>{{ fill.cashDividend.toFixed(2) }}</td>
-            <td>{{ fill.preExClose === null ? '－' : fill.preExClose.toFixed(2) }}</td>
+            <td>{{ dividendAmount(fill.cashDividend) }}</td>
+            <td>{{ fill.preExClose === null ? '－' : groupThousands(fill.preExClose.toFixed(2)) }}</td>
             <td>{{ fill.filledDate ?? '－' }}</td>
             <td>{{ fillDayText(fill) }}</td>
           </tr>
@@ -106,7 +106,7 @@ const { breadcrumbs } = useStockPageSeo({
       v-else-if="digestPending"
       id="stock-dividend-fill-table"
       :question="`${stockShortName}（${code}）配息之後，股價填回來了嗎？`"
-      answer-skeleton="近 5 次除息裡有 0 次在 00 個交易日內填息，最近一次是 2026-07-14 除息、還沒有填回來。"
+      answer-skeleton="可比對的 00 次現金配息裡，00 次的股價回到了除息前的收盤價，最快當天、最慢 000 個交易日；另外 0 次還沒回到。"
     >
       <div class="app-skeleton app-skeleton--chart" aria-hidden="true" />
     </StockQuestionSection>

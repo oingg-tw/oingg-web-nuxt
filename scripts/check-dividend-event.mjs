@@ -1,7 +1,8 @@
 // 配息月曆的日期（app/utils/dividend-event.ts）：手機週檢視的那一週、週末判斷、日期標籤
 // Run: node scripts/check-dividend-event.mjs
 import assert from 'node:assert/strict'
-import { addDays, dayInYear, dividendPeriodLabel, hasWeekendDate, monthDay, payLines, perShareText, sharesPerLotText, shortDayLabel, tradingWeekOf } from '../app/utils/dividend-event.ts'
+import { addDays, dayInYear, dividendAmount, dividendPeriodLabel, hasWeekendDate, monthDay, payLines, perShareText, sharesPerLotText, shortDayLabel, tradingWeekOf } from '../app/utils/dividend-event.ts'
+import { fillSummary } from '../app/utils/dividend-fill.ts'
 
 const week = ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13']
 // 平日是當週；週六、週日打開時是下一週
@@ -36,6 +37,8 @@ assert.equal(perShareText(4.11119542), '4.1112')
 assert.equal(perShareText(0.05995515, 6), '0.059955')
 assert.equal(perShareText(0), '－', '除權列的現金 0 不是配了 0 元')
 assert.equal(perShareText(null), '－')
+// 個股頁的每股股利（2026-12-16）：公司公告的小數位最多寫四位、至少兩位；沒有配的年度是 0.00
+assert.deepEqual([7.00000137, 13.12356282, 1.1982, 4.125, 17.1, 24, 0.05, 0].map(dividendAmount), ['7.00', '13.1236', '1.1982', '4.125', '17.10', '24.00', '0.05', '0.00'])
 assert.equal(dayInYear('2026-12-01', '2026'), '12/1')
 assert.equal(dayInYear('2027-01-20', '2026'), '2027/1/20')
 assert.equal(dayInYear(null, '2026'), '－')
@@ -48,4 +51,13 @@ assert.deepEqual(payLines({ paymentDate: null }, '2026'), ['－'])
 assert.equal(sharesPerLotText(0.025), '25')
 assert.equal(sharesPerLotText(0.131), '131')
 assert.equal(sharesPerLotText(0.050249197), '50.25')
+
+// 填息頁的答句（2026-12-16，一段最多 80 字）：最快最慢、只有一種天數、當天就回到、一次都沒回到、都不能比對
+const fills = (...days) => days.map(day => ({ unavailableReason: day === 'x' ? 'price-break' : null, filledDate: day === null ? null : '2026-01-02', tradingDays: day }))
+assert.equal(fillSummary(fills(0, 425, 12, null, 'x')), '可比對的 4 次現金配息裡，3 次的股價回到了除息前的收盤價，最快當天、最慢 425 個交易日；另外 1 次還沒回到。')
+assert.equal(fillSummary(fills(3, 9), '配息'), '可比對的 2 次配息裡，2 次的股價回到了除息前的收盤價，最快 3 個交易日、最慢 9 個交易日。')
+assert.equal(fillSummary(fills(5)), '可比對的 1 次現金配息裡，1 次的股價回到了除息前的收盤價，經過 5 個交易日。')
+assert.equal(fillSummary(fills(0)), '可比對的 1 次現金配息裡，1 次的股價回到了除息前的收盤價，就在除息當天。')
+assert.equal(fillSummary(fills(null, null)), '可比對的 2 次現金配息，股價都還沒回到除息前的收盤價。')
+assert.equal(fillSummary(fills('x')), null)
 console.log('PASS: dividend calendar dates')

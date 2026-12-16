@@ -58,6 +58,9 @@ const ascending = computed<MetricsHistoryEntry[]>(() => trimEmptyEnds(solvencyDa
 // 圖（三條線、區間選單）在 StockRatioLinesChart，指標速覽畫同一張
 
 const periods = computed(() => historyTableRows(ascending.value))
+const TABLE_CODES = ['currentRatio', 'quickRatio', 'cashRatio', 'debtRatio']
+// 那一期底下的說明（更正、重編，periodNotesText）；2026-12-16 補上，其他歷年表都有
+const remarkOf = (entry: MetricsHistoryEntry) => periodNotesText(TABLE_CODES.map(metricCode => entry.values[metricCode]))
 const latest = computed(() => periods.value[0] ?? null)
 
 const valueOf = (metricCode: string): number | null => latest.value?.values[metricCode]?.value ?? null
@@ -195,13 +198,18 @@ const { breadcrumbs } = useStockPageSeo({
           </tr>
         </thead>
         <tbody>
-          <tr v-for="entry in periods" :key="`${entry.fiscalYear}-${entry.fiscalQuarter}`">
-            <th scope="row">{{ periodLabel(entry) }}</th>
-            <td v-for="metricCode in ['currentRatio', 'quickRatio', 'cashRatio', 'debtRatio']" :key="metricCode" :title="nullReasonTitle(entry.values[metricCode])">
-              {{ reasonedCellText(entry.values[metricCode], fixedRateText) }}
-            </td>
-            <td>{{ entry.values.currentRatio?.knowledgeDate ?? '－' }}</td>
-          </tr>
+          <template v-for="entry in periods" :key="`${entry.fiscalYear}-${entry.fiscalQuarter}`">
+            <tr>
+              <th scope="row">{{ periodLabel(entry) }}</th>
+              <td v-for="metricCode in TABLE_CODES" :key="metricCode" :title="nullReasonTitle(entry.values[metricCode])">
+                {{ reasonedCellText(entry.values[metricCode], fixedRateText) }}
+              </td>
+              <td>{{ entry.values.currentRatio?.knowledgeDate ?? '－' }}</td>
+            </tr>
+            <tr v-if="remarkOf(entry)" class="seo-table__remark">
+              <td :colspan="TABLE_CODES.length + 2"><span class="seo-table__remark-text">{{ remarkOf(entry) }}</span></td>
+            </tr>
+          </template>
         </tbody>
       </SharedTable>
     </StockQuestionSection>

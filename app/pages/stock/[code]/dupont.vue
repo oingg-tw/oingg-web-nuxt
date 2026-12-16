@@ -41,6 +41,8 @@ const financial = computed(() => !!dupontData.value && isFinancialDupont(dupontD
 
 const ascending = computed<MetricsHistoryEntry[]>(() => trimDupontEntries(activeSeries.value?.entries ?? [], financial.value))
 const periods = computed(() => historyTableRows(ascending.value))
+// 那一期底下的說明（更正、重編…，periodNotesText），讀表格那幾欄；2026-12-16 補上，其他歷年表都有
+const remarkOf = (entry: MetricsHistoryEntry) => periodNotesText((financial.value ? ['roa', 'equityMultiplier', 'roe'] : ['netProfitMargin', 'assetTurnover', 'equityMultiplier', 'roe']).map(metricCode => entry.values[metricCode]))
 const latest = computed(() => periods.value.find(entry => isDupontComplete(entry, financial.value)) ?? null)
 
 // 期別切換（2026-09-22「杜邦分析圖表要可以選單季與近四季」）：兩種序列同一次請求就有，切換是換資料不是重抓。預設仍是近四季（單季
@@ -185,14 +187,19 @@ const { breadcrumbs } = useStockPageSeo({
           </tr>
         </thead>
         <tbody>
-          <tr v-for="entry in periods" :key="`${entry.fiscalYear}-${entry.fiscalQuarter}`">
-            <th scope="row">{{ periodLabel(entry) }}</th>
-            <td v-if="!financial" :title="nullReasonTitle(entry.values.netProfitMargin)">{{ reasonedCellText(entry.values.netProfitMargin, fixedRateText) }}</td>
-            <td v-if="!financial" :title="nullReasonTitle(entry.values.assetTurnover)">{{ reasonedCellText(entry.values.assetTurnover, timesText) }}</td>
-            <td v-if="financial" :title="nullReasonTitle(entry.values.roa)">{{ reasonedCellText(entry.values.roa, fixedRateText) }}</td>
-            <td :title="nullReasonTitle(entry.values.equityMultiplier)">{{ reasonedCellText(entry.values.equityMultiplier, multipleText) }}</td>
-            <td :title="nullReasonTitle(entry.values.roe)">{{ reasonedCellText(entry.values.roe, fixedRateText) }}</td>
-          </tr>
+          <template v-for="entry in periods" :key="`${entry.fiscalYear}-${entry.fiscalQuarter}`">
+            <tr>
+              <th scope="row">{{ periodLabel(entry) }}</th>
+              <td v-if="!financial" :title="nullReasonTitle(entry.values.netProfitMargin)">{{ reasonedCellText(entry.values.netProfitMargin, fixedRateText) }}</td>
+              <td v-if="!financial" :title="nullReasonTitle(entry.values.assetTurnover)">{{ reasonedCellText(entry.values.assetTurnover, timesText) }}</td>
+              <td v-if="financial" :title="nullReasonTitle(entry.values.roa)">{{ reasonedCellText(entry.values.roa, fixedRateText) }}</td>
+              <td :title="nullReasonTitle(entry.values.equityMultiplier)">{{ reasonedCellText(entry.values.equityMultiplier, multipleText) }}</td>
+              <td :title="nullReasonTitle(entry.values.roe)">{{ reasonedCellText(entry.values.roe, fixedRateText) }}</td>
+            </tr>
+            <tr v-if="remarkOf(entry)" class="seo-table__remark">
+              <td :colspan="financial ? 4 : 5"><span class="seo-table__remark-text">{{ remarkOf(entry) }}</span></td>
+            </tr>
+          </template>
         </tbody>
       </SharedTable>
     </StockQuestionSection>

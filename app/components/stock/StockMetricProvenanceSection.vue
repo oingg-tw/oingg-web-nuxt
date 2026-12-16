@@ -20,11 +20,11 @@ const props = defineProps<{
   // 表的最後一列「這些數字算出來的結果」：頁面上講的那個數字與它的期別（單季／近四季…），跟 expectedValue 同時給（2026-10-23，使用者：
   //「要標清楚 到底是單季還是近四季 數字 與 稽核 要真實可靠」）。對帳不過整段不渲染，所以這一列不會跟上面的數字矛盾
   result?: { value: string; basis: string } | null
+  // 表格上面的那一句，只有頁面上方的數字跟這張表算的不是同一個時才需要（河流圖三頁，StockMetricDetailPage）。原本是在來源裡找「收盤價」、
+  // 把那一格再念一次，沒有說兩個數字為什麼不同（2026-12-16）
+  answer?: string | null
 }>()
 
-// 用收盤價算的指標，表格要說自己用的是哪一天的價格——它跟頁面上方的「目前值」可能不同（那個用
-// 今天的價，這張表用知識日當天的收盤），兩個都對，答句講清楚就不會被讀成互相矛盾（2026-10-13 起 caption 一律藏起來，
-// 原本寫在看得見的 caption 裡）。
 // 對帳（2026-10-01）。analysis-ts 通知約 25 支指標的溯源數值跟指標本身還有落差，平均分母類最明顯，
 // 正在修。我自己量了 41 個帶期別的指標頁（以各頁自己的期別比，不是一律 TTM）：34 支相符、**7 支不符**
 // ——存貨週轉天數差 16.03、應收 9.33、應付 3.99、營業週期 25.36、現金循環週期 21.37、
@@ -46,11 +46,6 @@ const reconciles = computed(() => {
   return Math.abs(actual - expected) <= Math.max(0.02, Math.abs(expected) * 0.002)
 })
 
-const priceAnswer = computed(() => {
-  const priceEntry = props.provenance?.entries.find(item => item.sourceDescription?.includes('收盤價'))
-  // 市值那一列（股東總回饋率、股利保障倍數的「年底市值」）的來源是「收盤價 1550（2025-12-31）× 流通股數 …」，寫成「股價是」不對（2026-12-02）
-  return priceEntry ? `表中的${priceEntry.role.includes('市值') ? '市值' : '股價'}是${priceEntry.sourceDescription}。` : null
-})
 const label = computed(() => `${props.shortName} ${props.symbol} 的${props.topic}計算依據`)
 // 年度的溯源（2026-12-02 起年度頁拿年度的）：資料裡的期別是 Q4，照寫會變成「2025 Q4」，跟歷史表一樣只寫年
 const annual = computed(() => !!props.provenance?.timeframe && isAnnualTimeframe(props.provenance.timeframe))
@@ -58,7 +53,7 @@ const quarterOf = (fiscalQuarter: number | null) => (annual.value ? null : fisca
 </script>
 
 <template>
-  <StockQuestionSection v-if="provenance?.entries.length && reconciles" id="stock-metric-provenance" :question="`${topic}是怎麼算出來的？`" :answer="priceAnswer">
+  <StockQuestionSection v-if="provenance?.entries.length && reconciles" id="stock-metric-provenance" :question="`${topic}是怎麼算出來的？`" :answer="answer">
     <!-- data-ssr-table="audit"：計算依據是審計（2026-10-14 使用者：「審計功能要保留」），不算在一圖一表的「表」裡 -->
     <!-- 數值緊跟在用途後面、用途與來源換行（2026-10-23）：原本數值是最後一欄，來源一長就被擠到卡片外，要左右捲才看得到 -->
     <SharedTable :label="label" ssr="audit" table-class="stock-provenance__table">

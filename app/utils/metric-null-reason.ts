@@ -186,6 +186,10 @@ const CORRECTED: Record<string, (at: string) => string> = {
   financial_report_restated: at => `這一期的財報${at}重編，數字是重編後的。`,
   monthly_revenue_corrected: at => `這個月的營收${at}更正過，數字是更正後的。`
 }
+// 近四季混到重編前後兩種口徑（數據中台 2026-12-16，讀者先行）：公司從 restatedFrom 那一期起重編，quarters 那幾季只有重編前的數字、
+// 也沒有可以換算的，近四季照樣加起來
+const MIXED_RESTATEMENT = 'trailing_quarters_before_restatement'
+const quarterText = (period: { fiscalYear: number; fiscalQuarter: number }) => `${period.fiscalYear} Q${period.fiscalQuarter}`
 
 // periods：好幾期共用這一句時的主詞（「這幾期」）。那時不寫各期的金額與日期，沒有金額、日期就不成句的（更正、大額其他收益）不寫
 export function periodNoteText(note: PeriodNote, periods?: string): string | null {
@@ -198,6 +202,11 @@ export function periodNoteText(note: PeriodNote, periods?: string): string | nul
     const ratio = typeof note.ratioToRevenue === 'number' ? `（占營收 ${minusSign(note.ratioToRevenue.toFixed(2))}%）` : ''
     return `營業利益含其他收益及費損 ${amount}${ratio}${note.operatingMarginAboveGrossMargin ? '，營業利益率因此高過毛利率' : ''}。`
   }
+  if (note.code === MIXED_RESTATEMENT) {
+    const quarters = note.quarters?.map(quarterText).join('、')
+    if (!quarters || !note.restatedFrom || periods) return null
+    return `近四季裡的 ${quarters} 還是重編前的數字；公司從 ${quarterText(note.restatedFrom)} 起重編，沒有公布重編後的 ${quarters}。`
+  }
   return null
 }
 
@@ -205,12 +214,12 @@ type NotedPoint = Pick<MetricsHistoryPoint, 'notes'> & Partial<Pick<MetricsHisto
 // 哪一格寫哪一則（2026-11-28，使用者看 2615：「不少營業費用未拆解？」）：
 // ・拆不開的說明只寫在沒有值的那一格，那是那一格「無法計算」的原因（每股管理費用）。有值的格子數字是完整的：每股營業費用的歷年表原本每一列
 //   底下都是同一句（2884 20 列、2615 16 列），而那張表沒有列成分。組成圖畫成「未拆解」的那一根照寫（unsplit）。
-// ・更正、重編只寫在有值的格子：沒有數字就沒有「更正後的數字」。月營收的列沒有 value 欄，照寫
+// ・更正、重編（與近四季混到重編前後的）只寫在有值的格子：沒有數字就沒有「更正後的數字」。月營收的列沒有 value 欄，照寫
 // 原因在那一期本身、整段連著的：句子寫在那一列底下（手機沒有 title）。不在掛牌期間（unlisted_period，2026-12-03）跟沒有申報是同一種
 const ABSENT_REASONS = new Set(['no_filing', 'unsupported_format', 'unlisted_period'])
 function noteTexts(point: NotedPoint, unsplit: boolean, periods?: string): string[] {
   if (!point) return []
-  const written = (note: PeriodNote) => (note.code === 'operating_expense_not_itemized' ? unsplit || point.value == null : !(CORRECTED[note.code] && point.value === null))
+  const written = (note: PeriodNote) => (note.code === 'operating_expense_not_itemized' ? unsplit || point.value == null : !((CORRECTED[note.code] || note.code === MIXED_RESTATEMENT) && point.value === null))
   return [
     ...(point.notes ?? []).filter(written).map(note => periodNoteText(note, periods)),
     point.value == null && point.nullReason && ABSENT_REASONS.has(point.nullReason) ? `${NULL_REASON_LABELS[point.nullReason]}。` : null

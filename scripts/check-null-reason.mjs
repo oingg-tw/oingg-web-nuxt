@@ -120,6 +120,15 @@ assert.equal(periodNotesText([facts[2].values.eps, facts[2].values.roe]), '這�
 assert.equal(facts[2].values.roe, null)
 assert.equal(periodNotesText([facts[3].values.eps]), '財報格式還讀不到，所以算不出來。')
 assert.equal(periodNotesText([facts[0].values.eps]), '')
+// 近四季混到重編前後兩種口徑（數據中台 2026-12-16）：哪幾季還是重編前的、公司從哪一期起重編。只寫在有值的格子；參數不全、併成一列的不寫
+const mixed = { code: 'trailing_quarters_before_restatement', quarters: [{ fiscalYear: 2025, fiscalQuarter: 4 }], restatedFrom: { fiscalYear: 2026, fiscalQuarter: 1 } }
+const MIXED = '近四季裡的 2025 Q4 還是重編前的數字；公司從 2026 Q1 起重編，沒有公布重編後的 2025 Q4。'
+assert.equal(periodNotesText([{ value: 5.97, notes: [mixed] }, { value: 8.36, notes: [mixed] }]), MIXED)
+assert.equal(periodNotesText([{ value: null, nullReason: 'missing_input', notes: [mixed] }]), '')
+assert.equal(periodNoteText({ ...mixed, quarters: [{ fiscalYear: 2025, fiscalQuarter: 3 }, ...mixed.quarters] }), '近四季裡的 2025 Q3、2025 Q4 還是重編前的數字；公司從 2026 Q1 起重編，沒有公布重編後的 2025 Q3、2025 Q4。')
+assert.equal(periodNoteText({ ...mixed, quarters: [] }), null)
+assert.equal(periodNoteText({ ...mixed, restatedFrom: undefined }), null)
+assert.equal(periodNoteText(mixed, '這幾期'), null)
 // 月營收的列只有 notes
 assert.equal(periodNotesText([{ notes: [{ code: 'monthly_revenue_corrected', announcementDate: '2026-11-20' }] }]), '這個月的營收在 2026-11-20 更正過，數字是更正後的。')
 

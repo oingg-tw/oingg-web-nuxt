@@ -86,7 +86,7 @@ function fallbackDescription(shortName: string, code: string, topic: string, sum
   const clauses: string[] = []
   const price = summary?.price
   const valuation = summary?.valuation
-  if (price) clauses.push(`${price.tradeDate} 收盤 ${price.close.toFixed(2)} 元`)
+  if (price) clauses.push(`${price.tradeDate} 收盤 ${groupThousands(price.close.toFixed(2))} 元`)
   if (valuation?.peRatio != null) clauses.push(`本益比 ${valuation.peRatio.toFixed(2)} 倍`)
   if (valuation?.pbRatio != null) clauses.push(`淨值比 ${valuation.pbRatio.toFixed(2)} 倍`)
   if (valuation?.dividendYield != null) clauses.push(`現金殖利率 ${valuation.dividendYield.toFixed(2)}%`)

@@ -2,15 +2,17 @@
 import type { ExDividendNotice } from '~/composables/stock/useExDividendNotices'
 
 // 2026-09-15 從合併的股利卡拆回獨立檔案（「股利卡片幫我拆開，另外建立」）；這一半的內容與邏輯在合併期間沒改過，原樣還原。
+// null＝還在讀（站內換頁）：畫成「沒有排定」那樣大，多數公司是這樣，資料到了不會動（2026-12-16，原本的載入中卡片是四個欄位加一行字，
+// 375 寬資料到了矮 66px、320 寬矮 174px）
 const props = defineProps<{
-  notices: ExDividendNotice[]
+  notices: ExDividendNotice[] | null
 }>()
 
 // Multiple future entries are possible in principle, but the nearest one is what's actually
 // actionable right now — show that, not a full list. Entries aren't guaranteed sorted by the
 // API, so sort explicitly rather than assuming array order.
 const nextNotice = computed<ExDividendNotice | null>(() => {
-  if (!props.notices.length) return null
+  if (!props.notices?.length) return null
   return [...props.notices].sort((a, b) => a.exDate.localeCompare(b.exDate))[0]!
 })
 
@@ -22,8 +24,8 @@ interface FieldDef {
 }
 
 const FIELD_DEFS: FieldDef[] = [
-  { label: '現金股利', format: n => (n.cashDividend ? `${n.cashDividend.toFixed(2)} 元` : null) },
-  { label: '股票股利比例', format: n => (n.stockDividendRatio ? String(n.stockDividendRatio) : null) }
+  { label: '現金股利', format: n => (n.cashDividend ? `${dividendAmount(n.cashDividend)} 元` : null) },
+  { label: '每張配股', format: n => (n.stockDividendRatio ? `${sharesPerLotText(n.stockDividendRatio)} 股` : null) }
 ]
 
 const visibleFields = computed(() => {
@@ -39,11 +41,11 @@ const visibleFields = computed(() => {
       <StockCardTitle title="下次除權息" />
     </template>
 
-    <SharedEmptyState v-if="!nextNotice" description="目前查無排定的除權息" />
+    <SharedEmptyState v-if="!nextNotice"><span :class="{ 'app-skeleton app-skeleton--flow': !notices }" :aria-hidden="!notices || undefined">目前查無排定的除權息</span></SharedEmptyState>
     <template v-else>
       <div class="ex-dividend-card__headline">
         <span class="ex-dividend-card__date">{{ nextNotice.exDate }}</span>
-        <el-tag size="small" type="warning">{{ nextNotice.exType }}</el-tag>
+        <el-tag size="small" type="warning">{{ EX_TYPE_LABELS[nextNotice.exType] }}</el-tag>
       </div>
       <div class="ex-dividend-card__grid">
         <div v-for="field in visibleFields" :key="field.label" class="ex-dividend-card__field">

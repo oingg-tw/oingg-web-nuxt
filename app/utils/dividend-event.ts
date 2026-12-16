@@ -30,6 +30,9 @@ export function dividendPeriodLabel(fiscalYear: number, start: string | null, en
 // 每股金額最多 4 位小數（上游浮點數帶雜訊，2330 是 7.00000137；配股率傳 6，同持股的配息），0 跟沒有值都是「－」：
 // 除權列的現金是 0（3706 神達的現增），寫 0 像是配了 0 元
 export const perShareText = (value: number | null | undefined, digits = 4): string => (value ? String(Number(value.toFixed(digits))) : '－')
+// 個股頁的每股股利：至少兩位、最多四位小數（2026-12-16，數據中台改存公司公告的原始小數位，396 家超過兩位，2330 是 7.00000137）。原本一律寫
+// 兩位，同一筆股利這裡寫 13.12 元、股東月曆寫 13.1236 元。表格的數字要對齊、沒有配的年度寫 0.00，所以不用上面的 perShareText
+export const dividendAmount = (value: number): string => value.toFixed(4).replace(/0{1,2}$/, '')
 // 配股寫成每張（1,000 股）配幾股，兩位小數（2026-12-03 股東月曆方案 A）：0.025 是「25」、0.050249197 是「50.25」，比每股 0.025 股好懂
 export const sharesPerLotText = (ratio: number): string => String(Number((ratio * 1000).toFixed(2)))
 // 日期：跟那一天同一年寫「12/1」，跨年寫「2027/1/20」，沒有是「－」

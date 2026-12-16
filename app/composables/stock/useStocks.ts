@@ -35,9 +35,9 @@ export function formatStockValue(stock: Stock, key: StockColumnKey) {
   if (value === null) return '－'
   if (key === 'change' || key === 'changePercent') {
     const sign = value > 0 ? '+' : ''
-    return minusSign(`${sign}${value.toFixed(2)}`)
+    return groupThousands(minusSign(`${sign}${value.toFixed(2)}`))
   }
-  return minusSign(value.toFixed(2))
+  return groupThousands(value.toFixed(2))
 }
 
 

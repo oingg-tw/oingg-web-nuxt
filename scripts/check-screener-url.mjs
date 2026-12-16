@@ -70,6 +70,8 @@ assert.equal(formatScreenerValue(null, undefined, 'nextDividendEventDate.EOD'), 
 // 下一次股利每股現金（2026-12-15）：2330 申報的是 7.00000137；除權那一次沒有現金，上游給 0
 assert.equal(formatScreenerValue(7.00000137, '元', 'nextDividendCashPerShare.EOD'), '7')
 assert.equal(formatScreenerValue(0, '元', 'nextDividendCashPerShare.EOD'), '－')
+// 近一年現金股利（2026-12-16）：公司公告的原始小數位，格子最多四位；0 是真的 0，其他元的欄位照舊
+assert.deepEqual([24.00003573, 13.12356282, 0, -3.18, 2285].map(value => formatScreenerValue(value, '元', 'liveDividendPerShare.EOD')), ['24', '13.1236', '0', '−3.18', '2,285'])
 // 千元換成元再寫萬／億／兆（2026-12-13 國泰金的資產總額寫成「149.1億」，實際 14.91兆）；元的照原值
 assert.equal(formatScreenerValue(14906745192, '千元', 'bankAssets.Q'), '14.91兆')
 // 金額總數的條件用億填（設計待選的甲，2026-12-14）：千元的都是總額（÷1e5），元的只有列出來的總額（÷1e8）；每股的元、員工薪資的平均數不換
