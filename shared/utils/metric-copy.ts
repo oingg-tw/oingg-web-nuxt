@@ -58,7 +58,7 @@ export interface MetricCopy {
 
 export const METRIC_COPY: Record<string, MetricCopy> = {
   roe: {
-    pin: '5ce0c15b9a1f',
+    pin: 'f71d8132d129',
     definition:
       '股東每投入 1 元自有資本，公司一年幫你賺回多少。算法是一段期間的淨利，除以這段期間的平均股東權益。右上角切「近四季」或「單季」時，分子分母都只算母公司股東應得的部分；切「年度」時兩者都含非控制權益，跟公開資訊觀測站公布的年度 ROE 同一個算法。'
   },
@@ -92,25 +92,25 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   grossMargin: {
-    pin: '29b3bfe0d165',
+    pin: '7da03bbcc20e',
     definition:
       '每賣 100 元的東西，扣掉原料、人工、製造這些直接成本之後，還剩下多少。剩得多，通常代表產品賣得起價錢，或成本壓得住。'
   },
 
   operatingMargin: {
-    pin: 'd95ce24552c3',
+    pin: '60e47de04ef5',
     definition:
       '每賣 100 元的東西，扣掉直接成本，再扣掉推銷、管理、研發這些營運費用之後，本業還剩下多少。它不含匯兌、賣資產這類跟本業無關的損益。'
   },
 
   netProfitMargin: {
-    pin: '1268a06bc76d',
+    pin: 'ee007f23941f',
     definition:
       '每賣 100 元的東西，把所有成本、費用、利息和稅都扣完之後，最後真正留下多少。淨利用整間公司的總額，包含子公司裡其他股東應得的那一份，跟券商看盤軟體和證交所的算法一樣；少數財報缺總額的期別，改用母公司股東應得的數字。'
   },
 
   eps: {
-    pin: '1beec4840249',
+    pin: '0bbe76a8d2e7',
     definition:
       // 2026-11-27 重讀：頁面的期別照型錄給（單季、近四季、年度），原本只寫兩種。年度是年報公告的基本每股盈餘、上游直接讀不重算；
       // 分割類事件的還原年度也有（實測 6415 2021 年度 15.38，公告時是面額變更前的數字）
@@ -118,25 +118,25 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   peRatio: {
-    pin: '78d125899206',
+    pin: '9563021368b6',
     definition:
       '市場願意為公司每賺 1 元付出多少倍的價格。算法是股價除以近四季每股盈餘。'
   },
 
   pbRatio: {
-    pin: '464cb69bb03a',
+    pin: 'c6fec6458ae2',
     definition:
       '市場願意為公司帳上每 1 元的淨值付出多少倍的價格。淨值就是把資產減掉負債之後、屬於股東的部分，除以股數。'
   },
 
   psr: {
-    pin: '71d95d393075',
+    pin: 'a5ca3ad9cc84',
     definition:
       '市場願意為公司每 1 元的營收付出多少倍的價格。算法是市值除以近四季營收。它常用在虧損或獲利極不穩定、本益比算不出來的公司。'
   },
 
   interestCoverage: {
-    pin: '71f0acdb5135',
+    pin: 'a1c6607ce7d0',
     definition:
       // 2026-11-27 重讀：型錄有單季（Q＝本季的稅前淨利加利息費用 ÷ 本季利息費用），頁面右上角切得到（實測 2330 有單季值），
       // 原本寫「只有近四季一種算法，沒有單季版本」
@@ -150,19 +150,19 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   accrualsRatio: {
-    pin: '8bf462fa37a2',
+    pin: '1d0d5f8b5927',
     definition:
       '帳上的獲利，有多少比例不是真的現金流進來，而是會計估計（應收帳款、存貨、折舊假設等）撐出來的。數字越高，代表獲利的「現金含量」越低。'
   },
 
   ocfToNetIncome: {
-    pin: '7a3864792979',
+    pin: '78ec2ca72d81',
     definition:
       '帳上賺的錢，有沒有真的變成現金流進來。算法是營業現金流除以淨利；預設用近四季，單季版本是同一季的兩個數字相除。1 倍代表賺多少就收到多少現金。'
   },
 
   ocfMargin: {
-    pin: 'c5089223aa98',
+    pin: '59d4a7613118',
     definition:
       '每收到 100 元營收，實際變成多少營業現金流入。它跟損益表上的淨利率互為對照：一個看帳面獲利，一個看實際收到的現金。'
   },
@@ -170,25 +170,25 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   // 2026-10-23 開頁。上游的敘述是空的：定義的事實取自 analysis-ts 的計算（computeFcfMargin：營業現金流加上現金流量表原本就是負數的
   // 資本支出，近四季加總後相除；只有近四季）、同一個資本支出科目的 capexToRevenue 文案，以及實測的恆等式（metric-pages.ts）
   fcfMargin: {
-    pin: 'b871c31a52cf',
+    pin: 'b8eccc2dc89e',
     definition:
       '每收到 100 元營收，扣掉買設備、蓋廠房的錢之後，還剩多少現金可以自由運用。算法是近四季的自由現金流（營業現金流減掉購置不動產、廠房及設備的支出）除以近四季營收。'
   },
 
   fcfConversionRate: {
-    pin: '375ba6dfd724',
+    pin: '5dc0ca9aaed8',
     definition:
       '帳上賺的錢，有多少比例真的變成可以自由運用的現金。自由現金流（營業現金流減掉買設備的錢）除以淨利；預設用近四季，單季版本是同一季的兩個數字相除。'
   },
 
   dividendPayoutRatio: {
-    pin: '946604e909be',
+    pin: 'a5992099b4a1',
     definition:
       '公司把賺到的錢，拿多少比例出來發現金股利給股東。有兩種算法：年度口徑是某一年的盈餘配出去的股利除以該年的每股盈餘，分子分母落在同一年，個股頁預設看這一種；近四季口徑是近四季實際發出去的股利現金除以近四季淨利。'
   },
 
   dividendCoverageRatio: {
-    pin: '345f488a2be3',
+    pin: '6d916dc98764',
     // 2026-12-13 重讀（數據中台 dbff04cd，2026-12-09 年數合成一支）：近 3／5／10 年併進這一支、頁面切得到，原本寫「有兩種算法」。
     // v5（2026-12-02）查得到配現金的決議卻缺分派列是缺資料、不當作不配，文案原本就沒寫成不配，不用改
     definition:
@@ -196,19 +196,19 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   shareholderYield: {
-    pin: '7512d4fbcdb1',
+    pin: '20596106a1c5',
     definition:
       '公司一年回饋給股東的總金額，相當於市值的多少比例。它把兩種回饋方式加在一起：發現金股利，以及買回自家股票。'
   },
 
   revenueGrowthRate: {
-    pin: 'b8714026a96a',
+    pin: '94fa3fec3522',
     definition:
       '營收比一年前同一段期間多了或少了多少：單季對去年同季、近四季對前一年的近四季、年度對前一年度。跟去年同期比而不是跟上一期比，是為了不受淡旺季造成的落差影響。'
   },
 
   netIncomeGrowthRate: {
-    pin: '498de3621608',
+    pin: 'd79bc7d434f2',
     definition:
       '賺的錢比一年前同一段期間多了或少了多少（單季對去年同季、近四季對前一年的近四季、年度對前一年度）。學術上研究「盈餘動能」時，最常用的就是單季對去年同季這個定義。'
   },
@@ -220,13 +220,13 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   capexToRevenue: {
-    pin: 'e00794c33a2b',
+    pin: 'de099e3f0be7',
     definition:
       '每收到 100 元營收，公司拿多少去買設備、蓋廠房。金額取自現金流量表裡購置不動產、廠房及設備的支出。'
   },
 
   rdIntensity: {
-    pin: '68d2dd85d9d4',
+    pin: '5761bbf30f15',
     definition:
       '每收到 100 元營收，公司拿多少去做研發。'
   },
@@ -235,7 +235,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   // check-metric-copy-drift.mjs 一直標它。事實取自型錄的 formulaNote：淨收益＝利息淨收益＋利息以外淨收益（兩張損益明細申報的合計欄，
   // 量過每期都等於兩者相加）；每股用流通在外普通股（已發行 − 特別股 − 庫藏股）；其他產業是 not_applicable_industry
   bankNetRevenuePerShare: {
-    pin: '15ab7db04e6e',
+    pin: '004b98fe1726',
     definition:
       '銀行與金控這段期間的淨收益，平均分到每一股是多少。它們的損益表沒有營業收入，淨收益就在那個位置：利息淨收益（收到的利息減掉付出去的利息）加上利息以外淨收益（手續費、投資與其他業務的淨額）。這裡提供單季和近四季加總兩種。'
   }
