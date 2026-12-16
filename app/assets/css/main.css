@@ -139,6 +139,28 @@ html .condition-panel__footer .el-button {
   }
 }
 
+/* Windows 的 Segoe UI 和微軟正黑體都沒有中等粗細（500）：Chrome 拿半粗體畫英數字、拿一般粗細畫中文，「近1年報酬」只有 1 變粗。500 改用
+   一般粗細那一套，兩種字就一樣粗（2026-12-16）。只在用滑鼠的裝置宣告：手機沒有 Segoe UI，不必在畫第一個畫面前去找它 */
+@media (pointer: fine) {
+  @font-face {
+    font-family: 'App Segoe UI';
+    font-weight: 100 500;
+    src: local('Segoe UI');
+  }
+
+  @font-face {
+    font-family: 'App Segoe UI';
+    font-weight: 600;
+    src: local('Segoe UI Semibold');
+  }
+
+  @font-face {
+    font-family: 'App Segoe UI';
+    font-weight: 700 900;
+    src: local('Segoe UI Bold');
+  }
+}
+
 /* Element Plus 只把 --el-font-family 套在自己的元件上，本站自己的標記要明寫；body 的 UA 預設 8px 邊距歸零（版面都從視窗邊算位移，
    2026-09-02 發現每個位移都差 8px）。tabular-nums 全站套（2026-09-04，全域設計 §3.2）：只影響數字字形寬度，CJK 不受影響。
    左右內距：viewport-fit=cover 之後 iPhone 橫拿時內容會進瀏海底下（固定在畫面上的頁首、導覽各自避開） */
@@ -919,7 +941,8 @@ textarea {
   white-space: normal;
 }
 
-.seo-table .is-latest {
+/* 整列粗體的合計列。寫在格子上：列名有自己的字重，只寫在列上就變成金額粗、名稱細（2026-12-16） */
+.seo-table .is-latest > * {
   font-weight: 700;
 }
 
@@ -964,7 +987,7 @@ html[data-text-scale='120'] { font-size: 120%; }
   --el-font-size-extra-small: 1rem !important;
   /* 系統內建字（2026-10-16 拿掉 Noto Sans TC 網路字型：每頁 1.1 MB 且擋渲染，見 nuxt.config）：Mac／iPhone 是蘋方、Windows 是微軟正黑體。
      !important 理由同 --el-font-size-base。 */
-  --el-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC',
+  --el-font-family: -apple-system, BlinkMacSystemFont, 'App Segoe UI', 'Segoe UI', 'PingFang TC',
     'Microsoft JhengHei', sans-serif !important;
   /* JS 前的後備值，要等於頁首的真實高度：AppHeaderMenu／AppMobileHeader 掛載後才用 useHeaderHeightMeasure 量真實高度覆寫，而兩個
      頁首都延後 hydration（約 1.3 s），值不對內容區就在那時跳一下。手機頁首 60px＝上 8＋safe-area、按鈕 44、下 8；桌機也是 60px，寫在
