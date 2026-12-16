@@ -33,7 +33,7 @@ const newState = () => ({
   blocked: []
 })
 // 報表的內容這支不看：twr 是 null 時頁面寫「這段期間沒有持股」
-const performanceBody = version => ({ from: '2026-01-01', to: '2026-10-16', returnBasis: 'total', twr: null, mwr: null, benchmarkReturn: null, annualized: { twr: null, mwr: null }, series: [], periodReturns: [], version })
+const performanceBody = version => ({ from: '2026-01-01', to: '2026-10-16', twr: null, mwr: null, benchmarkReturn: null, annualized: { twr: null, mwr: null }, series: [], periodReturns: [], version })
 
 const stub = (ctx, state) => ctx.route('**/*', async (route) => {
   const request = route.request()
