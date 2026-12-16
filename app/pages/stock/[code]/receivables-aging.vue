@@ -148,7 +148,7 @@ const GUIDE = [
           </thead>
           <tbody>
             <tr v-for="row in tableRows" :key="row.label" :class="{ 'is-latest': row.strong }">
-              <th scope="row">{{ row.label }}</th>
+              <th scope="row" class="seo-table__text">{{ row.label }}</th>
               <td class="seo-table__num">{{ row.amount }}</td>
               <td class="seo-table__num">{{ row.share }}</td>
             </tr>

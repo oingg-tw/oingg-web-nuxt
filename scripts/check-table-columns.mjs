@@ -13,7 +13,9 @@ import { ALL_ROUTES } from './site-routes.mjs'
 
 const baseUrl = process.env.BASE ?? 'http://localhost:3000'
 const filter = (process.env.TABLE_COLUMNS_ROUTES ?? '').split(',').map(entry => entry.trim()).filter(Boolean)
-const routes = filter.length ? filter : ALL_ROUTES
+// 公司自己填的文字（對象類別、關係、帳齡分段）在台積電都很短，另外看兩家長的（2026-12-16）
+const LONG_TEXT_ROUTES = ['/stock/6505/guarantees', '/stock/2303/receivables-aging']
+const routes = filter.length ? filter : [...ALL_ROUTES, ...LONG_TEXT_ROUTES]
 
 const measure = () => {
   const found = []

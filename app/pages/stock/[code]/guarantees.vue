@@ -118,7 +118,7 @@ const GUIDE = [
                 <th scope="row" class="seo-table__text stock-guarantees-page__name">{{ row.counterparty ?? '－' }}</th>
                 <td v-if="severalEndorsers" class="seo-table__text stock-guarantees-page__name">{{ row.endorser ?? '－' }}</td>
                 <td>{{ groupText(row.intraGroup) }}</td>
-                <td>{{ relationshipText(row) }}</td>
+                <td class="seo-table__text">{{ relationshipText(row) }}</td>
                 <td class="seo-table__num">{{ amount(row.endingBalance) }}</td>
                 <td class="seo-table__num">{{ percentText(row.endingBalanceToEquity) }}</td>
                 <td class="seo-table__num seo-table__text stock-guarantees-page__limit">{{ guaranteeLimitText(row, money) }}</td>
@@ -194,8 +194,8 @@ const GUIDE = [
           </thead>
           <tbody>
             <tr v-for="(row, index) in related.rows" :key="index">
-              <th scope="row">{{ row.account ?? '－' }}</th>
-              <td>{{ row.category ?? '－' }}</td>
+              <th scope="row" class="seo-table__text">{{ row.account ?? '－' }}</th>
+              <td class="seo-table__text">{{ row.category ?? '－' }}</td>
               <td class="seo-table__num">{{ amount(relatedColumns.ytd ? row.amountYtd : row.amountQuarter) }}</td>
               <td class="seo-table__num">{{ amount(relatedColumns.ytd ? row.amountPriorYearYtd : row.amountPriorYearQuarter) }}</td>
             </tr>
