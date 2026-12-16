@@ -32,8 +32,6 @@ export interface StatementLine {
   label: string
   // 底下有列出子科目的合計（粗體、不縮排）
   total: boolean
-  // 「其他」那一行（算出來的，不是申報的欄位）
-  other: boolean
   unit: StatementColumn['unit']
   current: number | null
   prior: number | null
@@ -152,14 +150,13 @@ export function buildStatementLines(columns: StatementColumn[], statementType: S
           key: `${column.key}__other`,
           label: '其他',
           total: false,
-          other: true,
           unit: column.unit,
           current: otherCurrent === null ? null : Math.round(otherCurrent),
           prior: otherPrior === null ? null : Math.round(otherPrior)
         })
       }
     }
-    lines.push({ key: column.key, label: column.label, total: shown.length > 0, other: false, unit: column.unit, current: current?.[column.key] ?? null, prior: prior?.[column.key] ?? null })
+    lines.push({ key: column.key, label: column.label, total: shown.length > 0, unit: column.unit, current: current?.[column.key] ?? null, prior: prior?.[column.key] ?? null })
   }
   for (const root of children.get(null) ?? []) {
     if (visible.has(root.column.key)) emit(root.column)

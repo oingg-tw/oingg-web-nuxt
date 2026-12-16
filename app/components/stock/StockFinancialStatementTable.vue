@@ -35,7 +35,7 @@ const tableId = useId()
       </thead>
       <tbody>
         <tr v-for="line in built.lines" :key="line.key" class="statement-table__row" :class="{ 'is-latest': line.total, 'statement-table__row--highlighted': line.key === highlightedKey }">
-          <th scope="row" class="seo-table__text" :class="{ 'statement-table__item': !line.total, 'statement-table__other': line.other }">
+          <th scope="row" class="seo-table__text" :class="{ 'statement-table__item': !line.total }">
             {{ line.label }}<template v-if="line.unit !== '千元'">（{{ line.unit }}）</template>
           </th>
           <td class="seo-table__num">{{ formatStatementAmount(line.current) }}</td>
@@ -79,11 +79,6 @@ const tableId = useId()
   padding-left: 28px;
   font-weight: 400;
   color: var(--el-text-color-secondary);
-}
-
-/* 「其他」是算出來的（合計 − 已列的科目），用斜體跟申報的科目分開，不只靠顏色 */
-.statement-table__other {
-  font-style: italic;
 }
 
 .statement-table__row > * {
