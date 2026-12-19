@@ -33,7 +33,7 @@ const paidYearsClause = computed(() => {
   const stockEntry = entry.value
   if (!stockEntry?.cashDividendObservedYears) return ''
   const missed = stockEntry.cashDividendMissedYears
-  return `；${stockEntry.cashDividendObservedFromYear} 年起的 ${stockEntry.cashDividendObservedYears} 個完整年度有 ${stockEntry.cashDividendPaidYears} 年配息${missed.length ? `，${missed.join('、')} 年沒配` : ''}`
+  return `；${stockEntry.cashDividendObservedFromYear} 年起 ${stockEntry.cashDividendObservedYears} 個完整年度配了 ${stockEntry.cashDividendPaidYears} 年${missed.length ? `，${missed.join('、')} 年沒配` : ''}`
 })
 
 // 累積型或非累積型是注意事項，不寫在卡片前（2026-11-06，使用者：「卡片之前的文字描述過多了，會失焦」）；搜尋結果的摘要照舊有這一句。
