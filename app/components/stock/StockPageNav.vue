@@ -21,6 +21,9 @@ const { data: notApplicable } = useFetch<string[]>(() => `/api/stock/${props.cod
   key: () => `stock-nav-not-applicable-${props.code}`,
   server: false,
   lazy: true,
+  // 外殼掛兩份（側欄與手機底部條），同一個鍵：第二份沿用第一份還在讀的請求，不取消它重送（預設 cancel 會讓第一個請求在
+  // Workers 上被取消，2026-12-19 查到 DEV 的 500 就是從這裡開始的，修在 patches/nitropack.patch）
+  dedupe: 'defer',
   default: () => [],
   getCachedData: (key, nuxtApp) => nuxtApp.payload.data[key] ?? nuxtApp.static.data[key]
 })

@@ -1,5 +1,5 @@
 diff --git a/dist/runtime/internal/cache.mjs b/dist/runtime/internal/cache.mjs
-index 45d191a..be183a2 100644
+index 45d191a..71aa41f 100644
 --- a/dist/runtime/internal/cache.mjs
 +++ b/dist/runtime/internal/cache.mjs
 @@ -9,6 +9,7 @@ import {
@@ -20,7 +20,24 @@ index 45d191a..be183a2 100644
              }
              const promise = useStorage().setItem(cacheKey, entry, setOpts).catch((error) => {
                console.error(`[cache] Cache write error.`, error);
-@@ -142,7 +146,7 @@ export function defineCachedFunction(fn, opts = {}) {
+@@ -117,10 +121,14 @@ export function defineCachedFunction(fn, opts = {}) {
+       }
+     };
+     const _resolvePromise = expired ? _resolve() : Promise.resolve();
++    // oingg: a cold read is shared with later requests through `pending`. Without waitUntil, a request the client cancels takes it
++    // down on Workers and every request waiting on it fails ("This promise was created by a request that has since ended"), and
++    // `pending` keeps the dead promise; waitUntil lets it finish (Workers waits up to 30 s after a cancel)
++    if (expired && event && event.waitUntil) {
++      event.waitUntil(_resolvePromise.catch(() => {}));
++    }
+     if (entry.value === void 0) {
+       await _resolvePromise;
+-    } else if (expired && event && event.waitUntil) {
+-      event.waitUntil(_resolvePromise);
+     }
+     if (opts.swr && validate(entry) !== false) {
+       _resolvePromise.catch((error) => {
+@@ -142,7 +150,7 @@ export function defineCachedFunction(fn, opts = {}) {
        key,
        () => fn(...args),
        shouldInvalidateCache,

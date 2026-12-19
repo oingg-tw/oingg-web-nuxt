@@ -23,5 +23,8 @@ const nitroCache = join(dirname(createRequire(createRequire(import.meta.url).res
 const patched = readFileSync(nitroCache, 'utf8')
 assert.match(patched, /opts\.staleMaxAge > 0\) \{[^}]*ttl: opts\.maxAge \+ opts\.staleMaxAge/, '裝好的 Nitro 有 swr 鍵過期的補丁')
 assert.match(patched, /isEvent\(args\[0\]\) \? args\[0\] : nitroAsyncContext\.tryUse\(\)\?\.event/, '裝好的 Nitro 有背景更新掛在請求上的補丁')
+// 冷讀也掛 waitUntil（2026-12-19）：同一個鍵正在讀時，後來的請求共用那一份；瀏覽器取消了先來的請求，Workers 會把那一份一起丟掉，
+// 共用的請求全部 500（DEV 12-16～12-18 的 33 筆 /api/stock/:id/not-applicable：「This promise was created by a request that has since ended」）
+assert.match(patched, /if \(expired && event && event\.waitUntil\) \{\s*event\.waitUntil\(_resolvePromise\.catch\(\(\) => \{\s*\}\)\);\s*\}\s*if \(entry\.value === void 0\) \{\s*await _resolvePromise;/, '裝好的 Nitro 有冷讀也掛 waitUntil 的補丁')
 
 console.log('PASS: swr cache cap')
