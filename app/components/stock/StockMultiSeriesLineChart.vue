@@ -247,8 +247,10 @@ const legendGroups = computed<ChartLegendGroup[]>(() => {
     ? [{ name: fencedAxis(axis) || logCapped.value[axis] ? FENCE_NOTE : MARGIN_CAP_NOTE, color: chartInk.value.muted, kind: 'arrow' }]
     : [])
   const onAxis = (axis: number) => items.filter((_, index) => axisIndexOf(props.series[index]!) === axis)
+  // 線名已經帶了這一組的單位（杜邦的「資產週轉率（次）」「權益乘數（倍）」），組單位就不再寫一次：手機上「倍 / 次」會自己掉到第三列（2026-12-19，使用者「按照建議實作」）
+  const unitOf = (unit: string, named: ChartLegendItem[]) => (unit.split(' / ').every(part => named.some(item => item.name.endsWith(`（${part}）`))) ? undefined : unit)
   return props.unitRight
-    ? [{ unit: props.unit, items: [...onAxis(0), ...periods, ...cap(0)] }, { unit: props.unitRight, items: [...onAxis(1), ...cap(1)], right: true }]
+    ? [{ unit: props.unit, items: [...onAxis(0), ...periods, ...cap(0)] }, { unit: unitOf(props.unitRight, onAxis(1)), items: [...onAxis(1), ...cap(1)], right: true }]
     : [{ unit: props.unit, items: [...items, ...periods, ...cap(0)] }]
 })
 
