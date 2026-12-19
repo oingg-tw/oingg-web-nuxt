@@ -165,7 +165,7 @@ function userRequestOf(event: H3Event | null): H3Event | null {
   return target
 }
 
-function currentEvent(): H3Event | null {
+export function currentEvent(): H3Event | null {
   try {
     return useEvent()
   } catch {

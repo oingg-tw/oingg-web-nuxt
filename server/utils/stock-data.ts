@@ -105,7 +105,11 @@ export const cachedNotApplicable = defineCachedFunction(
       return [timeframe, (await cachedMetricsHistory(symbol, timeframe, codes, 4)).entries] as const
     })))
     const cyclicality = await businessFetch<{ nullReason: string | null }>(`/stocks/${symbol}/cyclicality-breakdown`)
-      .catch((error: { statusCode?: number }) => (error?.statusCode === 404 ? { nullReason: 'not_applicable_industry' } : null))
+      .catch((error: { statusCode?: number }) => {
+        if (error?.statusCode === 404) return { nullReason: 'not_applicable_industry' }
+        logPartialFailure(error)
+        return null
+      })
     return [
       ...notApplicableSlugs(APPLICABILITY_PROBES, timeframe => series.get(timeframe) ?? []),
       ...(cyclicality?.nullReason === 'not_applicable_industry' ? ['cyclicality'] : [])

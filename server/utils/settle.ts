@@ -20,12 +20,22 @@
 // the one place where a smarter rule could live is now this file instead of six, so rethrowing on
 // 4xx (our bug) while still swallowing 5xx (theirs) is a change to one function, not six.
 //
+// Since 2026-12-19 every swallowed failure but a 404 writes one partial_failure line (logPartialFailure; 管理站's quiet-error
+// sweep, the user's go-ahead): the page still gets its 200, and the gap is no longer silent.
+//
 // Not every optional read needs it: book-value-breakdown.get.ts notes that its upstream returns an
 // empty array rather than a 404, so it has nothing to swallow. Check before wrapping.
 export async function settle<T>(promise: Promise<T>): Promise<T | null> {
   try {
     return await promise
-  } catch {
+  } catch (error) {
+    logPartialFailure(error)
     return null
   }
+}
+
+// 吞掉一個失敗、照樣回 200 的地方都呼叫它（http-error.ts 的 partialFailureRecord；404 不記）
+export function logPartialFailure(error: unknown) {
+  const record = partialFailureRecord(currentEvent()?.path ?? '', error)
+  if (record) console.warn(JSON.stringify(record))
 }

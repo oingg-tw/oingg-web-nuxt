@@ -82,14 +82,8 @@ export interface CompanyLogo {
 }
 
 const getLogoManifest = defineCachedFunction(
-  async (): Promise<LogoManifest | null> => {
-    try {
-      return await $fetch<LogoManifest>(`${BUCKET}/manifest.json`, { timeout: 10_000, retry: 0 })
-    } catch {
-      // A logo is decoration; the page it decorates must not fail with it.
-      return null
-    }
-  },
+  // 讀不到就丟，不回 null：快取函式會把 null 存起來，一次逾時就讓全站一小時沒有 logo（2026-12-19）。背景更新失敗時照舊回上一份
+  (): Promise<LogoManifest> => $fetch<LogoManifest>(`${BUCKET}/manifest.json`, { timeout: 10_000, retry: 0 }),
   { name: 'company-logo-manifest', getKey: () => 'all', ...swrCache(TTL_LOGO_MANIFEST, TTL_LOGO_STALE) }
 )
 
@@ -172,7 +166,11 @@ function attributionOf(entry: ManifestEntry): { license: string; licensePage: st
 // 到期重算時拿到的常是還沒更新的 manifest，於是舊答案又存一小時——mops 換了圖要兩小時才出現（9911 櫻花換成方形版，DEV 80 分鐘
 // 後還是舊的）。查一筆只是在 manifest 的物件裡找一個鍵
 export async function getCompanyLogo(symbol: string, section: 'logos' | 'issuerLogos' | 'reitLogos' = 'logos'): Promise<CompanyLogo | null> {
-  const manifest = await getLogoManifest()
+  // A logo is decoration; the page it decorates must not fail with it.
+  const manifest = await getLogoManifest().catch((error) => {
+    logPartialFailure(error)
+    return null
+  })
   const entry = manifest?.[section]?.[symbol]
   if (!manifest || !entry?.origin) return null
 

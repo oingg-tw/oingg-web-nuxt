@@ -54,6 +54,21 @@ export function blockedRecord(method: string, path: string, status: number, reas
   return { severity: 'WARNING', message: `http_blocked ${status} ${route} ${reason}`, event: 'http_blocked', route, reason, httpRequest: { requestMethod: method, status, remoteIp: ip ? maskIp(ip) : null } }
 }
 
+// 讀不到、但回應照樣是 200 的那一段（2026-12-19，管理站轉來、使用者同意的「安靜錯誤」盤點；公開觀測站 be560e4e 的做法）：
+// settle() 把失敗換成 null，頁面那一塊變空白，不會有 5xx，原本也不留紀錄。每次寫一行 event: partial_failure，message 用固定開頭
+// [partialFailure]；upstream 是讀失敗的那支業務中台路徑（樣板，沒有主機與查詢字串）。404 是「沒有這份資料」的正常答案，不記。
+// 欄位名稱是管理站讀的（event、route、upstream、reason），改之前先告訴 oingg-admin-vue
+export function partialFailureRecord(path: string, error: unknown) {
+  const e = (error ?? {}) as { statusCode?: number; status?: number; request?: unknown }
+  const status = e.statusCode ?? e.status
+  if (status === 404) return null
+  const route = routeTemplate(path).slice(0, 200)
+  const upstream = typeof e.request === 'string' ? routeTemplate(e.request.replace(/^https?:\/\/[^/]+/, '')).slice(0, 200) : null
+  const reason = status || isUpstreamFetchFailure(error) ? upstreamFailureReason(error) : 'app_error'
+  const detail = failureDetail(error)
+  return { severity: 'WARNING', message: `[partialFailure] ${route}：${upstream ?? '讀取'} ${reason}`, event: 'partial_failure', route, ...(upstream ? { upstream } : {}), reason, ...(status ? { status } : {}), ...(detail ? { detail } : {}) }
+}
+
 // IP 去識別化，跟業務中台的 mask_ip 一樣（oingg-business-rust crates/http/src/client_identity.rs）：IPv4 抹掉最後一段、
 // IPv6 只留前 64 位元，同一個來源在兩邊的紀錄對得起來；完整 IP 不寫進紀錄
 export function maskIp(ip: string): string {

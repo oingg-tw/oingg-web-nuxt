@@ -2,7 +2,7 @@
 // http_errors log-based metric groups by, and how long the server layer waits for 業務中台 (businessTimeoutFor). Pure, no network.
 //
 // Run: node scripts/check-http-error.mjs
-import { blockedRecord, failureDetail, isUpstreamFetchFailure, maskIp, routeTemplate, upstreamFailureReason } from '../server/utils/http-error.ts'
+import { blockedRecord, failureDetail, isUpstreamFetchFailure, maskIp, partialFailureRecord, routeTemplate, upstreamFailureReason } from '../server/utils/http-error.ts'
 import { businessTimeoutFor } from '../server/utils/business.ts'
 
 let failures = 0
@@ -80,6 +80,16 @@ assert(chainRow.reason === 'upstream_unreachable' && chainRow.detail === 'TypeEr
 // 篩選的執行等 23 秒，比業務中台等數據中台的 20 秒長（2026-12-03，作法 2）；其他照舊 12 秒。/api/core 的路徑沒有開頭的斜線
 assert(['/screener', 'screener', 'screener/presets/abc-123/run', '/screener/templates/t1/run'].every(path => businessTimeoutFor(path) === 23_000), '篩選的執行（POST /screener、篩選組合與範本的 run）等 23 秒')
 assert(['/screener/templates', 'screener/presets/abc', 'screener/presets/abc/run/x', '/screener/filters', '/stocks/2330', '/etf-screener'].every(path => businessTimeoutFor(path) === 12_000), '其他請求照舊 12 秒')
+
+// 吞掉的失敗（settle）：404 不記；上游回錯記下業務中台的路徑樣板（沒有查詢字串）；逾時沒有狀態碼；程式自己的例外是 app_error
+assert(partialFailureRecord('/api/etf/0050', { statusCode: 404, request: '/etfs/0050/distributions' }) === null, '404 是沒有這份資料，不記')
+const upstream503 = partialFailureRecord('/api/stock/2330/metric?slug=roe', Object.assign(new Error('[GET] "/stocks/2330/cyclicality-breakdown?x=1": 503 Service Unavailable'), { name: 'FetchError', statusCode: 503, request: '/stocks/2330/cyclicality-breakdown?x=1' }))
+assert(upstream503?.event === 'partial_failure' && upstream503.route === '/api/stock/:id/metric' && upstream503.upstream === '/stocks/:id/cyclicality-breakdown' && upstream503.reason === 'upstream_error' && upstream503.status === 503, '上游 503：route、upstream 是樣板，reason upstream_error')
+assert(upstream503?.message.startsWith('[partialFailure] /api/stock/:id/metric：') && !upstream503.detail.includes('?x=1'), 'message 固定開頭，detail 不帶網址與查詢字串')
+const timeout = partialFailureRecord('/api/etf/0050', Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' }))
+assert(timeout?.reason === 'upstream_timeout' && !('status' in timeout), '逾時：upstream_timeout，沒有 status')
+assert(partialFailureRecord('/api/stock/2330/logo', { statusCode: 503, request: 'https://storage.example.com/logos/manifest.json' })?.upstream === '/logos/manifest.json', '完整網址只留路徑，不記主機')
+assert(partialFailureRecord('/api/etf/0050', new TypeError("Cannot read properties of undefined (reading 'entries')"))?.reason === 'app_error', '程式自己的例外：app_error')
 
 console.log(failures ? `\n${failures} 項失敗` : '\n全部通過')
 process.exitCode = failures ? 1 : 0

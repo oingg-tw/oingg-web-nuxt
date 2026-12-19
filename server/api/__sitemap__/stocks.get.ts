@@ -75,7 +75,8 @@ async function indexableMetricPages(): Promise<typeof METRIC_PAGES> {
     const catalog = await getMetricsCatalog() as { categories: { metrics: { key: string; description: string | null }[] }[] }
     const described = new Set(catalog.categories.flatMap(category => category.metrics).filter(metric => metric.description).map(metric => metric.key))
     return METRIC_PAGES.filter(page => described.has(page.metricCode) && !bankOnly.has(page.slug))
-  } catch {
+  } catch (error) {
+    logPartialFailure(error)
     return METRIC_PAGES.filter(page => !bankOnly.has(page.slug))
   }
 }
