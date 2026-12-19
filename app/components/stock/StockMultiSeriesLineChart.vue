@@ -124,8 +124,6 @@ const props = defineProps<{
   // 第一條是主角（2026-12-06 杜邦分析，使用者：「杜邦分析按照建議改版」，設計 https://claude.ai/artifact/YX3Uo41NuoRJn7Uri38AYm）：
   // 主角 3.5px、畫點；其餘是配角，2px（2026-09-30 線寬規格的下限）、不畫點，被截到邊上的點照樣是箭頭。四條線碰在一起時一眼找得到主角
   hero?: boolean
-  // 右軸的線放進圖的下方一條道（同上，app/utils/margin-cap.ts 的 laneTop）：右軸從 0 開始、最大值是資料最大值取整的 2.5 倍，刻度只寫到資料的範圍
-  rightLane?: boolean
   // 左軸至少畫到這個數字（2026-12-16 董監質押）：台積電最高只有 0.09%，軸自動縮到 0.1 會像衝到頂。資料超過就照常自動
   topAtLeast?: number
 }>()
@@ -232,15 +230,10 @@ const logCapOf = (series: LineSeriesSpec, value: number | null) => (series.growt
 const logCapped = computed(() => [0, 1].map(axisIndex => props.series.some(series => axisIndexOf(series) === axisIndex
   && props.entries.some(entry => logCapOf(series, entry.values[series.code]?.value ?? null)))))
 
-// 主角與配角（hero）、右軸那條道的頂（rightLane）
+// 主角與配角（hero）。右軸自己定刻度、整張高度：12-06 起放在下方一條道（右軸畫到資料最大值的 2.5 倍），2026-12-19 使用者：
+// 「圖表縱軸我不再採用那種一半高度的y軸，請換成之前版本」，拿掉
 const isHero = (index: number) => !!props.hero && index === 0
 const isSupport = (index: number) => !!props.hero && index > 0
-const rightTop = computed(() => (props.rightLane && props.unitRight
-  ? laneTop(props.entries.flatMap(entry => props.series.filter(series => axisIndexOf(series) === 1).flatMap((series) => {
-      const value = entry.values[series.code]?.value
-      return value == null ? [] : [value]
-    })))
-  : null))
 
 // 圖例與單位畫在圖外（SharedChartLegend）：單軸一組；雙軸左右各一組，各帶自己那一軸的單位。截了的那一軸多一項箭頭的說明
 const legendGroups = computed<ChartLegendGroup[]>(() => {
@@ -327,10 +320,7 @@ const chartOption = computed(() => {
             splitLine: { show: false },
             axisLabel: { formatter: axisNumber },
             ...logAxis.value[1],
-            ...capBounds.value[1],
-            ...(rightTop.value
-              ? { min: 0, max: rightTop.value * LANE_SPAN, interval: rightTop.value / 2, axisLabel: { formatter: (value: number) => (value > rightTop.value! * 1.001 ? '' : axisNumber(value)) } }
-              : {})
+            ...capBounds.value[1]
           }]
         : [])
     ],
