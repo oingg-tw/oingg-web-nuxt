@@ -24,15 +24,28 @@ const ROE_SERIES = [
   { code: 'equityMultiplier', name: '權益乘數（倍）', lineType: 'solid', symbol: 'diamond', axis: 'right', format: dupontMultipleText }
 ] as const satisfies readonly LineSeriesSpec[]
 
-// 銀行、保險與金控畫這三條（isFinancialDupont）：線型、顏色（palette compare）照 ROE 頁的同一張圖，兩頁看起來是同一件事
+// 銀行、保險與金控畫這三條（isFinancialDupont）：ROE ≈ 資產報酬率 × 權益乘數，配色 compare（主角強調色、對照灰）
 const FINANCIAL_SERIES = [
   { code: 'roe', name: 'ROE', lineType: 'solid', symbol: 'circle', fenceCap: true },
   { code: 'roa', name: '資產報酬率', lineType: 'dashed', symbol: 'triangle', fenceCap: true },
   { code: 'equityMultiplier', name: '權益乘數（倍）', lineType: 'dotted', symbol: 'diamond', axis: 'right', format: dupontMultipleText }
 ] as const satisfies readonly LineSeriesSpec[]
 
+// 淨利率三項（2026-12-19，使用者選「甲＋切換二」，設計 https://claude.ai/artifact/6x3BSzvKavHYZCdGScT3gL #roe-five）：五因子＝三項裡的稅後淨利率
+// 再拆三項（稅後淨利率 ＝ EBIT 利潤率 × 利息負擔 × 稅務負擔），資產週轉率、權益乘數不變，所以第二個畫面只畫稅後淨利率和它的三個來源：
+// 四條線、一個軸。「三項／五項」把六條線畫在兩個軸上，太擠，沒選。四條都是百分比，一起看多數期別（虧損前後的 197% 畫成邊上的箭頭）
+const MARGIN_SERIES = [
+  { code: 'netProfitMargin', name: '稅後淨利率', lineType: 'solid', symbol: 'circle', fenceCap: true },
+  { code: 'dupontEbitMargin', name: 'EBIT 利潤率', lineType: 'dashed', symbol: 'triangle', fenceCap: true },
+  { code: 'dupontInterestBurden', name: '利息負擔', lineType: 'dotted', symbol: 'rect', fenceCap: true },
+  { code: 'dupontTaxBurden', name: '稅務負擔', lineType: 'solid', symbol: 'diamond', fenceCap: true }
+] as const satisfies readonly LineSeriesSpec[]
+
 const financial = computed(() => isFinancialDupont(props.data))
-const lines = computed(() => (financial.value ? FINANCIAL_SERIES : ROE_SERIES))
+// 金融業不拆（資產週轉率不適用）；一般公司要有 EBIT 利潤率才有第二個畫面。看近四季那一串，切單季時切換鈕不會忽有忽無
+const hasMarginView = computed(() => !financial.value && !!props.data.series?.entries.some(entry => entry.values.dupontEbitMargin?.value != null))
+const view = ref<'roe' | 'margin'>('roe')
+const lines = computed(() => (financial.value ? FINANCIAL_SERIES : hasMarginView.value && view.value === 'margin' ? MARGIN_SERIES : ROE_SERIES))
 
 const ascending = computed(() => {
   const list = trimDupontEntries((basis.value === 'Q' ? props.data.quarterlySeries : props.data.series)?.entries ?? [], financial.value)
@@ -62,12 +75,16 @@ const emptyReason = computed<'history' | 'none'>(() => (props.data.series?.entri
     </template>
     <!-- 期別在近N年的左邊，同 StockMetricHistoryChartInteractive 的排法 -->
     <template v-if="ascending.length" #controls>
+      <el-radio-group v-if="hasMarginView" v-model="view" aria-label="畫哪一層">
+        <el-radio-button value="roe">ROE 三項</el-radio-button>
+        <el-radio-button value="margin">淨利率三項</el-radio-button>
+      </el-radio-group>
       <el-radio-group v-model="basis" aria-label="期別（單季或近四季）">
         <el-radio-button value="TTM">近四季</el-radio-button>
         <el-radio-button value="Q">單季</el-radio-button>
       </el-radio-group>
     </template>
-    <StockMultiSeriesLineChart v-if="ascending.length" :entries="shown" :series="lines" hero :palette="financial ? 'compare' : undefined" unit="%" :unit-right="financial ? '倍' : '倍 / 次'" :format="fixedRateText" />
+    <StockMultiSeriesLineChart v-if="ascending.length" :entries="shown" :series="lines" hero :palette="financial ? 'compare' : undefined" unit="%" :unit-right="lines === MARGIN_SERIES ? undefined : financial ? '倍' : '倍 / 次'" :format="fixedRateText" />
     <p v-else-if="emptyReason === 'history'" class="stock-dupont-chart__line">
       三項裡有一項還算不出來，所以暫時沒有這張圖。
     </p>

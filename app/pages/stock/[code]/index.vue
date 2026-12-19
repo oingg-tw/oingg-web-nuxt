@@ -219,7 +219,8 @@ const BODY_DEFAULTS: Partial<Record<QuickViewChart['kind'], [string, string]>> =
   'solvency': LINES_BODY,
   'monthly-revenue': LINES_BODY,
   'monthly-revenue-growth': LINES_BODY,
-  'dupont': ['calc(var(--app-control-height) + 476px)', CHART_BODY],
+  // 杜邦（2026-12-19 加「ROE 三項／淨利率三項」切換）：窄卡片多一列切換鈕（控制項高度加間距 8）；金融業沒有切換，第一次會少這一列
+  'dupont': ['calc(2 * var(--app-control-height) + 484px)', CHART_BODY],
   // 潰瘍指數（2026-12-08 甲：只畫潰瘍指數、控制列只有近N年）：2330 在 390 寬量到 476、1440 量到 384（控制列還是 32 的時候）
   'ulcer-index': ['calc(var(--app-control-height) + 444px)', 'calc(var(--app-control-height) + 352px)']
 }
@@ -231,8 +232,8 @@ function heightHint(key: 'n' | 'w', slug: string) {
 function bodyVars(item: { slug: string, spec: QuickViewChart }) {
   // 有好幾種期別的指標圖：窄卡片上期別切換折到控制列的第二列（多一個控制項高度加間距 8）
   const twoControlRows = item.spec.kind === 'metric' && timeframesOf(item.spec.metricCode).length > 1
-  // 指標圖畫成折線的：右軸是柱子的（股本變化年增率），或比較的那一支也有這個期別的（ROE 配 ROA；毛利率的中位數只有單季，近四季仍是長條）
-  const lines = item.spec.kind === 'metric' && (item.spec.rightMetricBar || !!item.spec.compareMetricCode && timeframesOf(item.spec.compareMetricCode).includes(item.spec.timeframe))
+  // 指標圖畫成折線的：單支折線（line：ROE、資產報酬率、投入資本報酬率），右軸是柱子的（股本變化年增率），或比較的那一支也有這個期別的（毛利率的中位數只有單季，近四季仍是長條）
+  const lines = item.spec.kind === 'metric' && (item.spec.line || item.spec.rightMetricBar || !!item.spec.compareMetricCode && timeframesOf(item.spec.compareMetricCode).includes(item.spec.timeframe))
   const [narrow, wide] = BODY_DEFAULTS[item.spec.kind] ?? [`calc(${twoControlRows ? 2 : 1} * var(--app-control-height) + ${(twoControlRows ? 364 : 356) + (lines ? 80 : 0)}px)`, CHART_BODY]
   return { '--qv-body-narrow': heightHint('n', item.slug) ?? narrow, '--qv-body-wide': heightHint('w', item.slug) ?? wide }
 }
@@ -573,6 +574,7 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
           :compare-name="item.spec.compareMetricCode && nameOf(item.spec.compareMetricCode)"
           :compare-timeframes="item.spec.compareMetricCode ? timeframesOf(item.spec.compareMetricCode) : undefined"
           :right-metric="item.spec.rightMetricCode ? { code: item.spec.rightMetricCode, name: findMetricInSchema(categories, item.spec.rightMetricCode)?.metric.name ?? item.spec.rightMetricCode, unit: findMetricInSchema(categories, item.spec.rightMetricCode)?.metric.unit ?? '', timeframes: timeframesOf(item.spec.rightMetricCode), bar: item.spec.rightMetricBar } : undefined"
+          :line="item.spec.line"
         >
           <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="valueText(item.field, item.slug)" @remove="removeRow(item.slug, item.label)" /></template>
         </StockMetricHistoryChartInteractive>

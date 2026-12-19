@@ -65,14 +65,17 @@ export interface MetricPageDefinition {
   // 其餘那一項 → 那一組的合計（指標代碼）：財報只揭露合計的期別，圖把合計畫在其餘那一層（undetailedTotals，2026-12-15 業外損益組成）
   partTotals?: Record<string, string>
   // 「跟某個指標一起看」的策展預設（2026-09-29「希望模板頁都建立類似機制」）；讀者可在圖上自己換，這裡是打開時已選好的那一支。
-  // 同單位同基準的候選實測 ROIC 有 33 支（% 67、元 34、倍 31），所以機制值得做、逐頁硬綁是錯的形狀。先有的三個：roic→roe、
+  // 同單位同基準的候選實測 ROIC 有 33 支（% 67、元 34、倍 31），所以機制值得做、逐頁硬綁是錯的形狀。先有的三個：roic→roe（2026-12-19 拿掉，見 line）、
   // equity-growth→bvpsGrowthRate、net-income-growth→epsGrowthRate（總額與每股成長率的差就是股數稀釋，21.5% 的期別差超過 1pp，
   // 最大 117.5pp）。頁面只陳述算術差、不解釋：只是相關的配對會暗示一個關於公司的主張（解釋原本在 METRIC_COPY 的 compare，2026-12-13 刪掉）。
   compareMetricCode?: string
-  // 畫在右軸的第二支（單位跟主指標不同；ROE 頁的權益乘數）。rightMetricBar：它畫成柱子、主指標畫成折線，不需要
+  // 畫在右軸的第二支（單位跟主指標不同）。rightMetricBar：它畫成柱子、主指標畫成折線，不需要
   // compareMetricCode（2026-11-19，使用者：「股本變化可以做成純量柱狀圖與年增折線圖合併嗎」：流通股數的柱子配股本變化年增率的線）
   rightMetricCode?: string
   rightMetricBar?: boolean
+  // 只有這一支、畫成一條折線，樣子同杜邦圖的 ROE（粗線畫點），不畫長條（2026-12-19，使用者選甲：「Roe不要用長條圖呈現」，ROE、資產報酬率、
+  // 投入資本報酬率頁只畫自己，權益乘數這些因子只在杜邦圖；設計 https://claude.ai/artifact/6x3BSzvKavHYZCdGScT3gL #roe-family）
+  line?: boolean
   // 定義段接在定義後面的一句：圖上容易讀錯的地方（2026-11-19，流通股數換算到今天的股數基準，舊的季度跟當年財報不同）
   chartNote?: string
   // 歷年表後面加「有沒有減資？」一段（2026-11-24，數據中台盤點三，StockCapitalReductionsSection）：只有股本變化年增率頁
@@ -145,9 +148,9 @@ export const METRIC_PAGES: MetricPageDefinition[] = [
   // ROE 原本是徽章頁（2026-11-26 搬來，見檔頭）。預設對照 ROA（2026-09-29「roe 這一頁要怎麼跟借錢多搭在一起看?」）：分子相同、
   // 分母一個是自有資本一個是全部資產，差就是「資產裡有多少不是股東出的」。抽 60 檔：負債比率最低 1/3 的 ROE−ROA 平均 1.9pp、最高 1/3
   // 平均 10.3pp，78% 的公司 ROE ≥ ROA。不選 debtRatio 本身：它只有單季，跟近四季共不了軸。右軸的權益乘數（2026-10-17）：ROE ≈ ROA × 權益乘數
-  { slug: 'roe', metricCode: 'roe', compareMetricCode: 'roa', rightMetricCode: 'equityMultiplier', timeframe: 'TTM', topic: 'ROE', titleKeywords: 'ROE 股東權益報酬率逐季數據', related: ['dupont', 'roa', 'eps'] },
-  { slug: 'roa', metricCode: 'roa', compareMetricCode: 'roe', timeframe: 'TTM', topic: '資產報酬率', titleKeywords: 'ROA 資產報酬率與資產運用效率', related: ['roe', 'dupont', 'roic'] },
-  { slug: 'roic', metricCode: 'roic', compareMetricCode: 'roe', timeframe: 'TTM', topic: '投入資本報酬率', titleKeywords: 'ROIC 投入資本報酬率與閒置現金', related: ['roe', 'roa', 'dupont'] },
+  { slug: 'roe', metricCode: 'roe', line: true, timeframe: 'TTM', topic: 'ROE', titleKeywords: 'ROE 股東權益報酬率逐季數據', related: ['dupont', 'roa', 'eps'] },
+  { slug: 'roa', metricCode: 'roa', line: true, timeframe: 'TTM', topic: '資產報酬率', titleKeywords: 'ROA 資產報酬率與資產運用效率', related: ['roe', 'dupont', 'roic'] },
+  { slug: 'roic', metricCode: 'roic', line: true, timeframe: 'TTM', topic: '投入資本報酬率', titleKeywords: 'ROIC 投入資本報酬率與閒置現金', related: ['roe', 'roa', 'dupont'] },
   // 營業利益率 2026-09-21：三率中間那一支，沒有徽章所以在這裡。上線時型錄三段文案是 null（資料本來就齊：20 期 TTM＋Q），頁面
   // 自己 noindex；analysis-ts 同日補了文案（face95d8），sitemap 依即時型錄的 description 過濾，所以頁面自己回到 sitemap
   // （0 → 176 條），這裡不用翻任何旗標——下次頁面先於文案就緒時照這個模式。
@@ -288,7 +291,7 @@ export function findMetricPage(slug: string): MetricPageDefinition | null {
 // 指標速覽畫哪張圖。river／metric 由指標頁的欄位推出來；其餘是有自己路由檔的頁，各自在 RELATIONSHIP_PAGES 宣告
 export type QuickViewChart =
   | { kind: 'river'; river: 'pe' | 'pb' | 'ps' }
-  | { kind: 'metric'; metricCode: string; holdingMetricCode?: string; bankOnly?: string; topic: string; timeframe: 'TTM' | 'Q' | 'FY'; partCodes?: string[]; negatedPartCodes?: string[]; partOthers?: Record<string, string>; partTotals?: Record<string, string>; compareMetricCode?: string; rightMetricCode?: string; rightMetricBar?: boolean }
+  | { kind: 'metric'; metricCode: string; holdingMetricCode?: string; bankOnly?: string; topic: string; timeframe: 'TTM' | 'Q' | 'FY'; partCodes?: string[]; negatedPartCodes?: string[]; partOthers?: Record<string, string>; partTotals?: Record<string, string>; compareMetricCode?: string; rightMetricCode?: string; rightMetricBar?: boolean; line?: boolean }
   | { kind: 'balance'; part: 'current' | 'noncurrent' | 'debt' | 'bankAssets' | 'equity' | 'intangible' }
   | { kind: 'dividend' | 'monthly-revenue' | 'monthly-revenue-growth' | 'dupont' | 'book-value-flow' | 'margins' | 'solvency' | 'cash-cycle' | 'cash-flow' | 'profile' | 'holders' | 'news' | 'announcements' | 'six-dimensions' | 'cyclicality' | 'ulcer-index' }
 
@@ -367,7 +370,7 @@ export function quickViewChartOf(slug: string): QuickViewChart | null {
   const page = findMetricPage(slug)
   // 組成畫在指標頁上的（partsOnPage）：卡片跟那一頁的第一張圖一樣是疊起來的長條
   const parts = page?.partsOnPage ? { partCodes: page.partMetricCodes, negatedPartCodes: page.negatedPartMetricCodes, partOthers: page.partOthers } : {}
-  if (page) return page.riverKind ? { kind: 'river', river: page.riverKind } : { kind: 'metric', metricCode: page.metricCode, holdingMetricCode: page.holdingMetricCode, bankOnly: page.bankOnly, topic: page.topic, timeframe: page.timeframe, compareMetricCode: page.compareMetricCode, rightMetricCode: page.rightMetricCode, rightMetricBar: page.rightMetricBar, ...parts }
+  if (page) return page.riverKind ? { kind: 'river', river: page.riverKind } : { kind: 'metric', metricCode: page.metricCode, holdingMetricCode: page.holdingMetricCode, bankOnly: page.bankOnly, topic: page.topic, timeframe: page.timeframe, compareMetricCode: page.compareMetricCode, rightMetricCode: page.rightMetricCode, rightMetricBar: page.rightMetricBar, line: page.line, ...parts }
   return null
 }
 

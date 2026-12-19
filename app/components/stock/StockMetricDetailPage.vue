@@ -420,6 +420,7 @@ const { breadcrumbs } = useStockPageSeo({
           :compare-name="compareName"
           :compare-timeframes="compareTimeframes"
           :right-metric="rightMetric"
+          :line="metricPage.line"
           :part-codes="partCodes"
           :part-names="partNames"
           :server-entries="partCodes && metricData?.series?.entries"

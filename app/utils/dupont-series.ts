@@ -9,7 +9,7 @@ const DUPONT_REQUIRED = ['roe', 'netProfitMargin', 'assetTurnover', 'equityMulti
 
 // 銀行、保險與金控（2026-11-19，使用者：「遇到金控 就畫 ROE 權益乘數 ROA 三條」）：沒有營業收入科目，稅後淨利率與資產週轉率數據中台回
 // not_applicable_industry，三項拆不出來，原本整張圖只剩一句「不適用」、連 ROE 也不畫。改畫 ROE、資產報酬率、權益乘數（ROE ≈ ROA × 權益
-// 乘數，同 ROE 頁那張圖）。期別只看 ROE：金融業的近四季權益乘數數據中台還沒算（同一天回報），三條都要有的話近四季又是一張空圖
+// 乘數）。期別只看 ROE：金融業的近四季權益乘數數據中台還沒算（同一天回報），三條都要有的話近四季又是一張空圖
 export const isFinancialDupont = (data: StockDupontPageResponse): boolean =>
   [data.series, data.quarterlySeries].some(series => series?.entries.some(entry => entry.values.assetTurnover?.nullReason === 'not_applicable_industry'))
 

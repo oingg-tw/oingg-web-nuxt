@@ -56,6 +56,8 @@ const props = defineProps<{
   // 第三條線，畫在右軸（registry 的 rightMetricCode；名稱、單位、期別由呼叫端從型錄取，理由同 compareTimeframes）
   // bar：右軸那一支畫成柱子、主指標畫成折線，不需要對照線（2026-11-19 股本變化：流通股數的柱子配年增率的線，registry 的 rightMetricBar）
   rightMetric?: { code: string; name: string; unit: string; timeframes: MetricsHistoryTimeframe[]; bar?: boolean }
+  // 只有這一支也畫成折線、樣子同杜邦圖的 ROE（METRIC_PAGES 的 line：ROE、資產報酬率、投入資本報酬率，2026-12-19）
+  line?: boolean
   // 金控改畫的那一支與它的名字（METRIC_PAGES 的 holdingMetricCode：資本適足率頁的金控集團資本適足率）。跟主指標同一次抓，畫哪一支由
   // drawnMetricCode 決定：指標速覽沒有那一頁的資料，所以圖自己判斷；同一次請求，金控也不會先閃一句「沒有資本適足率」
   holdingMetricCode?: string
@@ -294,7 +296,8 @@ watchChartEmpty(() => (emptyReason.value ? { symbol: props.symbol, chart: 'metri
 // 配色是 compare（主角用強調色、對照用灰，2026-10-07），見 StockMultiSeriesLineChart。右軸那一條的名稱帶單位：
 // 權益乘數 1.5 倍會穿過左軸 40% 附近的格線，圖例不寫「（倍）」就會被讀成百分比（同杜邦圖）
 const compareSeries = computed<LineSeriesSpec[]>(() => [
-  { code: metricCode.value, name: drawnTopic.value, lineType: 'solid', symbol: 'circle', marginCap: MARGIN_CAP_METRICS.has(props.metricCode) },
+  // 單支折線（line）照杜邦圖的 ROE 看多數期別（fenceCap），兩頁畫的同一條線才一樣
+  { code: metricCode.value, name: drawnTopic.value, lineType: 'solid', symbol: 'circle', marginCap: MARGIN_CAP_METRICS.has(props.metricCode), ...(props.line ? { fenceCap: true } : {}) },
   ...(compareCode.value ? [{ code: compareCode.value, name: props.compareName ?? '', lineType: 'dashed', symbol: 'triangle', marginCap: MARGIN_CAP_METRICS.has(compareCode.value) } satisfies LineSeriesSpec] : []),
   ...(rightCode.value && props.rightMetric
     ? [{
@@ -350,13 +353,14 @@ const { chartOption, capNote } = useMetricHistoryChartOption(
          分支間的註解併進 v-else 變成 Fragment，伺服器編譯卻丟掉它，只要畫的是佔位就 hydration 不一致 -->
     <div v-if="shortfall" class="stock-metric-history-chart-interactive__empty"><SharedEmptyState :description="shortfall" /></div>
     <StockMultiSeriesLineChart
-      v-else-if="comparePoints.length > 1 || (firstLoad && pairedCode)"
+      v-else-if="comparePoints.length > 1 || (line && points.length > 1) || (firstLoad && (pairedCode || line))"
       v-loading="pending && !firstLoad"
       class="stock-metric-history-chart-interactive__spaced"
       :loading="firstLoad"
       :entries="compareEntries"
       :series="compareSeries"
       palette="compare"
+      :hero="line && !pairedCode"
       :unit="unit"
       :unit-right="rightCode ? rightMetric?.unit : undefined"
       :format="value => (value === null ? '－' : `${formatSignificantDigits(value, 4)}${unit}`)"

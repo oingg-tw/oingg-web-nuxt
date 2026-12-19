@@ -4,6 +4,7 @@ import { chromium } from 'playwright'
 // metric-pages.ts 的 quickViewChartOf，能不能釘也讀它）。每種 kind 各釘一支，用指標速覽自己的「加入指標」彈窗釘（未登入，釘選只在記憶體）：
 //   - 2330：每一張卡都要畫出圖（SVG 裡有形狀，或現金循環時間軸的色段），不能落到只有標題的空卡
 //   - 2891（金控）：每一支都要有卡——三率、流動資產這些拆不開的是空狀態卡，不是整格消失；杜邦分析畫 ROE、資產報酬率、權益乘數（2026-11-19）
+//   - ROE 卡只畫 ROE 一條線；杜邦分析切得到「淨利率三項」，金控沒有這個切換（2026-12-19，甲＋切換二）
 //   - 彈窗裡沒有純表格頁（填權填息、三大報表）
 //   - 近期新聞（2026-11-16 起能釘，不在預設）：2330 列出新聞，卡片不比旁邊的圖表卡高
 //   - 重大訊息（2026-11-30 起能釘，不在預設）：列出公告，卡片不比旁邊的圖表卡高，多的在卡片裡捲
@@ -185,6 +186,20 @@ for (const { code, needChart } of [{ code: '2330', needChart: true }, { code: '2
     if (!needChart && labels.includes('杜邦分析')) {
       const dupontCard = cardOf(page, '杜邦分析')
       expect(code, '金控的杜邦分析畫出 ROE、資產報酬率、權益乘數', await waitFor(async () => await hasChart(dupontCard) && (await dupontCard.getByText('資產報酬率').count()) > 0 && (await dupontCard.getByText('稅後淨利率').count()) === 0))
+    }
+    // ROE 卡只畫 ROE 一條線、杜邦圖切得到淨利率三項（2026-12-19，使用者選「甲＋切換二」）；金控沒有這個切換
+    if (labels.includes('杜邦分析')) {
+      const dupontCard = cardOf(page, '杜邦分析')
+      const toMargin = dupontCard.getByRole('radio', { name: '淨利率三項' })
+      if (needChart) {
+        const roeCard = cardOf(page, 'ROE')
+        expect(code, 'ROE 卡只有 ROE 一條線', await waitFor(async () => await hasChart(roeCard) && (await roeCard.getByText('資產報酬率').count()) === 0 && (await roeCard.getByText('權益乘數').count()) === 0))
+        await dupontCard.getByText('淨利率三項').click()
+        expect(code, '杜邦分析切到淨利率三項：稅後淨利率與它的三個來源', await waitFor(async () => await toMargin.isChecked() && (await dupontCard.getByText('稅務負擔').count()) > 0 && (await dupontCard.getByText('權益乘數').count()) === 0))
+        await dupontCard.getByText('ROE 三項').click()
+      } else {
+        expect(code, '金控的杜邦分析沒有淨利率三項的切換', (await toMargin.count()) === 0)
+      }
     }
     // 新聞卡、重大訊息卡跟圖表卡的骨架一樣高（StockNewsCard、StockAnnouncementsCard）：桌機兩欄時不把同一列撐高。量法同基本資料卡，先取消拉伸
     for (const listCard of ['近期新聞', '重大訊息'].filter(label => labels.includes(label))) {
