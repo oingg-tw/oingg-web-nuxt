@@ -60,12 +60,13 @@ const latestWarning = computed(() => events.value.find(event => event.distributi
           </tr>
         </tbody>
       </SharedTable>
-      <p v-if="beforeRule" class="hub-answer">2023 年 11 月 1 日起，證交所規定 ETF 配息要在除息前公告預估的收益分配組成（臺證上二字第 1120018011 號公告）；在這之前多半沒有公告，所以更早的 {{ beforeRule }} 次配息不列在表裡，每次配多少見「配息」頁。</p>
-      <p class="hub-answer">收益平準金是新申購的人買進時付的錢、已實現資本利得是賣股票的價差，兩者都來自基金的本金與資產，不是持股配發的股利或利息。</p>
+      <!-- 附註原文是卡片，放在兩段說明前面：卡片前只放答句（Text before a card） -->
       <details v-if="latestWarning" class="app-card app-disclosure etf-composition__note">
         <summary>投信公告附註（原文）</summary>
         <blockquote class="etf-composition__warning">{{ latestWarning }}</blockquote>
       </details>
+      <p v-if="beforeRule" class="hub-answer">2023 年 11 月 1 日起，證交所規定 ETF 配息要在除息前公告預估的收益分配組成（臺證上二字第 1120018011 號公告）；在這之前多半沒有公告，所以更早的 {{ beforeRule }} 次配息不列在表裡，每次配多少見「配息」頁。</p>
+      <p class="hub-answer">收益平準金是新申購的人買進時付的錢、已實現資本利得是賣股票的價差，兩者都來自基金的本金與資產，不是持股配發的股利或利息。</p>
     </StockQuestionSection>
   </EtfPage>
 </template>
