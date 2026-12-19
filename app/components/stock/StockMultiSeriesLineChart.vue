@@ -206,11 +206,11 @@ const fencedAxis = (axisIndex: number) => props.series.some(series => series.fen
 const capBounds = computed(() => [0, 1].map((axisIndex) => {
   const capped = props.series.filter(series => capsAxis(series) && axisIndexOf(series) === axisIndex)
   if (!capped.length) return null
-  const values = props.entries.flatMap(entry => capped.flatMap((series) => {
+  const groups = capped.map(series => props.entries.flatMap((entry) => {
     const value = entry.values[series.code]?.value
     return value == null ? [] : [value]
   }))
-  return fencedAxis(axisIndex) ? fenceBounds(values) : marginBounds(values)
+  return fencedAxis(axisIndex) ? fenceBounds(groups) : marginBounds(groups.flat())
 }))
 const capOf = (series: LineSeriesSpec, value: number | null) => (capsAxis(series) && value !== null ? cappedPoint(value, capBounds.value[axisIndexOf(series)]!) : null)
 // 截到邊上的點換成箭頭，往裡收半個箭頭，不被繪圖區切掉

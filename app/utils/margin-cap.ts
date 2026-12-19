@@ -35,31 +35,38 @@ export function cappedPoint(value: number, bounds: MarginBounds | null): { value
 // 沒有離群值（多數公司）就不截。邊界只決定這一段怎麼畫，提示框與表格照舊是原數字
 export const FENCE_NOTE = '超出範圍'
 
-export function fenceBounds(values: number[]): MarginBounds | null {
+export function fenceBounds(groups: number[][]): MarginBounds | null {
+  const values = groups.flat()
   if (values.length < 4) return null
-  const sorted = [...values].sort((a, b) => a - b)
-  const quantile = (p: number) => {
-    const at = (sorted.length - 1) * p
-    const low = Math.floor(at)
-    return sorted[low]! + (sorted[Math.ceil(at)]! - sorted[low]!) * (at - low)
-  }
-  const q1 = quantile(0.25)
-  const q3 = quantile(0.75)
-  const reach = (q3 - q1) * 3
-  const inside = sorted.filter(value => value >= q1 - reach && value <= q3 + reach)
+  // 每條線各自算界線（2026-12-19）：杜邦圖的「淨利率三項」同一軸有 −40～7% 的淨利率與 80～99% 的兩個負擔，放在一起算四分位距
+  // 大到 2731 的稅務負擔 197% 也在界線內，軸撐到 200。各自界線內的點合起來定軸，超出這個範圍的才截
+  const inside = groups.flatMap((group) => {
+    if (group.length < 4) return group
+    const sorted = [...group].sort((a, b) => a - b)
+    const quantile = (p: number) => {
+      const at = (sorted.length - 1) * p
+      const low = Math.floor(at)
+      return sorted[low]! + (sorted[Math.ceil(at)]! - sorted[low]!) * (at - low)
+    }
+    const q1 = quantile(0.25)
+    const q3 = quantile(0.75)
+    const reach = (q3 - q1) * 3
+    return sorted.filter(value => value >= q1 - reach && value <= q3 + reach)
+  }).sort((a, b) => a - b)
   if (!inside.length) return null
-  const below = sorted[0]! < inside[0]!
-  const above = sorted.at(-1)! > inside.at(-1)!
+  const below = values.some(value => value < inside[0]!)
+  const above = values.some(value => value > inside.at(-1)!)
   if (!below && !above) return null
   let min = Math.min(0, inside[0]!)
   let max = Math.max(0, inside.at(-1)!)
   const pad = (max - min) * 0.12 || 1
   if (below) min -= pad
   if (above) max += pad
-  // 刻度間距：1、2、2.5、5 乘上十的次方，切成約五格
+  // 刻度間距：1、2、2.5、5 乘上十的次方裡最接近五格的那個（取第一個不小於的，2731 的 31 會跳到 50，軸頂多出一大格）
   const raw = (max - min) / 5
   const magnitude = 10 ** Math.floor(Math.log10(raw))
-  const step = [1, 2, 2.5, 5, 10].map(multiple => multiple * magnitude).find(candidate => candidate >= raw)!
+  const step = [1, 2, 2.5, 5, 10].map(multiple => multiple * magnitude)
+    .reduce((best, candidate) => (Math.abs(Math.log(candidate / raw)) < Math.abs(Math.log(best / raw)) ? candidate : best))
   return {
     ...(below ? { min: Math.floor(min / step) * step } : {}),
     ...(above ? { max: Math.ceil(max / step) * step } : {})
