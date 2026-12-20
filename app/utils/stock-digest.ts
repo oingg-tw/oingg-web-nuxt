@@ -244,7 +244,8 @@ function valuationClause(summary: StockSummary | null, percentiles: StockDigestP
     parts.push(`${valuation.dividendYield === 0 ? ZERO_YIELD_TEXT : `現金殖利率 ${valuation.dividendYield.toFixed(2)}%`}${dated}`)
   }
   if (!parts.length) return null
-  return `${parts.join('、')}（${valuation.tradeDate}）`
+  // 負號用「−」（虧損公司的即時本益比在數據中台改成空值之前是負的，搜尋摘要寫成「本益比 -16.12 倍」，2026-12-20）
+  return minusSign(`${parts.join('、')}（${valuation.tradeDate}）`)
 }
 
 function yieldClause(summary: StockSummary | null): string | null {

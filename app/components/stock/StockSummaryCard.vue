@@ -135,7 +135,7 @@ const qrDialogVisible = ref(false)
        card's own top/bottom whitespace. -->
   <el-card class="summary-card" shadow="never">
     <div class="summary-card__corner-right">
-      <!-- `warning`（琥珀色）是全站收藏／星號的既有顏色（StockExDividendCard 也用）；`plain` 未收藏時是主題正確的描邊、收藏後整顆
+      <!-- `warning`（琥珀色）是全站收藏／星號的既有顏色；`plain` 未收藏時是主題正確的描邊、收藏後整顆
            填色，不新增色票（2026-09-14，預設灰圓鈕在深色模式像沒樣式的灰點）。2026-09-19 起圖示＋可見文字，不需要 aria-label。
            桌機限定——手機用上面那一列。 -->
       <el-popover

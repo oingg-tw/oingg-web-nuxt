@@ -2,7 +2,7 @@
 // 近四季跨到只申報半年報那一年時提示框寫的原因，與頭尾修掉、中間留著
 // Run: node scripts/check-null-reason.mjs
 import assert from 'node:assert/strict'
-import { NULL_REASON_LABELS, mergedPeriodNotesText, nullReasonShortText, nullValueAnswer, periodNotesText, periodNoteText, semiannualWindowNote, screenerNullText } from '../app/utils/metric-null-reason.ts'
+import { NULL_REASON_LABELS, mergedPeriodNotesText, nonPositiveBaseAnswer, nullReasonShortText, nullValueAnswer, periodNotesText, periodNoteText, semiannualWindowNote, screenerNullText } from '../app/utils/metric-null-reason.ts'
 import { historyTableText, trimEmptyEnds, undisclosedQuarter } from '../app/utils/metric-history-points.ts'
 import { withPeriodFacts } from '../shared/utils/metrics-history.ts'
 
@@ -167,6 +167,11 @@ assert.equal(mergedPeriodNotesText([missing(totalOnly), undefined, missing()], t
 // 指標頁的答句：最新一期沒有數字時說原因，格子的字（無法計算／不適用／未申報）跟表格同一個；不認得的原因、沒有原因、超過 80 字的交回呼叫端
 assert.equal(nullValueAnswer('範例', '2025 年（年度）', '盈餘發放率', 'insufficient_history'), '範例 2025 年（年度）的盈餘發放率無法計算：可比較的歷史資料深度不足。')
 assert.equal(nullValueAnswer('範例', '2026 Q1（單季）', '每股盈餘', 'semiannual_only'), '範例 2026 Q1（單季）的每股盈餘不適用：興櫃公司只申報半年報，沒有第一、三季的單季財報。')
+// 河流圖三頁的基準是零或負的：說是哪個基準；別的原因、別的頁交給 nullValueAnswer
+assert.equal(nonPositiveBaseAnswer('連宇', '2026 Q3', '本益比', 'pe', 'zero_or_negative_denominator'), '連宇截至 2026 Q3 的近四季沒有獲利，所以沒有本益比。')
+assert.equal(nonPositiveBaseAnswer('範例', '2026 Q3', '股價淨值比', 'pb', 'zero_or_negative_denominator'), '範例 2026 Q3 的淨值是零或負的，所以沒有股價淨值比。')
+assert.equal(nonPositiveBaseAnswer('範例', '2026 Q3', '本益比', 'pe', 'missing_input'), null)
+assert.equal(nonPositiveBaseAnswer('範例', '2026 Q3', 'ROE', undefined, 'zero_or_negative_denominator'), null)
 assert.equal(nullValueAnswer('範例', '2025 年（年度）', '盈餘發放率', 'no_filing'), '範例 2025 年（年度）的盈餘發放率未申報：沒有申報 XBRL 財報，所以沒有數字。')
 assert.equal(nullValueAnswer('範例', '2025 年（年度）', '每股營業利益', 'eps_too_small_to_derive_shares'), null)
 // 數據中台後來開的三個原因（2026-12-01、12-09、12-12）：有句子、答句塞得進 80 字，格子照舊無法計算

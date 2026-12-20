@@ -300,7 +300,9 @@ const notApplicableAnswer = computed(() => (latest.value?.point?.nullReason === 
 // 2528 的答句說了口徑轉換，描述還是「營業現金流利潤率：無法計算、期別 近四季、資料期間 2026 Q3」）
 const nullAnswer = computed(() => {
   const point = latest.value?.point
-  return latest.value && point && point.value === null ? nullValueAnswer(stockShortName.value, `${periodLabel(latest.value, metricPage.timeframe)}（${timeframeLabel.value}）`, valueTopic.value, point.nullReason) : null
+  if (!latest.value || !point || point.value !== null) return null
+  const period = periodLabel(latest.value, metricPage.timeframe)
+  return nonPositiveBaseAnswer(stockShortName.value, period, valueTopic.value, metricPage.riverKind, point.nullReason) ?? nullValueAnswer(stockShortName.value, `${period}（${timeframeLabel.value}）`, valueTopic.value, point.nullReason)
 })
 
 const valueAnswer = computed(() => {

@@ -118,7 +118,7 @@ export async function useStockPageDigest(code: Ref<string>, page: StockSeriesPag
     for (const [name, series] of Object.entries(payload.groups)) {
       if (series) latest[name] = { timeframe: series.timeframe, entries: series.entries }
     }
-    // Nearest ex-date first — same pick StockExDividendCard.vue makes (the API doesn't sort).
+    // Nearest ex-date first — same pick the dividend page's 下次除權息 answer makes (the API doesn't sort).
     const notices = options.exDividendNotices?.value?.[code.value] ?? []
     const nextExDividend = notices.length ? [...notices].sort((a, b) => a.exDate.localeCompare(b.exDate))[0]! : null
     return buildStockPageDigest({

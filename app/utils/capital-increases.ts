@@ -100,7 +100,7 @@ export function payingAnswer(rows: PayingCapitalIncrease[]): string {
   return `${parts.join('；')}。`
 }
 
-// 個股配息頁「下次除權息」卡片下那一行（使用者 11-25「好 案照建議」：卡片只寫股利，這家公司有現增在進行時一行連到現增頁）：
+// 個股配息頁「下次除權息」答句下那一行（使用者 11-25「好 案照建議」：只寫股利，這家公司有現增在進行時一行連到現增頁）：
 // 還沒除權寫除權日，已除權寫繳款期間；沒有進行中的現增是 null
 export function stockCapitalIncreaseLine(data: CapitalIncreasesResponse, symbol: string): string | null {
   const upcoming = data.upcoming.find(row => row.symbol === symbol)

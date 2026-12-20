@@ -159,6 +159,20 @@ export function nullReasonShortText(nullReason: string | null | undefined): stri
 // 指標頁的答句，最新一期沒有數字時直接說原因（2026-12-03）。原本是「…為 無法計算、期別 年度、資料期間 2025 年、財報公告日 …」，原因只在
 // 表格儲存格的 title，手機看不到（3644 的盈餘發放率）。period 是寫好的期別，例如「2025 年（年度）」。不認得原因、沒有原因，或句子超過答句的
 // 80 字（check-lead-text，目前只有 eps_too_small_to_derive_shares）回 null，呼叫端照舊寫
+// 河流圖三頁（本益比、股價淨值比、股價營收比）的基準是零或負的（數據中台 zero_or_negative_denominator）：說是哪個基準，不寫「無法計算：分母為零或負值」。
+// 虧損時的本益比是負的，虧得越多越接近 0、看起來越便宜，比較與排序都沒有意義（使用者 2026-12-20「變成本損比就完全沒意義」）；交易所公布的本益比也留空。
+// key 是 METRIC_PAGES 的 riverKind，period 是寫好的期別（2026 Q3）
+const NON_POSITIVE_BASE: Record<string, (period: string) => string> = {
+  pe: period => `截至 ${period} 的近四季沒有獲利`,
+  pb: period => ` ${period} 的淨值是零或負的`,
+  ps: period => `截至 ${period} 的近四季沒有營收`
+}
+
+export function nonPositiveBaseAnswer(subject: string, period: string, topic: string, riverKind: string | undefined, nullReason: string | null | undefined): string | null {
+  const base = nullReason === 'zero_or_negative_denominator' && riverKind ? NON_POSITIVE_BASE[riverKind] : undefined
+  return base ? `${subject}${base(period)}，所以沒有${topic}。` : null
+}
+
 export function nullValueAnswer(subject: string, period: string, topic: string, nullReason: string | null | undefined): string | null {
   const reason = nullReason ? NULL_REASON_LABELS[nullReason] : undefined
   if (!reason) return null

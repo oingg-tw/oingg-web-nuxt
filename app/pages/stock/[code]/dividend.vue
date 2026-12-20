@@ -19,8 +19,8 @@ const { stock, profile, stockShortName, stockPending, summary } = useStockDetail
 // summary hadn't resolved when this ran), so the notices were never server-fetched and the
 // ex-date clause appeared only after hydration (found 2026-09-19).
 const { data: exDividendNotices } = useExDividendNotices(computed(() => [code.value]))
-// 現金增資不是股利，下次除權息不寫它；這家有現增在進行時，卡片下面一行連到現金增資頁（2026-11-26，使用者 11-25「好 案照建議」）。
-// 只是一行指引，讀不到就不畫、不跳讀取失敗；跟卡片一起出現，換頁時不會先畫卡片再被這一行推一次
+// 現金增資不是股利，下次除權息不寫它；這家有現增在進行時，答句下面一行連到現金增資頁（2026-11-26，使用者 11-25「好 案照建議」）。
+// 只是一行指引，讀不到就不畫、不跳讀取失敗；等除權息也讀到才一起出現，換頁時答句不會先出現再被這一行推一次
 const { data: capitalIncreases, status: capitalIncreaseStatus } = useFetch<CapitalIncreasesResponse>('/api/cached/market/capital-increases', {
   key: () => `capital-increases-${code.value}`,
   query: { symbols: code }
@@ -185,7 +185,8 @@ const exDividendAnswer = computed(() => {
     </StockQuestionSection>
 
     <StockQuestionSection id="stock-dividend-ex-date" question="下次除權息是什麼時候？" :answer="exDividendAnswer" answer-skeleton="目前查無排定的除權息。">
-      <StockExDividendCard :notices="exDividendReady ? exDividendNotices?.[code] ?? [] : null" />
+      <!-- 「下次除權息」卡片 2026-12-20 拿掉（使用者「按照建議執行」）：日期、現金股利、每張配股跟答句一字不差，沒排定時兩邊都是同一句。
+           發放日除息前多半還沒公告（12/21～1 月底 28 家普通股全空），能多寫的只剩「最後買進日」，寫在具名公司旁邊像在提醒買進，不寫 -->
       <p v-if="exDividendReady && capitalIncreaseLine" class="stock-dividend-page__capital-increase">
         {{ capitalIncreaseLine }}。<NuxtLink :to="`/calendar/capital-increases#ci-${code}`" class="hub-inline-link stock-dividend-page__more">看現金增資明細 ›</NuxtLink>
       </p>
