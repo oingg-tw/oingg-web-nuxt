@@ -1,7 +1,7 @@
 // 應收帳款帳齡（app/utils/receivables-aging.ts）：圖層名稱與順序、各層占比、答句，用 DEV 實測的三種口徑
 // Run: node scripts/check-receivables-aging.mjs
 import assert from 'node:assert/strict'
-import { agingAnswer, agingChartLayers, agingGap, agingLayerNames, agingOverdueAmounts, agingOverdueShares, agingPartial, agingRowLabel, agingShares, hasOverdueRatio } from '../app/utils/receivables-aging.ts'
+import { agingAnswer, agingChartLayers, agingGap, agingLayerNames, agingOverdueAmounts, agingOverdueShares, agingPartial, agingRowLabel, agingShares, hasOverdueRatio, isAllNotOverdueStated } from '../app/utils/receivables-aging.ts'
 
 const money = thousand => `${(thousand / 100000).toFixed(2)}億元`
 const bucket = (label, kind, group, fromDays, toDays, amount) => ({ label, kind, group, fromDays, toDays, amount })
@@ -64,6 +64,15 @@ assert.equal(agingAnswer(partial, money), '2024 Q1 財報只揭露帳齡 90 天�
 assert.equal(agingGap(partial, 'distribution'), true)
 assert.equal(agingPartial(tcc), false)
 assert.equal(agingPartial(spelled(['立帳日~30天', null, null], ['31天~60天', 31, 60])), false)
+
+// 1213 2025 Q1 起：財報沒有帳齡表、只說明都沒有逾期（all_not_overdue_stated，逾期占比 0、沒有分段）→ 逾期圖畫 0、不留白，答句照寫那一句
+const allCurrent = { fiscalYear: 2026, fiscalQuarter: 3, agingBasis: 'all_not_overdue_stated', total: null, overdueRatio: 0, overdueRatioNullReason: null, allowance: null, coversAllReceivables: true, buckets: [] }
+assert.equal(isAllNotOverdueStated(allCurrent), true)
+assert.equal(agingAnswer(allCurrent, money), '2026 Q3 財報沒有帳齡表，只說明應收帳款都沒有逾期。')
+assert.equal(agingGap(allCurrent, 'overdue'), false)
+const mixed = agingChartLayers([foxconn, allCurrent])
+assert.equal(mixed.mode, 'overdue')
+assert.deepEqual(mixed.layers.map(layer => layer.values[1]), [0, 0, 0])
 
 // 解析不了的分段：沒有占比，寫總額
 const unparsed = { ...tcc, agingBasis: 'unparsed', overdueRatioNullReason: 'unparsed_rows', buckets: [bucket('逾期365天', 'unknown', null, null, null, 100)] }

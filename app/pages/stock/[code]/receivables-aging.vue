@@ -49,6 +49,7 @@ const tooltipHeader = (index: number) => {
 }
 const tooltipNote = (index: number) => {
   const period = shown.value[index]?.period
+  if (period && isAllNotOverdueStated(period)) return ALL_NOT_OVERDUE_NOTE
   if (!period || !agingGap(period, chartMode.value)) return ''
   return chartMode.value === 'distribution' && agingPartial(period) ? '財報只揭露一部分天期，畫不出分布' : NULL_REASON_LABELS[period.overdueRatioNullReason ?? ''] ?? ''
 }
@@ -112,7 +113,7 @@ const footer = computed(() => ({
 const GUIDE = [
   '應收帳款帳齡是財報附註裡，把應收帳款依「逾期多久」分段的金額。逾期占比是逾期的金額除以未逾期加逾期；「個別評估」那一段（交易對象已有違約跡象）不照天數分，兩邊都不算。總額扣掉備抵損失，就是資產負債表上的應收帳款。',
   '分段的寫法有幾十種，歸成五段：未逾期、逾期 1～30 天、31～90 天、91～180 天、181 天以上；公司分得比較粗的（例如只寫「逾期 31 天以上」），照它自己的分段畫。有些公司照發票日（立帳日）算帳齡、不分有沒有逾期，這一頁寫「帳齡 N 天」；少數公司照信用風險階段揭露（12 個月預期信用損失、信用風險已顯著增加、已信用減損），這兩種都沒有逾期占比。',
-  '圖畫的是逾期的部分：每一季各逾期天數占未逾期加逾期的比率，疊起來就是逾期占比；未逾期的比率寫在答句與表格裡。沒有逾期占比的那幾季留白，滑過去會寫原因；整段都沒有逾期占比的公司，圖改畫各分段占總額的比率，沒有帳齡分段的季一樣留白。'
+  '圖畫的是逾期的部分：每一季各逾期天數占未逾期加逾期的比率，疊起來就是逾期占比；未逾期的比率寫在答句與表格裡。沒有逾期占比的那幾季留白，滑過去會寫原因；整段都沒有逾期占比的公司，圖改畫各分段占總額的比率，沒有帳齡分段的季一樣留白。財報沒有帳齡表、只說明應收帳款都沒有逾期的季，逾期占比是 0%，圖上畫成 0%。'
 ]
 </script>
 
@@ -129,7 +130,8 @@ const GUIDE = [
   >
     <template v-if="answer && latest">
       <StockQuestionSection id="stock-receivables-aging" :question="`${stockShortName}（${code}）的應收帳款收得回來嗎？`" :answer="answer">
-        <SharedChartCard :period="period">
+        <!-- 整段都是只說明都沒有逾期的季（沒有任何逾期分段）：沒有層可畫，只留答句 -->
+        <SharedChartCard v-if="chartView.layers.length" :period="period">
           <StockStackedBarChart
             :categories="shown.map(row => row.label)"
             :layers="chartView.layers"
@@ -142,7 +144,7 @@ const GUIDE = [
           />
         </SharedChartCard>
       </StockQuestionSection>
-      <StockQuestionSection id="stock-receivables-aging-table" :question="`${agingPeriodLabel(latest)} 各${rowHeader}的金額是多少？`">
+      <StockQuestionSection v-if="latest.buckets.length" id="stock-receivables-aging-table" :question="`${agingPeriodLabel(latest)} 各${rowHeader}的金額是多少？`">
         <SharedTable :label="`${stockShortName}${agingPeriodLabel(latest)}的應收帳款帳齡`">
           <thead>
             <tr>

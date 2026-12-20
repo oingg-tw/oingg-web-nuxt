@@ -19,7 +19,7 @@ export interface AgingBucket {
 export interface AgingPeriod {
   fiscalYear: number
   fiscalQuarter: number | null
-  // overdue、overdue_only、invoice_age、credit_stage、unparsed；null＝那一季沒有帳齡表（2018 的空季，not_in_filing_format，業務中台 917b607 起可以是 null）
+  // overdue、overdue_only、invoice_age、credit_stage、unparsed、all_not_overdue_stated（isAllNotOverdueStated）；null＝那一季沒有帳齡表（2018 的空季，not_in_filing_format，業務中台 917b607 起可以是 null）
   agingBasis: string | null
   total: number | null
   overdueRatio: number | null
@@ -109,6 +109,12 @@ export function agingOverdueShares(period: AgingPeriod): Record<string, number> 
   return Object.fromEntries(Object.entries(agingOverdueAmounts(period)).map(([name, amount]) => [name, amount / base * 100]))
 }
 
+// 財報沒有帳齡表、只說明應收帳款都沒有逾期的季（數據中台 2026-12-20 起列進來，逾期占比 0、沒有分段；使用者「好，這樣也比較能夠溯源到原始資料」：
+// 篩選已經寫 0%，帳齡頁原本看不到那幾季，1213 停在 2024 Q1）。逾期圖畫成 0%，提示框寫這一句；最新一季是這種時不放分段表。
+// 各家原文寫法不同（「均為未逾期」「均無逾期之情事」…），所以這句是轉述、不加引號
+export const ALL_NOT_OVERDUE_NOTE = '財報沒有帳齡表，只說明應收帳款都沒有逾期'
+export const isAllNotOverdueStated = (period: AgingPeriod) => period.agingBasis === 'all_not_overdue_stated'
+
 // 只揭露一部分天期的季（數據中台 2026-12-20）：發票日口徑、每一段都知道天數、最短的一段不從第 0 天開始。total 只是揭露的那幾段的合計、不是應收帳款總額
 //（1213 大飲 2021Q1～2024Q1 只申報「90天以上」、2022Q2 起是 0，資產負債表的淨額是 120～748 千元，頁面原本寫「應收帳款總額 0元」）。
 // 天數不明的段（1104「立帳日～30天」）當成有涵蓋，不然從立帳日算起的公司全都會被當成只揭露一部分
@@ -146,6 +152,7 @@ export const agingPeriodLabel = (period: AgingPeriod) => `${period.fiscalYear} Q
 // 答句（卡片前的文字只寫答案）：有逾期占比的寫還沒逾期與逾期各多少、備抵損失；發票日口徑寫帳齡最短那一段占多少；其他的寫總額。money 是千元的格式
 export function agingAnswer(period: AgingPeriod, money: (thousand: number) => string): string {
   const label = agingPeriodLabel(period)
+  if (isAllNotOverdueStated(period)) return `${label} ${ALL_NOT_OVERDUE_NOTE}。`
   if (period.overdueRatio !== null) {
     const allowance = period.allowance ? `；備抵損失 ${money(Math.abs(period.allowance))}` : ''
     return `${label} 應收帳款有 ${(100 - period.overdueRatio).toFixed(2)}% 還沒逾期，逾期占 ${period.overdueRatio.toFixed(2)}%${allowance}。`
