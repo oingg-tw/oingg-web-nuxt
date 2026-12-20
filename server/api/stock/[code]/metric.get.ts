@@ -33,11 +33,18 @@ export default defineEventHandler(async (event): Promise<StockMetricPageResponse
   // basis at all (dividendPayoutRatio/dividendCoverageRatio/shareholderYield) simply comes back
   // with zero entries and the page falls back to its TTM sentence — no need to know in advance
   // which metrics those are, and no second place to keep that list in sync.
-  // 上游後來對沒有單季的指標回 400 unsupported_timeframe（本益比、股價營收比…），不再回空陣列：那是「沒有單季」，
-  // 照舊退回近四季的句子、不記降級（2026-12-20，管理站轉來：本益比頁每開一次就記一筆 upstream_error）。
-  // shortcut: 每次算這種頁都會多打一次不進快取的 400；要省就改讀型錄的 fields 先判斷有沒有 Q
-  const noQuarterly = (error: unknown) => ((error as { data?: { code?: unknown } }).data?.code === 'unsupported_timeframe' ? null : Promise.reject(error))
   const holdingCodes = metricPage.holdingMetricCode ? [metricPage.holdingMetricCode] : []
+  // 上游後來對沒有單季的指標回 400 unsupported_timeframe（本益比、股價營收比…），不再回空陣列（2026-12-20，管理站轉來：
+  // 本益比頁每開一次就記一筆降級）。所以先看型錄有沒有單季（getQuarterlyMetricCodes，一小時更新一次的小清單）：主指標沒有就不打，
+  // 頁面照舊退回近四季的句子；其他沒有單季的代號不帶。清單跟其他讀取同時開始，只有單季這一次接在它後面。清單讀不到就照舊全部打
+  const quarterlyRequest = [metricPage.metricCode, ...holdingCodes, ...(metricPage.quarterlyGrowthMetricCode ? [metricPage.quarterlyGrowthMetricCode] : []), ...(metricPage.partsOnPage ? metricPage.partMetricCodes ?? [] : [])]
+  const quarterlyCodes = getQuarterlyMetricCodes().then(
+    withQuarterly => (withQuarterly.includes(metricPage.metricCode) ? quarterlyRequest.filter(metricCode => withQuarterly.includes(metricCode)) : []),
+    (error) => {
+      logPartialFailure(error)
+      return quarterlyRequest
+    }
+  )
   const [mainSeries, compareSeries, quarterly, provenance, riverLatest] = await Promise.all([
     // 母項與成分同一次取回（2026-09-28 的組成段）。metrics-history 一次最多 10 支，而最長的一組是
     // 營業費用的 1＋4——不設上限檢查是因為登記表就在同一個檔案裡，加到第十支會在這裡 400，當場看得到。
@@ -49,13 +56,8 @@ export default defineEventHandler(async (event): Promise<StockMetricPageResponse
     // 母項也一起沒了，/net-income-growth 只剩一個問句（指標頁一致性盤點時抓到）。對照是附加的一條線，取不到就少那條線，不能拖垮母項。
     // 不需要恆等式，所以分開取不會有快取世代的問題。
     metricPage.compareMetricCode ? settle(cachedMetricsHistory(code, metricPage.timeframe, [metricPage.compareMetricCode], STOCK_HISTORY_LIMIT)) : null,
-    settle(cachedMetricsHistory(
-      code,
-      'Q',
-      // 組成畫在這一頁的（partsOnPage，2026-12-08）：歷年表是單季，成分跟單季的母項同一次取回（同一個快取世代，恆等式才不會假性失敗）
-      [metricPage.metricCode, ...holdingCodes, ...(metricPage.quarterlyGrowthMetricCode ? [metricPage.quarterlyGrowthMetricCode] : []), ...(metricPage.partsOnPage ? metricPage.partMetricCodes ?? [] : [])],
-      STOCK_HISTORY_LIMIT
-    ).catch(noQuarterly)),
+    // 組成畫在這一頁的（partsOnPage，2026-12-08）：歷年表是單季，成分跟單季的母項同一次取回（同一個快取世代，恆等式才不會假性失敗）
+    settle(quarterlyCodes.then(codes => (codes.length ? cachedMetricsHistory(code, 'Q', codes, STOCK_HISTORY_LIMIT) : null))),
     // 計算依據（2026-10-01）。不帶條件直接打。
     //
     // 當天的兩次變化都已經過去，寫下來免得下一個人照舊註解推論：上游早上的白名單是 117 支、
