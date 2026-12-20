@@ -1,7 +1,7 @@
 // 應收帳款帳齡（app/utils/receivables-aging.ts）：圖層名稱與順序、各層占比、答句，用 DEV 實測的三種口徑
 // Run: node scripts/check-receivables-aging.mjs
 import assert from 'node:assert/strict'
-import { agingAnswer, agingChartLayers, agingGap, agingLayerNames, agingOverdueAmounts, agingOverdueShares, agingRowLabel, agingShares, hasOverdueRatio } from '../app/utils/receivables-aging.ts'
+import { agingAnswer, agingChartLayers, agingGap, agingLayerNames, agingOverdueAmounts, agingOverdueShares, agingPartial, agingRowLabel, agingShares, hasOverdueRatio } from '../app/utils/receivables-aging.ts'
 
 const money = thousand => `${(thousand / 100000).toFixed(2)}億元`
 const bucket = (label, kind, group, fromDays, toDays, amount) => ({ label, kind, group, fromDays, toDays, amount })
@@ -55,6 +55,15 @@ assert.equal(hasOverdueRatio([tcc]), false)
 const spelled = (...labels) => ({ ...tcc, buckets: labels.map(([label, from, to]) => bucket(label, 'invoice_age', null, from, to, 1)) })
 assert.deepEqual(agingLayerNames([spelled(['31天~60天', 31, 60], ['366天以上（註）', 366, null]), spelled(['31天～60天', 31, 60], ['366天以上(注)', 366, null]), spelled(['31-60天', 31, 60])]), ['帳齡 31～60 天', '帳齡 366 天以上'])
 assert.deepEqual(agingLayerNames([spelled(['立帳日~30天', null, null]), spelled(['立帳日～30天', null, null])]), ['帳齡 立帳日～30天'])
+
+// 1213 2024 Q1：只申報「90天以上」（數據中台 12-20：total 只是揭露的分段合計，資產負債表的淨額不是 0）→ 不寫總額、分布圖留白；
+// 天數不明的「立帳日～30天」當成有涵蓋
+const partial = { ...tcc, fiscalYear: 2024, fiscalQuarter: 1, total: 0, allowance: 0, buckets: [bucket('90天以上', 'invoice_age', null, 90, null, 0)] }
+assert.equal(agingPartial(partial), true)
+assert.equal(agingAnswer(partial, money), '2024 Q1 財報只揭露帳齡 90 天以上的應收帳款，合計 0.00億元。')
+assert.equal(agingGap(partial, 'distribution'), true)
+assert.equal(agingPartial(tcc), false)
+assert.equal(agingPartial(spelled(['立帳日~30天', null, null], ['31天~60天', 31, 60])), false)
 
 // 解析不了的分段：沒有占比，寫總額
 const unparsed = { ...tcc, agingBasis: 'unparsed', overdueRatioNullReason: 'unparsed_rows', buckets: [bucket('逾期365天', 'unknown', null, null, null, 100)] }

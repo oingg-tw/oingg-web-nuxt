@@ -62,8 +62,15 @@ const directors = computed(() => distribution.value?.directorsAndMajorShareholde
 const lots = (shares: number | null) => (shares === null ? '－' : groupThousands(Math.round(shares / 1000)))
 const count = (value: number | null) => (value === null ? '－' : groupThousands(value))
 
+// 董監質押有一期取自兩所的開放資料（數據中台 2026-12-20：對到 2026-07，其他月份是公開資訊觀測站），照政府資料開放授權條款第 1 版附件寫；
+// 提供機關照政府資料開放平臺的登記是證期局（證交所、櫃買中心 12-20 查的；平臺編號 43532、43533）
 const footer = computed(() => ({
-  sources: ['臺灣集中保管結算所：集保戶股權分散表', ...(pledgeText.value ? ['公開資訊觀測站：董監事持股與質押'] : []), ...(typeAnswer.value ? ['公開資訊觀測站：股權分散表'] : [])],
+  sources: [
+    '臺灣集中保管結算所：集保戶股權分散表',
+    ...(pledgeText.value ? ['公開資訊觀測站：董監事持股與質押', '金融監督管理委員會證券期貨局（2026）上市公司董事、監察人質權設定占董事及監察人實際持有股數彙總表、上櫃公司董事、監察人質權設定占董事及監察人實際持有股數彙總表'] : []),
+    ...(typeAnswer.value ? ['公開資訊觀測站：股權分散表'] : [])
+  ],
+  ...(pledgeText.value ? { links: [{ to: 'https://data.gov.tw/license', label: '政府資料開放授權條款第 1 版', external: true }] } : {}),
   freshness: latest.value ? `資料日期 ${latest.value.dataDate}` : null
 }))
 </script>

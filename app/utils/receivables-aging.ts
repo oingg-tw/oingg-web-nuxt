@@ -109,6 +109,15 @@ export function agingOverdueShares(period: AgingPeriod): Record<string, number> 
   return Object.fromEntries(Object.entries(agingOverdueAmounts(period)).map(([name, amount]) => [name, amount / base * 100]))
 }
 
+// 只揭露一部分天期的季（數據中台 2026-12-20）：發票日口徑、每一段都知道天數、最短的一段不從第 0 天開始。total 只是揭露的那幾段的合計、不是應收帳款總額
+//（1213 大飲 2021Q1～2024Q1 只申報「90天以上」、2022Q2 起是 0，資產負債表的淨額是 120～748 千元，頁面原本寫「應收帳款總額 0元」）。
+// 天數不明的段（1104「立帳日～30天」）當成有涵蓋，不然從立帳日算起的公司全都會被當成只揭露一部分
+// shortcut: 網站自己從分段推，數據中台加「分段涵蓋全部應收帳款」的欄位後改讀它（2026-12-20 請它加）
+export function agingPartial(period: AgingPeriod): boolean {
+  if (period.agingBasis !== 'invoice_age' || !period.buckets.length) return false
+  return period.buckets.every(bucket => bucket.fromDays !== null && bucket.fromDays > 0)
+}
+
 // 三種圖：逾期占比（overdue）、100% 的分布（distribution）、逾期各段的金額（amounts，2026-12-13：只列逾期的季算不出占比，
 // 仁寶 2324 的 47 季都是。12-14 數據中台驗過資產負債表的應收帳款不能當分母：附註的範圍每家不一樣，所以這種季一直畫金額）
 export type AgingChartMode = 'overdue' | 'distribution' | 'amounts'
@@ -119,7 +128,7 @@ export type AgingChartMode = 'overdue' | 'distribution' | 'amounts'
 export function agingGap(period: AgingPeriod, mode: AgingChartMode): boolean {
   if (mode === 'overdue') return period.overdueRatio === null
   if (mode === 'amounts') return period.agingBasis !== 'overdue_only'
-  return !period.buckets.length || period.agingBasis === 'overdue_only'
+  return !period.buckets.length || period.agingBasis === 'overdue_only' || agingPartial(period)
 }
 
 // 區間裡有逾期占比就畫逾期的部分；整段都沒有時看區間裡最新一季有分段的：只列逾期就畫逾期各段的金額，跟答句說的那一季同一種，其他畫 100% 的分布。
@@ -147,6 +156,7 @@ export function agingAnswer(period: AgingPeriod, money: (thousand: number) => st
     ? [...period.buckets].filter(bucket => bucket.kind === 'invoice_age').sort((a, b) => (a.fromDays ?? 0) - (b.fromDays ?? 0))[0]
     : undefined
   const total = period.total ?? 0
+  if (youngest && agingPartial(period)) return `${label} 財報只揭露帳齡 ${agingLayerName(youngest).replace(/^帳齡 ?/, '')}的應收帳款，合計 ${money(total)}。`
   if (youngest?.amount != null && total > 0) return `${label} 應收帳款有 ${(youngest.amount / total * 100).toFixed(2)}% 帳齡在 ${agingLayerName(youngest).replace(/^帳齡 ?/, '')}。`
   return `${label} 應收帳款總額 ${money(total)}。`
 }

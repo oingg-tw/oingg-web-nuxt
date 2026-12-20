@@ -49,7 +49,8 @@ const tooltipHeader = (index: number) => {
 }
 const tooltipNote = (index: number) => {
   const period = shown.value[index]?.period
-  return period && agingGap(period, chartMode.value) ? NULL_REASON_LABELS[period.overdueRatioNullReason ?? ''] ?? '' : ''
+  if (!period || !agingGap(period, chartMode.value)) return ''
+  return chartMode.value === 'distribution' && agingPartial(period) ? '財報只揭露一部分天期，畫不出分布' : NULL_REASON_LABELS[period.overdueRatioNullReason ?? ''] ?? ''
 }
 
 const answer = computed(() => (latest.value ? agingAnswer(latest.value, money) : null))
@@ -60,18 +61,22 @@ const emptyAnswer = computed(() => (profile.value?.sectorCode === '17'
 
 // 照信用風險階段揭露的那一季，表頭與問句不寫「帳齡」
 const rowHeader = computed(() => (latest.value?.agingBasis === 'credit_stage' ? '信用風險階段' : '帳齡'))
-// 只列逾期的季（overdue_only）：加總只是逾期合計，寫「逾期合計」；備抵損失不知道對的是哪一塊，不算占比也不算淨額
+// 只列逾期的季（overdue_only）：加總只是逾期合計，寫「逾期合計」；只揭露一部分天期的季（agingPartial，2026-12-20）寫「揭露的分段合計」。
+// 兩種的備抵損失都不知道對的是哪一塊，不算占比也不算淨額
 const overdueOnlyLatest = computed(() => latest.value?.agingBasis === 'overdue_only')
+const partialLatest = computed(() => !!latest.value && (overdueOnlyLatest.value || agingPartial(latest.value)))
+const totalLabel = computed(() => (overdueOnlyLatest.value ? '逾期合計' : partialLatest.value ? '揭露的分段合計' : '總額'))
 const tableRows = computed(() => {
   const period = latest.value
-  if (!period?.total) return []
-  const pct = (thousand: number) => `${minusSign((thousand / period.total! * 100).toFixed(2))}%`
+  // 合計是 0 的季（1213 2022Q2～2024Q1 只揭露「90天以上」且是 0）照樣列，占比寫「－」；原本整張表只剩表頭
+  if (!period || period.total === null) return []
+  const pct = (thousand: number) => (period.total ? `${minusSign((thousand / period.total * 100).toFixed(2))}%` : '－')
   return [
     ...period.buckets.map(bucket => ({ label: agingRowLabel(bucket), amount: bucket.amount === null ? '－' : money(bucket.amount), share: bucket.amount === null ? '－' : pct(bucket.amount), strong: false })),
-    { label: overdueOnlyLatest.value ? '逾期合計' : '總額', amount: money(period.total), share: '100.00%', strong: true },
+    { label: totalLabel.value, amount: money(period.total), share: period.total ? '100.00%' : '－', strong: true },
     ...(period.allowance ? [
-      { label: '備抵損失', amount: money(period.allowance), share: overdueOnlyLatest.value ? '－' : pct(period.allowance), strong: false },
-      ...(overdueOnlyLatest.value ? [] : [{ label: '淨額', amount: money(period.total + period.allowance), share: '', strong: true }])
+      { label: '備抵損失', amount: money(period.allowance), share: partialLatest.value ? '－' : pct(period.allowance), strong: false },
+      ...(partialLatest.value ? [] : [{ label: '淨額', amount: money(period.total + period.allowance), share: '', strong: true }])
     ] : [])
   ]
 })
@@ -143,7 +148,7 @@ const GUIDE = [
             <tr>
               <th scope="col">{{ rowHeader }}</th>
               <th scope="col" class="seo-table__num">金額</th>
-              <th scope="col" class="seo-table__num">{{ overdueOnlyLatest ? '占逾期合計' : '占總額' }}</th>
+              <th scope="col" class="seo-table__num">{{ `占${totalLabel}` }}</th>
             </tr>
           </thead>
           <tbody>
