@@ -210,7 +210,9 @@ const noBandsText = computed(() => {
   switch (river.value?.nullReason) {
     case 'missing_input': return `${baseLabel.value}無法計算（缺少計算所需資料）${tail}`
     case 'zero_or_negative_denominator': return `${baseLabel.value}是零或負的${spec.value.negativeHint}${tail}`
-    case 'insufficient_history': return `這段期間沒有收盤價（例如停止交易）${tail}`
+    // 兩種情況（數據中台 2026-12-21）：這段期間沒有收盤價（例如停止交易），或有收盤價、每股基準要的財報還不夠（剛登錄興櫃還沒有財報；
+    // 淨值比的近四季平均碰到掛牌前沒有股數的季，7478e9db 起，例 7924）。原本只寫前一種，後一種被說成沒有收盤價
+    case 'insufficient_history': return `這段期間沒有收盤價，或${baseLabel.value}需要的財報還不夠（例如剛掛牌）${tail}`
     default: return `${baseLabel.value}尚無資料${tail}`
   }
 })
