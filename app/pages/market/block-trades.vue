@@ -60,7 +60,7 @@ const GUIDE = [
         </tbody>
       </SharedTable>
       <p class="hub-answer hub-sources">
-        資料來源：臺灣證券交易所（2026）鉅額交易日成交資訊、證券櫃檯買賣中心（2026）上櫃鉅額交易日成交資訊，依<a href="https://data.gov.tw/license" target="_blank" rel="noopener noreferrer" class="hub-inline-link">政府資料開放授權條款第 1 版（另開新視窗）</a>提供的開放資料。
+        資料來源：金融監督管理委員會證券期貨局（2026）鉅額交易日成交資訊、上櫃鉅額交易日成交資訊，依<a href="https://data.gov.tw/license" target="_blank" rel="noopener noreferrer" class="hub-inline-link">政府資料開放授權條款第 1 版（另開新視窗）</a>提供的開放資料。
       </p>
     </section>
 

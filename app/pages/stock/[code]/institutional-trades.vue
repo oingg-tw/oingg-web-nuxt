@@ -40,7 +40,8 @@ const { breadcrumbs } = useStockPageSeo({
 })
 
 const footer = {
-  sources: ['證券櫃檯買賣中心（2026）上櫃股票三大法人買賣明細'],
+  // 提供機關照政府資料開放平臺的登記是證期局、名稱多「資訊」兩字（平臺編號 11856，櫃買中心 2026-12-20 查的）
+  sources: ['金融監督管理委員會證券期貨局（2026）上櫃股票三大法人買賣明細資訊'],
   links: [{ to: 'https://data.gov.tw/license', label: '政府資料開放授權條款第 1 版', external: true }],
   disclaimer: '以上數字依政府資料開放授權條款第 1 版，取自證券櫃檯買賣中心的開放資料，不代表本站對此個股之評等或投資建議。'
 }

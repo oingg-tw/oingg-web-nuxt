@@ -148,7 +148,8 @@ const footer = computed(() => ({
     ...(staffPayText.value ? ['公開資訊觀測站：非擔任主管職務之全時員工薪資資訊'] : []),
     ...(businessGroup.value?.group ? ['公開資訊觀測站：財務報告附註（子公司、被投資公司與關係人；集團由本站串接）'] : []),
     ...(governmentNote.value ? ['公開資訊觀測站：股權分散表、財務報告附註（公股事業由本站逐家判斷）'] : []),
-    ...(regulatoryText.value ? [`臺灣證券交易所（2026）${regulatoryDatasets('上市')}`, `證券櫃檯買賣中心（2026）${regulatoryDatasets('上櫃')}`] : [])
+    // 提供機關照政府資料開放平臺的登記，六份都是證期局（兩所 2026-12-20 查的），兩所只提供 API
+    ...(regulatoryText.value ? [`金融監督管理委員會證券期貨局（2026）${regulatoryDatasets('上市')}${regulatoryDatasets('上櫃')}`] : [])
   ],
   freshness: detail.value?.generatedDate ? `出表日 ${detail.value.generatedDate}` : null,
   links: regulatoryText.value ? [{ to: 'https://data.gov.tw/license', label: '政府資料開放授權條款第 1 版', external: true }] : []
