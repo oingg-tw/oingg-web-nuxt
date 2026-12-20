@@ -73,7 +73,8 @@ export function historyTableText(options: { shortName: string; code: string; top
   const basis = options.basis ? `（${options.basis}）` : ''
   return {
     question: `${options.shortName}的${options.topic}歷年變化如何？`,
-    answer: `${options.basis ?? ''}共 ${options.count} ${options.countUnit ?? '期'}，涵蓋 ${options.from} 至 ${options.to}。`,
+    // 「至」前面是中文字不空格（2012 年至 2025 年），是英數字才空（2021 Q4 至 2026 Q3）
+    answer: `${options.basis ?? ''}共 ${options.count} ${options.countUnit ?? '期'}，涵蓋 ${options.from}${/[\dA-Za-z]$/.test(options.from) ? ' ' : ''}至 ${options.to}。`,
     label: `${options.shortName} ${options.code} 的${options.topic}逐期數據${basis}`
   }
 }

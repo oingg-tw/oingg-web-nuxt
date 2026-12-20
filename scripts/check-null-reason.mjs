@@ -3,7 +3,7 @@
 // Run: node scripts/check-null-reason.mjs
 import assert from 'node:assert/strict'
 import { NULL_REASON_LABELS, mergedPeriodNotesText, nullReasonShortText, nullValueAnswer, periodNotesText, periodNoteText, semiannualWindowNote, screenerNullText } from '../app/utils/metric-null-reason.ts'
-import { trimEmptyEnds, undisclosedQuarter } from '../app/utils/metric-history-points.ts'
+import { historyTableText, trimEmptyEnds, undisclosedQuarter } from '../app/utils/metric-history-points.ts'
 import { withPeriodFacts } from '../shared/utils/metrics-history.ts'
 
 // 只在半年報揭露的資本適足率：Q1、Q3 沒有值整期拿掉，有值照留；其他指標的空季照舊是缺口
@@ -193,5 +193,10 @@ assert.equal(mergedPeriodNotesText([unlisted, unlisted, unlisted]), `${UNLISTED}
 assert.equal(nullValueAnswer('範例', '2025 年（年度）', '盈餘發放率', 'unlisted_period'), `範例 2025 年（年度）的盈餘發放率無法計算：${UNLISTED}。`)
 assert.equal(screenerNullText('holdingDividendGrowthRate.3Y_EOD', 'unlisted_period'), '未滿 3 年')
 assert.equal(screenerNullText('dividendPayoutRatio.FY', 'unlisted_period'), null)
+
+// 歷史表的答句：「至」前面是中文字不空格、是英數字才空（2026-12-20）
+const span = (from, to) => historyTableText({ shortName: '範例', code: '0000', topic: '現金股利', count: 14, countUnit: '個年度', from, to }).answer
+assert.equal(span('2012 年', '2025 年'), '共 14 個年度，涵蓋 2012 年至 2025 年。')
+assert.equal(span('2021 Q4', '2026 Q3'), '共 14 個年度，涵蓋 2021 Q4 至 2026 Q3。')
 
 console.log('check-null-reason: ok')

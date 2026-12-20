@@ -98,7 +98,8 @@ export function useStockPageSeo(options: StockPageSeoOptions) {
   const pagePath = computed(() => `/stock/${options.code.value}${options.pathSuffix}`)
   // 找不到或讀不到公司時 shortName 退回代號（useStockDetailSummary）：只寫一次代號，不寫成「3659 3659」（2026-12-11）
   const entity = computed(() => (options.shortName.value === options.code.value ? options.code.value : `${options.shortName.value} ${options.code.value}`))
-  const title = computed(() => `${entity.value} ${unref(options.titleKeywords) || options.topic}`)
+  // 找不到這家公司（頁面寫「找不到這檔股票」）時不寫指標的數字：下市的 5266 指標還讀得到，標題寫著每股盈餘、頁面卻說找不到（2026-12-20）
+  const title = computed(() => `${entity.value} ${(options.stock.value && unref(options.titleKeywords)) || options.topic}`)
   const description = computed(() => {
     const override = options.description?.value
     return override && override.length > 0 ? override : fallbackDescription(options.shortName.value, options.code.value, options.topic, options.summary?.value)

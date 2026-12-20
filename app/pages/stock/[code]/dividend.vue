@@ -96,7 +96,8 @@ const ownRangeText = computed(() => {
   const sorted = [...values].sort((a, b) => a - b)
   const median = sorted[Math.floor(sorted.length / 2)]!
   const from = yieldEntries.value[0]!.tradeDate.slice(0, 7)
-  if (sorted.at(-1) === 0) return `${from} 以來每個月月底的現金殖利率都是 0（${ZERO_YIELD_TEXT}）。`
+  // 前一句已經寫了「目前沒有可計入殖利率的現金股利」就不在括號裡再寫一次（3710，2026-12-20）
+  if (sorted.at(-1) === 0) return `${from} 以來每個月月底的現金殖利率都是 0${summary.value?.valuation?.dividendYield === 0 ? '' : `（${ZERO_YIELD_TEXT}）`}。`
   return `${from} 以來每月月底的現金殖利率介於 ${sorted[0]!.toFixed(2)}% 到 ${sorted.at(-1)!.toFixed(2)}%，中位數 ${median.toFixed(2)}%。`
 })
 const overviewAnswer = computed(() => joinSentences([todayYieldText.value, ownRangeText.value]))
