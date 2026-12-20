@@ -36,6 +36,11 @@ const company = series({
 const companyHidden = notApplicableSlugs(APPLICABILITY_PROBES, company)
 assert.deepEqual(new Set(companyHidden), new Set(['net-revenue', 'capital-adequacy', 'npl-ratio', 'npl-coverage', 'net-revenue-composition', 'asset-composition']))
 
+// 證券商：每股營業費用最新一期是申報格式沒有這一項（not_in_filing_format）→ 不列
+const broker = series({ TTM: [{ values: { operatingExpensePerShare: cell(null, 'not_in_filing_format'), grossMargin: cell(30.1) } }] })
+assert.ok(notApplicableSlugs(APPLICABILITY_PROBES, broker).includes('operating-expense'))
+assert.ok(!notApplicableSlugs(APPLICABILITY_PROBES, broker).includes('gross-margin'))
+
 // 最新一期才是判斷的那一格：舊的不適用、新的有值 → 列
 const changed = series({ TTM: [{ values: { grossMargin: NA } }, { values: { grossMargin: cell(12.3) } }] })
 assert.ok(!notApplicableSlugs(APPLICABILITY_PROBES, changed).includes('gross-margin'))

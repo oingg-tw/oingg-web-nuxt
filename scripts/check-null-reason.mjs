@@ -78,7 +78,7 @@ assert.equal(NULL_REASON_LABELS.standard_not_effective, '當時的會計準則�
 assert.equal(nullReasonShortText('standard_not_effective'), '不適用')
 // 申報格式沒有這項（數據中台 2026-12-13）：應收帳款逾期占比 2013、2018 兩整年。同一類，格子寫不適用；答句塞得進 80 字；篩選格子照舊「－」
 assert.equal(nullReasonShortText('not_in_filing_format'), '不適用')
-assert.equal(nullValueAnswer('範例', '2018 Q4（單季）', '應收帳款逾期占比', 'not_in_filing_format'), '範例 2018 Q4（單季）的應收帳款逾期占比不適用：當時的申報格式沒有這一項，每家公司都一樣，所以沒有數字。')
+assert.equal(nullValueAnswer('範例', '2018 Q4（單季）', '應收帳款逾期占比', 'not_in_filing_format'), '範例 2018 Q4（單季）的應收帳款逾期占比不適用：申報格式沒有這一項，所以沒有數字。')
 assert.equal(screenerNullText('receivablesOverdueRatio.Q', 'not_in_filing_format'), null)
 
 // 每一期的說明（2026-11-21）：數據中台的代碼與參數 → 句子；金額千元；同一句只寫一次；不認得的代碼不寫

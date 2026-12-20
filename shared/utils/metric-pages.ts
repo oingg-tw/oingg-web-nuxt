@@ -485,6 +485,7 @@ export function notApplicableSlugs(
 ): string[] {
   return probes.filter(probe => probe.codes.every((code) => {
     const cell = entriesOf(probe.timeframe).map(entry => entry.values[code]).filter(Boolean).at(-1)
-    return cell ? cell.value === null && cell.nullReason === 'not_applicable_industry' : probe.bankOnly
+    // 最新一期的申報格式沒有這一項也算（2026-12-20，證券、期貨商的每股營業費用：數據中台 not_in_filing_format）
+    return cell ? cell.value === null && (cell.nullReason === 'not_applicable_industry' || cell.nullReason === 'not_in_filing_format') : probe.bankOnly
   })).map(probe => probe.slug)
 }

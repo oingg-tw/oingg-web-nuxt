@@ -61,7 +61,7 @@ const pay = staffPayYears([payEntry(2018, 42605, 2009000, null), payEntry(2024, 
 assert.deepEqual(pay.map(year => year.fiscalYear), [2025, 2024, 2018])
 assert.equal(staffPayAnswer(pay), '2025 年非主管全時員工 74,988 人，平均薪資 407.2萬元、中位數 316.2萬元；平均比前一年多 20.08%。')
 assert.equal(staffPayAnswer(staffPayYears([payEntry(2024, 5239, 1102000, 948000), payEntry(2025, 5122, 981000, 845000)])), '2025 年非主管全時員工 5,122 人，平均薪資 98.1萬元、中位數 84.5萬元；平均比前一年少 10.98%。')
-assert.deepEqual(staffPayCell(pay[2].median, true), { text: '不適用', title: '當時的申報格式沒有這一項，每家公司都一樣，所以沒有數字' })
+assert.deepEqual(staffPayCell(pay[2].median, true), { text: '不適用', title: '申報格式沒有這一項，所以沒有數字' })
 assert.deepEqual(staffPayCell(pay[0].count, false), { text: '74,988', title: undefined })
 const gappy = staffPayYears([payEntry(2018, null, null, null, 'unlisted_period'), payEntry(2019, 100, 500000, 450000), payEntry(2020, null, null, null, 'no_filing'), payEntry(2021, 120, 520000, 470000)])
 assert.deepEqual(gappy.map(year => year.fiscalYear), [2021, 2020, 2019])
