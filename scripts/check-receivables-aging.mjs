@@ -44,7 +44,7 @@ const compal = { fiscalYear: 2026, fiscalQuarter: 3, agingBasis: 'overdue_only',
 assert.equal(agingAnswer(compal, money), '2026 Q3 逾期的應收帳款合計 18.78億元。')
 
 // 1101：發票日口徑，寫「帳齡」、不算逾期占比，答句寫帳齡最短那一段
-const tcc = { fiscalYear: 2026, fiscalQuarter: 3, agingBasis: 'invoice_age', total: 35699491, overdueRatio: null, overdueRatioNullReason: 'invoice_age_basis', allowance: null, buckets: [
+const tcc = { fiscalYear: 2026, fiscalQuarter: 3, agingBasis: 'invoice_age', total: 35699491, overdueRatio: null, overdueRatioNullReason: 'invoice_age_basis', allowance: null, coversAllReceivables: true, buckets: [
   bucket('91～180天', 'invoice_age', null, 91, 180, 9462513), bucket('0～90天', 'invoice_age', null, 0, 90, 25684763)
 ] }
 assert.deepEqual(agingLayerNames([tcc]), ['帳齡 0～90 天', '帳齡 91～180 天'])
@@ -56,14 +56,14 @@ const spelled = (...labels) => ({ ...tcc, buckets: labels.map(([label, from, to]
 assert.deepEqual(agingLayerNames([spelled(['31天~60天', 31, 60], ['366天以上（註）', 366, null]), spelled(['31天～60天', 31, 60], ['366天以上(注)', 366, null]), spelled(['31-60天', 31, 60])]), ['帳齡 31～60 天', '帳齡 366 天以上'])
 assert.deepEqual(agingLayerNames([spelled(['立帳日~30天', null, null]), spelled(['立帳日～30天', null, null])]), ['帳齡 立帳日～30天'])
 
-// 1213 2024 Q1：只申報「90天以上」（數據中台 12-20：total 只是揭露的分段合計，資產負債表的淨額不是 0）→ 不寫總額、分布圖留白；
-// 天數不明的「立帳日～30天」當成有涵蓋
-const partial = { ...tcc, fiscalYear: 2024, fiscalQuarter: 1, total: 0, allowance: 0, buckets: [bucket('90天以上', 'invoice_age', null, 90, null, 0)] }
+// 1213 2024 Q1：只申報「90天以上」（數據中台 12-20：total 只是揭露的分段合計，coversAllReceivables false）→ 不寫總額、分布圖留白
+const partial = { ...tcc, fiscalYear: 2024, fiscalQuarter: 1, total: 0, allowance: 0, coversAllReceivables: false, buckets: [bucket('90天以上', 'invoice_age', null, 90, null, 0)] }
 assert.equal(agingPartial(partial), true)
 assert.equal(agingAnswer(partial, money), '2024 Q1 財報只揭露帳齡 90 天以上的應收帳款，合計 0.00億元。')
 assert.equal(agingGap(partial, 'distribution'), true)
 assert.equal(agingPartial(tcc), false)
-assert.equal(agingPartial(spelled(['立帳日~30天', null, null], ['31天~60天', 31, 60])), false)
+// 只列逾期的季也是 false，但不算「只揭露一部分天期」（那種寫逾期合計）
+assert.equal(agingPartial({ ...compal, coversAllReceivables: false }), false)
 
 // 1213 2025 Q1 起：財報沒有帳齡表、只說明都沒有逾期（all_not_overdue_stated，逾期占比 0、沒有分段）→ 逾期圖畫 0、不留白，答句照寫那一句
 const allCurrent = { fiscalYear: 2026, fiscalQuarter: 3, agingBasis: 'all_not_overdue_stated', total: null, overdueRatio: 0, overdueRatioNullReason: null, allowance: null, coversAllReceivables: true, buckets: [] }
