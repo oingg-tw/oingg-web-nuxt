@@ -107,7 +107,8 @@ const labelAt = (index: number) => props.period?.labelOf(keys.value[index] ?? ''
 
 <style scoped>
 .shared-chart-card {
-  container-type: inline-size;
+  /* 取名 chart-card：卡片裡的圖要照卡片窄不窄（520，下面那條）調整時讀它，例如 StockDupontChart */
+  container: chart-card / inline-size;
   min-width: 0;
   margin-bottom: 16px;
 }

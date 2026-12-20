@@ -219,7 +219,7 @@ const BODY_DEFAULTS: Partial<Record<QuickViewChart['kind'], [string, string]>> =
   'solvency': LINES_BODY,
   'monthly-revenue': LINES_BODY,
   'monthly-revenue-growth': LINES_BODY,
-  // 杜邦（2026-12-19 加「ROE 三項／淨利率三項」切換）：窄卡片多一列切換鈕（控制項高度加間距 8）；金融業沒有切換，第一次會少這一列
+  // 杜邦（2026-12-19 加「ROE 三項／淨利率三項」切換）：窄卡片多一列切換鈕（控制項高度加間距 8）；沒有切換的公司（金融業等）圖補上那一列的高度（StockDupontChart），一樣高
   'dupont': ['calc(2 * var(--app-control-height) + 484px)', CHART_BODY],
   // 潰瘍指數（2026-12-08 甲：只畫潰瘍指數、控制列只有近N年）：2330 在 390 寬量到 476、1440 量到 384（控制列還是 32 的時候）
   'ulcer-index': ['calc(var(--app-control-height) + 444px)', 'calc(var(--app-control-height) + 352px)']

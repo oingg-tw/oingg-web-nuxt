@@ -466,16 +466,17 @@ const chartOption = computed(() => {
   width: 100%;
 }
 
+/* --line-chart-extra-height：呼叫的元件要圖再高一點時設（StockDupontChart：沒有切換鈕時補那一列） */
 .stock-multi-line-chart__frame {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  height: 400px;
+  height: calc(400px + var(--line-chart-extra-height, 0px));
 }
 
 @container (min-width: 438px) {
   .stock-multi-line-chart__frame {
-    height: 320px;
+    height: calc(320px + var(--line-chart-extra-height, 0px));
   }
 }
 

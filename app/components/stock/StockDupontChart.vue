@@ -84,7 +84,7 @@ const emptyReason = computed<'history' | 'none'>(() => (props.data.series?.entri
         <el-radio-button value="Q">單季</el-radio-button>
       </el-radio-group>
     </template>
-    <StockMultiSeriesLineChart v-if="ascending.length" :entries="shown" :series="lines" hero :palette="financial ? 'compare' : undefined" unit="%" :unit-right="lines === MARGIN_SERIES ? undefined : financial ? '倍' : '倍 / 次'" :format="fixedRateText" />
+    <StockMultiSeriesLineChart v-if="ascending.length" :class="{ 'stock-dupont-chart__plain': !hasMarginView }" :entries="shown" :series="lines" hero :palette="financial ? 'compare' : undefined" unit="%" :unit-right="lines === MARGIN_SERIES ? undefined : financial ? '倍' : '倍 / 次'" :format="fixedRateText" />
     <p v-else-if="emptyReason === 'history'" class="stock-dupont-chart__line">
       三項裡有一項還算不出來，所以暫時沒有這張圖。
     </p>
@@ -95,6 +95,15 @@ const emptyReason = computed<'history' | 'none'>(() => (props.data.series?.entri
 </template>
 
 <style scoped>
+/* 沒有「ROE 三項／淨利率三項」切換的公司（銀行、保險、金控，以及沒有 EBIT 利潤率的，例如 1409、2905）：窄卡片（SharedChartCard 的 520）
+   少一列控制項，圖補上那一列的高度，卡片跟有切換的一樣高。速覽的佔位與記下的高度一份用到所有公司，伺服器那一刻也分不出是哪一種，
+   高度不一樣的話換一家就跳一次（2026-12-20 量到 2881 比 2330 矮 44px） */
+@container chart-card not (min-width: 520px) {
+  .stock-dupont-chart__plain {
+    --line-chart-extra-height: calc(var(--app-control-height) + 8px);
+  }
+}
+
 .stock-dupont-chart__line {
   margin: 0;
   font-size: 1rem;
