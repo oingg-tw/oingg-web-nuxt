@@ -175,7 +175,7 @@ assert.equal(nonPositiveBaseAnswer('範例', '2026 Q3', 'ROE', undefined, 'zero_
 assert.equal(nullValueAnswer('範例', '2025 年（年度）', '盈餘發放率', 'no_filing'), '範例 2025 年（年度）的盈餘發放率未申報：沒有申報 XBRL 財報，所以沒有數字。')
 assert.equal(nullValueAnswer('範例', '2025 年（年度）', '每股營業利益', 'eps_too_small_to_derive_shares'), null)
 // 數據中台後來開的三個原因（2026-12-01、12-09、12-12）：有句子、答句塞得進 80 字，格子照舊無法計算
-assert.equal(nullValueAnswer('皇昌', '2026 Q3（近四季）', '自由現金流量', 'reporting_basis_changed'), '皇昌 2026 Q3（近四季）的自由現金流量無法計算：年中從個體財報改成合併財報（或反過來），累計數不能相減，換的那一季單季數字算不出來。')
+assert.equal(nullValueAnswer('皇昌', '2026 Q3（近四季）', '自由現金流量', 'reporting_basis_changed'), '皇昌 2026 Q3（近四季）的自由現金流量無法計算：前後財報的編法不一致（例如從個體改成合併，或停業單位的列法不同），累計數相減不出單季數字。')
 assert.equal(nullValueAnswer('長榮航', '2025 Q4（單季）', '每股研究發展費用', 'expenses_not_split_by_function'), '長榮航 2025 Q4（單季）的每股研究發展費用無法計算：財報的營業費用沒有拆成推銷、管理與研發，所以算不出來。')
 assert.equal(nullValueAnswer('範例', '2015 Q1（單季）', '每股股利收入', 'not_disclosed'), '範例 2015 Q1（單季）的每股股利收入無法計算：財報沒有揭露這一項。')
 assert.equal(nullReasonShortText('not_disclosed'), '無法計算')
