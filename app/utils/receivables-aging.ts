@@ -116,6 +116,8 @@ export function agingOverdueShares(period: AgingPeriod): Record<string, number> 
 // 各家原文寫法不同（「均為未逾期」「均無逾期之情事」…），所以這句是轉述、不加引號
 export const ALL_NOT_OVERDUE_NOTE = '財報沒有帳齡表，只說明應收帳款都沒有逾期'
 export const isAllNotOverdueStated = (period: AgingPeriod) => period.agingBasis === 'all_not_overdue_stated'
+// 這一季有東西可畫：有分段，或只說明都沒有逾期（沒有分段、逾期占比 0）。頁面切頭尾的空季用它，只看分段的話 1213 最新 7 季會被切掉
+export const agingHasData = (period: AgingPeriod) => period.buckets.length > 0 || isAllNotOverdueStated(period)
 
 // 只揭露一部分天期的季：發票日口徑、數據中台說分段沒有涵蓋全部應收帳款（coversAllReceivables false）。total 只是揭露的那幾段的合計、
 // 不是應收帳款總額（1213 大飲 2021Q1～2024Q1 只申報「90天以上」、2022Q2 起是 0，資產負債表的淨額是 120～748 千元，頁面原本寫「應收帳款總額 0元」；
