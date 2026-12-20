@@ -9,14 +9,17 @@ const { code, etf, text, num, values, shortName } = etfData
 
 const profile = computed(() => etf.value?.fundProfile ?? null)
 
+// 畫面上的答句只回答誰在管理：名稱與代號在問句、基金全名在下面的表格（長的有 41 字，00890B 的答句寫到 96 字，2026-12-20）；
+// 描述照舊從名稱與全名寫起
 const answer = computed(() => {
   const item = etf.value
   if (!item) return null
-  const parts = [`${shortName.value}（${code.value}）${item.fundName ? `全名「${item.fundName}」` : '是 ETF'}，由${item.issuerName}發行`]
+  const parts = [`由${item.issuerName}發行`]
   if (profile.value?.manager) parts.push(`經理人是${profile.value.manager}`)
   if (num('riskLevel') !== null) parts.push(`風險等級 ${etfRiskText(num('riskLevel'))}`)
   return `${parts.join('，')}。${profile.value ? '' : '集保還沒收錄它的經理人、保管機構與收益分配。'}`
 })
+const description = computed(() => etf.value && answer.value && `${shortName.value}（${code.value}）${etf.value.fundName ? `全名「${etf.value.fundName}」` : '是 ETF'}，${answer.value}`)
 
 const facts = computed<FactItem[]>(() => {
   const item = etf.value
@@ -47,7 +50,7 @@ const facts = computed<FactItem[]>(() => {
 </script>
 
 <template>
-  <EtfPage :etf-data="etfData" facet="profile" :description="answer">
+  <EtfPage :etf-data="etfData" facet="profile" :description="description">
     <StockQuestionSection id="etf-profile" :question="`${shortName}（${code}）是誰在管理？收益怎麼分配？`" :answer="answer">
       <SharedChartCard v-if="facts.length"><SharedFactList :items="facts" :label="`${shortName}的基本資料`" /></SharedChartCard>
     </StockQuestionSection>

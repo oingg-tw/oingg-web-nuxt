@@ -15,12 +15,13 @@ const answer = computed(() => {
   const lastYear = months.value.slice(0, 12)
   const highest = Math.max(...lastYear.map(row => row.highest))
   const lowest = Math.min(...lastYear.map(row => row.lowest))
-  return `${shortName.value}（${code.value}）${today !== null ? `最新折溢價 ${signed(today)}；` : ''}${year} 年 ${Number(month)} 月平均 ${signed(latest.average)}，近 ${lastYear.length} 個月單日最高 ${signed(highest)}、最低 ${signed(lowest)}。`
+  // 名稱與代號不寫在答句：問句已經寫了，長名稱的債券 ETF 會超過 80 字（00937B 82 字，2026-12-20）；描述照舊帶名稱
+  return `${today !== null ? `最新折溢價 ${signed(today)}；` : ''}${year} 年 ${Number(month)} 月平均 ${signed(latest.average)}，近 ${lastYear.length} 個月單日最高 ${signed(highest)}、最低 ${signed(lowest)}。`
 })
 </script>
 
 <template>
-  <EtfPage :etf-data="etfData" facet="premium" :description="answer">
+  <EtfPage :etf-data="etfData" facet="premium" :description="answer && `${shortName}（${code}）${answer}`">
     <StockQuestionSection id="etf-premium" :question="`${shortName}（${code}）的收盤價比淨值高還是低？`" :answer="answer">
       <EtfFacetChart v-if="data" :data="data" facet="premium" />
       <SharedTable v-if="months.length" :label="`${shortName}每月折溢價`" :caption="`${shortName} ${code} 每月折溢價的平均、單日最高與最低（新的在上）`">
