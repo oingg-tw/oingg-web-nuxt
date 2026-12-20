@@ -5,16 +5,18 @@
 //   upstream_timeout     業務中台逾時：我們等不到（12 秒），或它自己回 504
 //   upstream_unreachable 連不上業務中台（沒有回應）
 //   upstream_error       業務中台回了 504 以外的 5xx
+//   upstream_rejected    業務中台回了 4xx：它沒壞，是網站問了它不接受的東西（多半是網站的請求寫錯；2026-12-20 起，之前算 upstream_error）
 //   upstream_failed      讀上游失敗，但細節在中途被吞掉了（hub 的快取函式讀不到就回 null，路由再丟 503）
 //   app_error            我們自己的程式沒接住的例外
 // Cloud Run 平台自己回的（例如縮到 0 後「no available instance」）不會進到程式，指標裡那幾筆沒有 reason。
-export type HttpErrorReason = 'upstream_timeout' | 'upstream_unreachable' | 'upstream_error' | 'upstream_failed' | 'app_error'
+export type HttpErrorReason = 'upstream_timeout' | 'upstream_unreachable' | 'upstream_error' | 'upstream_rejected' | 'upstream_failed' | 'app_error'
 
 // 打業務中台失敗時的原因：ofetch 的 FetchError（逾時沒有狀態碼、上游回錯有狀態碼）
-export function upstreamFailureReason(error: unknown): 'upstream_timeout' | 'upstream_unreachable' | 'upstream_error' {
+export function upstreamFailureReason(error: unknown): 'upstream_timeout' | 'upstream_unreachable' | 'upstream_error' | 'upstream_rejected' {
   const e = (error ?? {}) as { name?: string; message?: string; statusCode?: number; status?: number }
   const status = e.statusCode ?? e.status
   if (status === 504 || /timeout|timed out|aborted/i.test(`${e.name ?? ''} ${e.message ?? ''}`)) return 'upstream_timeout'
+  if (status && status < 500) return 'upstream_rejected'
   return status ? 'upstream_error' : 'upstream_unreachable'
 }
 

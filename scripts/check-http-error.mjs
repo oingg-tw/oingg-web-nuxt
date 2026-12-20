@@ -18,6 +18,7 @@ assert(routeTemplate('/etf/00679b/expenses') === '/etf/:id/expenses', 'ETF 代�
 assert(upstreamFailureReason({ name: 'FetchError', message: '[GET] "/x": <no response> The operation was aborted due to timeout' }) === 'upstream_timeout', '我們等不到＝逾時')
 assert(upstreamFailureReason({ name: 'FetchError', statusCode: 504 }) === 'upstream_timeout', '上游自己回 504 也是逾時')
 assert(upstreamFailureReason({ name: 'FetchError', statusCode: 500 }) === 'upstream_error', '上游回其他 5xx')
+assert(upstreamFailureReason({ name: 'FetchError', statusCode: 400 }) === 'upstream_rejected', '上游回 4xx：網站問錯，不是上游壞了')
 assert(upstreamFailureReason({ name: 'FetchError', message: 'fetch failed' }) === 'upstream_unreachable', '沒有回應、不是逾時＝連不上')
 
 assert(isUpstreamFetchFailure({ name: 'TypeError', message: 'fetch failed' }), 'h3 包裝後留下的 fetch failed 認得出來')
@@ -86,6 +87,8 @@ assert(partialFailureRecord('/api/etf/0050', { statusCode: 404, request: '/etfs/
 const upstream503 = partialFailureRecord('/api/stock/2330/metric?slug=roe', Object.assign(new Error('[GET] "/stocks/2330/cyclicality-breakdown?x=1": 503 Service Unavailable'), { name: 'FetchError', statusCode: 503, request: '/stocks/2330/cyclicality-breakdown?x=1' }))
 assert(upstream503?.event === 'partial_failure' && upstream503.route === '/api/stock/:id/metric' && upstream503.upstream === '/stocks/:id/cyclicality-breakdown' && upstream503.reason === 'upstream_error' && upstream503.status === 503, '上游 503：route、upstream 是樣板，reason upstream_error')
 assert(upstream503?.message.startsWith('[partialFailure] /api/stock/:id/metric：') && !upstream503.detail.includes('?x=1'), 'message 固定開頭，detail 不帶網址與查詢字串')
+const rejected = partialFailureRecord('/api/stock/2482/metric?slug=pe-ratio', Object.assign(new Error('[GET] "/stocks/2482/metrics-history?metricCodes=peRatio&timeframe=Q": 400 Bad Request'), { name: 'FetchError', statusCode: 400, request: '/stocks/2482/metrics-history?metricCodes=peRatio&timeframe=Q' }))
+assert(rejected?.reason === 'upstream_rejected' && rejected.status === 400, '吞掉的上游 400：upstream_rejected')
 const timeout = partialFailureRecord('/api/etf/0050', Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' }))
 assert(timeout?.reason === 'upstream_timeout' && !('status' in timeout), '逾時：upstream_timeout，沒有 status')
 assert(partialFailureRecord('/api/stock/2330/logo', { statusCode: 503, request: 'https://storage.example.com/logos/manifest.json' })?.upstream === '/logos/manifest.json', '完整網址只留路徑，不記主機')
