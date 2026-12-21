@@ -7,6 +7,11 @@
 //   6. 控制項只有一個高度（2026-12-13，使用者：「input元件高度不一致，請盤點全站設計…抽出共用樣式統一管理更好」）：輸入框、下拉、數字框、
 //      日期框、按鈕（文字與連結按鈕除外）、分段鈕的高度只有 element-plus.css 開頭的 --app-control-height。頁面與元件不寫它們的 height／min-height（要寫就
 //      讀這個變數），不改 Element 的尺寸變數，輸入元件不帶 size（Element 的 large 輸入框字寫死 14px）。例外寫在 CONTROL_HEIGHT_EXCEPTIONS
+//   7. 先用現成的，再新增（2026-12-22，使用者：「希望建立元件庫復用機制，避免元件數量無限膨脹」；當時 156 個元件有 59 個只有一處在用）：
+//      - 沒有人用的元件要刪
+//      - 新的元件要有兩處以上在用；只有一處用的寫在那一頁裡，真的要拆出來就在 SINGLE_USE 寫理由
+//      - 當時那 59 個在 SINGLE_USE_BASELINE，用到第二處或刪掉就要從名單拿掉，名單只會變短
+//      動手前先找：pnpm components 表格（列出名稱或說明裡有「表格」的元件、幾處在用、是什麼）。說明是元件檔開頭註解的第一句
 // 不開瀏覽器，跑在 pnpm selfcheck。
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative } from 'node:path'
@@ -44,6 +49,21 @@ function targetsControl(selector, classes) {
     return classes.some(name => new RegExp(`\\.${escape(name)}(?![\\w-])`).test(last))
   })
 }
+
+// 只有一處用、但有理由自己一個檔的元件：名稱 → 理由
+const SINGLE_USE = {}
+// 2026-12-22 盤點時只有一處用的。不加新的，只會變短
+const SINGLE_USE_BASELINE = new Set(`
+AccountNav AccountNewsletterSample AppLoadFailureDialog AppMobileHeader AppNavMenu AppQuotaDialog AppSystemHealthBanner BlogChart
+DashboardDividendCalendarCard HoldingsAllocationChart HoldingsDetailPanel HoldingsDividendCalendar HoldingsDuplicates HoldingsImportDialog
+HoldingsNav HoldingsSharedView IndustryPayoutChart LandingUpcomingDividends LearnCompanyPicker LearnNav MacroCompositionSection MacroCpiItemsSection
+MacroGdpComponentsSection MacroReferencePage PreferredDividendChart ScreenerConditionPill ScreenerGuestStrategyPicker ScreenerNewPresetDialog
+ScreenerPresetManageDialog ScreenerRangeEditor SharedColumnChecklist SharedEventList SharedIconHexagon SharedScopeSwitch SharedStockNotFound
+SharedTree StockAnnouncementsCard StockCapitalReductionsSection StockConstructionCard StockCyclicalityCard StockDividendHistoryTable
+StockFinancialCard StockInstitutionalChart StockMarginChart StockMetricCompositionSection StockMetricDetailPage StockMetricHistorySection
+StockMetricProvenanceSection StockNewsCard StockPageNav StockPeriodSelector StockQuickViewChartHead StockSummaryCard StockUlcerDrawdownChart TodayNav
+UserEmailVerificationGate UserLoginDialog WatchlistImportDialog WatchlistPickerPanel
+`.trim().split(/\s+/))
 
 // 頁面外殼：讀 --el-bg-color 的只有這幾個
 // 新手專區課程列（2026-12-07）：課程自己一層，沒有網站頁首，那一列就是它的頁首
@@ -86,7 +106,29 @@ function blocksOf(css) {
   return blocks
 }
 
+// 元件被哪些檔案用到：標籤（<X>、<LazyX>）、程式裡的名字（:is="X"、resolveComponent('X')）或換個名字匯入（import Y from '…/X.vue'）
+const sources = walk(ROOT).filter(path => /\.(vue|ts)$/.test(path)).map(path => ({ path, code: readFileSync(path, 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '') }))
+const components = walk(COMPONENTS).filter(path => path.endsWith('.vue')).map((path) => {
+  const name = basename(path, '.vue')
+  const mention = new RegExp(`(?:<|\\b)(?:Lazy)?${name}\\b`)
+  const lead = readFileSync(path, 'utf8').match(/^(?:\/\/|<!--)\s*(.+)$/m)?.[1] ?? '（檔案開頭沒有說明）'
+  return { name, uses: sources.filter(source => source.path !== path && mention.test(source.code)).length, lead: lead.replace(/（\d{4}-[^）]*）?/, '').slice(0, 70) }
+})
+const keyword = process.argv[2]
+if (keyword) {
+  const found = components.filter(({ name, lead }) => `${name} ${lead}`.toLowerCase().includes(keyword.toLowerCase())).sort((a, b) => b.uses - a.uses)
+  console.log(found.map(({ name, uses, lead }) => `${name}（${uses} 處）${lead}`).join('\n') || `沒有名稱或說明含「${keyword}」的元件`)
+  process.exit(0)
+}
+
 const problems = []
+for (const { name, uses } of components) {
+  const listed = SINGLE_USE_BASELINE.has(name) || SINGLE_USE[name]
+  if (!uses) problems.push(`${name}：沒有人用，刪掉`)
+  else if (uses === 1 && !listed) problems.push(`${name}：只有一處用。先用 pnpm components <關鍵字> 找現成的；沒有就寫在那一頁裡，真的要拆才在 SINGLE_USE 寫理由`)
+  else if (uses > 1 && listed) problems.push(`${name}：已經有 ${uses} 處在用，從 SINGLE_USE／SINGLE_USE_BASELINE 拿掉`)
+}
+for (const name of [...SINGLE_USE_BASELINE, ...Object.keys(SINGLE_USE)]) if (!components.some(component => component.name === name)) problems.push(`${name}：已經沒有這個元件，從 SINGLE_USE／SINGLE_USE_BASELINE 拿掉`)
 const pascal = name => name[0].toUpperCase() + name.slice(1)
 
 for (const file of walk(COMPONENTS).filter(path => path.endsWith('.vue'))) {
@@ -143,4 +185,4 @@ if (problems.length) {
   console.log(`元件庫有 ${problems.length} 處不合規則：\n  ${problems.join('\n  ')}`)
   process.exit(1)
 }
-console.log('PASS: component library')
+console.log(`PASS: component library（${components.length} 個元件，只有一處用的 ${components.filter(({ uses }) => uses === 1).length} 個）`)
