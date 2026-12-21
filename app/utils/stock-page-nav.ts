@@ -147,7 +147,7 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
       // 現金股利（2026-12-21）：速覽的數字清單卡片，七個數字一張看完，沒有自己的頁；排在現金殖利率後面，配股配息頁的名稱照舊找到現金殖利率
       { label: '現金股利', slug: 'cash-dividend', to: code => `/stock/${code}/dividend`, hook: '領多少、配了多久、配得起嗎、多久填息，七個數字一張卡片' },
       // 填權填息 2026-09-24（「配股配息底下 新增一個填權填息，把現在現金殖利率的部分資訊搬過去」）
-      { label: '填權填息', perspective: '相對股價', to: code => `/stock/${code}/dividend-fill`, hook: '除息之後股價有沒有漲回來。領到股利不等於賺到，差別在這裡' },
+      { label: '填權填息', perspective: '相對股價', to: code => `/stock/${code}/dividend-fill`, hook: '除息之後，股價花了幾天漲回除息前的價錢' },
       { label: '盈餘發放率', perspective: '占比', to: code => `/stock/${code}/dividend-payout-ratio`, hook: '這一年賺的錢，發了幾成出去' },
       // 股東回饋組成 2026-12-08 併進這一頁（圖是現金股利與買回疊起來的長條），hook 兩件事一起講
       { label: '股東總回饋率', perspective: '相對股價', to: code => `/stock/${code}/shareholder-yield`, hook: '除了現金股利，公司買回自己的股票也算還錢給股東；各占多少也在這一頁' },

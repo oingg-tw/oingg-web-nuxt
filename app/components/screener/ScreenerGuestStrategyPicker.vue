@@ -37,7 +37,7 @@ function confirm() {
 <template>
   <section class="guest-picker" aria-labelledby="guest-picker-heading">
     <h2 id="guest-picker-heading" class="guest-picker__heading">先選一組篩選條件</h2>
-    <p class="guest-picker__intro">先選一組篩選策略，馬上看到符合條件的股票清單（顯示欄位固定套用官方「總覽」組合）。不需要登入。</p>
+    <p class="guest-picker__intro">先選一組篩選策略，馬上看到符合條件的股票清單，不需要登入。</p>
 
     <div v-if="templatesLoading" class="guest-picker__status">載入中…</div>
     <div v-else class="guest-picker__grid">

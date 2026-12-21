@@ -19,7 +19,7 @@ const answer = computed(() => {
   if (!data.value) return ''
   if (!data.value.source) {
     return data.value.market === 'sii'
-      ? '上市公司的個股三大法人買賣超，臺灣證券交易所只放在網站上、不在開放資料裡，本站目前沒有。'
+      ? `${stockShortName.value}是上市公司。上市公司的個股三大法人買賣超，臺灣證券交易所只放在它的網站上、沒有放進開放資料，所以這一頁沒有。`
       : `目前沒有${stockShortName.value}的三大法人買賣超資料來源。`
   }
   return institutionalAnswer(recent.value[0], stockShortName.value)
@@ -48,7 +48,7 @@ const footer = {
 const GUIDE = [
   '三大法人是外資（外國機構投資人與陸資）、投信（國內的基金）與自營商（券商自己的部位）。買賣超＝當天買進減賣出的張數，正的是買超、負的是賣超，1 張是 1,000 股。',
   '圖是每個月每天買賣超的加總，三類疊在一起，賣超疊在零的下面；線是三大法人合計。表是最近 10 個交易日。',
-  '目前只有上櫃公司的資料（證券櫃檯買賣中心）。上市公司的個股三大法人買賣超，臺灣證券交易所只放在網站上、不在開放資料裡，本站目前沒有。'
+  '這一頁只有上櫃公司的資料，取自證券櫃檯買賣中心。'
 ]
 </script>
 

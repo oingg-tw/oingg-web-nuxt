@@ -48,7 +48,7 @@ const PERIOD_RULES = [
   { kind: '損益表上的比率', examples: '毛利率、營業利益率', period: '近四季', reason: '單季會被淡旺季帶著走' },
   { kind: '成長年增率', examples: '營收、淨利', period: '單季，跟去年同一季比', reason: '不跟上一季比：很多產業第四季本來就比第三季旺' },
   { kind: '資產負債表上的數字', examples: '每股淨值、負債比率', period: '每季底那一天', reason: '是結算那一天的快照，沒有「近四季」' },
-  { kind: '股價倍數', examples: '本益比、股價淨值比', period: '財報公告那天的收盤價', reason: '不是今天的股價' }
+  { kind: '股價倍數', examples: '本益比、股價淨值比', period: '頁首用最新收盤價，歷年表用財報公告那天的收盤價', reason: '歷年表每一列對的是那一季財報剛公布時的股價' }
 ]
 
 const route = useRoute()
@@ -348,7 +348,7 @@ const { breadcrumbs } = useStockPageSeo({
     <StockQuestionSection
       id="stock-metric-timeframe"
       question="這些指標的數字是哪一期的？"
-      answer="看指標的性質而定，每一頁自己會寫清楚；共用的規則如下。"
+      answer="多數看近四季；資產負債表的數字看每季底那一天，成長率用單季跟去年同一季比。"
     >
       <SharedTable label="各種指標的數字是哪一期的" table-class="stock-metric-index-page__periods" :ssr="false">
         <thead>

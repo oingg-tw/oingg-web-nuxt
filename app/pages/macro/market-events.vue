@@ -369,7 +369,7 @@ useHead({ htmlAttrs: { class: 'smooth-anchors' } })
           </template>
           <p v-else class="macro-phases-page__sources">（尚未整理）</p>
           <p v-if="eventsWithin(phase).length" class="macro-phases-page__events">
-            本站宣告事件頁收錄、落在這段期間的：<template v-for="(event, index) in eventsWithin(phase)" :key="event.date"><template v-if="index">、</template>{{ event.date }} {{ event.label }}</template>
+            同一段期間的事件：<template v-for="(event, index) in eventsWithin(phase)" :key="event.date"><template v-if="index">、</template>{{ event.date }} {{ event.label }}</template>
           </p>
         </li>
       </ol>

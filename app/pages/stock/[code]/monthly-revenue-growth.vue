@@ -96,7 +96,7 @@ const { breadcrumbs } = useStockPageSeo({
       v-if="latestNote"
       id="stock-monthly-revenue-note"
       :question="`${stockShortName}自己怎麼說明營收變動？`"
-      :answer="`以下是 ${stockShortName} 在 ${latest?.yearMonth} 月營收申報中自行填寫的變動原因，原文照錄。`"
+      :answer="`以下是${stockShortName}在 ${latest?.yearMonth.slice(0, 4)} 年 ${Number(latest?.yearMonth.slice(5, 7))} 月的營收申報裡自己寫的變動原因，原文照錄。`"
     >
       <el-card shadow="never" class="stock-monthly-revenue-page__card">
         <blockquote class="stock-monthly-revenue-page__note">{{ latestNote }}</blockquote>
