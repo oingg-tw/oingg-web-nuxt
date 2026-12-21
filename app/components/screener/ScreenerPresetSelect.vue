@@ -74,7 +74,7 @@ function optionLabel(item: PresetSelectItem) {
     <el-button v-if="activeItem?.unsaved && !pickOnly" type="primary" class="screener-preset-select__button screener-preset-select__save" @click="emit('save')">{{ saveLabel }}</el-button>
     <el-button v-if="!pickOnly" class="screener-preset-select__button" :aria-label="addLabel" @click="emit('add', $event.currentTarget as HTMLElement)">＋<span class="screener-preset-select__add-text">新增</span></el-button>
     <el-button v-if="!pickOnly" class="screener-preset-select__button" :aria-label="`管理${label}`" @click="manageOpen = true">管理</el-button>
-    <ScreenerPresetManageDialog v-if="!pickOnly" v-model:open="manageOpen" :label="label" :items="items" @save="changes => emit('manage', changes)" />
+    <ScreenerPresetManageDialog v-if="!pickOnly" v-model:open="manageOpen" :label="label" :items="items" :current="activeId" @save="changes => emit('manage', changes)" />
   </div>
 </template>
 

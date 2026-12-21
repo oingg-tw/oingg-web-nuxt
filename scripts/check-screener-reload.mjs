@@ -140,6 +140,8 @@ const applyColumnTemplate = async (page) => {
 const deleteColumnSet = async (page, name) => {
   const dialog = page.getByRole('dialog', { name: '管理顯示欄位' })
   await page.getByRole('button', { name: '管理顯示欄位' }).click()
+  // 工具列作用在選到的那一列（2026-12-22 管理彈窗改版）：先點那一列的名稱框
+  await dialog.getByLabel(`「${name}」的名稱`).click()
   await dialog.getByRole('button', { name: `刪除「${name}」` }).click()
   await dialog.getByRole('button', { name: '儲存' }).click()
   await page.waitForTimeout(2500)

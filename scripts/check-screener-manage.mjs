@@ -1,6 +1,6 @@
 // 「我的篩選」的管理彈窗（ScreenerPresetManageDialog，2026-10-22 使用者選 B 彈窗、「如果用彈窗 改名 就 不用倒數了」）。
 // 登入測試帳號，但篩選組合的讀寫全是這支腳本假的：帳號裡什麼都不會變；其他寫入一律擋下。驗：
-//   - 彈窗列出全部；名稱直接在列上改；上移之後焦點跟著那一列
+//   - 彈窗列出全部；名稱直接在列上改；上移、下移、複製、刪除只有上面一排、作用在選到的那一列（打開時選在目前那一組）；上移之後焦點留在上移
 //   - 刪除留在原位寫「儲存後刪除」、可以復原、沒有倒數（11 秒後還在、沒送 DELETE）
 //   - Tab 不會跑出彈窗；axe 0
 //   - 取消什麼都不送；再打開是原本的清單
@@ -98,6 +98,8 @@ const manage = page.getByRole('button', { name: '管理我的篩選' })
 await manage.waitFor({ timeout: 60000 })
 const dialog = page.getByRole('dialog', { name: '管理我的篩選' })
 const names = () => dialog.locator('li').evaluateAll(rows => rows.map(row => row.querySelector('input')?.value ?? row.textContent.trim()))
+// 工具列作用在選到的那一列（2026-12-22 改版，設計待選頁的丙）：先點那一列的名稱框再按
+const pick = name => dialog.getByLabel(`「${name}」的名稱`).click()
 const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName)
 const options = async () => {
   await page.locator('.screener-preset-select__select').first().click()
@@ -111,12 +113,15 @@ console.log('登入（假的篩選組合）')
 await manage.click()
 await dialog.waitFor()
 check((await names()).join('、') === '高股息、低本益比、成長', '彈窗列出全部', (await names()).join('、'))
+check(await dialog.locator('li.is-selected input').inputValue() === '高股息' && !(await dialog.locator('li button').count()) && await dialog.getByRole('group', { name: '對「高股息」' }).getByRole('button').count() === 4, '打開時選在目前那一組、上移下移複製刪除只有工具列那一排')
 await dialog.getByLabel('「低本益比」的名稱').fill('低 PE')
+await pick('成長')
 await dialog.getByRole('button', { name: '把「成長」上移' }).click()
 check((await names()).join('、') === '高股息、成長、低 PE', '上移之後順序變了', (await names()).join('、'))
 check(await focused() === '把「成長」上移', '上移之後焦點還在那一列', await focused())
+await pick('高股息')
 await dialog.getByRole('button', { name: '刪除「高股息」' }).click()
-check((await dialog.locator('li').first().textContent()).includes('「高股息」儲存後刪除'), '刪除的那一列留在原位')
+check((await dialog.locator('li').first().textContent()).trim().startsWith('高股息儲存後刪除') && await dialog.locator('li').first().locator('s').count() === 1, '刪除的那一列留在原位、畫刪除線')
 check(await focused() === '復原「高股息」', '焦點移到「復原」', await focused())
 await page.waitForTimeout(11000)
 check((await dialog.locator('li').first().textContent()).includes('儲存後刪除') && !calls.some(call => call.startsWith('DELETE')), '沒有倒數：11 秒後還在、沒送刪除')
@@ -142,7 +147,9 @@ await dialog.waitFor()
 check((await names()).join('、') === '高股息、低本益比、成長', '再打開是原本的清單', (await names()).join('、'))
 
 await dialog.getByLabel('「低本益比」的名稱').fill('低 PE')
+await pick('成長')
 await dialog.getByRole('button', { name: '把「成長」上移' }).click()
+await pick('高股息')
 await dialog.getByRole('button', { name: '刪除「高股息」' }).click()
 await dialog.getByLabel('「成長」的名稱').fill('')
 await dialog.getByRole('button', { name: '儲存' }).click()
@@ -162,9 +169,11 @@ check(after.join('、') === '成長、低 PE', '選單是新的名稱與順序',
 calls.length = 0
 await manage.click()
 await dialog.waitFor()
+await pick('成長')
 await dialog.getByRole('button', { name: '複製「成長」' }).click()
 check((await names()).join('、') === '成長、成長 的副本、低 PE', '副本排在原本那一組下面', (await names()).join('、'))
 check(await page.evaluate(() => document.activeElement?.tagName) === 'INPUT' && (await dialog.textContent()).includes('儲存後建立'), '焦點在副本的名稱框、寫著儲存後建立')
+await pick('低 PE')
 await dialog.getByRole('button', { name: '複製「低 PE」' }).click()
 await dialog.getByRole('button', { name: '刪除「低 PE 的副本」' }).click()
 check((await names()).join('、') === '成長、成長 的副本、低 PE' && await focused() === '複製「低 PE」', '副本的刪除直接拿掉那一列、焦點回到原本那一組的複製', await focused())
@@ -186,6 +195,7 @@ calls.length = 0
 await page.getByRole('button', { name: '管理顯示欄位' }).click()
 const columnDialog = page.getByRole('dialog', { name: '管理顯示欄位' })
 await columnDialog.waitFor()
+await columnDialog.getByLabel('「總覽」的名稱').click()
 await columnDialog.getByRole('button', { name: '複製「總覽」' }).click()
 check(await columnDialog.locator('li').evaluateAll(rows => rows.map(row => row.querySelector('input')?.value ?? row.textContent.trim()).join('、')) === '總覽、總覽 的副本、存股', '欄位組合的副本排在原本那一組下面')
 await columnDialog.getByRole('button', { name: '儲存' }).click()
