@@ -595,7 +595,7 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
         <!-- 現金股利（2026-12-21）：同基本資料卡的數字清單，七列；數字跟表格同一支 /screener/values，讀完才畫 -->
         <SharedChartCard v-else-if="item.spec.kind === 'cash-dividend'" class="stock-quick-view-page__profile">
           <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" value="" @remove="removeRow(item.slug, item.label)" /></template>
-          <SharedFactList v-if="valuesStatus === 'success' || Object.keys(values).length" :items="cashDividendFacts(values, code)" :label="`${stockShortName}的現金股利`" class="stock-quick-view-page__facts" />
+          <SharedFactList v-if="valuesStatus === 'success' || Object.keys(values).length" :items="cashDividendFacts(values, code)" :label="`${stockShortName}的現金股利`" class="stock-quick-view-page__facts stock-quick-view-page__facts--wrap-notes" />
           <div v-else-if="valuesStatus !== 'error'" class="stock-quick-view-page__facts-placeholder stock-quick-view-page__facts-placeholder--cash app-skeleton" aria-hidden="true" />
         </SharedChartCard>
         <StockNewsCard v-else-if="item.spec.kind === 'news'" :news="newsData" :loading="pageLoading('news')" :short-name="stockShortName" :today="taipeiToday">
@@ -850,6 +850,19 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* 現金股利卡片的灰字放不下時換到數字下面一行，不截成「…」（2026-12-21：320 寬的數值欄 145px，「12 個交易日 7/9 除權息」要 162px；
+   跨年的「2025/12/10 除權息」375 寬也放不下）。數字與灰字各自不折，兩行跟「現金流量股利／保障倍數」那列一樣高（3rem），卡片不變高 */
+.stock-quick-view-page__facts--wrap-notes :deep(.fact-list__value) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+.stock-quick-view-page__facts--wrap-notes :deep(.fact-list__note) {
+  margin-left: 0;
 }
 
 /* 跟畫好的 8 列一樣高（每列 2.75rem，分隔線算在裡面） */

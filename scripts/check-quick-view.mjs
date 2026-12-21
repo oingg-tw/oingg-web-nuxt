@@ -12,7 +12,8 @@ import { chromium } from 'playwright'
 //     第一次來，手機第一個畫面裡的前兩張（基本資料、本益比）也不動
 //   - 個股輪廓（2026-12-05 拿出預設，使用者：「只要讓輪廓卡片不要成為預設速覽就好了」）：預設裡沒有它；釘了之後雷達圖畫得出來、
 //     不比圖表卡高、軸名不黏在一起
-//   - 現金股利（2026-12-21，使用者選甲一、取代）：預設第五張，七列的數字清單、不比圖表卡高；現金殖利率的圖不在預設、照樣能釘
+//   - 現金股利（2026-12-21，使用者選甲一、取代）：預設第五張，七列的數字清單、不比圖表卡高；現金殖利率的圖不在預設、照樣能釘；
+//     320 寬灰字放不下時換到數字下面，不截字
 // 用法：先開伺服器（正式建置：PORT=3100 node --env-file=.env .output/server/index.mjs），
 //   BASE=http://localhost:3100 node scripts/check-quick-view.mjs
 const baseUrl = process.env.BASE ?? 'http://localhost:3000'
@@ -264,6 +265,22 @@ for (const width of [375, 1440]) {
   await page.reload({ waitUntil: 'networkidle' })
   const again = await settle()
   expect('2330', `${width} 寬重新整理：每張卡片的高度都不動`, again.length >= 7 && again.every(seen => !seen.includes('→')), again.join(' / '))
+  await context.close()
+}
+
+// 現金股利卡片的灰字放不下時換到數字下面，不截成「…」、卡片不變高（2026-12-21：320 寬的中華電「12 個交易日 7/9 除權息」要 162px，
+// 數值欄 145px）
+{
+  console.log('\n== /stock/2412 現金股利 @320')
+  const context = await browser.newContext({ viewport: { width: 320, height: 900 } })
+  const page = await context.newPage()
+  await page.goto(`${baseUrl}/stock/2412`, { waitUntil: 'networkidle' })
+  const card = cardOf(page, '現金股利')
+  await waitFor(async () => (await card.locator('.fact-list__item').count()) === 7 && /除權息/.test(await card.locator('.fact-list__item').nth(6).innerText()))
+  const cut = await card.locator('.fact-list__value').evaluateAll(values => values.filter(value => value.scrollWidth > value.clientWidth + 1).map(value => value.innerText))
+  expect('2412', '320 寬現金股利卡沒有截字', cut.length === 0, cut.join(' | '))
+  const rows = await card.locator('.fact-list__item').evaluateAll(items => items.map(item => Math.round(item.getBoundingClientRect().height)))
+  expect('2412', '320 寬現金股利卡七列一樣高', new Set(rows).size === 1, rows.join(','))
   await context.close()
 }
 
