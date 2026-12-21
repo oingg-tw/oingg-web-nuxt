@@ -148,7 +148,9 @@ const METRIC_CATEGORY_KEY_TO_DISPLAY: Record<string, string> = {
   quality: '獲利品質',
   profitability: '獲利能力',
   efficiency: '營運周轉',
-  growth: '成長動能'
+  growth: '成長動能',
+  // 2026-12-22 數據中台的型錄重組：Beta、波動度、潰瘍從市場評價搬來，沒列進來就會從摘要消失
+  priceAction: '股價與技術'
 }
 
 function latestEntry(entries: MetricsHistoryEntry[]): MetricsHistoryEntry | null {

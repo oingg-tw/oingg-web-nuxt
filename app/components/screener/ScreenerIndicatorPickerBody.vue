@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, CircleCheck, Coin, DataLine, Discount, Folder, Lock, Money, OfficeBuilding, PieChart, Postcard, PriceTag, Refresh, Search, Tickets, TrendCharts, User, Wallet } from '@element-plus/icons-vue'
+import { ArrowRight, CircleCheck, Coin, DataLine, Discount, Folder, Histogram, Lock, Money, OfficeBuilding, PieChart, Postcard, PriceTag, Refresh, Search, Tickets, TrendCharts, User, Wallet } from '@element-plus/icons-vue'
 import type { Component } from 'vue'
 import type { MetricCategory, MetricField, Metric } from '~/composables/screener/useFilterSchema'
 // Hollow-hexagon glyph for the 大師/量化 category — no matching glyph in Element Plus's icon
@@ -72,15 +72,20 @@ const sortedCategories = computed(() => props.categories.map(category => ({
   metrics: category.metrics.filter(metric => !pickerHides(metric) && !(props.hidePeriod && isColumnOnly(metric)))
 })))
 
-const activeCategoryKey = ref<string | undefined>(sortedCategories.value[0]?.key)
-const activeMetricKey = ref<string | undefined>(bySort(sortedCategories.value[0]?.metrics ?? [])[0]?.key)
+// 瀏覽分類時的清單：個股輪廓只在搜尋時出現（PICKER_SEARCH_ONLY_METRICS）。搜尋與找回目前的欄位照舊用上面那份
+const browseCategories = computed(() => sortedCategories.value
+  .map(category => ({ ...category, metrics: category.metrics.filter(metric => !PICKER_SEARCH_ONLY_METRICS.includes(metric.key)) }))
+  .filter(category => category.metrics.length))
 
-const activeCategory = computed(() => sortedCategories.value.find(category => category.key === activeCategoryKey.value))
+const activeCategoryKey = ref<string | undefined>(browseCategories.value[0]?.key)
+const activeMetricKey = ref<string | undefined>(bySort(browseCategories.value[0]?.metrics ?? [])[0]?.key)
+
+const activeCategory = computed(() => browseCategories.value.find(category => category.key === activeCategoryKey.value))
 const activeMetrics = computed(() => bySort(activeCategory.value?.metrics ?? []))
 const activeMetric = computed(() => activeMetrics.value.find(metric => metric.key === activeMetricKey.value))
 
 watch(
-  sortedCategories,
+  browseCategories,
   categories => {
     if (!categories.some(category => category.key === activeCategoryKey.value)) {
       activeCategoryKey.value = categories[0]?.key
@@ -146,10 +151,12 @@ watch(
   [() => props.active, () => props.currentFieldId],
   async ([active]) => {
     if (!active) return
-    searchQuery.value = ''
     const location = props.currentFieldId ? locateField(props.currentFieldId) : null
-    activeCategoryKey.value = location?.categoryKey ?? sortedCategories.value[0]?.key
-    activeMetricKey.value = location?.metricKey ?? bySort(sortedCategories.value[0]?.metrics ?? [])[0]?.key
+    // 目前是只在搜尋出現的指標（個股輪廓）：分類裡沒有它，直接用它的名稱搜，結果就是它
+    const searchOnly = location && PICKER_SEARCH_ONLY_METRICS.includes(location.metricKey) ? sortedCategories.value.flatMap(category => category.metrics).find(metric => metric.key === location.metricKey) : undefined
+    searchQuery.value = searchOnly ? metricDisplayName(searchOnly) : ''
+    activeCategoryKey.value = (searchOnly ? undefined : location?.categoryKey) ?? browseCategories.value[0]?.key
+    activeMetricKey.value = (searchOnly ? undefined : location?.metricKey) ?? bySort(browseCategories.value[0]?.metrics ?? [])[0]?.key
     await revealActive()
   },
   { immediate: true }
@@ -339,6 +346,8 @@ const CATEGORY_ICONS_BY_KEY: Record<string, Component> = {
   profile: Postcard,
   // 籌碼面（2026-12-08，使用者：「希望把籌碼面的指標跟其他基本資料區分開來」；數據中台的 key，大戶持股、外資、融資融券這幾支從基本資料搬過來）
   positioning: User,
+  // 股價與技術（2026-12-22，數據中台的型錄重組：Beta、波動度、潰瘍與技術指標從市場評價搬出來）
+  priceAction: Histogram,
   // ETF（/etf-screener/filters 的 categoryKey）與特別股（usePreferredSource）的分類，2026-10-15 三組共用這個面板；同一組裡不重複
   identity: Postcard,
   sizeAndFlow: Wallet,
@@ -427,7 +436,7 @@ function selectIndicator(entry: IndicatorEntry) {
     <div class="indicator-dialog__body">
       <div v-show="!searching" class="indicator-dialog__categories">
         <div
-          v-for="category in sortedCategories"
+          v-for="category in browseCategories"
           :key="category.key"
           class="indicator-dialog__category"
           :class="{ 'is-active': !searchQuery && activeCategoryKey === category.key }"

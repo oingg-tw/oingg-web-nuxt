@@ -422,8 +422,16 @@ const LOOKBACK_FIELD = /\.\d+Y_/
 function displayLabel(column: ScreenerResultTableColumn) {
   return showPeriod.value || LOOKBACK_FIELD.test(column.field) ? column.label : column.label.replace(props.periodSuffix ?? /（[^（）]*）$/, '')
 }
-// 畫面上的欄名：尾巴的月份（ETF 的「規模 2026-11」）不從連字號斷成兩行。用看不見的 U+2060 黏住，只放在表頭與卡片上，匯出與選單照原樣
-const shownLabel = (column: ScreenerResultTableColumn) => displayLabel(column).replace(/-(?=\d\d$)/, '\u2060-\u2060')
+// 畫面上的欄名：尾巴的月份（ETF 的「規模 2026-11」）不從連字號斷成兩行，數字也不跟後面的單位分開（2026-12-22，使用者：「股價淨值比河流圖（5年）」
+// 斷成「…（5」換行「年）」；「（」不能放行尾，所以整段「（5年）」換到下一行）。用看不見的 U+2060 黏住，只放在表頭與卡片上，匯出與選單照原樣
+const shownLabel = (column: ScreenerResultTableColumn) => displayLabel(column).replace(/-(?=\d\d$)/, '\u2060-\u2060').replace(/(\d)(?=[\u3400-\u9fff])/g, '$1\u2060')
+// 表頭在「：」處換行、畫面上不寫冒號（讀屏器照念）（2026-12-22，使用者選乙：「個股輪廓：成長動能」原本斷成「個股輪／廓：成長／動能」。
+// 數字欄一行只放得下 4 個字，「個股輪廓：」連冒號 5 個字，冒號又不能放行首）。只有表頭，卡片與選單照原樣
+const headBreak = (column: ScreenerResultTableColumn): [string, string] | null => {
+  const label = shownLabel(column)
+  const at = label.indexOf('：')
+  return at < 0 ? null : [label.slice(0, at), label.slice(at + 1)]
+}
 
 // ---- 排序選單（2026-10-07 篩選器 mobile first／a11y）----
 // 跟表頭點擊共用同一個狀態：點表頭時 handleSortChange 會更新它，選單改變時用 tableRef.sort() 讓表頭箭頭跟著動。
@@ -791,7 +799,7 @@ watch(() => props.loading, (loading, wasLoading) => {
         <tr :class="{ 'smt-skeleton__pinned': skeletonHeadHeight }" :style="{ height: skeletonHeadHeight }">
           <th><span class="smt-skeleton__head smt-skeleton__head--start"><span>代號</span><span class="smt-skeleton__caret" /></span></th>
           <th><span class="smt-skeleton__head smt-skeleton__head--start"><span>名稱</span><span class="smt-skeleton__caret" /></span></th>
-          <th v-for="column in orderedColumns" :key="column.field"><span class="smt-skeleton__head"><span>{{ shownLabel(column) }}</span><span class="smt-skeleton__caret" /></span></th>
+          <th v-for="column in orderedColumns" :key="column.field"><span class="smt-skeleton__head"><span>{{ headBreak(column)?.[0] ?? shownLabel(column) }}<template v-if="headBreak(column)"><span class="visually-hidden">：</span><br>{{ headBreak(column)![1] }}</template></span><span class="smt-skeleton__caret" /></span></th>
         </tr>
       </thead>
       <tbody>
@@ -873,7 +881,7 @@ watch(() => props.loading, (loading, wasLoading) => {
           <!-- 點表頭打開欄位選單（2026-10-22，SharedColumnMenu）：排序、移動、移除都在選單裡；表頭上沒有直接刪除的 X
                （2026-10-21 使用者拿掉的，一按就刪）。排序的箭頭是 SharedSortIcon，el-table 自己的箭頭藏起來（見 CSS） -->
           <button type="button" class="screener-result-table__head" :class="{ 'screener-result-table__head--start': column.wide }" :data-field="column.field" aria-haspopup="menu" :aria-expanded="menu.open && menu.field === column.field">
-            <span class="screener-result-table__column-label">{{ shownLabel(column) }}</span><SharedSortIcon :state="activeSort.field === column.field ? activeSort.order : null" /><span class="visually-hidden">{{ sortStateText(column.field) }}</span>
+            <span class="screener-result-table__column-label">{{ headBreak(column)?.[0] ?? shownLabel(column) }}<template v-if="headBreak(column)"><span class="visually-hidden">：</span><br>{{ headBreak(column)![1] }}</template></span><SharedSortIcon :state="activeSort.field === column.field ? activeSort.order : null" /><span class="visually-hidden">{{ sortStateText(column.field) }}</span>
           </button>
         </template>
         <template #default="{ row }">

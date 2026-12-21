@@ -163,6 +163,18 @@ for (const [label, group, addName] of [['我的篩選', savedGroup, '新增篩�
     const metrics = await page.locator('.indicator-dialog__metric').count()
     expect('條件', '挑選器有指標', metrics > 0, `${metrics} 支`)
 
+    // 個股輪廓只在打字搜尋時出現（2026-12-22，使用者：「從型錄中隱藏，讓它只有打字搜尋時會顯示」）：瀏覽基本資料沒有，搜得到
+    await page.locator('.indicator-dialog__category', { hasText: '基本資料' }).click()
+    const profileRows = await page.locator('.indicator-dialog__metric-label', { hasText: '個股輪廓' }).count()
+    expect('條件', '瀏覽分類時不列個股輪廓', profileRows === 0, `${profileRows} 支`)
+    await page.locator('.indicator-dialog__search input').fill('個股輪廓')
+    await page.waitForTimeout(400)
+    const profileFound = await page.locator('.indicator-dialog__item:visible', { hasText: '個股輪廓' }).count()
+    expect('條件', '搜「個股輪廓」找得到面向與整體', profileFound >= 7, `${profileFound} 支`)
+    await page.locator('.indicator-dialog__search input').fill('')
+    await page.waitForTimeout(300)
+    await page.locator('.indicator-dialog__category').first().click()
+
     const picked = (await page.locator('.indicator-dialog__metric').first().locator('.indicator-dialog__metric-label').textContent())?.trim() ?? ''
     await page.locator('.indicator-dialog__metric').first().click()
     await page.waitForTimeout(1200)

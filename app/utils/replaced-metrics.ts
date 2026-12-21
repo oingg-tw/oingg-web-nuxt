@@ -51,6 +51,9 @@ export const SCORE_METRICS = ['threeMarginsRising', 'piotroskiFScore', 'altmanZS
 // 比如成長80 價格80」，選「五個都開（建議）」：放回挑選器，條件與欄位都能用；官方範本與任何預設照舊不用（scripts/check-replaced-metrics.mjs，
 // 跟總分 profileTotalPercentile 同一條）。代號照詞彙表與數據中台 8dd7598；2026-12-04 起五支（價值比率 valuePercentile 拿掉，同日離開型錄），2026-12-10 加估值倍數 valuationPercentile 成六支
 export const SIX_DIMENSION_METRICS = ['growthMomentumPercentile', 'priceTrendPercentile', 'fundamentalImprovementPercentile', 'financialSafetyPercentile', 'shareholderReturnPercentile', 'valuationPercentile']
+// 只在打字搜尋時出現、瀏覽分類時不列（2026-12-22，使用者：「個股輪廓自成一類以外，從型錄中隱藏，讓它只有打字搜尋時會顯示」）：
+// 個股輪廓的六個面向與整體。條件與欄位照樣能用，存過的照畫
+export const PICKER_SEARCH_ONLY_METRICS = ['profileTotalPercentile', ...SIX_DIMENSION_METRICS]
 // 外資持股三個月變化（2026-11-27 跟著徽章進型錄）：只有上櫃公司有值（證交所的匯出資料沒有外資持股比率），當條件會把上市整批篩掉、
 // 畫面上看不出來——同 11-24 數據中台先不放外資／投信四個篩選欄位的理由。/learn 照舊看得到。使用者 2026-11-27 確認先不列（「其他比照建議」）；上市有資料時拿掉這一項
 // 所屬集團（2026-12-07，數據中台 businessGroup.EOD 已上 DEV、PRD）：使用者要「篩選要可以選擇用集團選股」，抽查漏掉熟知的成員後選「修漏網＋大集團人工核對
@@ -62,8 +65,11 @@ export const PICKER_UNLISTED_METRICS = ['yieldOnCost', ...SCORE_METRICS, 'foreig
 // 挑選器藏哪幾支（ScreenerIndicatorPickerBody）：被換掉的、只藏不換的，以及單位是「分」、型錄還沒帶常用範圍的。分數照單位判斷，不照上面那張表
 //（2026-12-21：個股輪廓新組成的週 DIF 為正、營收年增連四季 20% 以上是 0／1、單位「分」，進型錄時沒有常用範圍，照表判斷就漏進了挑選器）。
 // 有常用範圍的分數就列（11-24）：三支雙升各有一個
+// 一律不列，有常用範圍也一樣（2026-12-22，使用者：「希望三率三升從篩選型錄中移除 怎麼看怎麼怪」）。存檔裡的條件與欄位照舊畫；
+// /stock/{code}/margins 的三率三升那一段讀的是徽章，不受影響。官方篩選範本也不能用（check-replaced-metrics）
+export const PICKER_REMOVED_METRICS = ['threeMarginsRising']
 export const pickerHides = (metric: { key: string; unit?: string | null; rangePresets?: readonly unknown[] | null }): boolean =>
-  metric.unit === '分' || SCORE_METRICS.includes(metric.key) ? !metric.rangePresets?.length : metric.key in REPLACED_METRICS || PICKER_UNLISTED_METRICS.includes(metric.key)
+  PICKER_REMOVED_METRICS.includes(metric.key) ? true : metric.unit === '分' || SCORE_METRICS.includes(metric.key) ? !metric.rangePresets?.length : metric.key in REPLACED_METRICS || PICKER_UNLISTED_METRICS.includes(metric.key)
 
 // 改名的欄位 id，整個 id 對（上面那張表是用指標對）：類股欄位 2026-11-16 從 sector.code 改叫 sector.name（詞彙檢核 X17 第 1 步，業務中台兩個都收，
 // 之後才用 migration 改寫存檔、再把 sector.code 改成真的代碼）。不放進上面那張表：它對的是型錄裡的指標，類股是網站自己加的。
