@@ -47,7 +47,8 @@ function targetsControl(selector, classes) {
 
 // 頁面外殼：讀 --el-bg-color 的只有這幾個
 // 新手專區課程列（2026-12-07）：課程自己一層，沒有網站頁首，那一列就是它的頁首
-const SHELL = new Set(['.app-header-menu', '.mobile-header', '.app-nav-rail', '.slide-layer', '.learn-lesson__bar', 'kbd'])
+// .app-frosted：兩個頁首的毛玻璃（2026-12-22），不支援模糊或減少透明度時是純色的外殼底
+const SHELL = new Set(['.app-frosted', '.app-header-menu', '.mobile-header', '.app-nav-rail', '.slide-layer', '.learn-lesson__bar', 'kbd'])
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {

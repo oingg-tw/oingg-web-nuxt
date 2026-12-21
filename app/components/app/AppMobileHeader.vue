@@ -24,7 +24,7 @@ const unseen = useInboxUnseen()
 </script>
 
 <template>
-  <header ref="barRef" class="mobile-header">
+  <header ref="barRef" class="mobile-header app-frosted">
     <!-- 圖示＋文字（2026-09-19：每個功能圖示都要有文字）。2026-10-21 頁首重新設計：跟桌機頁首同一個樣子（.app-bar-item，main.css）
          ——原本是 Element 的框線按鈕，兩個頁首各長各的。原生 <button>：沒有 Element 的框線、內距與高度要蓋 -->
     <!-- 有未讀的站內信時（2026-11-16）圖示右上角疊數字，不佔寬度（logo 才不會移動）；選單裡多一列「站內信」 -->
@@ -62,8 +62,7 @@ const unseen = useInboxUnseen()
   gap: 8px;
   /* 60px：44px 的控制項上下各 8px，同桌機頁首 */
   padding: calc(8px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right, 0px)) 8px calc(16px + env(safe-area-inset-left, 0px));
-  /* 純色，同 AppHeaderMenu（2026-10-21「背景不要 再有 樣式 改成純色就好」） */
-  background: var(--el-bg-color);
+  /* 底色是 main.css 的 .app-frosted（毛玻璃），同桌機頁首 */
   box-shadow: 0 2px 8px rgb(0 0 0 / 40%);
   /* 兩顆按鈕的左右內距看這一列放不放得下（下面的 @container） */
   container-type: inline-size;

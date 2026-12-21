@@ -84,10 +84,21 @@ html {
   width: 100% !important;
   max-width: none;
   max-height: 92dvh;
-  margin: 0;
   /* 手機底部的安全區留在面板最下緣（設定範圍那一步最下面是按鈕列，不是內容區）；鍵盤打開時按鈕列在鍵盤上方，內容區變矮 */
   padding-bottom: calc(var(--el-dialog-padding-primary, 16px) + var(--app-bottom-inset));
   border-radius: 16px 16px 0 0;
+}
+
+/* 手機貼底、768px 起置中。全站彈窗預設垂直置中（app.vue 的 alignCenter），Element 寫 .el-dialog.is-align-center { margin: auto }、比這份晚載入，
+   面板沒寫 :align-center="false" 就停在畫面中間：管理、新增篩選、新增欄位組合漏了（2026-12-22 發現）。html 前綴蓋過去，面板不必各自寫 */
+html .el-dialog.condition-panel {
+  margin: 0;
+}
+
+@media (min-width: 768px) {
+  html .el-dialog.condition-panel {
+    margin: auto;
+  }
 }
 
 /* 內距只留焦點框的位置：面板本身已有 16px，內容區再給 16px 就是兩層（2026-10-23，手機上內容被縮成兩邊各 32px）。那 4px 用負的
@@ -128,7 +139,6 @@ html .condition-panel__footer .el-button {
   .el-dialog.condition-panel {
     width: min(960px, 92vw) !important;
     max-height: 86vh;
-    margin: auto;
     border-radius: var(--el-dialog-border-radius, 8px);
   }
 
@@ -737,6 +747,30 @@ textarea {
   color: var(--el-color-primary-dark-2);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* 頁首的毛玻璃（2026-12-22，使用者：「毛玻璃可以加回去嗎？我沒注意到毛玻璃同時被拿掉了」：10-21「背景不要 再有 樣式 改成純色就好」換純色時一起拿掉的）。
+   捲動的內容從頁首底下透上來、糊掉，字照樣壓在 65% 的底色上。瀏覽器不支援模糊、讀者在系統設定裡減少透明度、或開了 Windows 高對比時是純色：只有半透明、沒有模糊，
+   底下的字會跟頁首的字疊在一起。頁首有毛玻璃，裡面固定定位（position: fixed）的東西會以頁首為準，所以手機的滑層放在頁首外面（AppShell.vue） */
+.app-frosted {
+  background: var(--el-bg-color);
+}
+
+@supports (backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px)) {
+  .app-frosted {
+    background: color-mix(in srgb, var(--el-bg-color) 65%, transparent);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+}
+
+/* Windows 高對比換底色時保留透明度（CSS Color Adjust），字會壓在糊掉的內容上，一樣用純色 */
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .app-frosted {
+    background: var(--el-bg-color);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* 全站的卡片（2026-11-06，使用者：「元件庫的元件風格統一，比如卡片，讓網站每個卡片的邊框樣式一樣」）：框、圓角、底色只有這一份，值是 --el-card-*
