@@ -57,12 +57,19 @@ assert.equal(factorAnswer('國泰金', 'sus', { date: '2026-11', value: -0.76, n
 const nullAnswer = factorAnswer('國泰金', 'revenueYoy3mChange3m', { date: '2026-11', value: null, nullReason: 'low_base' })
 assert.match(nullAnswer, /^國泰金 2026-11 的近三個月營收年增率變化.+：去年同期基數異常低/)
 assert.equal(factorAnswer('台積電', 'sus', null), '')
+assert.equal(factorAnswer('台積電', 'revenueYoy3m', { date: '2026-11', value: 59.36, nullReason: null }), '台積電截至 2026-11 的近三個月營收合計，比去年同樣三個月多 59.36%。')
+assert.equal(factorAnswer('富邦金', 'revenueYoy3m', { date: '2026-11', value: -66.05, nullReason: null }), '富邦金截至 2026-11 的近三個月營收合計，比去年同樣三個月少 66.05%。')
+assert.equal(factorAnswer('台積電', 'priceReturn52w', { date: '2026-12-21', value: 53.5, nullReason: null }), '台積電 2026-12-21 的收盤，比一年前漲 53.5%（只算股價，不含現金股利）。')
+assert.equal(factorAnswer('台積電', 'priceReturn52w', { date: '2022-10-31', value: -33.9, nullReason: null }), '台積電 2022-10-31 的收盤，比一年前跌 33.9%（只算股價，不含現金股利）。')
 for (const text of [nullAnswer]) assert.ok(!/[強弱好差]/.test(text), text)
 
-// 篩選格子：月營收兩支連到月營收年增率頁那一段，距 52 週高點連自己那一頁
+// 篩選格子：月營收三支連到月營收年增率頁那一段，股價兩支連到距 52 週高點那一頁
 assert.equal(stockMetricPath('2330', 'sus.M'), '/stock/2330/monthly-revenue-growth#stock-revenue-surprise')
 assert.equal(stockMetricPath('2330', 'revenueYoy3mChange3m.M'), '/stock/2330/monthly-revenue-growth#stock-revenue-acceleration')
 assert.equal(stockMetricPath('2330', 'distanceFrom52wHigh.1Y_1D'), '/stock/2330/52-week-high')
+assert.equal(stockMetricPath('2881', 'revenueYoy3m.M'), '/stock/2881/monthly-revenue-growth#stock-revenue-3m')
+assert.equal(stockMetricPath('2330', 'priceReturn52w.1Y_1D'), '/stock/2330/52-week-high#stock-52-week-return')
+assert.equal(stockMetricPath('2330', 'evToOcfTopFifth6m.EOD'), '/stock/2330/ev-to-ocf')
 assert.equal(stockMetricPath('2330', 'consecutiveRevenueGrowthMonths.M'), '/stock/2330/monthly-revenue-growth')
 
 console.log('check-factor-history: PASS')

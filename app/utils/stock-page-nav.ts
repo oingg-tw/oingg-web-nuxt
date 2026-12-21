@@ -120,7 +120,7 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
       // 潰瘍指數（2026-12-05）：看的是股價本身，不是公司的財報，所以跟信用交易、三大法人同一組
       { label: '潰瘍指數', to: code => `/stock/${code}/ulcer-index`, hook: '股價從高點回落多深、多久，每承受一單位回落換到多少報酬（潰瘍表現指數）' },
       // 個股輪廓的組成指標（2026-12-22，#factor-pages：股價算的那支，跟潰瘍指數同一組）
-      { label: '距 52 週高點', to: code => `/stock/${code}/52-week-high`, hook: '最新收盤比過去 52 週的最高收盤低多少' }
+      { label: '距 52 週高點', to: code => `/stock/${code}/52-week-high`, hook: '最新收盤比過去 52 週的最高收盤低多少，跟一年前比漲跌多少' }
     ]
   },
   // 分子是**股價**不是財報科目，所以自成一組（它們共用型錄的 EOD-only 資料牆，見 METRIC_PAGES 為何指向 peRatio／pbRatio）。
@@ -130,11 +130,15 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
   {
     label: '股價倍數',
     section: '股價與股利',
-    answer: '同樣一個股價，除以獲利、除以帳面家底、除以營業額，會得到三個不一樣的倍數。虧錢的公司算不出本益比，那時候另外兩個還在。',
+    answer: '同樣一個股價，除以獲利、帳面家底、營業額或研發支出，會得到不一樣的倍數；連負債一起算的企業價值也能這樣除。虧錢的公司算不出本益比，那時候其他的還在。',
     children: [
       { label: '本益比', perspective: '相對股價', to: code => `/stock/${code}/pe-ratio`, hook: '用現在的股價買，要幾年的獲利才回本' },
       { label: '股價淨值比', perspective: '相對股價', to: code => `/stock/${code}/pb-ratio`, hook: '現在的股價，是公司帳面家底的幾倍' },
-      { label: '股價營收比', perspective: '相對股價', to: code => `/stock/${code}/psr`, hook: '現在的市值，是一年營業額的幾倍' }
+      { label: '股價營收比', perspective: '相對股價', to: code => `/stock/${code}/psr`, hook: '現在的市值，是一年營業額的幾倍' },
+      // 個股輪廓的組成指標（2026-12-22，#factor-pages）
+      { label: '企業價值營收比', perspective: '相對股價', to: code => `/stock/${code}/ev-to-sales`, hook: '公司整體的價值（連負債一起算），是一年營業額的幾倍' },
+      { label: '企業價值對營業現金流比', perspective: '相對股價', to: code => `/stock/${code}/ev-to-ocf`, hook: '公司整體的價值（連負債一起算），是一年本業現金流的幾倍' },
+      { label: '市值研發支出比', perspective: '相對股價', to: code => `/stock/${code}/price-to-research`, hook: '現在的市值，是一年研發支出的幾倍' }
     ]
   },
   // 股利：分子是發出去的錢，殖利率（÷股價）、發放率（÷盈餘）、保障倍數（÷現金流）分母各異都歸這裡。填權填息不是股利的變換而是

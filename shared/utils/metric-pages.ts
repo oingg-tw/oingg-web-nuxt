@@ -220,6 +220,9 @@ export const METRIC_PAGES: MetricPageDefinition[] = [
   { slug: 'sue', metricCode: 'sue', timeframe: 'Q', topic: '標準化未預期盈餘', titleKeywords: 'SUE 標準化未預期盈餘', related: ['net-income-growth', 'eps'] },
   { slug: 'operating-margin-volatility', metricCode: 'operatingMarginVolatility8q', timeframe: 'Q', topic: '營業利益率波動', titleKeywords: '營業利益率波動逐季數據', related: ['operating-margin'] },
   { slug: 'composite-share-issuance', metricCode: 'compositeShareIssuance1y', timeframe: 'Q', topic: '綜合股份發行', titleKeywords: '綜合股份發行逐季數據', related: ['shareholder-yield', 'share-count-growth'] },
+  { slug: 'price-to-research', metricCode: 'priceToResearchRatio', timeframe: 'TTM', topic: '市值研發支出比', titleKeywords: '市值研發支出比逐季數據', related: ['rd-intensity'] },
+  { slug: 'ev-to-sales', metricCode: 'evToSales', timeframe: 'TTM', topic: '企業價值營收比', titleKeywords: 'EV/Sales 企業價值營收比', related: ['psr', 'ev-to-ocf'] },
+  { slug: 'ev-to-ocf', metricCode: 'evToOcf', timeframe: 'TTM', topic: '企業價值對營業現金流比', titleKeywords: '企業價值對營業現金流比', related: ['ev-to-sales', 'ocf-margin'] },
 
   // ── 損益表那一條鏈（2026-09-25）── 由下而上做的分組：量哪些申報值相加會閉合，長出來的就是損益表本身——營收 −營業成本 = 毛利
   // −營業費用 = 營業利益 ＋業外 = 稅前 −稅 −少數股權 = EPS；全是恆等式不是相關性（/dividend-source 在投信投顧法下說得出口的同一個理由）。
@@ -442,13 +445,20 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   latestExDividendDate: 'dividend-fill',
   // 個股輪廓的 0／1 條件（2026-12-22，#factor-pages 甲）：不做頁，連到它看的那個數字。營收年增連四季看的是單季營收年增率，那四季就在營收成長年增率頁的表上
   revenueHighGrowth4q: 'revenue-growth',
-  // 個股輪廓的月營收兩支（同日）：月營收年增率頁的兩段（METRIC_SECTIONS 帶到那一段）；距 52 週高點有自己的一頁（交易）
-  sus: 'monthly-revenue-growth', revenueYoy3mChange3m: 'monthly-revenue-growth',
-  distanceFrom52wHigh: '52-week-high'
+  // 企業價值對營業現金流比在最高 1/5 連續 6 個月看的是企業價值對營業現金流比
+  evToOcfTopFifth6m: 'ev-to-ocf',
+  // 個股輪廓的月營收三支（同日）：月營收年增率頁的三段（METRIC_SECTIONS 帶到那一段）；股價的兩支在距 52 週高點那一頁（交易）
+  sus: 'monthly-revenue-growth', revenueYoy3m: 'monthly-revenue-growth', revenueYoy3mChange3m: 'monthly-revenue-growth',
+  distanceFrom52wHigh: '52-week-high', priceReturn52w: '52-week-high'
 }
 
 // 畫在一頁其中一段的指標：格子點過去直接到那一段（2026-12-22，同 ETF 集保戶數的 #etf-custody），不用從頁首往下找
-const METRIC_SECTIONS: Record<string, string> = { sus: 'stock-revenue-surprise', revenueYoy3mChange3m: 'stock-revenue-acceleration' }
+const METRIC_SECTIONS: Record<string, string> = {
+  revenueYoy3m: 'stock-revenue-3m',
+  revenueYoy3mChange3m: 'stock-revenue-acceleration',
+  sus: 'stock-revenue-surprise',
+  priceReturn52w: 'stock-52-week-return'
+}
 
 // 併進母頁的頁：舊網址 301 到母頁（[slug].vue），釘在速覽的卡片換成母頁（useStockPinnedMetrics）。股東回饋組成、營業費用組成 2026-12-08
 // 併進股東總回饋率、每股營業費用（使用者選「併成一頁」）；保障倍數的近 3 年、近 5 年 2026-12-09 併進保障倍數（使用者：「併進保障倍數那一頁」，
