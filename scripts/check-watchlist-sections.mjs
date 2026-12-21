@@ -222,7 +222,7 @@ console.log('混合清單（1440）')
   const writesBefore = state.writes.length
   await etf.getByRole('button', { name: '管理顯示欄位' }).click()
   await manage.waitFor({ state: 'visible' })
-  // 工具列作用在選到的那一列（2026-12-22 管理彈窗改版）：先點那一列的名稱框
+  // 工具列在選到那一組的正下方（2026-12-22 管理彈窗改版）：先點那一組的名稱框
   await manage.getByLabel('「配息成本」的名稱').click()
   await manage.getByRole('button', { name: '複製「配息成本」' }).click()
   await manage.getByRole('button', { name: '儲存' }).click()

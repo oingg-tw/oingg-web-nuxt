@@ -5,9 +5,9 @@ import type { PresetSelectItem } from './ScreenerPresetSelect.vue'
 
 // 「我的篩選」的「管理」（2026-10-22，使用者在三個做法裡選 B 彈窗，方案頁 claude.ai/artifact/Jqhk3ntFqsVKt8fs8Wkdgw；同日：「如果用彈窗
 // 改名 就 不用倒數了」）。彈窗裡改的是草稿：按「儲存」才一起套用，按「取消」、Esc 或關掉就全部作廢。
-//   - 排法是上面一排工具列（2026-12-22 設計待選頁的丙，使用者：「管理我的篩選 這個彈窗的內容有點醜 請再設計」、「管理我的篩選按照建議」）：
-//     上移、下移、複製、刪除整個彈窗只有這一排，作用在選到的那一列。點那一列或點進它的名稱框就選到；打開時選在目前畫面上那一組。
-//     原本每列四個字按鈕，五組就是二十個，五個紅色「刪除」排成一直行；手機上按鈕掉到第二行，每列兩行高
+//   - 上移、下移、複製、刪除整個彈窗只有一排，接在選到那一組的正下方；打開時選在第一組，點別組或點進它的名稱框就搬過去（2026-12-22
+//     設計待選頁 #preset-below 的甲，使用者：「希望預設focus第一組，同時控制項要顯示在被focus的選項正下方，照樣才直觀」）。原本每列四個
+//     字按鈕，五組就是二十個；同一天先做成彈窗最上面一排，跟選到的那一組隔了幾列。握把點開選單那一版沒採用（「避免彈窗又下拉」）
 //   - 刪除不用 10 秒倒數：那一列留在原位畫刪除線、標「儲存後刪除」，旁邊有「復原」。全站的復原提示在彈窗外面，焦點鎖住時鍵盤按不到（方案頁實測）
 //   - 名稱直接在列上改，不另開改名對話框（不疊彈窗）
 //   - 上移、下移是真按鈕（WCAG 2.5.7），按完焦點留在那顆鈕；移到頂或底那顆不能按了，焦點換到另一顆
@@ -22,8 +22,7 @@ interface Row extends PresetDraftRow {
   unsaved: boolean
 }
 
-// current：目前畫面上那一組，打開時先選它
-const props = defineProps<{ label: string, items: PresetSelectItem[], current?: string }>()
+const props = defineProps<{ label: string, items: PresetSelectItem[] }>()
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ save: [changes: PresetChanges] }>()
 
@@ -33,7 +32,6 @@ const errors = ref<Record<string, string>>({})
 const status = ref('')
 const selectedId = ref<string | null>(null)
 const listRef = ref<HTMLElement | null>(null)
-const toolsRef = ref<HTMLElement | null>(null)
 // 第一次打開才建立對話框（同 SharedColumnSettings）：關著的 el-dialog 在伺服器也會畫出遮罩、配一個 z-index，跟同頁其他對話框的
 // 順序在伺服器與瀏覽器對不上（hydration 不一致）
 const everOpened = ref(open.value)
@@ -52,17 +50,19 @@ watch(open, (value) => {
   }))
   errors.value = {}
   status.value = ''
-  const editable = rows.value.filter(row => row.editable)
-  selectedId.value = (editable.find(row => row.id === props.current) ?? editable[0])?.id ?? null
+  selectedId.value = rows.value.find(row => row.editable)?.id ?? null
 })
 
 const standing = computed(() => rows.value.filter(row => !row.removed).length)
-const selectedIndex = computed(() => rows.value.findIndex(row => row.id === selectedId.value))
-const selected = computed(() => rows.value[selectedIndex.value])
-const selectedName = computed(() => selected.value ? selected.value.name.trim() || selected.value.original : '')
+const nameOf = (row: Row) => row.name.trim() || row.original
+
+const rowEl = (id: string | null) => listRef.value?.querySelector<HTMLElement>(`[data-id="${id}"]`)
 
 function select(row: Row) {
-  if (row.editable) selectedId.value = row.id
+  if (!row.editable || row.removed || row.id === selectedId.value) return
+  selectedId.value = row.id
+  // 清單要捲的時候，最下面那一組的工具列會落在看不到的地方
+  nextTick(() => rowEl(row.id)?.scrollIntoView({ block: 'nearest' }))
 }
 
 function canMove(index: number, offset: -1 | 1): boolean {
@@ -71,54 +71,47 @@ function canMove(index: number, offset: -1 | 1): boolean {
   return !!row && row.editable && !row.removed && !!neighbor && neighbor.editable
 }
 
-// 按完之後焦點放在工具列那顆鈕；那顆不能按了（移到頂、底）就換下一個候選。列上的「復原」換掉列內容後也一樣
-//（被 Vue 換掉或停用的按鈕會把焦點丟到 <body>，也就是彈窗後面）
-async function focusAction(scope: HTMLElement | null | undefined, ...actions: string[]) {
+// 按完之後焦點放在那一列的鈕；那顆不能按了（移到頂、底）就換下一個候選。被 Vue 搬走、換掉或停用的按鈕會把焦點丟到 <body>，也就是彈窗後面
+async function focusAction(id: string | null, ...actions: string[]) {
   await nextTick()
   for (const action of actions) {
-    const target = scope?.querySelector<HTMLElement>(`[data-action="${action}"]:not(:disabled)`)
+    const target = rowEl(id)?.querySelector<HTMLElement>(`[data-action="${action}"]:not(:disabled)`)
     if (target) return target.focus()
   }
 }
-const rowEl = (id: string) => listRef.value?.querySelector<HTMLElement>(`[data-id="${id}"]`)
 
-function move(offset: -1 | 1) {
-  const index = selectedIndex.value
+function move(index: number, offset: -1 | 1) {
   if (!canMove(index, offset)) return
   const list = [...rows.value]
   const [row] = list.splice(index, 1)
   list.splice(index + offset, 0, row!)
   rows.value = list
-  status.value = `「${row!.name.trim() || row!.original}」移到第 ${index + offset + 1} 個`
-  focusAction(toolsRef.value, offset < 0 ? 'up' : 'down', offset < 0 ? 'down' : 'up')
+  status.value = `「${nameOf(row!)}」移到第 ${index + offset + 1} 個`
+  focusAction(row!.id, offset < 0 ? 'up' : 'down', offset < 0 ? 'down' : 'up')
 }
 
-function remove() {
-  const row = selected.value
-  if (!row || row.removed || standing.value <= 1) return
+function remove(row: Row) {
+  if (standing.value <= 1) return
   if (row.copyOf) return dropCopy(row)
   row.removed = true
   status.value = `「${row.original}」會在儲存後刪除`
-  focusAction(rowEl(row.id), 'restore')
+  focusAction(row.id, 'restore')
 }
 
 function restore(row: Row) {
   row.removed = false
   selectedId.value = row.id
   status.value = `已復原「${row.original}」`
-  focusAction(toolsRef.value, 'remove')
+  focusAction(row.id, 'remove')
 }
 
 let copySeq = 0
-function copy() {
-  const index = selectedIndex.value
-  const source = rows.value[index]
-  if (!source || source.copyOf || source.removed) return
-  const sourceName = source.name.trim() || source.original
+function copy(source: Row) {
+  const sourceName = nameOf(source)
   const name = `${sourceName} 的副本`.slice(0, 20)
   const row: Row = { id: `copy-${++copySeq}`, name, original: name, editable: true, removed: false, unsaved: false, copyOf: source.id }
   const list = [...rows.value]
-  list.splice(index + 1, 0, row)
+  list.splice(list.indexOf(source) + 1, 0, row)
   rows.value = list
   selectedId.value = row.id
   status.value = `已複製「${sourceName}」，儲存後建立「${name}」`
@@ -129,8 +122,8 @@ function copy() {
 function dropCopy(row: Row) {
   rows.value = rows.value.filter(item => item !== row)
   selectedId.value = row.copyOf!
-  status.value = `不建立「${row.name.trim() || row.original}」`
-  focusAction(toolsRef.value, 'copy', 'remove')
+  status.value = `不建立「${nameOf(row)}」`
+  focusAction(row.copyOf!, 'copy', 'remove')
 }
 
 function save() {
@@ -153,22 +146,17 @@ function save() {
     :title="`管理${label}`"
     class="preset-manage condition-panel condition-panel--narrow"
     modal-class="condition-panel-overlay"
+    @opened="focusAction(selectedId, 'up', 'down', 'copy', 'remove')"
   >
     <form :id="`${uid}-form`" @submit.prevent="save">
-      <!-- 不用 role="toolbar"：那要方向鍵在鈕之間移動（APG），這裡照一般的 Tab；每顆鈕的名稱帶著選到的那一組 -->
-      <div v-if="rows.some(row => row.editable)" ref="toolsRef" class="preset-manage__tools" role="group" :aria-label="selectedName ? `對「${selectedName}」` : undefined">
-        <el-button :icon="Top" data-action="up" :disabled="!canMove(selectedIndex, -1)" :aria-label="`把「${selectedName}」上移`" @click="move(-1)">上移</el-button>
-        <el-button :icon="Bottom" data-action="down" :disabled="!canMove(selectedIndex, 1)" :aria-label="`把「${selectedName}」下移`" @click="move(1)">下移</el-button>
-        <el-button :icon="CopyDocument" data-action="copy" :disabled="!selected || !!selected.copyOf || selected.removed" :aria-label="`複製「${selectedName}」`" @click="copy">複製</el-button>
-        <el-button :icon="Delete" data-action="remove" :disabled="!selected || selected.removed || standing <= 1" :aria-label="`刪除「${selectedName}」`" @click="remove">刪除</el-button>
-      </div>
       <ul ref="listRef" class="preset-manage__list">
         <li
-          v-for="row in rows"
+          v-for="(row, index) in rows"
           :key="row.id"
           :data-id="row.id"
           class="preset-manage__row"
           :class="{ 'is-selected': row.id === selectedId }"
+          @mousedown.self.prevent
           @focusin="select(row)"
           @click="select(row)"
         >
@@ -189,6 +177,13 @@ function save() {
               <template v-if="row.copyOf" #suffix><span class="preset-manage__tag" aria-hidden="true">新</span></template>
             </el-input>
             <p v-if="errors[row.id]" :id="`${uid}-${row.id}-error`" class="preset-manage__error">{{ errors[row.id] }}</p>
+            <!-- 不用 role="toolbar"：那要方向鍵在鈕之間移動（APG），這裡照一般的 Tab。click.stop：複製之後選到的是副本，傳到列上又會選回這一組 -->
+            <div v-if="row.id === selectedId" class="preset-manage__tools" role="group" :aria-label="`對「${nameOf(row)}」`" @click.stop>
+              <el-button :icon="Top" data-action="up" :disabled="!canMove(index, -1)" :aria-label="`把「${nameOf(row)}」上移`" @click="move(index, -1)">上移</el-button>
+              <el-button :icon="Bottom" data-action="down" :disabled="!canMove(index, 1)" :aria-label="`把「${nameOf(row)}」下移`" @click="move(index, 1)">下移</el-button>
+              <el-button :icon="CopyDocument" data-action="copy" :disabled="!!row.copyOf" :aria-label="`複製「${nameOf(row)}」`" @click="copy(row)">複製</el-button>
+              <el-button :icon="Delete" data-action="remove" :disabled="standing <= 1" :aria-label="`刪除「${nameOf(row)}」`" @click="remove(row)">刪除</el-button>
+            </div>
           </template>
           <span v-else class="preset-manage__name preset-manage__name--fixed">
             {{ row.name }}<span class="preset-manage__note">{{ row.unsaved ? '（未儲存，存起來之後才能管理）' : '（內建，不能改）' }}</span>
@@ -210,12 +205,22 @@ function save() {
 
 <style scoped>
 /* 四顆一樣寬排一排。圖示加兩個字一顆要 3em＋14px（圖示 1em、間距 6px、左右內距 8px），四顆加三個間距是 12em＋80px：字級 100% 要 17rem，
-   110%、120% 要 16.5、16.2rem。工具列窄於 17rem（320 的手機）就只寫字，手機優先：不支援容器查詢的瀏覽器也是只寫字 */
+   110%、120% 要 16.5、16.2rem。320 的手機剛好 17rem，再窄就只寫字，手機優先：不支援容器查詢的瀏覽器也是只寫字 */
 .preset-manage__tools {
   container-type: inline-size;
   display: flex;
+  flex-basis: 100%;
   gap: 8px;
-  margin-bottom: 12px;
+  padding-bottom: 4px;
+  /* 剛搬過來的 0.3 秒不收點擊：選下面那一組時它往上移一排，這排剛好落在指標底下，點兩下選字的第二下會按到「上移」或「刪除」。
+     那一下落在列上，列的 mousedown.self.prevent 讓焦點留在名稱框。時間寫在 delay：全站的減少動態只縮短 duration */
+  animation: preset-tools-arrive 1ms 0.3s backwards;
+}
+
+@keyframes preset-tools-arrive {
+  from {
+    pointer-events: none;
+  }
 }
 
 .preset-manage__tools .el-button {

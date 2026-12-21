@@ -1,6 +1,7 @@
 // 「我的篩選」的管理彈窗（ScreenerPresetManageDialog，2026-10-22 使用者選 B 彈窗、「如果用彈窗 改名 就 不用倒數了」）。
 // 登入測試帳號，但篩選組合的讀寫全是這支腳本假的：帳號裡什麼都不會變；其他寫入一律擋下。驗：
-//   - 彈窗列出全部；名稱直接在列上改；上移、下移、複製、刪除只有上面一排、作用在選到的那一列（打開時選在目前那一組）；上移之後焦點留在上移
+//   - 彈窗列出全部；名稱直接在列上改；上移、下移、複製、刪除只有一排、在選到那一組的正下方（打開時選在第一組，焦點在它第一顆能按的鈕）；上移之後焦點留在上移
+//   - 選下面那一組時它往上移、工具列落在指標底下：點兩下名稱不會按到上移、刪除，按下面那一組的「復原」有反應；清單要捲時，選到的那一組連工具列都看得到
 //   - 刪除留在原位寫「儲存後刪除」、可以復原、沒有倒數（11 秒後還在、沒送 DELETE）
 //   - Tab 不會跑出彈窗；axe 0
 //   - 取消什麼都不送；再打開是原本的清單
@@ -98,7 +99,7 @@ const manage = page.getByRole('button', { name: '管理我的篩選' })
 await manage.waitFor({ timeout: 60000 })
 const dialog = page.getByRole('dialog', { name: '管理我的篩選' })
 const names = () => dialog.locator('li').evaluateAll(rows => rows.map(row => row.querySelector('input')?.value ?? row.textContent.trim()))
-// 工具列作用在選到的那一列（2026-12-22 改版，設計待選頁的丙）：先點那一列的名稱框再按
+// 工具列在選到那一組的正下方（2026-12-22，設計待選頁 #preset-below 的甲）：先點那一組的名稱框再按
 const pick = name => dialog.getByLabel(`「${name}」的名稱`).click()
 const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName)
 const options = async () => {
@@ -113,7 +114,21 @@ console.log('登入（假的篩選組合）')
 await manage.click()
 await dialog.waitFor()
 check((await names()).join('、') === '高股息、低本益比、成長', '彈窗列出全部', (await names()).join('、'))
-check(await dialog.locator('li.is-selected input').inputValue() === '高股息' && !(await dialog.locator('li button').count()) && await dialog.getByRole('group', { name: '對「高股息」' }).getByRole('button').count() === 4, '打開時選在目前那一組、上移下移複製刪除只有工具列那一排')
+const tools = await dialog.locator('li').evaluateAll(rows => rows.map(row => row.querySelectorAll('button').length).join('、'))
+check(await dialog.locator('li.is-selected input').inputValue() === '高股息' && tools === '4、0、0', '打開時選在第一組、上移下移複製刪除只在它底下', tools)
+await page.waitForFunction(() => document.activeElement?.tagName === 'BUTTON', null, { timeout: 3000 }).catch(() => {})
+check(await focused() === '把「高股息」下移', '打開時焦點在第一組第一顆能按的鈕', await focused())
+for (const side of ['左', '右']) {
+  await pick('高股息')
+  await page.waitForTimeout(400)
+  const box = await dialog.getByLabel('「成長」的名稱').boundingBox()
+  const at = [side === '左' ? box.x + 30 : box.x + box.width - 40, box.y + box.height / 2]
+  await page.mouse.click(...at)
+  await page.waitForTimeout(120)
+  await page.mouse.click(...at, { clickCount: 2 })
+  await page.waitForTimeout(400)
+  check((await names()).join('、') === '高股息、低本益比、成長' && await focused() === 'INPUT', `點兩下名稱${side}邊：只選到那一組、焦點在名稱框`, `${(await names()).join('、')}；${await focused()}`)
+}
 await dialog.getByLabel('「低本益比」的名稱').fill('低 PE')
 await pick('成長')
 await dialog.getByRole('button', { name: '把「成長」上移' }).click()
@@ -129,6 +144,11 @@ check(!/\d/.test(await dialog.locator('li').first().textContent()), '「復原�
 if (process.env.DIR) await page.screenshot({ path: `${process.env.DIR}/screener-manage.png` })
 await dialog.getByRole('button', { name: '復原「高股息」' }).click()
 check((await names())[0] === '高股息' && await focused() === '刪除「高股息」', '復原之後那一列回來、焦點在它的「刪除」', await focused())
+await pick('低本益比')
+await dialog.getByRole('button', { name: '刪除「低 PE」' }).click()
+await pick('高股息')
+await dialog.getByRole('button', { name: '復原「低本益比」' }).click()
+check((await names()).join('、') === '高股息、成長、低 PE' && await focused() === '刪除「低 PE」', '工具列在上面那一組時，按下面的「復原」有反應', `${(await names()).join('、')}；${await focused()}`)
 const where = []
 for (let i = 0; i < 20; i++) {
   await page.keyboard.press('Tab')
@@ -206,6 +226,26 @@ check(columnCalls.join(' | ') === 'POST COLUMNS 總覽 的副本 roe.TTM | REORD
 for (const start = Date.now(); Date.now() - start < 10000 && (await selectedName(1)) !== '總覽 的副本'; await page.waitForTimeout(200));
 check((await selectedName(1)) === '總覽 的副本', '欄位組合也一樣：儲存後切到副本', await selectedName(1))
 check(!pageErrors.length, '沒有 page error', pageErrors.join(' | '))
+
+console.log('手機、14 組')
+presets = Array.from({ length: 14 }, (_, i) => ({ ...START[0], id: `p-${i + 1}`, name: `第 ${i + 1} 組` }))
+const phoneCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState })
+await mock(phoneCtx)
+const phone = await phoneCtx.newPage()
+await phone.goto(`${base}/screener/common`, { waitUntil: 'networkidle', timeout: 180000 })
+await phone.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 60000 })
+await phone.getByRole('button', { name: '管理我的篩選' }).tap()
+const phoneDialog = phone.getByRole('dialog', { name: '管理我的篩選' })
+await phoneDialog.getByLabel('「第 14 組」的名稱').tap()
+const phoneTools = phoneDialog.getByRole('group', { name: '對「第 14 組」' })
+await phoneTools.waitFor({ timeout: 5000 }).catch(() => {})
+await phone.waitForTimeout(300)
+const gap = await phoneDialog.evaluate((el) => {
+  const tools = el.querySelector('.preset-manage__tools')?.getBoundingClientRect()
+  return tools ? Math.round(el.querySelector('.el-dialog__footer').getBoundingClientRect().top - tools.bottom) : null
+})
+check(await phoneTools.count() === 1 && gap !== null && gap >= 0, '點最下面那一組：工具列在它底下、沒被「儲存」那排蓋住', `離底部那排 ${gap}px`)
+if (process.env.DIR) await phone.screenshot({ path: `${process.env.DIR}/screener-manage-14.png` })
 
 console.log('訪客')
 const guest = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage()
