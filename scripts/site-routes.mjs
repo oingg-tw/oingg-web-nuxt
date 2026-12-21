@@ -4,7 +4,7 @@
 import { LEARN_LESSONS, learnLessonPath, learnLessonPaths, learnRealPath } from '../shared/utils/learn-lessons.ts'
 
 // 個股頁的固定子頁分兩群（指標頁在 METRIC_PAGES）：走「問句 → 答案 → 表」形狀的，結構與 axe 都由 check-stock-pages 驗；其餘的 axe 由 check-a11y-pages 掃
-export const STOCK_DOCUMENTS = ['/six-dimensions', '/cyclicality', '/ulcer-index', '/dividend', '/dividend-fill', '/margins', '/solvency', '/dupont', '/cash-cycle', '/guarantees', '/investments', '/equity-source', '/equity-composition', '/cash-flow-composition',
+export const STOCK_DOCUMENTS = ['/six-dimensions', '/cyclicality', '/ulcer-index', '/52-week-high', '/dividend', '/dividend-fill', '/margins', '/solvency', '/dupont', '/cash-cycle', '/guarantees', '/investments', '/equity-source', '/equity-composition', '/cash-flow-composition',
   '/current-asset-composition', '/non-current-asset-composition', '/intangible-assets', '/debt-composition', '/monthly-revenue', '/monthly-revenue-growth', '/metrics', '/financial-statements', '/balance-sheet', '/income-statement', '/cash-flow-statement']
 const STOCK_OTHERS = ['/profile', '/holders', '/insider-transfers', '/news', '/announcements', '/margin-trading', '/institutional-trades', '/receivables-aging', '/non-operating-composition']
 const ETF_FACETS = ['', '/distributions', '/distribution-composition', '/distribution-fill', '/expenses', '/returns', '/size', '/premium-discount', '/liquidity', '/holders', '/profile']

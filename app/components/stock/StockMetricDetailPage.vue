@@ -2,7 +2,6 @@
 import type { RiverLatest, StockMetricPageResponse } from '#shared/types/stock-metric-page'
 import type { MetricsHistoryTimeframe } from '#shared/types/metrics-history'
 import type { RiverTimeframe } from '#shared/utils/metric-pages'
-import type { RadarBreakdown } from '~/utils/six-dimensions'
 // Explicit, not auto-imported: a newly added file under shared/ isn't picked up until the dev
 // server restarts, which showed up here as a live「findMetricCopy is not defined」500. The rest of
 // this component's own helpers are imported explicitly too.
@@ -80,12 +79,10 @@ const footerLinks = computed(() => [
   { to: `/stock/${code.value}/financial-statements`, label: `${stockShortName.value} ${code.value} 的財務報表原始數字` },
   ...(metricText.value?.referenceUrl ? [{ to: metricText.value.referenceUrl, label: `${guideTopic.value}的公開說明`, external: true }] : []),
   ...related.map(item => ({ to: `/stock/${code.value}/${item.slug}`, label: item.topic })),
-  ...(profileAxis.value ? [{ to: `/stock/${code.value}/six-dimensions`, label: `個股輪廓（${profileAxis.value}）` }] : [])
+  ...profileAxisLink.value
 ])
-// 個股輪廓用到這一頁的數字時，頁尾連回去，寫是哪個面向（2026-12-22，#factor-pages）：百分位只在個股輪廓頁，這裡不寫。照這家公司自己的明細，
-// 組成換版也跟著換；興櫃、讀不到的沒有這一條。lazy：瀏覽器換頁不等它，頁尾最後才補上
-const { data: radar } = useFetch<RadarBreakdown>(() => `/api/cached/stocks/${code.value}/radar-breakdown`, { key: () => `stock-profile-axis-${code.value}`, watch: [code], lazy: true })
-const profileAxis = computed(() => axisUsingPage(radar.value, slug.value, metricPageSlug))
+// 個股輪廓用到這一頁的數字時，頁尾連回去（useProfileAxisLink）
+const profileAxisLink = useProfileAxisLink(code, slug)
 
 const copy = computed(() => findMetricCopy(metricCode.value))
 // 數值句裡的名字；頁面本身（標題、「是什麼」）仍用 topic。見 MetricPageDefinition.valueTopic。金控畫集團資本適足率時用它的名字

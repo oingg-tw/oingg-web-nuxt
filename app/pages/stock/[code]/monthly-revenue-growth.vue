@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { FactorHistoryCode, MetricHistoryResponse } from '~/utils/factor-history'
+
 // /stock/:code/monthly-revenue-growth — 月營收年增率（2026-10-23 從 /monthly-revenue 拆出來，使用者：「monthly-revenue 現在比較像是
 // 月營收年增率 而不是月營收 希望可以拆分為兩個頁面」），歸在成長動能。金額（月營收、月增率、累計營收）在 /monthly-revenue。
 //
@@ -23,13 +25,38 @@ const code = computed(() => String(route.params.code))
 
 const TOPIC = '月營收年增率'
 
-const { data, ascending, descending, latest, hasData, readFailed, dataSources, pending } = await useMonthlyRevenuePage(code)
+// 個股輪廓用到的兩支月營收指標（2026-12-22，#factor-pages 甲：併進這一頁當兩段，不各開一頁）：標準化未預期營收、近三個月營收年增率變化。
+// 跟這一頁的月營收一起讀（factor-history.ts）
+const factorFetch = (metric: FactorHistoryCode) => useFetch<MetricHistoryResponse>(() => `/api/cached/stocks/${code.value}/metric-history`, { query: factorHistoryQuery(metric), key: () => `stock-factor-${metric}-${code.value}`, watch: [code] })
+const [{ data, ascending, descending, latest, hasData, readFailed, dataSources, pending }, acceleration, surprise, { data: accelerationText }, { data: surpriseText }] = await Promise.all([
+  useMonthlyRevenuePage(code),
+  factorFetch('revenueYoy3mChange3m'),
+  factorFetch('sus'),
+  useMetricText('revenueYoy3mChange3m'),
+  useMetricText('sus')
+])
 const { stock, profile, stockShortName, stockPending } = useStockDetailSummary(code)
+// 讀不到（不是 404）時畫面不說「沒有」，交給全站的讀取失敗提示（它會自動重讀）
+for (const [metric, read] of [['revenueYoy3mChange3m', acceleration], ['sus', surprise]] as const) {
+  watchLoadFailure(() => `stock-factor:${metric}:${code.value}`, () => (read.error.value && read.error.value.statusCode !== 404 ? read.error.value : null), read.refresh)
+}
+const accelerationEntries = computed(() => factorHistoryEntries(acceleration.data.value, 'revenueYoy3mChange3m'))
+const surpriseEntries = computed(() => factorHistoryEntries(surprise.data.value, 'sus'))
+const accelerationAnswer = computed(() => factorAnswer(stockShortName.value, 'revenueYoy3mChange3m', factorLatest(acceleration.data.value)))
+const surpriseAnswer = computed(() => factorAnswer(stockShortName.value, 'sus', factorLatest(surprise.data.value)))
+const profileAxisLink = useProfileAxisLink(code, 'monthly-revenue-growth')
+// 定義：月營收年增率，再接畫出來的那幾段的型錄說明（數據中台改了這裡跟著改）；標題列出這一頁畫到的數字
+const guideParts = computed(() => [
+  { topic: TOPIC_GUIDE.topic, text: TOPIC_GUIDE.summary },
+  ...(accelerationEntries.value.length > 1 && accelerationText.value?.description ? [{ topic: '近三個月營收年增率變化', text: accelerationText.value.description }] : []),
+  ...(surpriseEntries.value.length > 1 && surpriseText.value?.description ? [{ topic: '標準化未預期營收', text: surpriseText.value.description }] : [])
+])
 const TOPIC_GUIDE = findLearnTopic('monthly-revenue')!
 const footerLinks = computed(() => [
   { to: `/stock/${code.value}/monthly-revenue`, label: '月營收' },
   ...(learnStepForTerm(TOPIC_GUIDE.topic) ? [{ to: learnStepForTerm(TOPIC_GUIDE.topic)!, label: `${TOPIC_GUIDE.topic}怎麼看（新手專區）` }] : []),
-  { to: `/stock/${code.value}/revenue-growth`, label: '營收成長年增率（季報）' }
+  { to: `/stock/${code.value}/revenue-growth`, label: '營收成長年增率（季報）' },
+  ...profileAxisLink.value
 ])
 
 const tableText = computed(() => historyTableText({ shortName: stockShortName.value, code: code.value, topic: '月營收年增率', count: ascending.value.length, countUnit: '個月', from: ascending.value[0]?.yearMonth ?? '', to: latest.value?.yearMonth ?? '' }))
@@ -131,8 +158,30 @@ const { breadcrumbs } = useStockPageSeo({
         </tbody>
       </SharedTable>
     </StockQuestionSection>
+    <StockQuestionSection
+      v-if="accelerationEntries.length > 1"
+      id="stock-revenue-acceleration"
+      :question="`${stockShortName}（${code}）近三個月的營收年增率，比 3 個月前高還是低？`"
+      :answer="accelerationAnswer"
+    >
+      <StockFactorHistoryChart :entries="accelerationEntries" code="revenueYoy3mChange3m" name="近三個月營收年增率變化" unit="個百分點" fence-cap />
+    </StockQuestionSection>
+
+    <StockQuestionSection
+      v-if="surpriseEntries.length > 1"
+      id="stock-revenue-surprise"
+      :question="`${stockShortName}（${code}）這個月的營收，跟自己往常的規律差多少？`"
+      :answer="surpriseAnswer"
+    >
+      <StockFactorHistoryChart :entries="surpriseEntries" code="sus" name="標準化未預期營收" unit="個標準差" fence-cap />
+    </StockQuestionSection>
     <template #guide>
-      <StockMetricGuide id-prefix="stock-monthly-revenue-growth" :topic="TOPIC_GUIDE.topic" :definition="[TOPIC_GUIDE.summary]" />
+      <StockMetricGuide
+        id-prefix="stock-monthly-revenue-growth"
+        :topic="TOPIC_GUIDE.topic"
+        :definition-question="`${guideParts.map(part => part.topic).join('、')}是什麼？`"
+        :definition="guideParts.map(part => part.text)"
+      />
     </template>
   </StockPageShell>
 </template>

@@ -212,9 +212,9 @@ export const METRIC_PAGES: MetricPageDefinition[] = [
 
   // ── 個股輪廓的組成指標（2026-12-22，使用者：「組成指標頁照建議做」，設計 https://claude.ai/artifact/6x3BSzvKavHYZCdGScT3gL #factor-pages）──
   // 有季度歷史的 7 支，加上「企業價值對營業現金流比在最高 1/5 連續 6 個月」看的那個數字。只寫數字與期間，百分位只在個股輪廓頁；
-  // 頁尾連回個股輪廓（照這家公司自己的明細，StockMetricDetailPage）。月頻、每日的幾支等數據中台給歷史；0／1 條件不做頁，連到它看的數字頁（METRIC_PAGE_ALIASES）。
-  // 近 1 年、近 8 季是型錄的名稱後綴（期別是 Q，數字不是單季），模板讀後綴寫期間。估值倍數的三支（evToSales、evToOcf、priceToResearchRatio）
-  // 型錄還沒有說明（2026-12-22），沒有說明就不開頁：數據中台補上後加 ev-to-sales、ev-to-ocf、price-to-research 三頁，與 evToOcfTopFifth6m 的對照
+  // 頁尾連回個股輪廓（照這家公司自己的明細，useProfileAxisLink）。月營收算的兩支是月營收年增率頁的兩段、距 52 週高點是交易裡的一頁（factor-history.ts，
+  // 不在這張表）；0／1 條件不做頁，連到它看的數字頁（METRIC_PAGE_ALIASES）。
+  // 近 1 年、近 8 季是型錄的名稱後綴（期別是 Q，數字不是單季），模板讀後綴寫期間。估值倍數的三支等數據中台補了型錄說明才開（沒有說明就不開頁，b90dce33）
   { slug: 'ocf-per-share-growth', metricCode: 'ocfPerShareGrowthRate', timeframe: 'TTM', topic: '每股營業現金流成長年增率', titleKeywords: '每股營業現金流成長年增率', related: ['ocf-to-net-income'] },
   { slug: 'cash-reinvestment-ratio', metricCode: 'cashReinvestmentRatio', timeframe: 'TTM', topic: '現金再投資比率', titleKeywords: '現金再投資比率逐季數據', related: ['dividend-coverage-ratio', 'capex-to-revenue'] },
   { slug: 'sue', metricCode: 'sue', timeframe: 'Q', topic: '標準化未預期盈餘', titleKeywords: 'SUE 標準化未預期盈餘', related: ['net-income-growth', 'eps'] },
@@ -323,6 +323,8 @@ const RELATIONSHIP_PAGES: Record<string, { topic: string; chart?: QuickViewChart
   cyclicality: { topic: '景氣循環度', chart: { kind: 'cyclicality' } },
   // 潰瘍指數（2026-12-05，使用者選「可以釘選、不放預設」）：近 1 年的回落曲線，標題後面接潰瘍指數（pages/stock/[code]/index.vue）
   'ulcer-index': { topic: '潰瘍指數', chart: { kind: 'ulcer-index' } },
+  // 距 52 週高點（2026-12-22，#factor-pages 甲）：不能釘（沒有速覽卡片，設計沒有要）
+  '52-week-high': { topic: '距 52 週高點' },
   // 持有人結構（2026-11-12）：集保股權分散的堆疊柱，跟那一頁同一張圖
   holders: { topic: '持有人結構', chart: { kind: 'holders' } },
   // 近期新聞（2026-11-16，使用者選「先不放預設，只做成可以釘」）：不是圖，是最新 5 則標題的卡片（StockNewsCard），跟基本資料一樣能釘
@@ -439,8 +441,14 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   // 最近一次除權息日（2026-12-21，數據中台：填權息天數從這一天算起）：填權填息頁逐次列著除權息日
   latestExDividendDate: 'dividend-fill',
   // 個股輪廓的 0／1 條件（2026-12-22，#factor-pages 甲）：不做頁，連到它看的那個數字。營收年增連四季看的是單季營收年增率，那四季就在營收成長年增率頁的表上
-  revenueHighGrowth4q: 'revenue-growth'
+  revenueHighGrowth4q: 'revenue-growth',
+  // 個股輪廓的月營收兩支（同日）：月營收年增率頁的兩段（METRIC_SECTIONS 帶到那一段）；距 52 週高點有自己的一頁（交易）
+  sus: 'monthly-revenue-growth', revenueYoy3mChange3m: 'monthly-revenue-growth',
+  distanceFrom52wHigh: '52-week-high'
 }
+
+// 畫在一頁其中一段的指標：格子點過去直接到那一段（2026-12-22，同 ETF 集保戶數的 #etf-custody），不用從頁首往下找
+const METRIC_SECTIONS: Record<string, string> = { sus: 'stock-revenue-surprise', revenueYoy3mChange3m: 'stock-revenue-acceleration' }
 
 // 併進母頁的頁：舊網址 301 到母頁（[slug].vue），釘在速覽的卡片換成母頁（useStockPinnedMetrics）。股東回饋組成、營業費用組成 2026-12-08
 // 併進股東總回饋率、每股營業費用（使用者選「併成一頁」）；保障倍數的近 3 年、近 5 年 2026-12-09 併進保障倍數（使用者：「併進保障倍數那一頁」，
@@ -464,7 +472,8 @@ export function stockMetricPath(symbol: string, field: string): string | null {
   if (!slug) return null
   // 潰瘍指數頁的計算期間是網址的 ?years=（1／3／5／10，同欄位的 1Y／3Y／5Y／10Y_1D）：篩選結果的「潰瘍指數 3 年」點過去就是近 3 年；近 1 年是預設，不帶
   const years = slug === 'ulcer-index' ? field.match(/\.(3|5|10)Y_1D$/)?.[1] : undefined
-  return `/stock/${symbol}/${slug}${years ? `?years=${years}` : ''}`
+  const section = METRIC_SECTIONS[field.split('.')[0] ?? '']
+  return `/stock/${symbol}/${slug}${years ? `?years=${years}` : ''}${section ? `#${section}` : ''}`
 }
 
 // 指標總覽不列的頁（2026-11-29，使用者：「metrics 頁面的分類好好整理下，這對新手來說夠直覺嗎?」）：這家公司用不到的。用不到是數據中台說的——
