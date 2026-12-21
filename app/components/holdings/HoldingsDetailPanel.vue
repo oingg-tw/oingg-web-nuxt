@@ -14,9 +14,9 @@ import type { Holding, Transaction } from '~/composables/holdings/holdings-model
 // 左緣跟標題對齊；展開區下面一條淡線，跟下一檔分開。手機卡片照同一個順序，展開的數字跟上面的列一樣粗，上面加一條分隔線
 const props = defineProps<{
   holding: Holding
-  // 已格式化的平均成本與收盤價（從持股表搬進來：表格減到 7 欄，放大 200% 才不會跑版）
-  averageCost: string
-  price: string
+  // 已格式化的平均成本與收盤價（從持股表搬進來：表格減到 7 欄，放大 200% 才不會跑版）。null＝表格夠寬、那一欄已經寫了（2026-12-21），這裡不重複
+  averageCost: string | null
+  price: string | null
   // 例如「台積電 2330」
   label: string
   entries: Transaction[] | 'failed' | undefined
@@ -39,8 +39,8 @@ const count = computed(() => (Array.isArray(props.entries) ? props.entries.lengt
 <template>
   <div class="detail" :class="{ 'detail--card': variant === 'card' }">
     <dl class="detail__facts">
-      <div><dt>平均成本</dt><dd>{{ averageCost }}</dd></div>
-      <div><dt>收盤價</dt><dd>{{ price }}</dd></div>
+      <div v-if="averageCost !== null"><dt>平均成本</dt><dd>{{ averageCost }}</dd></div>
+      <div v-if="price !== null"><dt>收盤價</dt><dd>{{ price }}</dd></div>
       <div><dt>總成本</dt><dd>{{ holding.averageCost === null ? '成本不明' : `${holdingsMoney(holding.totalCost)} 元` }}</dd></div>
       <div>
         <dt>已實現損益</dt>

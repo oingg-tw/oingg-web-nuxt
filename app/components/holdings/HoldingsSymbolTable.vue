@@ -26,6 +26,9 @@ export interface HoldingsSymbolColumn<T> {
   // 損益與報酬率 2026-11-19 拆回兩欄（「我主要希望把報酬率與損益拆開」）；今日漲跌在報酬率下面：分享出去的持股（HoldingsSharedView）與
   // 2026-11-26 起的持股總覽
   under?: string
+  // 表格夠寬才畫（表格本身 805 起，見 WIDE_CONTAINER_WIDTH）：窄的表格與卡片都沒有這一欄，卡片的排序也不列。
+  // 2026-12-21 持股總覽的收盤價／平均成本
+  wide?: boolean
 }
 </script>
 
@@ -61,23 +64,45 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ open: [symbol: string] }>()
 const expanded = defineModel<string[]>('expanded', { default: () => [] })
 // variant：明細畫在桌機的展開列（table）還是手機卡片裡（card）——卡片裡的排法不同（見 HoldingsDetailPanel）
-const slots = defineSlots<{ detail?: (props: { row: T; variant: 'table' | 'card' }) => unknown }>()
+// wide：表格畫了 wide 的欄（卡片永遠是 false），明細就不必再列那幾個數字
+const slots = defineSlots<{ detail?: (props: { row: T; variant: 'table' | 'card'; wide: boolean }) => unknown }>()
 const KIND_SUFFIX: Record<string, string> = { etf: '・ETF', preferred: '・特別股' }
 
-// 表格的欄：排到別欄第二行的（under）不自己一欄
-const tableColumns = computed(() => props.columns.filter(column => !column.under || !props.columns.some(other => other.key === column.under)))
+// wide 的欄：這一塊（.symbol-table）寬 807 起才畫，也就是表格本身（卡片框線裡面）805＝原本的 709 加收盤價／平均成本 96（2026-12-21）。
+// el-table 的欄寬是 JS 分的，所以量這一塊的寬度決定畫不畫；骨架表是伺服器畫的，用同一個寬度的容器查詢切（見檔尾）。
+// 掛上之前當成不夠寬：el-table 在伺服器本來就不畫列
+const WIDE_CONTAINER_WIDTH = 807
+const root = ref<HTMLElement | null>(null)
+const containerWidth = ref(0)
+let resizeObserver: ResizeObserver | null = null
+onMounted(() => {
+  resizeObserver = new ResizeObserver(([entry]) => { containerWidth.value = entry!.contentRect.width })
+  resizeObserver.observe(root.value!)
+})
+onUnmounted(() => resizeObserver?.disconnect())
+const isWide = computed(() => containerWidth.value >= WIDE_CONTAINER_WIDTH)
+const hasWide = computed(() => props.columns.some(column => column.wide))
+
+// 表格的欄：不夠寬時拿掉 wide 的；排到別欄第二行的（under）不自己一欄
+function columnsFor(wide: boolean) {
+  const shown = props.columns.filter(column => wide || !column.wide)
+  return shown.filter(column => !column.under || !shown.some(other => other.key === column.under))
+}
+const tableColumns = computed(() => columnsFor(isWide.value))
 const subOf = (column: HoldingsSymbolColumn<T>) => props.columns.find(other => other.under === column.key)
 // 一格裡由上到下的欄（表頭兩顆按鈕、格子兩行）
 const stackOf = (column: HoldingsSymbolColumn<T>) => [column, ...props.columns.filter(other => other.under === column.key)]
 
 // 名稱欄與明細欄的 min-width：el-table 與骨架表共用。el-table 把多出來的寬度照 min-width 的比例分給各欄，骨架表用同樣的比例。
-// 名稱欄 140（原本 170、150）：代號在第二行，名稱一行放得下七個字；持股總覽加總 685，放得進 720 寬的表格（見檔尾）
+// 名稱欄 140（原本 170、150）：代號在第二行，名稱一行放得下七個字；持股總覽加總 709，放得進 720 寬的表格（見檔尾）
 const NAME_MIN_WIDTH = 140
 const DETAIL_MIN_WIDTH = 110
-const skeletonShare = (minWidth: number) => {
-  const total = NAME_MIN_WIDTH + tableColumns.value.reduce((sum, column) => sum + column.minWidth, 0) + (slots.detail ? DETAIL_MIN_WIDTH : 0)
+const skeletonShare = (minWidth: number, wide: boolean) => {
+  const total = NAME_MIN_WIDTH + columnsFor(wide).reduce((sum, column) => sum + column.minWidth, 0) + (slots.detail ? DETAIL_MIN_WIDTH : 0)
   return `${(minWidth / total) * 100}%`
 }
+// 骨架表：有 wide 的欄時畫兩張，寬窄各一張，CSS 照這一塊的寬度只露出一張（伺服器不知道寬度）
+const skeletonVariants = computed(() => (hasWide.value ? [false, true] : [false]))
 
 // 排序是一個狀態（欄＋方向），表格與卡片共用（2026-11-14 方案 A，使用者：「排序UI的風格請兩邊保持一致」「採用A方案」）：卡片是一行字
 // 「排序：市值 ⌄」加方向，寬螢幕點表頭打開指標檢視同一個選單（SharedColumnMenu，只有排序）。換欄時方向回到那一欄的預設：數字大到小、
@@ -90,15 +115,20 @@ const naturalOrder = (key: string): SortOrder => (key === 'symbol' || key === IN
 const startKey = inheritedIndex.size ? INHERITED : props.defaultSort
 const sort = reactive({ key: startKey, order: naturalOrder(startKey) })
 const labelOf = (key: string) => (key === 'symbol' ? '代號' : key === INHERITED ? props.initialOrderLabel : props.columns.find(column => column.key === key)?.label ?? '')
+// 排序列只在卡片上：卡片沒有 wide 的欄，也不列
 const sortOptions = computed(() => [
   ...(inheritedIndex.size ? [{ value: INHERITED, label: props.initialOrderLabel }] : []),
-  ...props.columns.map(column => ({ value: column.key, label: column.label })),
+  ...props.columns.filter(column => !column.wide).map(column => ({ value: column.key, label: column.label })),
   { value: 'symbol', label: '代號' }
 ])
 function pickSort(key: string, order = naturalOrder(key)) {
   sort.key = key
   sort.order = order
 }
+// 照 wide 的欄排著時表格變窄、那一欄不見了：回到預設，不留一個畫面上看不到的排序
+watch(isWide, (wide) => {
+  if (!wide && props.columns.some(column => column.wide && column.key === sort.key)) pickSort(props.defaultSort)
+})
 const sortedRows = computed(() => {
   if (sort.key === INHERITED) return sortRowsBy(props.rows, (row: T) => inheritedIndex.get(row.symbol) ?? null, sort.order)
   const column = props.columns.find(item => item.key === sort.key)
@@ -153,7 +183,7 @@ function toggle(symbol: string, event?: MouseEvent) {
 </script>
 
 <template>
-  <div class="symbol-table">
+  <div ref="root" class="symbol-table">
     <!-- view-card：只跟卡片一起出現（寬螢幕點表頭）。全站卡片共用的排序列（SharedSortControl，2026-11-15 使用者選 C「比照現行篩選」） -->
     <SharedSortControl
       class="symbol-table__toolbar view-card"
@@ -166,33 +196,43 @@ function toggle(symbol: string, event?: MouseEvent) {
 
     <!-- 骨架表：el-table 在伺服器不畫列（欄位要 mount 才登記），所以自己畫一張。欄寬照 el-table 的分法、表頭與列高照它的樣式，
          列高靠同一顆「明細」按鈕撐出來（觸控裝置按鈕 44px 時一起變高）。兩張都放在全站表格的卡片裡（SharedTable） -->
-    <SharedTable v-if="skeletonRows" :ssr="false" :scrollable="false" table-class="symbol-table__skeleton" class="view-table" aria-hidden="true">
-      <colgroup>
-        <col :style="{ width: skeletonShare(NAME_MIN_WIDTH) }">
-        <col v-for="column in tableColumns" :key="column.key" :style="{ width: skeletonShare(column.minWidth) }">
-        <col v-if="slots.detail" :style="{ width: skeletonShare(DETAIL_MIN_WIDTH) }">
-      </colgroup>
-      <thead>
-        <tr>
-          <!-- 表頭跟資料到了的表頭按鈕同一個樣子（圖示、欄名、折行），只是不能按 -->
-          <th><span class="symbol-table__head">名稱<SharedSortIcon :state="sort.key === 'symbol' ? sort.order : null" /></span></th>
-          <th v-for="column in tableColumns" :key="column.key" class="symbol-table__skeleton-num">
-            <span class="symbol-table__stack"><span v-for="item in stackOf(column)" :key="item.key" class="symbol-table__head">{{ item.label }}<SharedSortIcon :state="sort.key === item.key ? sort.order : null" /></span></span>
-          </th>
-          <th v-if="slots.detail"><span class="visually-hidden">明細</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="index in skeletonRows" :key="index">
-          <td><span class="app-skeleton app-skeleton--inline symbol-table__skeleton-name" /><span class="symbol-table__sub"><span class="app-skeleton app-skeleton--inline symbol-table__skeleton-code" /></span></td>
-          <td v-for="column in tableColumns" :key="column.key" class="symbol-table__skeleton-num">
-            <span class="app-skeleton app-skeleton--inline symbol-table__skeleton-value" />
-            <span v-if="subOf(column)" class="symbol-table__sub"><span class="app-skeleton app-skeleton--inline symbol-table__skeleton-code" /></span>
-          </td>
-          <td v-if="slots.detail"><el-button text type="primary" disabled tabindex="-1">{{ toggleLabels[0] }}<el-icon class="symbol-table__chevron" aria-hidden="true"><ArrowDown /></el-icon></el-button></td>
-        </tr>
-      </tbody>
-    </SharedTable>
+    <template v-if="skeletonRows">
+      <SharedTable
+        v-for="wide in skeletonVariants"
+        :key="String(wide)"
+        :ssr="false"
+        :scrollable="false"
+        table-class="symbol-table__skeleton"
+        :class="['view-table', hasWide && (wide ? 'symbol-table__wide-only' : 'symbol-table__narrow-only')]"
+        aria-hidden="true"
+      >
+        <colgroup>
+          <col :style="{ width: skeletonShare(NAME_MIN_WIDTH, wide) }">
+          <col v-for="column in columnsFor(wide)" :key="column.key" :style="{ width: skeletonShare(column.minWidth, wide) }">
+          <col v-if="slots.detail" :style="{ width: skeletonShare(DETAIL_MIN_WIDTH, wide) }">
+        </colgroup>
+        <thead>
+          <tr>
+            <!-- 表頭跟資料到了的表頭按鈕同一個樣子（圖示、欄名、折行），只是不能按 -->
+            <th><span class="symbol-table__head">名稱<SharedSortIcon :state="sort.key === 'symbol' ? sort.order : null" /></span></th>
+            <th v-for="column in columnsFor(wide)" :key="column.key" class="symbol-table__skeleton-num">
+              <span class="symbol-table__stack"><span v-for="item in stackOf(column)" :key="item.key" class="symbol-table__head">{{ item.label }}<SharedSortIcon :state="sort.key === item.key ? sort.order : null" /></span></span>
+            </th>
+            <th v-if="slots.detail"><span class="visually-hidden">明細</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="index in skeletonRows" :key="index">
+            <td><span class="app-skeleton app-skeleton--inline symbol-table__skeleton-name" /><span class="symbol-table__sub"><span class="app-skeleton app-skeleton--inline symbol-table__skeleton-code" /></span></td>
+            <td v-for="column in columnsFor(wide)" :key="column.key" class="symbol-table__skeleton-num">
+              <span class="app-skeleton app-skeleton--inline symbol-table__skeleton-value" />
+              <span v-if="subOf(column)" class="symbol-table__sub"><span class="app-skeleton app-skeleton--inline symbol-table__skeleton-code" /></span>
+            </td>
+            <td v-if="slots.detail"><el-button text type="primary" disabled tabindex="-1">{{ toggleLabels[0] }}<el-icon class="symbol-table__chevron" aria-hidden="true"><ArrowDown /></el-icon></el-button></td>
+          </tr>
+        </tbody>
+      </SharedTable>
+    </template>
 
     <SharedTable v-else custom class="view-table">
       <el-table :data="sortedRows" row-key="symbol" :expand-row-keys="expanded">
@@ -201,7 +241,7 @@ function toggle(symbol: string, event?: MouseEvent) {
         <el-table-column v-if="slots.detail" type="expand" label="交易紀錄" width="1" class-name="symbol-table__expand-col" label-class-name="symbol-table__expand-col">
           <template #default="{ row }">
             <!-- el-table 沒展開的列也會畫這一格：不擋的話每一列都掛著看不見的明細（交易紀錄的讀取遮罩） -->
-            <slot v-if="expanded.includes(tableRow<T>(row).symbol)" name="detail" :row="tableRow<T>(row)" :variant="'table'" />
+            <slot v-if="expanded.includes(tableRow<T>(row).symbol)" name="detail" :row="tableRow<T>(row)" :variant="'table'" :wide="isWide" />
           </template>
         </el-table-column>
         <el-table-column label="名稱" prop="symbol" :min-width="NAME_MIN_WIDTH">
@@ -290,7 +330,7 @@ function toggle(symbol: string, event?: MouseEvent) {
               <dd :class="toneClass(column, row)">{{ (column.cardText ?? column.text)(row) }}</dd>
             </div>
           </dl>
-          <slot name="detail" :row="row" :variant="'card'" />
+          <slot name="detail" :row="row" :variant="'card'" :wide="false" />
         </div>
         <el-button v-if="slots.detail" text type="primary" class="symbol-table__toggle" :aria-expanded="expanded.includes(row.symbol)" @click="toggle(row.symbol, $event)">
           {{ expanded.includes(row.symbol) ? toggleLabels[1] : toggleLabels[0] }}<span class="visually-hidden">：{{ row.label }}</span>
@@ -525,6 +565,22 @@ function toggle(symbol: string, event?: MouseEvent) {
   /* 兩個 class，同 SharedMetricTable：蓋過排序列（SharedSortControl）自己的 display: flex。一個 class 時兩條一樣具體，誰贏看樣式載入的
      順序：伺服器的第一個畫面排序列還在，瀏覽器載完樣式才藏起來，電腦版的持股總覽與已實現損益整張表往上跳 40～44px（2026-12-03 DEV 量到） */
   .symbol-table .view-card {
+    display: none;
+  }
+}
+
+/* 有 wide 的欄（持股總覽的收盤價／平均成本，2026-12-21）：這一塊 807 起，也就是表格本身 805＝709＋96 起才畫（WIDE_CONTAINER_WIDTH）。
+   骨架表寬窄各一張，這裡只露出一張；兩個 class 蓋過上面的 .view-table。1280、1440 的螢幕看得到，1024 橫拿的平板（表格 729）沒有 */
+.symbol-table .symbol-table__wide-only {
+  display: none;
+}
+
+@container (min-width: 807px) {
+  .symbol-table .symbol-table__wide-only {
+    display: block;
+  }
+
+  .symbol-table .symbol-table__narrow-only {
     display: none;
   }
 }

@@ -197,7 +197,13 @@ const pnlPctLabel = computed(() => (withDividends.value ? '含息報酬率' : '�
 // 報酬率常見）與第二行（14px）收盤還沒更新的「11/25 +12.34%」、預估年股利 96 放得下七位數。放不下時 el-table 會在數字中間折行。
 // 市值寫萬／億（2026-11-19，使用者看設計圖選 F1）：同篩選頁的市值欄，4 位有效數字（8,700萬、7.404萬），排序照精確的數字。
 // 欄寬 84：最寬的是下面一行的股數「1,234,567」（14px 約 59px）
+// 收盤價與平均成本（2026-12-21，使用者：「持股明細 損益的部分 可以看到平均持股成本 與 當天 收盤價嗎?」「我容許手機版本與電腦版本欄位顯示數量不同」，
+// 看了設計圖「都按照建議實作」：電腦甲、手機甲）：名稱後面一格兩行，上面收盤價、下面平均成本，都寫到小數 2 位好比大小；表格 805 寬起才有（wide），
+// 窄的表格與卡片照舊在明細裡。收盤價是算市值的那一個（最近有成交那天）；平均成本只算成本已知的股數，幾股成本不明寫在明細
+const closePrice = (row: HoldingRow) => (row.figures.marketValue === null ? null : row.input.price ?? null)
 const columns = computed<HoldingsSymbolColumn<HoldingRow>[]>(() => [
+  { key: 'price', label: '收盤價', minWidth: 96, wide: true, text: row => (closePrice(row) === null ? '－' : groupThousands(closePrice(row)!.toFixed(2))), sortValue: closePrice },
+  { key: 'averageCost', label: '平均成本', minWidth: 96, wide: true, under: 'price', text: row => (row.holding.averageCost === null ? '成本不明' : groupThousands(row.holding.averageCost.toFixed(2))), sortValue: row => row.holding.averageCost },
   { key: 'quantity', label: '股數', minWidth: 100, card: 'detail', under: 'marketValue', text: row => groupThousands(row.holding.quantity), sortValue: row => row.holding.quantity },
   { key: 'marketValue', label: '市值', minWidth: 84, card: 'summary', text: row => row.figures.marketValue === null ? '－' : formatSignificantDigits(row.figures.marketValue, 4), sortValue: row => row.figures.marketValue },
   {
@@ -345,17 +351,18 @@ const shareName = computed(() => (portfolios.value.length > 1 ? `${selectedPortf
 // ---- 匯出 CSV（2026-12-08，使用者：「持股明細 可以匯出為csv檔案嗎」，選「畫面是哪個就匯哪個」、免費版也能用）----
 // 損益：畫面的排序與欄，數字是原始值（市值不寫萬、億），表頭帶單位，加上平均成本；指標：每一類一段（同畫面），多類時段落前一列寫類別、段落之間空一列。
 // 全部帳戶的持股是跨帳戶加總、沒有帳戶這一欄，帳戶寫在檔名。檔案在瀏覽器裡產生（toCsv），不經過伺服器
-const PNL_UNITS: Record<string, string> = { marketValue: '元', pnl: '元', pnlPct: '%', dayChange: '%', annualDividend: '元' }
+const PNL_UNITS: Record<string, string> = { price: '元', marketValue: '元', pnl: '元', pnlPct: '%', dayChange: '%', annualDividend: '元' }
 // 算出來的比率與金額帶浮點尾數（今日漲跌 2.0408163265306145）：百分比留 4 位、金額 2 位；股數照原數
 const csvNumber = (value: number | string | null, unit: string | undefined) => (typeof value !== 'number' || !unit ? value : Number(value.toFixed(unit === '%' ? 4 : 2)))
 function exportMatrix(): SheetCopyValue[][] {
   if (view.value === 'pnl') {
     const bySymbol = new Map(baseRows.value.map(row => [row.symbol, row]))
     const rows = (pnlTable.value?.displayedOrder ?? marketValueOrder.value).flatMap(symbol => bySymbol.get(symbol) ?? [])
+    // 平均成本照舊自己一欄、寫完整的數（表格裡那一格只到小數 2 位）；收盤價不管畫面寬窄都匯出
+    const csvColumns = columns.value.filter(column => column.key !== 'averageCost')
     return [
-      ['代號', '名稱', '類別', '平均成本（元）', ...columns.value.map(column => (PNL_UNITS[column.key] ? `${column.label}（${PNL_UNITS[column.key]}）` : column.label))],
-      // 平均成本上游給的是字串（「50.0000」）
-      ...rows.map(row => [row.symbol, row.name, WATCHLIST_KIND_LABELS[row.kind], row.holding.averageCost === null ? null : Number(row.holding.averageCost), ...columns.value.map(column => csvNumber(column.sortValue(row), PNL_UNITS[column.key]))])
+      ['代號', '名稱', '類別', '平均成本（元）', ...csvColumns.map(column => (PNL_UNITS[column.key] ? `${column.label}（${PNL_UNITS[column.key]}）` : column.label))],
+      ...rows.map(row => [row.symbol, row.name, WATCHLIST_KIND_LABELS[row.kind], row.holding.averageCost, ...csvColumns.map(column => csvNumber(column.sortValue(row), PNL_UNITS[column.key]))])
     ]
   }
   const sections = metricSections(false)
@@ -623,12 +630,12 @@ async function submit() {
             :toggle-labels="['明細', '收合']"
             @open="loadTransactions"
           >
-            <template #detail="{ row, variant }">
+            <template #detail="{ row, variant, wide }">
               <HoldingsDetailPanel
                 :variant="variant"
                 :holding="row.holding"
-                :average-cost="averageCostText(row.holding)"
-                :price="row.figures.marketValue === null ? '－' : groupThousands(row.input.price!)"
+                :average-cost="wide ? null : averageCostText(row.holding)"
+                :price="wide ? null : row.figures.marketValue === null ? '－' : groupThousands(row.input.price!)"
                 :label="row.label"
                 :entries="transactions[row.symbol]"
                 :symbol-label="symbolLabel"

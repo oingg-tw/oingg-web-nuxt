@@ -42,7 +42,7 @@ const newState = symbols => ({
   etfReads: 0,
   delayMs: 0
 })
-const holding = symbol => ({ symbol, quantity: 1000, costUnknownQuantity: 0, averageCost: '50.0000', totalCost: '50000', realizedProfitLoss: '0', close: '100', tradeDate: '2026-11-13', dayClose: '100', dayCloseTradeDate: '2026-11-13', priceChange: '2' })
+const holding = symbol => ({ symbol, quantity: 1000, costUnknownQuantity: 0, averageCost: 50, totalCost: 50000, realizedProfitLoss: 0, close: 100, tradeDate: '2026-11-13', dayClose: 100, dayCloseTradeDate: '2026-11-13', priceChange: 2 })
 const tx = symbol => ({ id: `t-${symbol}`, portfolioId: 'p-a', symbol, action: 'BUY', quantity: 1000, price: '50', fee: '20', tax: '0', tradeDate: '2024-01-12', note: null, source: null, externalRef: null, importId: null, costUnknown: false })
 
 const mock = (ctx, state) => ctx.route('**/*', async (route) => {
@@ -130,7 +130,8 @@ const saveWithout = async (page, section, column) => {
   await page.waitForTimeout(2000)
 }
 // 2026-11-19 報酬率自己一欄（「我主要希望把報酬率與損益拆開」）；股數在市值下面，今日漲跌在報酬率下面（2026-11-26 放回來，使用者「1 要」）
-const HOLDING_HEADERS = ['名稱', '市值', '股數', '未實現損益', '報酬率', '今日漲跌', '預估年股利']
+// 表格 805 寬起名稱後面多一格收盤價／平均成本（2026-12-21，使用者「都按照建議實作」）；1440 的表格 1145 寬
+const HOLDING_HEADERS = ['名稱', '收盤價', '平均成本', '市值', '股數', '未實現損益', '報酬率', '今日漲跌', '預估年股利']
 // 表頭黏在頁首下面，同篩選（2026-11-14「為什麼股票篩選表格可以貼頂表頭 但是 持股明細表格沒有貼頂」）：捲到表格裡 40px，量表頭離頁首下緣多遠。
 // 量的時候視窗矮一點：四檔的頁面在 900 高時捲不到那麼深
 const stuckGap = async (page, selector) => {
@@ -162,6 +163,15 @@ console.log('損益（1440，預設）')
   check(['2330', '0050・ETF', '00878・ETF', '2881A・特別股'].every(text => subs.includes(text)), `名稱下面是代號與類別：${subs.join('、')}`)
   check(await page.locator('.view-table .el-tag').count() === 0, '表格裡不再有類別標籤')
   check(await page.locator('.view-table .el-table__body td .el-button.is-text[aria-expanded]').count() === 4, '「明細」是無框文字鈕')
+  // 名稱後面那一格：收盤價在上、平均成本在下，都寫到小數 2 位；表格寫了，展開的明細就不再列這兩個（td 0 是隱藏的展開欄）
+  const topRow = page.locator('.view-table .el-table__body tr.el-table__row').first()
+  const priceCell = (await topRow.locator('td').nth(2).innerText()).replace(/\s+/g, ' ').trim()
+  check(priceCell === '100.00 50.00', `收盤價在上、平均成本在下，小數 2 位（${priceCell}）`)
+  await topRow.getByRole('button', { name: /明細/ }).click()
+  await page.waitForTimeout(500)
+  const facts = await page.locator('.view-table .detail__facts dt').allInnerTexts()
+  check(facts.length > 0 && !facts.includes('平均成本') && !facts.includes('收盤價'), `展開的明細不再列這兩個（${facts.join('、')}）`)
+  await topRow.getByRole('button', { name: /收合/ }).click()
   // 最後一列沒有底線（全站表格），少 1px，不算
   const heights = await page.locator('.view-table .el-table__body tr.el-table__row').evaluateAll(rows => rows.slice(0, -1).map(row => Math.round(row.getBoundingClientRect().height)))
   check(new Set(heights).size === 1, `每列一樣高，名稱長的 00878 也是（${heights.join('、')}）`)
@@ -271,10 +281,10 @@ console.log('匯出 CSV（1440）')
   const pnlLines = pnl.text.replace(/^\uFEFF/, '').split('\r\n')
   check(pnl.text.startsWith('\uFEFF'), 'CSV 開頭有 BOM（Excel 才認得 UTF-8）')
   check(/^持股明細（損益）_.+_\d{4}-\d{2}-\d{2}\.csv$/.test(pnl.name), `檔名寫檢視、帳戶、日期：${pnl.name}`)
-  check(pnlLines[0].startsWith('代號,名稱,類別,平均成本（元）,股數,市值（元）,'), `損益的表頭照畫面的欄、帶單位：${pnlLines[0]}`)
+  check(pnlLines[0].startsWith('代號,名稱,類別,平均成本（元）,收盤價（元）,股數,市值（元）,'), `損益的表頭照畫面的欄、帶單位：${pnlLines[0]}`)
   check(pnlLines.length === 1 + MIXED.length, `一檔一列（${pnlLines.length - 1} 列）`)
   const tsmc = pnlLines.find(line => line.startsWith('2330,'))
-  check(!!tsmc && tsmc.startsWith('2330,台積電,普通股,50,1000,100000,'), `數字是原始值，不寫萬、億：${tsmc}`)
+  check(!!tsmc && tsmc.startsWith('2330,台積電,普通股,50,100,1000,100000,'), `數字是原始值，不寫萬、億：${tsmc}`)
   await page.getByRole('radio', { name: '指標' }).click({ force: true })
   await settled(page)
   const metrics = await exportFile()
@@ -307,6 +317,15 @@ console.log('損益與指標同一條斷點（持股明細這一塊 722）')
     if (view === 'pnl') {
       const overflow = await page.evaluate(() => { const wrap = document.querySelector('.view-table .el-scrollbar__wrap'); return wrap.scrollWidth - wrap.clientWidth })
       check(overflow <= 0, `pnl：722 放得下、不左右捲（${overflow}）`)
+    }
+    if (view === 'pnl') {
+      // 收盤價／平均成本：這一塊 807（表格 805）起才有，806 沒有；807 也放得下、不左右捲
+      const hasPrice = () => pnlHeaders(page).then(list => list.includes('收盤價'))
+      const at806 = await fitTo(page, 806)
+      check(at806 === 806 && !await hasPrice(), `pnl：806 沒有收盤價那一欄（${at806}）`)
+      const at807 = await fitTo(page, 807)
+      const overflow807 = await page.evaluate(() => { const wrap = document.querySelector('.view-table .el-scrollbar__wrap'); return wrap.scrollWidth - wrap.clientWidth })
+      check(at807 === 807 && await hasPrice() && overflow807 <= 0, `pnl：807 有收盤價那一欄、不左右捲（${at807}，${overflow807}）`)
     }
     const narrow = await fitTo(page, 721)
     check(narrow === 721 && !await visible(page, table), `${view}：721 是卡片（${narrow}）`)
