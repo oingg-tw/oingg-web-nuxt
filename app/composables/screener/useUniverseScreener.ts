@@ -114,6 +114,8 @@ export interface UniverseSource {
   sortMode: 'server' | 'client'
   // 整份資料的日期（特別股：最新的收盤日）；ETF 各欄位的時間不同，不給
   dataDate?: Readonly<Ref<string | null>>
+  // 欄名尾巴的期別（ETF 的月份）：給了就有「顯示期別」開關，關掉時拿掉這一段
+  periodSuffix?: RegExp
 }
 
 interface UniverseTab extends WorkspaceTab {
@@ -770,7 +772,7 @@ export function useUniverseScreener(source: UniverseSource) {
     sortMode: source.sortMode,
     rowLink: source.rowLink,
     cellLink: source.cellLink,
-    periodToggle: false,
+    periodToggle: source.periodSuffix ? { suffix: source.periodSuffix, cellDates: false } : null,
     dataDate: source.dataDate ?? ref(null),
     presetItems,
     activeTabId,

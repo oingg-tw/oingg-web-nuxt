@@ -8,7 +8,6 @@ import type { GuestSelection } from '~/composables/screener/useGuestScreener'
 // 都拿掉了。
 const route = useRoute()
 const hasHydrated = useHasHydrated()
-const showPeriod = useScreenerShowPeriod()
 
 // <head> (2026-09-19): the canonical is the bare path — `?template=`/`?sector=` are entry points that open a screen, not
 // separate pages. Since 2026-10-22 the URL then carries the screen itself (?f=…&c=…&sort=…, for bookmarks and sharing);
@@ -153,15 +152,6 @@ async function confirmGuestOnboarding() {
 
 <template>
   <ScreenerPageShell universe="common" :screener="screener" :pending="templatePending" :guest-ready="guest.templates.value.length > 0">
-    <!-- 只有普通股有期別（TTM、單季…）與每格各自的資料日期 -->
-    <template #result-meta>
-      <label class="common-screener__period-toggle">
-        <el-switch v-model="showPeriod" />
-        <!-- 手機上只畫「期別」（操作區方案 A，跟檔數擠同一行），名稱照樣是「顯示期別」。2026-11-16 從「資料時間」改名（詞彙檢核 D3）：開關管的是欄名的期別與每格的期別（26Q2、年度、月份），沒有期別的才寫交易日，同速覽表的「期別」欄 -->
-        <span><span class="common-screener__period-verb">顯示</span>期別</span>
-      </label>
-    </template>
-
     <!-- 訪客還沒選範本：頁面內的選擇區（不是對話框，2026-09-19 介面複雜度檢討） -->
     <template #no-tab>
       <ScreenerGuestStrategyPicker
@@ -174,26 +164,3 @@ async function confirmGuestOnboarding() {
     </template>
   </ScreenerPageShell>
 </template>
-
-<style scoped>
-.common-screener__period-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 1rem;
-  color: var(--el-text-color-secondary);
-  cursor: pointer;
-}
-
-/* 跟 ScreenerPageShell 標題列的手機版同一個門檻：.screener-shell 寬不到 528（視窗 560 以下） */
-@container not (min-width: 528px) {
-  .common-screener__period-verb {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-</style>

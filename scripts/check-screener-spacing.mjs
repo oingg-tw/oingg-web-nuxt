@@ -121,6 +121,9 @@ for (const device of DEVICES) {
     checkSpacing(key, '結果區工具列', await rectsIn(page, CONTROLS, '.smt-toolbar'))
 
     if (device.phone && route.startsWith('/screener/etf')) {
+      // 月份跟著「顯示期別」（預設關，2026-12-22 比照普通股），打開才有得量
+      await page.locator('.screener-shell__period-toggle').click()
+      await page.locator('.smt-card__value dt').filter({ hasText: /\d{4}\u2060?-\u2060?\d{2}/ }).first().waitFor({ timeout: 10000 }).catch(() => {})
       const split = await page.evaluate(() => [...document.querySelectorAll('.smt-card__value dt')].flatMap((dt) => {
         const match = /\d{4}\u2060?-\u2060?\d{2}/.exec(dt.textContent)
         if (!match || !dt.firstChild) return []

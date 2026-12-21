@@ -97,8 +97,9 @@ export interface ScreenerWorkspace {
   rowLink(symbol: string): string
   // 每一格的連結（普通股：那家公司這支指標的頁；ETF、特別股：那個面向的頁）；null＝整列連 rowLink
   cellLink(symbol: string, field: string): string | null
-  // true：欄名的期別與每格的資料日期跟著「顯示期別」開關（普通股）；false：欄名照原樣、不印每格日期（特別股、ETF 沒有期別）
-  periodToggle: boolean
+  // 有「顯示期別」開關的才給（null：欄名照原樣、不印每格日期，特別股）。suffix：開關關掉時從欄名拿掉的那段（不給是普通股的「（期別）」）；
+  // cellDates：每格下面也印期別（只有普通股的值帶日期）。ETF 從 2026-12-22 也有（使用者：「screener/etf 表頭請比照個股 也可以開關資料時間」），拿掉的是基金月報的月份
+  periodToggle: { suffix?: RegExp, cellDates: boolean } | null
   // 整份結果的資料日期（特別股是最新收盤日）；沒有就不顯示
   dataDate: string | null
 

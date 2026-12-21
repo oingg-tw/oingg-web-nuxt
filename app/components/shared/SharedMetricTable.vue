@@ -60,6 +60,8 @@ const props = withDefaults(defineProps<{
   showPeriod?: boolean
   // 每格下面要不要印資料日期（不傳就跟著 showPeriod）
   cellDates?: boolean
+  // 「顯示期別」關掉時從欄名尾巴拿掉的那一段：不傳是最後的「（期別）」（普通股，formatFieldLabel）；ETF 是基金月報的月份，它的型錄欄名自己就有括號（淨申購（申購-贖回））
+  periodSuffix?: RegExp
   // ---- 2026-10-15 三組篩選共用 ----
   // 代號／名稱連去哪裡：普通股 /stock/{代號}、特別股與 ETF 是各自的個別頁
   rowLink?: (symbol: string) => string
@@ -97,6 +99,7 @@ const props = withDefaults(defineProps<{
   sortMode: 'server',
   showPeriod: undefined,
   cellDates: undefined,
+  periodSuffix: undefined,
   rowLink: (symbol: string) => securityPath(symbol),
   cellLink: () => null,
   total: undefined,
@@ -408,7 +411,7 @@ watch([orderedColumns, () => props.rows], () => nextTick(() => {
 // in useFilterSchema.ts, the one place that ever assembles this) — a global toggle rather
 // than fetching/storing period separately, since that exact suffix format is the only thing
 // that needs stripping, not a real second data field. The switch itself lives in
-// pages/screener/common/index.vue, outside any column-preset tab — see useScreenerShowPeriod.ts for why.
+// ScreenerPageShell, outside any column-preset tab — see useScreenerShowPeriod.ts for why.
 const screenerShowPeriod = useScreenerShowPeriod()
 const showPeriod = computed(() => props.showPeriod ?? screenerShowPeriod.value)
 const showCellDates = computed(() => props.cellDates ?? showPeriod.value)
@@ -417,7 +420,7 @@ const showCellDates = computed(() => props.cellDates ?? showPeriod.value)
 // 合成一支之後，三欄表頭只剩同一個名字）。拿掉的只有單季、近四季、年度這種申報期別
 const LOOKBACK_FIELD = /\.\d+Y_/
 function displayLabel(column: ScreenerResultTableColumn) {
-  return showPeriod.value || LOOKBACK_FIELD.test(column.field) ? column.label : column.label.replace(/（[^（）]*）$/, '')
+  return showPeriod.value || LOOKBACK_FIELD.test(column.field) ? column.label : column.label.replace(props.periodSuffix ?? /（[^（）]*）$/, '')
 }
 // 畫面上的欄名：尾巴的月份（ETF 的「規模 2026-11」）不從連字號斷成兩行。用看不見的 U+2060 黏住，只放在表頭與卡片上，匯出與選單照原樣
 const shownLabel = (column: ScreenerResultTableColumn) => displayLabel(column).replace(/-(?=\d\d$)/, '\u2060-\u2060')

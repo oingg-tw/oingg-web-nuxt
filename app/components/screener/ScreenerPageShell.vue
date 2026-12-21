@@ -28,6 +28,7 @@ const props = defineProps<{
 
 const zone = computed(() => SCREENER_ZONE_ITEMS.find(item => item.key === props.universe)!)
 const uid = useId()
+const showPeriod = useScreenerShowPeriod()
 // 登入狀態確定（hydration 之後、Firebase 還原完）、這一組讀好才畫內容。還在確定時，這台瀏覽器沒登入過、頁面又有現成的訪客畫面，
 // 就從伺服器的第一個畫面畫訪客的樣子（useMemberGate，同持股與觀察清單）：普通股的選範本原本要等 hydration 完、Firebase 還原完才畫，
 // 手機 PageSpeed 的 LCP 就是它（2026-11-13，本機正式版模擬 13.5 秒，改了之後跟 FCP 同時）
@@ -163,8 +164,13 @@ function fromElOrder(order: 'ascending' | 'descending' | null): 'asc' | 'desc' |
             <p class="screener-shell__count" role="status"><template v-if="countParts"><span class="screener-shell__count-prefix">{{ countParts.prefix }}</span>{{ countParts.main }}<span v-if="countParts.note" class="visually-hidden">；{{ countParts.note }}</span></template></p>
             <p v-if="countParts?.note" class="screener-shell__count-note" aria-hidden="true">{{ countParts.note }}</p>
             <p v-if="screener.dataDate" class="screener-shell__date">資料日期 {{ screener.dataDate }}</p>
-            <div v-if="$slots['result-meta']" class="screener-shell__result-meta">
-              <slot name="result-meta" />
+            <!-- 普通股的期別（TTM、單季…）與每格各自的資料日期；ETF 是基金月報的月份（2026-12-22 比照普通股） -->
+            <div v-if="screener.periodToggle" class="screener-shell__result-meta">
+              <label class="screener-shell__period-toggle">
+                <el-switch v-model="showPeriod" />
+                <!-- 手機上只畫「期別」（操作區方案 A，跟檔數擠同一行），名稱照樣是「顯示期別」。2026-11-16 從「資料時間」改名（詞彙檢核 D3）：開關管的是欄名的期別與每格的期別（26Q2、年度、月份），沒有期別的才寫交易日，同速覽表的「期別」欄 -->
+                <span><span class="screener-shell__period-verb">顯示</span>期別</span>
+              </label>
             </div>
           </div>
           <!-- 沒有結果：說清楚是條件太嚴，給一個馬上能做的動作（三組同一段）。這時「顯示欄位」跟著表格一起收起來（沒有資料就沒有欄位可選）。
@@ -191,7 +197,8 @@ function fromElOrder(order: 'ascending' | 'descending' | null): 'asc' | 'desc' |
             :sort-mode="screener.sortMode"
             :categories="screener.categories"
             :show-period="screener.periodToggle ? undefined : true"
-            :cell-dates="screener.periodToggle ? undefined : false"
+            :cell-dates="screener.periodToggle?.cellDates ? undefined : false"
+            :period-suffix="screener.periodToggle?.suffix"
             :row-link="screener.rowLink"
             :cell-link="screener.cellLink"
             :total="tab.total"
@@ -405,13 +412,22 @@ function fromElOrder(order: 'ascending' | 'descending' | null): 'asc' | 'desc' |
   margin: 0;
 }
 
-/* 標題列右邊的控制項（普通股的期別切換）不能跟著檔數文字移動（2026-10-16）：原本排在檔數後面，檔數從「搜尋中…」變成「符合上述條件
+/* 標題列右邊的控制項（普通股、ETF 的期別切換）不能跟著檔數文字移動（2026-10-16）：原本排在檔數後面，檔數從「搜尋中…」變成「符合上述條件
    933 檔」，412 寬就把它擠到第二行，結果區往下 30px（手機 CLS 0.066）。窄的時候一開始就自己一行；頁面（.screener-shell，視窗減左右邊距
    32）寬 528px 起靠右，檔數變長也推不動。
    外層是 flex，裡面的 label 才維持原寬（不會整行都點得到） */
 .screener-shell__result-meta {
   display: flex;
   flex-basis: 100%;
+}
+
+.screener-shell__period-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  color: var(--el-text-color-secondary);
+  cursor: pointer;
 }
 
 @container (min-width: 528px) {
@@ -460,7 +476,8 @@ function fromElOrder(order: 'ascending' | 'descending' | null): 'asc' | 'desc' |
     text-overflow: ellipsis;
   }
 
-  .screener-shell__count-prefix {
+  .screener-shell__count-prefix,
+  .screener-shell__period-verb {
     position: absolute;
     width: 1px;
     height: 1px;

@@ -746,7 +746,7 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
     sortMode: 'server' as const,
     rowLink: (symbol: string) => `/stock/${symbol}`,
     cellLink: stockMetricPath,
-    periodToggle: true,
+    periodToggle: { cellDates: true },
     dataDate: null,
     presetItems,
     activeTabId,

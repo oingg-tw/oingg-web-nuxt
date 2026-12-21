@@ -217,7 +217,7 @@ export function useEtfSource(): UniverseSource {
     const facet = etfFieldFacet(field)
     return {
       field: fieldId,
-      // 不用「（2025）」：表格在「顯示期別」關閉時會拿掉結尾的括號（那是普通股的期別）
+      // 總費用率的年份不用「（2025）」：型錄欄名自己有括號（淨申購（申購-贖回）），開關拿掉的只有月份（periodSuffix）
       // 基金月報的欄位（規模與資金、報酬率）寫上月份，才不會跟逐日的收盤價看成同一天；集保戶數寫集保的月份。月份要等查詢回來，欄位物件早就建好了，所以用 getter
       get label() {
         const month = facet === 'size' || facet === 'returns' ? etfFieldMonth(field, reportMonths.value) : null
@@ -315,6 +315,8 @@ export function useEtfSource(): UniverseSource {
       // 集保戶數在規模那一頁是自己一段，在 35 個月的表格下面，直接跳過去（2026-12-14）
       return facet ? `${etfFacetPath(symbol, facet)}${isEtfCustodyField(field) ? '#etf-custody' : ''}` : null
     },
-    sortMode: 'server'
+    sortMode: 'server',
+    // 「顯示期別」關掉時拿掉的是下面 label 寫上的月份（比照普通股，2026-12-22）；總費用率的年份是欄位本身的意思，不在裡面
+    periodSuffix: / \d{4}-\d\d$/
   }
 }
