@@ -4,8 +4,8 @@ import type { LineSeriesSpec } from '~/components/stock/StockMultiSeriesLineChar
 // 類股個別頁（2026-10-21）圖與表共用的整理與格式。面向清單在 shared/utils/hub-slugs.ts 的 INDUSTRY_FACETS（sitemap 也要讀）。
 // 只陳述家數、中位數、分位數，不寫形容詞（合規用語）
 
-// Deterministic on both renders: toFixed only, null → '－'
-export const industryNum = (value: number | null, decimals = 2) => (value === null ? '－' : minusSign(value.toFixed(decimals)))
+// Deterministic on both renders: toFixed plus thousands separators (2,195.00), null → '－'
+export const industryNum = (value: number | null, decimals = 2) => (value === null ? '－' : groupThousands(value.toFixed(decimals)))
 export const industrySignedPct = (value: number | null) => (value === null ? '－' : minusSign(`${value > 0 ? '+' : ''}${value.toFixed(2)}%`))
 export const industryPct = (value: number | null | undefined) => (value == null ? '－' : minusSign(`${value.toFixed(2)}%`))
 // 股利成長率一位小數（/industries/dividend 與各類股頁共用）
