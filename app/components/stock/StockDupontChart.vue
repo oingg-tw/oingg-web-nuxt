@@ -33,12 +33,15 @@ const FINANCIAL_SERIES = [
 
 // 淨利率三項（2026-12-19，使用者選「甲＋切換二」，設計 https://claude.ai/artifact/6x3BSzvKavHYZCdGScT3gL #roe-five）：五因子＝三項裡的稅後淨利率
 // 再拆三項（稅後淨利率 ＝ EBIT 利潤率 × 利息負擔 × 稅務負擔），資產週轉率、權益乘數不變，所以第二個畫面只畫稅後淨利率和它的三個來源：
-// 四條線、一個軸。「三項／五項」把六條線畫在兩個軸上，太擠，沒選。四條都是百分比，一起看多數期別（虧損前後的 197% 畫成邊上的箭頭）
+// 四條線。「三項／五項」把六條線畫在兩個軸上，太擠，沒選。2026-12-22 起兩個軸（使用者：「杜邦分析 淨利率三項 我認為用雙y軸呈現 效果會比較好」）：
+// 左軸是兩個利潤率，右軸是兩個負擔（多半在 80%～100%，跟利潤率擠在同一軸時貼在上緣、看不出起伏）。都是百分比，左右各自看多數期別
+//（雄獅 2023 Q2 稅務負擔 197% 這種虧損前後的期別畫成右軸邊上的箭頭，原數字在提示框與表格）。右邊兩條的名字帶「（%）」，右組就不另寫單位：
+// 手機上右組多了「超出範圍」時，「%」會自己掉到第三列（同 ROE 三項的「倍 / 次」，12-19 使用者「按照建議實作」）
 const MARGIN_SERIES = [
   { code: 'netProfitMargin', name: '稅後淨利率', lineType: 'solid', symbol: 'circle', fenceCap: true },
   { code: 'dupontEbitMargin', name: 'EBIT 利潤率', lineType: 'dashed', symbol: 'triangle', fenceCap: true },
-  { code: 'dupontInterestBurden', name: '利息負擔', lineType: 'dotted', symbol: 'rect', fenceCap: true },
-  { code: 'dupontTaxBurden', name: '稅務負擔', lineType: 'solid', symbol: 'diamond', fenceCap: true }
+  { code: 'dupontInterestBurden', name: '利息負擔（%）', lineType: 'dotted', symbol: 'rect', axis: 'right', fenceCap: true },
+  { code: 'dupontTaxBurden', name: '稅務負擔（%）', lineType: 'solid', symbol: 'diamond', axis: 'right', fenceCap: true }
 ] as const satisfies readonly LineSeriesSpec[]
 
 const financial = computed(() => isFinancialDupont(props.data))
@@ -84,7 +87,7 @@ const emptyReason = computed<'history' | 'none'>(() => (props.data.series?.entri
         <el-radio-button value="Q">單季</el-radio-button>
       </el-radio-group>
     </template>
-    <StockMultiSeriesLineChart v-if="ascending.length" :class="{ 'stock-dupont-chart__plain': !hasMarginView }" :entries="shown" :series="lines" hero :palette="financial ? 'compare' : undefined" unit="%" :unit-right="lines === MARGIN_SERIES ? undefined : financial ? '倍' : '倍 / 次'" :format="fixedRateText" />
+    <StockMultiSeriesLineChart v-if="ascending.length" :class="{ 'stock-dupont-chart__plain': !hasMarginView }" :entries="shown" :series="lines" hero :palette="financial ? 'compare' : undefined" unit="%" :unit-right="lines === MARGIN_SERIES ? '%' : financial ? '倍' : '倍 / 次'" :format="fixedRateText" />
     <p v-else-if="emptyReason === 'history'" class="stock-dupont-chart__line">
       三項裡有一項還算不出來，所以暫時沒有這張圖。
     </p>
