@@ -20,6 +20,7 @@ for (const [from, to] of Object.entries(MERGED_METRIC_SLUGS)) assert.ok(!METRIC_
 assert.equal(metricPageSlug('groupCapitalAdequacyRatio'), 'capital-adequacy')
 assert.equal(stockMetricPath('2330', 'exDividendFillDays.EOD'), '/stock/2330/dividend-fill')
 assert.equal(stockMetricPath('2330', 'nextDividendEventDate.EOD'), '/stock/2330/dividend')
+assert.equal(stockMetricPath('2330', 'latestExDividendDate.EOD'), '/stock/2330/dividend-fill')
 
 // 資本適足率頁畫哪一支（holdingMetricCode，2026-11-22 DEV 實測的三種公司）：金控畫集團資本適足率，銀行照舊，兩支都沒有的照舊（頁面說誰才有）
 const cell = (value, nullReason = null) => ({ value, nullReason })

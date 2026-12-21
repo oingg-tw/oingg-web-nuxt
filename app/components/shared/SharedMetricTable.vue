@@ -132,8 +132,9 @@ const ASCENDING_FIRST_METRICS = new Set(['peRatio', 'pbRatio', 'pegRatio', 'psr'
 function sortOrdersFor(field: string): ('ascending' | 'descending' | null)[] {
   const metricKey = field.split('.')[0]
   const override = orderedColumns.value.find(column => column.field === field)?.ascendingFirst
-  // 日期型（下一次股利日期）從近到遠
-  return override ?? ((metricKey && ASCENDING_FIRST_METRICS.has(metricKey)) || locateFieldInSchema(props.categories, field)?.metric.kind === 'date')
+  // 日期型從離今天近的開始：下一次股利日期由小到大；已經過去的（最近一次除權息日，2026-12-21）由大到小
+  const upcomingDate = locateFieldInSchema(props.categories, field)?.metric.kind === 'date' && metricKey !== 'latestExDividendDate'
+  return override ?? ((metricKey && ASCENDING_FIRST_METRICS.has(metricKey)) || upcomingDate)
     ? ['ascending', 'descending', null]
     : ['descending', 'ascending', null]
 }

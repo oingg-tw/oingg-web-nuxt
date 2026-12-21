@@ -422,7 +422,9 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   governmentHoldingRatio: 'holders',
   // 數據中台 2026-12-11 的新指標：填權息天數連填權填息頁（逐次的除息與填息天數）；營收創新高比率、營收連續年增月數連月營收、月營收年增率頁，
   // 算它們的那幾個月畫在那裡。現金再投資比率、現金流量比率、長期資金適合率、盈再率沒有對應的頁，點了是整列
-  exDividendFillDays: 'dividend-fill', revenueToRecordHigh: 'monthly-revenue', consecutiveRevenueGrowthMonths: 'monthly-revenue-growth'
+  exDividendFillDays: 'dividend-fill', revenueToRecordHigh: 'monthly-revenue', consecutiveRevenueGrowthMonths: 'monthly-revenue-growth',
+  // 最近一次除權息日（2026-12-21，數據中台：填權息天數從這一天算起）：填權填息頁逐次列著除權息日
+  latestExDividendDate: 'dividend-fill'
 }
 
 // 併進母頁的頁：舊網址 301 到母頁（[slug].vue），釘在速覽的卡片換成母頁（useStockPinnedMetrics）。股東回饋組成、營業費用組成 2026-12-08
