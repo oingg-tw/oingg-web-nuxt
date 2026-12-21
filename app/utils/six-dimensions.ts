@@ -41,6 +41,8 @@ export interface RadarBreakdown {
 // 2026-12-10 加第六個「估值倍數」（valuationPercentile，代號不沿用 valuePercentile；數據中台說是使用者同日依回測第一百零六～一百一十輪在它那邊
 // 確認「改」）：evToOcf、priceToResearchRatio、evToSales 三支倍數在上市櫃全體的位置，倍數越低、百分位越高。名稱是使用者在這裡選的，選之前
 // 知道方向跟名稱相反（「估值倍數 90」是倍數低），所以頁面的定義寫明方向。放最後一軸（詞彙表的順序），六邊形的左上
+// 2026-12-21 換「新長期版＋股東回饋」（數據中台說是使用者當晚定的）：一般業的成長動能、價格趨勢、財務安全、估值倍數換組成（3～5 支，含幾支 0／1），
+// 金融保險業的成長動能、價格趨勢照舊組成。網站照每家公司自己明細裡的 fieldId 畫，不讀型錄的 components，所以兩套都不用另外處理
 export const SIX_DIMENSIONS = [
   { code: 'growthMomentumPercentile', label: '成長動能' },
   { code: 'priceTrendPercentile', label: '價格趨勢' },
