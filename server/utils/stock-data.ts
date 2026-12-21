@@ -228,7 +228,8 @@ export const cachedDailyCloses = defineCachedFunction(
 //
 // Trading days, not calendar days: 「30 天」on a calendar spans a different number of sessions
 // depending on where the new year falls, and the reader is counting sessions whether they say so
-// or not. The ex-date itself is day 0.
+// or not. The ex-date itself is day 1, as in 數據中台's 填權息天數 (exDividendFillDays:「除權息當天收盤就回到算 1 天」): this page counted
+// it as day 0 until 2026-12-21, so 中華電's 2026-07-09 fill read 11 here and 12 in the screener.
 export function computeDividendFills(history: DividendHistoryResponse | null, daily: DailyClose[]): DividendFillEvent[] {
   if (!history?.entries?.length || !daily.length) return []
   const firstDate = daily[0]!.tradeDate
@@ -273,7 +274,7 @@ export function computeDividendFills(history: DividendHistoryResponse | null, da
       for (let i = exIndex; i < daily.length; i += 1) {
         if (daily[i]!.close >= preExClose) {
           filledDate = daily[i]!.tradeDate
-          tradingDays = i - exIndex
+          tradingDays = i - exIndex + 1
           break
         }
         // 除息日之後股價有一次不是漲跌的跳動（分割、減資、之後另一次除權息；0050 2025-06 一拆四）：之後的收盤價跟除息前不是同一個股數基準，
