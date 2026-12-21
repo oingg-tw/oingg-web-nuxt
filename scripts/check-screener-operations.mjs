@@ -309,7 +309,7 @@ for (const [label, group, addName] of [['我的篩選', savedGroup, '新增篩�
     // 搜尋時只有一個結果清單（2026-12-07，使用者：「中分類只對應一個小分類，在手機版使用就顯得無意義」）：分類與指標兩個清單藏起來，結果不重複
     const lists = await page.evaluate(() => ['category', 'metric', 'item'].map(kind => [...document.querySelectorAll(`.condition-panel .indicator-dialog__${kind}`)].filter(el => el.getClientRects().length).length))
     expect('搜尋', '搜尋時只剩結果清單、一支一列', lists[0] === 0 && lists[1] === 0 && lists[2] === pbr.length && new Set(pbr).size === pbr.length, `分類 ${lists[0]}、指標 ${lists[1]}、結果 ${lists[2]} 列`)
-    expect('英文搜尋', 'PBR 找得到淨值比河流圖', pbr.includes('淨值比河流圖') && pbr.some(name => name.endsWith('股價淨值比')), pbr.join('、'))
+    expect('英文搜尋', 'PBR 找得到淨值比河流圖', pbr.some(name => name.endsWith('淨值比河流圖')) && pbr.some(name => name.endsWith('股價淨值比')), pbr.join('、'))
     // 英文名 2026-10-22 補齊後，Non-Performing Loan Ratio、Personnel Expense per Share 也是 per 開頭：查詢是縮寫的開頭就只比對縮寫
     const per = await found('per')
     expect('英文搜尋', 'per 只找到本益比那一組', per.includes('本益比河流圖') && !per.some(name => name.startsWith('每股') || name.includes('逾期放款')), per.join('、'))

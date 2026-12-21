@@ -42,10 +42,10 @@ const emit = defineEmits<{ latest: [latest: RiverLatest | null | undefined] }>()
 // negativeHint：基準是零或負的時候舉的例子（沒有河道的說明，見 noBandsText）
 const KINDS = {
   pe: { ratioCode: 'peRatio', ratioBasis: 'TTM', baseCode: 'eps', ratioLabel: '本益比', baseLabels: { TTM: '近四季 EPS' }, negativeHint: '（例如近四季虧損）' },
-  // ratioLabel 本淨比→淨值比 2026-09-16（「全站 本淨比 改為淨值比」）.
+  // ratioLabel 本淨比→淨值比 2026-09-16（「全站 本淨比 改為淨值比」），2026-12-21 再改成股價淨值比，跟頁名一致（使用者：「淨值比河流圖的說法統一成股價淨值比」）
   // 淨值比 2026-10-23 預設改成近四季平均（analysis-ts 65c12aea，使用者：「3130 的四季淨值明顯有季節性 所以想用四季加總平均的方式平滑化
   // 來畫河流圖」），同日加回單季可選（使用者：「改成右上角 跟別的卡片一樣可以選 單季 近四季 這樣更清楚」；端點 timeframe=Q|TTM）
-  pb: { ratioCode: 'pbRatio', ratioBasis: 'Q', baseCode: 'bvps', ratioLabel: '淨值比', baseLabels: { TTM: '近四季平均每股淨值', Q: '最近一季每股淨值' }, negativeHint: '（例如淨值為負）' },
+  pb: { ratioCode: 'pbRatio', ratioBasis: 'Q', baseCode: 'bvps', ratioLabel: '股價淨值比', baseLabels: { TTM: '近四季平均每股淨值', Q: '最近一季每股淨值' }, negativeHint: '（例如淨值為負）' },
   // 股價營收比河流圖 2026-09-21（「PSR 是不是也用河流圖比較適合?」）. The same shape as the other two
   // once the identity is checked rather than assumed: psr's own formula is 市值 ÷ 營收, which is
   // 股價 ÷ 每股營收, so 每股營收（revenuePerShare, Q+TTM in the catalog）is a real per-share base to

@@ -238,7 +238,7 @@ function valuationClause(summary: StockSummary | null, percentiles: StockDigestP
   const pe = percentiles.find(item => item.code === 'peRatio')
   const pb = percentiles.find(item => item.code === 'pbRatio')
   if (valuation.peRatio !== null) parts.push(`本益比 ${valuation.peRatio.toFixed(2)} 倍${pe ? `（${pe.windowLabel}第${pe.percentile}百分位）` : ''}`)
-  if (valuation.pbRatio !== null) parts.push(`淨值比 ${valuation.pbRatio.toFixed(2)} 倍${pb ? `（${pb.windowLabel}第${pb.percentile}百分位）` : ''}`)
+  if (valuation.pbRatio !== null) parts.push(`股價淨值比 ${valuation.pbRatio.toFixed(2)} 倍${pb ? `（${pb.windowLabel}第${pb.percentile}百分位）` : ''}`)
   if (valuation.dividendYield !== null) {
     const dated = valuation.dividendYieldDate === valuation.tradeDate ? '' : `（${valuation.dividendYieldDate}）`
     parts.push(`${valuation.dividendYield === 0 ? ZERO_YIELD_TEXT : `現金殖利率 ${valuation.dividendYield.toFixed(2)}%`}${dated}`)
@@ -302,7 +302,7 @@ export function buildStockPageDigest(input: StockDigestInput): StockPageDigest |
   const facts = buildFacts(input)
   const percentiles = [
     buildPercentile('peRatio', '本益比', input.peHistory, input.summary?.valuation?.peRatio),
-    buildPercentile('pbRatio', '淨值比', input.pbHistory, input.summary?.valuation?.pbRatio)
+    buildPercentile('pbRatio', '股價淨值比', input.pbHistory, input.summary?.valuation?.pbRatio)
   ].filter((item): item is StockDigestPercentile => item !== null)
   if (!facts.length && !percentiles.length) return null
 
