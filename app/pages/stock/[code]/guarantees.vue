@@ -114,15 +114,20 @@ const GUIDE = [
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(row, index) in guaranteeRows" :key="index">
-                <th scope="row" class="seo-table__text stock-guarantees-page__name">{{ row.counterparty ?? '－' }}</th>
-                <td v-if="severalEndorsers" class="seo-table__text stock-guarantees-page__name">{{ row.endorser ?? '－' }}</td>
-                <td>{{ groupText(row.intraGroup) }}</td>
-                <td class="seo-table__text">{{ relationshipText(row) }}</td>
-                <td class="seo-table__num">{{ amount(row.endingBalance) }}</td>
-                <td class="seo-table__num">{{ percentText(row.endingBalanceToEquity) }}</td>
-                <td class="seo-table__num seo-table__text stock-guarantees-page__limit">{{ guaranteeLimitText(row, money) }}</td>
-              </tr>
+              <template v-for="(row, index) in guaranteeRows" :key="index">
+                <tr>
+                  <th scope="row" class="seo-table__text stock-guarantees-page__name">{{ row.counterparty ?? '－' }}</th>
+                  <td v-if="severalEndorsers" class="seo-table__text stock-guarantees-page__name">{{ row.endorser ?? '－' }}</td>
+                  <td>{{ groupText(row.intraGroup) }}</td>
+                  <td class="seo-table__text">{{ relationshipText(row) }}</td>
+                  <td class="seo-table__num">{{ amount(row.endingBalance) }}</td>
+                  <td class="seo-table__num">{{ percentText(row.endingBalanceToEquity) }}</td>
+                  <td class="seo-table__num seo-table__text stock-guarantees-page__limit">{{ guaranteeLimitText(row, money) }}</td>
+                </tr>
+                <tr v-if="zeroBalanceRemark(row, '保證', money)" class="seo-table__remark">
+                  <td :colspan="severalEndorsers ? 7 : 6"><span class="seo-table__remark-text">{{ zeroBalanceRemark(row, '保證', money) }}</span></td>
+                </tr>
+              </template>
               <tr class="is-latest">
                 <th scope="row">集團外 {{ externalCount(guaranteeRows) }} 筆合計</th>
                 <td :colspan="severalEndorsers ? 3 : 2" />
@@ -157,16 +162,21 @@ const GUIDE = [
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(row, index) in loanRows" :key="index">
-                <th scope="row" class="seo-table__text stock-guarantees-page__name">{{ row.counterparty ?? '－' }}</th>
-                <td v-if="severalLenders" class="seo-table__text stock-guarantees-page__name">{{ row.lender ?? '－' }}</td>
-                <td>{{ groupText(row.intraGroup) }}</td>
-                <td>{{ row.isRelatedParty === null ? '－' : row.isRelatedParty ? '是' : '否' }}</td>
-                <td>{{ natureText(row) }}</td>
-                <td class="seo-table__num">{{ amount(row.endingBalance) }}</td>
-                <td class="seo-table__num">{{ amount(row.actualAmountProvided) }}</td>
-                <td class="seo-table__num">{{ interestRateText(row) }}</td>
-              </tr>
+              <template v-for="(row, index) in loanRows" :key="index">
+                <tr>
+                  <th scope="row" class="seo-table__text stock-guarantees-page__name">{{ row.counterparty ?? '－' }}</th>
+                  <td v-if="severalLenders" class="seo-table__text stock-guarantees-page__name">{{ row.lender ?? '－' }}</td>
+                  <td>{{ groupText(row.intraGroup) }}</td>
+                  <td>{{ row.isRelatedParty === null ? '－' : row.isRelatedParty ? '是' : '否' }}</td>
+                  <td>{{ natureText(row) }}</td>
+                  <td class="seo-table__num">{{ amount(row.endingBalance) }}</td>
+                  <td class="seo-table__num">{{ amount(row.actualAmountProvided) }}</td>
+                  <td class="seo-table__num">{{ interestRateText(row) }}</td>
+                </tr>
+                <tr v-if="zeroBalanceRemark(row, '借出', money)" class="seo-table__remark">
+                  <td :colspan="severalLenders ? 8 : 7"><span class="seo-table__remark-text">{{ zeroBalanceRemark(row, '借出', money) }}</span></td>
+                </tr>
+              </template>
               <tr class="is-latest">
                 <th scope="row">集團外 {{ externalCount(loanRows) }} 筆合計</th>
                 <td :colspan="severalLenders ? 4 : 3" />

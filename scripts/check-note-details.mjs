@@ -1,7 +1,7 @@
 // 背書保證與資金貸與頁、轉投資頁（app/utils/guarantees.ts、investments.ts）：答句、排序、欄位，用本機數據中台 2026-11-23 的 9933、2330 實測值
 // Run: node scripts/check-note-details.mjs
 import assert from 'node:assert/strict'
-import { exposureOrder, guaranteeAnswer, guaranteeLimitText, hasSeveral, interestRateText, loanAnswer, natureText, relatedPartyAnswer, relatedPartyColumns, relationshipText } from '../app/utils/guarantees.ts'
+import { exposureOrder, guaranteeAnswer, guaranteeLimitText, hasSeveral, interestRateText, loanAnswer, natureText, relatedPartyAnswer, relatedPartyColumns, relationshipText, zeroBalanceRemark } from '../app/utils/guarantees.ts'
 import { investeesAnswer, mainlandAnswer } from '../app/utils/investments.ts'
 
 const money = thousand => `${(thousand / 100000).toFixed(2)}億元`
@@ -24,6 +24,12 @@ assert.equal(relationshipText({ relationshipCodes: [2, 6], relationship: '2、6'
 assert.equal(relationshipText({ relationshipCodes: [], relationship: '權益法之被投資公司' }), '權益法之被投資公司')
 assert.equal(guaranteeLimitText({ limitPerCounterparty: 156917130, limitOfTotalGuarantee: 261528550 }, money), '1569.17億元／2615.29億元')
 assert.equal(guaranteeLimitText({ limitPerCounterparty: null, limitOfTotalGuarantee: null }, money), '－')
+// 季底餘額 0 的列：有本期最高餘額寫最高多少，沒有只寫季底沒有餘額；不是 0（含讀不到的 null）不寫
+assert.equal(zeroBalanceRemark({ endingBalance: 0, maxBalanceDuringPeriod: 300000 }, '借出', money), '這一季最高借出 3.00億元，季底已經沒有餘額。')
+assert.equal(zeroBalanceRemark({ endingBalance: 0 }, '保證', money), '季底已經沒有餘額。')
+assert.equal(zeroBalanceRemark({ endingBalance: 0, maxBalanceDuringPeriod: 0 }, '保證', money), '季底已經沒有餘額。')
+assert.equal(zeroBalanceRemark({ endingBalance: 5000, maxBalanceDuringPeriod: 9000 }, '借出', money), null)
+assert.equal(zeroBalanceRemark({ endingBalance: null }, '借出', money), null)
 assert.equal(hasSeveral(['中鼎工程(股)公司', '中鼎工程(股)公司', null]), false)
 assert.equal(hasSeveral(['中鼎工程(股)公司', '崑鼎綠能環保(股)公司']), true)
 

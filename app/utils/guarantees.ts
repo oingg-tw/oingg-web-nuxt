@@ -34,6 +34,8 @@ export interface GuaranteeRow {
   limitPerCounterparty: number | null
   // 每個背書者各寫一個
   limitOfTotalGuarantee: number | null
+  // 本期最高餘額（千元；2026-12-21 向數據中台要，還沒到時沒有這一欄）
+  maxBalanceDuringPeriod?: number | null
 }
 
 export interface EndorsementsGuarantees extends NotePeriod {
@@ -55,6 +57,8 @@ export interface LoanRow {
   // %；單一利率兩欄同值，無息是 0
   interestRateMin: number | null
   interestRateMax: number | null
+  // 本期最高餘額（千元；同背書保證）
+  maxBalanceDuringPeriod?: number | null
 }
 
 export interface LoansToOthers extends NotePeriod {
@@ -111,6 +115,11 @@ export const interestRateText = (row: LoanRow): string => {
 // 兩種限額都是背書者自己訂的（母公司、子公司各一組），所以每一列寫它的背書者的：單一對象／總額
 export const guaranteeLimitText = (row: GuaranteeRow, money: Money): string =>
   (row.limitPerCounterparty === null && row.limitOfTotalGuarantee === null ? '－' : [row.limitPerCounterparty, row.limitOfTotalGuarantee].map(value => (value === null ? '－' : money(value))).join('／'))
+
+// 季底餘額 0 的列（2026-12-21，使用者問台積電那一列「如果是0的話，為什麼還要出現在表格中?」，看了說明「都按照建議實作」）：附表列的是這一季
+// 有過額度的對象，季中還有、季底已經還清或註銷的照列。數據中台的本期最高餘額到了，寫這一季最高多少；還沒有就只寫季底沒有餘額
+export const zeroBalanceRemark = (row: { endingBalance: number | null, maxBalanceDuringPeriod?: number | null }, verb: '借出' | '保證', money: Money): string | null =>
+  (row.endingBalance !== 0 ? null : row.maxBalanceDuringPeriod ? `這一季最高${verb} ${money(row.maxBalanceDuringPeriod)}，季底已經沒有餘額。` : '季底已經沒有餘額。')
 
 // 母公司與子公司各自替別人背書、借錢時，才多一欄寫是哪一家：只有一家時那一欄每列都一樣
 export const hasSeveral = (names: (string | null)[]): boolean => new Set(names.filter(Boolean)).size > 1
