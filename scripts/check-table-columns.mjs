@@ -3,6 +3,7 @@
 //   - 捲得動的表，黏住的欄以外剩下的寬度放得下其他每一欄（放不下的那一欄在讀得完之前，另一頭已經捲出去了）
 //   - 標頭的第一格黏住、底下的第一格卻跟著捲走：欄名對不到自己那一欄
 //   - 一個數字不從中間折成兩行
+//   - 捲到最右邊再往回 Tab，聚焦的連結不會整個躲在黏住的那一欄後面（WCAG 2.4.11，2026-12-22：REIT 總覽 8 個連結有 3 個）
 // 解法：長的名稱、說明與欄名掛 main.css 的 .seo-table__text；列的第一格用 <th scope="row">。收起來的明細先打開再量。
 //
 // 用法（只量版面，pnpm dev 也可以）：
@@ -33,6 +34,14 @@ const measure = () => {
     if (tight.length) found.push(`「${label}」寬 ${scroll.clientWidth}px，黏住的欄以外剩 ${Math.round(room)}px，放不下 ${tight.map(name).join('、')}`)
     const loose = rows.find(row => row.cells.length === head.length && !sticks(row.cells[0]))
     if (head.length && sticks(head[0]) && loose) found.push(`「${label}」標頭的第一格黏住，底下的「${name(loose.cells[0])}」跟著捲走`)
+    scroll.scrollLeft = scroll.scrollWidth
+    const hidden = [...table.querySelectorAll('a, button')].reverse().filter((control) => {
+      const first = control.closest('tr').cells[0]
+      if (first.contains(control) || !sticks(first)) return false
+      control.focus()
+      return control.getBoundingClientRect().right <= first.getBoundingClientRect().right + 1
+    })
+    if (hidden.length) found.push(`「${label}」往回 Tab 時 ${hidden.length} 個連結整個躲在黏住的那一欄後面`)
   }
   const split = new Set()
   const walker = document.createTreeWalker(document.querySelector('main') ?? document.body, NodeFilter.SHOW_TEXT)

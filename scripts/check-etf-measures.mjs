@@ -97,7 +97,7 @@ check((await metricLabels()).join('、') === '成立年數', '選條件時不列
 await page.keyboard.press('Escape')
 await page.goto(`${base}/screener/etf?c=nextDividendEventDate,nextDividendEventKind,nextDividendCashPerShare`, { waitUntil: 'networkidle', timeout: 180000 })
 await page.waitForTimeout(1500)
-const cells = (await page.locator('.el-table__body tr').first().locator('td').allInnerTexts()).map(text => text.trim())
+const cells = (await page.locator('.el-table__body tbody tr').first().locator('td').allInnerTexts()).map(text => text.trim())
 check(cells.slice(2).join('、') === '2026-12-15、除息、0.12', '格子寫日期、中文的種類、最多 4 位小數', cells.join('、'))
 await page.getByRole('button', { name: '欄位設定' }).click()
 await page.waitForTimeout(600)

@@ -64,7 +64,7 @@ const ACCESS_KEYS = [
     <section id="sitemap-keys" class="sitemap-page__section" aria-labelledby="sitemap-keys-title">
       <h2 id="sitemap-keys-title" class="app-page__h2 sitemap-page__section-title">快速鍵</h2>
       <p class="sitemap-page__note">
-        依無障礙規範 2.0 的慣例設定。Windows 的 Chrome、Edge 按 <kbd>Alt</kbd>＋字母；Firefox 按 <kbd>Shift</kbd>＋<kbd>Alt</kbd>＋字母；macOS 按 <kbd>Control</kbd>＋<kbd>Option</kbd>＋字母。
+        依無障礙規範的慣例設定。Windows 的 Chrome、Edge 按 <kbd>Alt</kbd>＋字母；Firefox 按 <kbd>Shift</kbd>＋<kbd>Alt</kbd>＋字母；macOS 按 <kbd>Control</kbd>＋<kbd>Option</kbd>＋字母。
       </p>
       <SharedTable label="快速鍵" caption="快速鍵：按下後跳到的區塊" table-class="sitemap-page__keys" :ssr="false">
         <thead>

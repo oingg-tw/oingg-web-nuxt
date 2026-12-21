@@ -1,10 +1,12 @@
 # WCAG 2.2 A／AA 符合性清單
 
-每一條成功準則一列：方式（哪些 axe 規則，或哪個人工程序）、狀態、樣本頁、證據。狀態只有四種：**符合**（有證據）、**待人工確認**（程序寫在備註，還沒在這一輪做）、**待登入輪**（要用測試帳號跑 `A11Y_LOGIN=1` 才驗得到）、**不適用**。自動的證據在 `docs/a11y/evidence/<日期>/`；人工的證據是備註裡的批次（本 repo 的 commit）與日期。台灣「網站無障礙規範 2.0」的檢測碼對應 WCAG 2.0／2.1 的同名準則，這份表同時涵蓋。
+每一條成功準則一列：方式（哪些 axe 規則，或哪個人工程序）、狀態、樣本頁、證據。狀態只有四種：**符合**（有證據）、**待人工確認**（程序寫在備註，還沒在這一輪做）、**待登入輪**（要用測試帳號跑 `A11Y_LOGIN=1` 才驗得到）、**不適用**。自動的證據在 `docs/a11y/evidence/<日期>/`；人工的證據是備註裡的批次（本 repo 的 commit）與日期。台灣「網站無障礙規範」（數位發展部 115 年 5 月 29 日修正、11 月 30 日生效，行政院公報第 032 卷第 097 期）的 A、AA 準則就是 WCAG 2.2 的 55 條，另外列的 4.1.1 語法分析註明「因過時而刪除」（2026-12-22 逐條對過公報原文），這份表同時涵蓋。
 
 最近更新：2026-10-08。
 
 2026-12-15 附註：這份是 2026-10-08 那一輪的紀錄，樣本頁寫的是當時的網址。換了網址的：/screener → /screener/common、/preferred-stocks → /screener/preferred、/screener/preferred/2881a → /preferred/2881a、/screener/etf/0050 → /etf/0050、/stock/2330/quick-view → /stock/2330、/profile → /account；拿掉的：/stock（個股總表）、/metrics/roe（指標說明）、/guru-indicators（大師徽章）、/design；先隱藏的：/industries、/industry/…、/holdings/columns。輸入框的框線 12-15 從 #7f8690 換成 #857c6f，對比仍過 3:1（theme.css）。下一輪認證時換樣本頁。
+
+2026-12-22 附註：1.3.1 當時寫「符合」，漏了 Element 畫的資料表（篩選結果、觀察清單、持股、交易紀錄）：表頭和資料是兩張分開的表，資料格沒有欄名與列名，axe 抓不到。同一天修好（useElTableA11y），`check-screener-consistency.mjs` 與 `check-holdings-columns.mjs` 會驗。2.4.11 另外修了左右捲的表：往回 Tab 時連結整個躲在黏住的第一欄後面，`check-table-columns.mjs` 會驗。
 
 ## 方式縮寫
 

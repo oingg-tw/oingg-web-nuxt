@@ -154,6 +154,9 @@ for (const target of PAGES) {
   // （不疊彈窗）；儲存之後表頭多一欄（訪客改的是內建那一組，存在這次瀏覽）
   const headerLabels = () => page.locator('.smt-table-view .el-table__header th .screener-result-table__column-label').allTextContents()
   const columnsBefore = await headerLabels()
+  // 讀屏器（2026-12-22）：Element 把表頭畫在另一張 <table>，資料那一張要自己有欄名、名稱要是列標題（useElTableA11y）
+  const readable = await page.locator('.smt-table-view .el-table__body').evaluate(body => ({ names: [...body.tHead?.querySelectorAll('th') ?? []].map(th => th.textContent), rows: body.tBodies[0].rows.length, rowHeads: body.querySelectorAll('td[role="rowheader"]').length, label: body.getAttribute('aria-label') }))
+  expect(target.name, '讀屏器：資料那張表有名字、欄名跟畫面上一樣、每一列有列標題', !!readable.label && readable.names.slice(-columnsBefore.length).join('|') === columnsBefore.map(text => text.trim()).join('|') && readable.rowHeads === readable.rows, JSON.stringify(readable))
   const settingsDialog = page.getByRole('dialog', { name: /^(欄位設定|新增欄位)$/ })
   await page.getByRole('button', { name: '欄位設定' }).click()
   const dialogOpen = await visible(settingsDialog, 10000)

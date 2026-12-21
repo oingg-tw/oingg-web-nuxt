@@ -34,6 +34,7 @@ export interface HoldingsSymbolColumn<T> {
 
 <script setup lang="ts" generic="T extends HoldingsSymbolRow">
 import { ArrowDown } from '@element-plus/icons-vue'
+import type { TableInstance } from 'element-plus'
 import type { ColumnMenuAction } from '~/components/shared/SharedColumnMenu.vue'
 
 // 持股的「一檔一列、可展開明細」表格（2026-10-08 從持股總覽抽出來，使用者：「持股總覽的 Table 做得很好，
@@ -73,6 +74,9 @@ const KIND_SUFFIX: Record<string, string> = { etf: '・ETF', preferred: '・特�
 // 掛上之前當成不夠寬：el-table 在伺服器本來就不畫列
 const WIDE_CONTAINER_WIDTH = 807
 const root = ref<HTMLElement | null>(null)
+const tableRef = ref<TableInstance>()
+// 有展開列的那一欄排在名稱前面
+useElTableA11y(tableRef, '持股', { nameColumn: slots.detail ? 1 : 0 })
 const containerWidth = ref(0)
 let resizeObserver: ResizeObserver | null = null
 onMounted(() => {
@@ -235,7 +239,7 @@ function toggle(symbol: string, event?: MouseEvent) {
     </template>
 
     <SharedTable v-else custom class="view-table">
-      <el-table :data="sortedRows" row-key="symbol" :expand-row-keys="expanded">
+      <el-table ref="tableRef" :data="sortedRows" row-key="symbol" :expand-row-keys="expanded">
         <!-- 展開列只拿來放明細；開關是「明細」那顆按鈕（aria-expanded）。el-table 自己的展開箭頭藏起來，
              免得同一件事有兩個開關 -->
         <el-table-column v-if="slots.detail" type="expand" label="交易紀錄" width="1" class-name="symbol-table__expand-col" label-class-name="symbol-table__expand-col">

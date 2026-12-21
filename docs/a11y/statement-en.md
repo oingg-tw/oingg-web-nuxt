@@ -2,7 +2,7 @@
 
 This is the full statement, for the AA mark application and for anyone who wants to check the claim. The page `/accessibility` carries a shorter version for readers since 2026-12-15 (the user's「無障礙聲名保留給用戶看的內容就好，程式技術細節不需要揭露」): the technologies relied upon, the check scripts and the manual checklist are written only here. The standards, the limitations and the dates must match the page.
 
-**Statement date:** 2026-12-15
+**Statement date:** 2026-12-22
 **Last review:** 2026-10-08 (the date of the evidence in `docs/a11y/evidence/`)
 
 ## Standards
@@ -10,7 +10,7 @@ This is the full statement, for the AA mark application and for anyone who wants
 安盈選股 is built to conform to:
 
 - **WCAG 2.2 Level AA** (W3C Web Content Accessibility Guidelines 2.2, Level A and Level AA success criteria).
-- **網站無障礙規範 2.0, Level AA** (Taiwan Web Accessibility Guidelines 2.0, issued by the Ministry of Digital Affairs' 無障礙網路空間服務網).
+- **網站無障礙規範, Level AA** (Taiwan's Web Accessibility Guidelines, amended by the Ministry of Digital Affairs on 29 May 2026, 數位政府字第11540006711號, in force since 30 November 2026; 87 success criteria, aligned with WCAG 2.2). Until 2026-12-22 this statement named version 2.0, which that amendment had replaced.
 
 ## Scope
 

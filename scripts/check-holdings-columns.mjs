@@ -168,6 +168,14 @@ console.log('損益（1440，預設）')
   const priceCell = (await topRow.locator('td').nth(2).innerText()).replace(/\s+/g, ' ').trim()
   check(priceCell === '100.00 50.00', `收盤價在上、平均成本在下，小數 2 位（${priceCell}）`)
   await topRow.getByRole('button', { name: /明細/ }).click()
+  // 讀屏器（2026-12-22）：持股與展開的交易紀錄，資料那張表都有名字、欄名、列標題（useElTableA11y）
+  await page.locator('.view-table .ledger__table tbody tr').first().waitFor({ timeout: 10000 }).catch(() => {})
+  const readable = await page.locator('.view-table .el-table').evaluateAll(tables => tables.map((table) => {
+    const body = table.querySelector('.el-table__body')
+    const names = [...body.tHead?.rows[0].cells ?? []].map(th => th.textContent)
+    return { label: body.getAttribute('aria-label'), names, ok: names.every(Boolean) && names.length === table.querySelector('.el-table__header').rows[0].cells.length && [...body.tBodies[0].rows].filter(row => row.cells.length === names.length).every(row => [...row.cells].some(cell => cell.getAttribute('role') === 'rowheader')) }
+  }))
+  check(readable.map(table => table.label).join('、') === '持股、交易紀錄' && readable.every(table => table.ok), `讀屏器：兩張表都有名字、欄名、列標題（${JSON.stringify(readable)}）`)
   await page.waitForTimeout(500)
   const facts = await page.locator('.view-table .detail__facts dt').allInnerTexts()
   check(facts.length > 0 && !facts.includes('平均成本') && !facts.includes('收盤價'), `展開的明細不再列這兩個（${facts.join('、')}）`)

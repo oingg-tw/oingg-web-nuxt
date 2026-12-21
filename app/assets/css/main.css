@@ -941,6 +941,15 @@ textarea {
   text-underline-offset: 3px;
 }
 
+/* el-table 資料那一張補的欄名（useElTableA11y）：留在表格的排版裡，讀屏器才當它是表頭；不佔高度。relative 讓看不見的字跟著表格一起捲 */
+.app-table-names th {
+  position: relative;
+  height: 0;
+  padding: 0;
+  border: 0;
+  line-height: 0;
+}
+
 /* 那一期底下的說明列（2026-11-21；2026-11-22 收成一份，指標歷年表、財報三率、月營收兩頁）：<tr class="seo-table__remark"> 接在那一期
    底下、跟那一期之間不畫線；灰字、可以折行（表格的格子預設不折）。表格比畫面寬、可以左右捲時，說明跟表格一樣寬會被切掉一半，所以
    文字（.seo-table__remark-text）貼在捲動區的左邊、寬度不超過畫面，在看得到的範圍裡折行 */

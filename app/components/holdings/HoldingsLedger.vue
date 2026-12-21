@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TableInstance } from 'element-plus'
 import type { Transaction } from '~/composables/holdings/holdings-model'
 
 // 一檔持股的交易紀錄，就地展開在那一列下面（桌機在 el-table 的展開列裡、手機在卡片裡）。
@@ -22,6 +23,9 @@ const emit = defineEmits<{
   edit: [transaction: Transaction]
   remove: [transaction: Transaction, label: string]
 }>()
+
+const tableRef = ref<TableInstance>()
+useElTableA11y(tableRef, '交易紀錄', { nameColumn: 0 })
 
 // 讀不到時交給全站的讀取失敗提示（AppLoadFailureDialog，2026-10-08），重讀交給父層
 const ledgerKey = `holdings-ledger:${useId()}`
@@ -85,7 +89,7 @@ function priceText(transaction: Transaction): string {
     <div v-if="entries === undefined" v-loading="true" class="ledger__loading" />
     <!-- 讀不到：彈窗會說明並自動重讀；留空佔住這一支 -->
     <template v-else-if="entries === 'failed'" />
-    <el-table v-else :data="sorted" row-key="id" class="ledger__table">
+    <el-table v-else ref="tableRef" :data="sorted" row-key="id" class="ledger__table">
       <template #empty>{{ range ? '期間結束前沒有交易紀錄' : '這一檔沒有交易紀錄' }}</template>
       <el-table-column label="日期" min-width="110" prop="tradeDate" />
       <el-table-column label="買賣" min-width="100">

@@ -62,6 +62,8 @@ const ssrAttr = computed(() => (props.ssr === false ? undefined : props.ssr === 
   width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  /* 往回 Tab 到左邊的連結時，捲到黏住的第一欄右邊，不被蓋住（WCAG 2.4.11；第一欄的名稱多半在 10rem 以內） */
+  scroll-padding-left: 10rem;
 }
 
 /* 看得見的 caption：表格上方、跟標題列同樣左右 16px，次要文字色 */

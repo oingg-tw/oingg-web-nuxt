@@ -4,11 +4,11 @@
 // 日期兩邊要一致。中文在前、英文段落 lang="en"。檢測日期＝docs/a11y/evidence 最近一份證據的日期，更新日期＝這一頁的文字最近一次改的日子。
 useSeoMeta({
   title: '無障礙聲明',
-  description: '安盈選股依「網站無障礙規範 2.0」與 WCAG 2.2 的 AA 等級設計與檢測。這一頁說明目前還有哪些限制、鍵盤快速鍵怎麼按，以及遇到問題時怎麼告訴我們。'
+  description: '安盈選股依數位發展部「網站無障礙規範」與 WCAG 2.2 的 AA 等級設計與檢測。這一頁說明目前還有哪些限制、鍵盤快速鍵怎麼按，以及遇到問題時怎麼告訴我們。'
 })
 
 const REVIEWED = '2026-10-08'
-const UPDATED = '2026-12-15'
+const UPDATED = '2026-12-22'
 const FEEDBACK_EMAIL = 'ian.chu@oingg.com'
 </script>
 
@@ -20,7 +20,7 @@ const FEEDBACK_EMAIL = 'ian.chu@oingg.com'
       <h2 id="a11y-standards" class="app-page__h2">依據標準與適用範圍</h2>
       <p>安盈選股整個網站，包含登入後的頁面，都依下列兩項標準設計與檢測：</p>
       <ul>
-        <li>數位發展部「網站無障礙規範 2.0」AA 等級。</li>
+        <li>數位發展部「網站無障礙規範」（民國 115 年 11 月 30 日生效）AA 等級。</li>
         <li>W3C「網頁內容無障礙指引（WCAG）2.2」AA 等級。</li>
       </ul>
       <p>我們用檢測工具加上人工操作來檢查，包括只用鍵盤、深色模式、放大文字與手機螢幕。最近一次檢測日期：{{ REVIEWED }}。</p>
@@ -55,7 +55,7 @@ const FEEDBACK_EMAIL = 'ian.chu@oingg.com'
 
       <h3 class="accessibility-page__h3">Standards and scope</h3>
       <p>
-        The whole of 安盈選股, including the pages behind sign-in, is designed and tested to the W3C Web Content Accessibility Guidelines (WCAG) 2.2, Level AA, and to Taiwan's Web Accessibility Guidelines 2.0, Level AA.
+        The whole of 安盈選股, including the pages behind sign-in, is designed and tested to the W3C Web Content Accessibility Guidelines (WCAG) 2.2, Level AA, and to Taiwan's Web Accessibility Guidelines (in force since 30 November 2026), Level AA.
         We check it with testing tools and by hand, including keyboard-only use, dark mode, enlarged text and phone screens.
       </p>
       <p>Last review: {{ REVIEWED }}. Statement updated: {{ UPDATED }}.</p>

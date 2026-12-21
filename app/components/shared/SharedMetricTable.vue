@@ -366,8 +366,8 @@ function minWidthFor(column: ScreenerResultTableColumn): number {
 // el-table 的表身從內部欄位表讀欄位順序，keyed v-for 重排不會重新登記——表頭跟著拖、表身不跟；所以重排後要靠 tableKey 整表重掛。
 const tableKey = ref(0)
 
-// 欄位多的時候表格要左右捲：捲動區要能用鍵盤聚焦、有名稱，方向鍵才捲得動（axe scrollable-region-focusable）。整表重掛會換掉捲動區，要再補
-useFocusableTableScroll(tableRef, `${props.label}，可左右捲動`, () => tableKey.value)
+// 讀屏器要的欄名與列名；欄位多的時候表格要左右捲，捲動區也要能用鍵盤聚焦
+useElTableA11y(tableRef, props.label, { nameColumn: 1, scrollable: true })
 
 // 表頭拖曳換順序在 useColumnDrag（Pragmatic DnD、插入縫發亮、放手才換）；放手後整表重掛（tableKey）並把新順序交給父層
 const { headerClassFor } = useColumnDrag({
@@ -819,6 +819,7 @@ watch(() => props.loading, (loading, wasLoading) => {
       ref="tableRef"
       class="screener-result-table"
       :class="{ 'screener-result-table--sticky': sticky, 'screener-result-table--sticky-bar': sticky === true, 'screener-result-table--first-load': loading && !rows.length }"
+      :style="{ '--smt-fixed-width': `${90 + nameWidth}px` }"
       :data="rows"
       row-key="symbol"
       scrollbar-always-on
@@ -1266,7 +1267,12 @@ watch(() => props.loading, (loading, wasLoading) => {
   background: linear-gradient(to right, transparent, var(--el-table-bg-color));
 }
 
-/* 捲動區可以用鍵盤聚焦（useFocusableTableScroll）；外面兩層 overflow: hidden／clip 會切掉往外畫的焦點環，改往內畫 */
+/* 往回 Tab 到左邊的連結時，捲到固定的代號、名稱兩欄右邊，不被蓋住（WCAG 2.4.11） */
+.screener-result-table :deep(.el-scrollbar__wrap) {
+  scroll-padding-left: var(--smt-fixed-width);
+}
+
+/* 捲動區可以用鍵盤聚焦（useElTableA11y）；外面兩層 overflow: hidden／clip 會切掉往外畫的焦點環，改往內畫 */
 .screener-result-table :deep(.el-scrollbar__wrap:focus-visible) {
   outline-offset: -2px;
 }
