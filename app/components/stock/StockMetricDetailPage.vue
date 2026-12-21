@@ -231,10 +231,10 @@ const zeroNotListed = computed(() => latestQuarterly.value?.value === 0 && !!met
 // with, written once so the two can't drift apart（「文案上單季優先。而且要連動網頁title」）.
 const quarterlyLead = computed(() => {
   const q = latestQuarterly.value
-  if (q && zeroNotListed.value) return `${stockShortName.value}${q.fiscalYear}年第${q.fiscalQuarter}季的${metricPage.zeroText}`
+  if (q && zeroNotListed.value) return `${stockShortName.value} ${q.fiscalYear}年第${q.fiscalQuarter}季的${metricPage.zeroText}`
   // 「（單季）」只在答句與 meta description，<title> 有自己的一份（字數預算）。近四季那一句本來就寫「近四季」（2026-10-23，使用者：
   //「要標清楚 到底是單季還是近四季」）
-  return q ? `${stockShortName.value}${q.fiscalYear}年第${q.fiscalQuarter}季（單季）${valueTopic.value}為 ${valueTextOf(q.value)}${bankNote.value}` : null
+  return q ? `${stockShortName.value} ${q.fiscalYear}年第${q.fiscalQuarter}季（單季）${valueTopic.value}為 ${valueTextOf(q.value)}${bankNote.value}` : null
 })
 
 // The <title>'s own keyword phrase. useStockPageSeo prefixes「{短名} {代碼} 」and appends the brand
@@ -291,7 +291,7 @@ const titleKeywords = computed(() => {
 })
 
 // 讀取中的答句骨架：跟真的答句差不多長（單季、近四季、資料時間），字是透明的，只用來佔同樣的行數
-const answerSkeleton = computed(() => (metricPending.value ? `${stockShortName.value}2026年第2季（單季）${valueTopic.value}為 00.00、近四季${valueTopic.value}為 00.00、財報公告日 2026-08-11。` : null))
+const answerSkeleton = computed(() => (metricPending.value ? `${stockShortName.value} 2026年第2季（單季）${valueTopic.value}為 00.00、近四季${valueTopic.value}為 00.00、財報公告日 2026-08-11。` : null))
 
 // 整個產業不適用（金融保險業的危機預警模型；2026-11-25 數據中台起，金融業的合約負債占股本比）：跟組成頁、河流圖一樣說「X不適用於此產業」，
 // 不寫成「為 不適用、期別…」

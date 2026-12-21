@@ -81,7 +81,7 @@ const GUIDE = [
       <StockQuestionSection v-if="mainlandText && mainland" id="stock-investments" :question="`${stockShortName}（${code}）投資大陸多少？`" :answer="mainlandText">
         <StockRatioLinesChart page="investments" :entries="entries" />
         <template v-if="mainland.investees.length">
-          <SharedTable :label="`${stockShortName}${notePeriodLabel(mainland)}的大陸被投資公司`">
+          <SharedTable :label="`${stockShortName} ${notePeriodLabel(mainland)}的大陸被投資公司`">
             <thead>
               <tr>
                 <th scope="col">大陸被投資公司</th>
@@ -105,7 +105,7 @@ const GUIDE = [
       </StockQuestionSection>
       <StockQuestionSection v-if="investeesText && investees" id="stock-investments-investees" :question="`${stockShortName}的子公司與轉投資有哪些？`" :answer="investeesText">
         <template v-if="investees.rows.length">
-          <SharedTable :label="`${stockShortName}${notePeriodLabel(investees)}的被投資公司`">
+          <SharedTable :label="`${stockShortName} ${notePeriodLabel(investees)}的被投資公司`">
             <thead>
               <tr>
                 <th scope="col">被投資公司</th>

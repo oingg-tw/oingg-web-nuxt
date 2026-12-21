@@ -145,7 +145,7 @@ const GUIDE = [
         </SharedChartCard>
       </StockQuestionSection>
       <StockQuestionSection v-if="latest.buckets.length" id="stock-receivables-aging-table" :question="`${agingPeriodLabel(latest)} 各${rowHeader}的金額是多少？`">
-        <SharedTable :label="`${stockShortName}${agingPeriodLabel(latest)}的應收帳款帳齡`">
+        <SharedTable :label="`${stockShortName} ${agingPeriodLabel(latest)}的應收帳款帳齡`">
           <thead>
             <tr>
               <th scope="col">{{ rowHeader }}</th>

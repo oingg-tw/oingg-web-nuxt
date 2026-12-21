@@ -101,7 +101,7 @@ const GUIDE = [
       <StockQuestionSection id="stock-guarantees" :question="`${stockShortName}（${code}）替別人背書保證多少？`" :answer="guaranteeText">
         <StockRatioLinesChart page="guarantees" :entries="entries" />
         <template v-if="guaranteeRows.length">
-          <SharedTable :label="`${stockShortName}${notePeriodLabel(guarantees)}的背書保證`" class="stock-guarantees-page__table">
+          <SharedTable :label="`${stockShortName} ${notePeriodLabel(guarantees)}的背書保證`" class="stock-guarantees-page__table">
             <thead>
               <tr>
                 <th scope="col">背書保證對象</th>
@@ -143,7 +143,7 @@ const GUIDE = [
       </StockQuestionSection>
       <StockQuestionSection v-if="loanText && loans" id="stock-guarantees-loans" :question="`${stockShortName}借錢給別人多少？`" :answer="loanText">
         <template v-if="loanRows.length">
-          <SharedTable :label="`${stockShortName}${notePeriodLabel(loans)}的資金貸與`" class="stock-guarantees-page__table">
+          <SharedTable :label="`${stockShortName} ${notePeriodLabel(loans)}的資金貸與`" class="stock-guarantees-page__table">
             <thead>
               <tr>
                 <th scope="col">資金貸與對象</th>
@@ -184,7 +184,7 @@ const GUIDE = [
         </template>
       </StockQuestionSection>
       <StockQuestionSection v-if="relatedText && related" id="stock-guarantees-related" :question="`${stockShortName}跟關係人交易有多大？`" :answer="relatedText">
-        <SharedTable v-if="related.rows.length && relatedColumns" :label="`${stockShortName}${notePeriodLabel(related)}的關係人交易`" class="stock-guarantees-page__table">
+        <SharedTable v-if="related.rows.length && relatedColumns" :label="`${stockShortName} ${notePeriodLabel(related)}的關係人交易`" class="stock-guarantees-page__table">
           <thead>
             <tr>
               <th scope="col">科目</th>
