@@ -9,7 +9,7 @@ import { yearAgoClause } from '../app/utils/stock-answers.ts'
 import { fixedRateText } from '../shared/utils/number-format.ts'
 
 Object.assign(globalThis, { STATEMENT_DEFINITIONS, fixedRateText })
-const { opensStatement, provenanceSourceText } = await import('../app/utils/metric-provenance-format.ts')
+const { opensFullYear, opensStatement, provenanceGroups, provenanceSourceText } = await import('../app/utils/metric-provenance-format.ts')
 
 let failures = 0
 const assert = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
@@ -130,11 +130,31 @@ for (const [role, opens, source, extra] of [
   ['近一年 淨利（115 年第 1 季）', true, '損益表'],
   ['近一年 淨利（115 年第 1 季重編後）', false, '損益表（年初至今減其他季）'],
   ['近一年 淨利（114 年下半年）', true, '損益表（全年減上半年）'],
+  // 每股盈餘的近四季（2026-12-19 起）：去年年報開全年那一份，累計數報表頁沒有
+  ['每股盈餘（2025 年年報，元）', true, '損益表'],
+  ['減：每股盈餘（2025 年前 3 季累計，元）', false, '損益表'],
   ['存貨（這一期沒有這個科目）', false, '損益表', { fieldKey: null }],
   ['收盤價', false, '收盤價 1550（2025-12-31）', { type: 'other', statementType: null, fieldKey: null, sourceDescription: '收盤價 1550（2025-12-31）' }]
 ]) {
   const entry = { role, fiscalYear: 2026, fiscalQuarter: 1, value: 1, type: 'statementField', statementType: 'incomeStatement', fieldKey: 'profit_loss', ...extra }
   assert(opensStatement(entry) === opens && provenanceSourceText(entry) === source, `${role}：${opens ? '能點' : '不能點'}，來源「${source}」（實得 ${opensStatement(entry)}「${provenanceSourceText(entry)}」）`)
+}
+
+assert(opensFullYear({ role: '每股盈餘（2025 年年報，元）' }, false) && !opensFullYear({ role: '近四季淨利（2025 年第 4 季）' }, false) && opensFullYear({ role: '營業現金流（2025 年全年）' }, true), '年報與年度的列開全年那一份，單季的開那一季')
+console.log('計算依據分組：同一個項目的好幾期收成一組、只寫季別；分不出是哪一期的不收（2026-12-22）')
+{
+  const row = (role, fiscalYear, fiscalQuarter) => ({ role, fiscalYear, fiscalQuarter, value: 1, type: 'statementField', statementType: 'incomeStatement', fieldKey: 'x' })
+  const shape = entries => provenanceGroups(entries).map(({ topic, rows }) => `${topic ?? '單列'}：${rows.map(({ label }) => label).join('、')}`).join('｜')
+  for (const [entries, expected] of [
+    // 營收與毛利交錯著列：歸成兩組
+    [[row('近四季營收（2026 年第 2 季）', 2026, 2), row('近四季毛利（2026 年第 2 季）', 2026, 2), row('近四季營收（2026 年第 3 季）', 2026, 3), row('近四季毛利（2026 年第 3 季）', 2026, 3)], '近四季營收：2026 Q2、2026 Q3｜近四季毛利：2026 Q2、2026 Q3'],
+    // 季別寫在前面、括號裡還有別的說明
+    [[row('2026 年第 2 季季末權益', 2026, 2), row('2026 年第 3 季季末權益', 2026, 3), row('近四季資本支出（2026 年第 2 季，流出是負數）', 2026, 2), row('近四季資本支出（2026 年第 3 季，流出是負數）', 2026, 3)], '季末權益：2026 Q2、2026 Q3｜近四季資本支出（流出是負數）：2026 Q2、2026 Q3'],
+    // 重編後、下半年留在季別上
+    [[row('近四季淨利（114 年下半年）', 2025, 4), row('近四季淨利（115 年第 1 季重編後）', 2026, 1)], '近四季淨利：2025 年下半年、2026 Q1（重編後）'],
+    // 只有一期、同一年配四次股利：照舊一列一列寫全名
+    [[row('本季季末權益', 2026, 3), row('近四季營收（2026 年第 3 季）', 2026, 3), row('2025 年度宣告的現金股利（元／股）', 2025, null), row('2025 年度宣告的現金股利（元／股）', 2025, null)], '單列：本季季末權益｜單列：近四季營收（2026 年第 3 季）｜單列：2025 年度宣告的現金股利（元／股）｜單列：2025 年度宣告的現金股利（元／股）']
+  ]) assert(shape(entries) === expected, `${expected}（實得 ${shape(entries)}）`)
 }
 
 if (failures) {

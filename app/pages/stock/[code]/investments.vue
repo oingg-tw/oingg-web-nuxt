@@ -34,6 +34,10 @@ const hasRows = computed(() => !!(mainland.value?.investees.length || investees.
 const emptyAnswer = computed(() => `目前沒有${stockShortName.value}的轉投資資料。`)
 
 const severalInvestors = computed(() => hasSeveral((investees.value?.rows ?? []).map(row => row.investor)))
+const parent = computed(() => parentInvestor(investees.value?.rows ?? []))
+// 要上下比的只有帳面與損益，其他接在公司名稱底下一行（2026-12-22，使用者的表格設計）：原本八欄，手機第一眼看不到任何數字
+const ownershipText = (pct: number | null) => (pct === null ? null : `持股 ${percentText(pct).replace(/\.?0+%$/, '%')}`)
+const detailText = (parts: (string | null)[]) => parts.filter(Boolean).join('・')
 
 const description = computed(() => clampDescription(mainlandText.value
   ? `${stockShortName.value}（${code.value}）的轉投資：${mainlandText.value}子公司、關聯企業與大陸被投資公司的明細，資料來自財報附註。`
@@ -85,20 +89,21 @@ const GUIDE = [
             <thead>
               <tr>
                 <th scope="col">大陸被投資公司</th>
-                <th scope="col">主要業務</th>
-                <th scope="col" class="seo-table__num">持股</th>
-                <th scope="col" class="seo-table__num">期末帳面</th>
-                <th scope="col" class="seo-table__num">本期投資損益</th>
+                <th scope="col" class="seo-table__num">期末帳面（元）</th>
+                <th scope="col" class="seo-table__num">本期投資損益（元）</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(row, index) in mainland.investees" :key="index">
-                <th scope="row" class="seo-table__text stock-investments-page__name">{{ row.investee ?? '－' }}</th>
-                <td class="seo-table__text stock-investments-page__text">{{ row.mainBusinesses ?? '－' }}</td>
-                <td class="seo-table__num">{{ percentText(row.ownershipPct) }}</td>
-                <td class="seo-table__num">{{ amount(row.bookValue) }}</td>
-                <td class="seo-table__num">{{ amount(row.investmentIncomeRecognized) }}</td>
-              </tr>
+              <template v-for="(row, index) in mainland.investees" :key="index">
+                <tr>
+                  <th scope="row" class="seo-table__text seo-table__name">{{ row.investee ?? '－' }}</th>
+                  <td class="seo-table__num">{{ withoutUnit(amount(row.bookValue), '元') }}</td>
+                  <td class="seo-table__num">{{ withoutUnit(amount(row.investmentIncomeRecognized), '元') }}</td>
+                </tr>
+                <tr class="seo-table__remark">
+                  <td colspan="3"><span class="seo-table__remark-text">{{ detailText([ownershipText(row.ownershipPct), row.mainBusinesses]) }}</span></td>
+                </tr>
+              </template>
             </tbody>
           </SharedTable>
         </template>
@@ -109,26 +114,21 @@ const GUIDE = [
             <thead>
               <tr>
                 <th scope="col">被投資公司</th>
-                <th v-if="severalInvestors" scope="col">投資公司</th>
-                <th scope="col">類別</th>
-                <th scope="col">所在地</th>
-                <th scope="col">主要業務</th>
-                <th scope="col" class="seo-table__num">持股</th>
-                <th scope="col" class="seo-table__num">期末帳面</th>
-                <th scope="col" class="seo-table__num">本期認列損益</th>
+                <th scope="col" class="seo-table__num">期末帳面（元）</th>
+                <th scope="col" class="seo-table__num">本期認列損益（元）</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(row, index) in investees.rows" :key="index">
-                <th scope="row" class="seo-table__text stock-investments-page__name">{{ row.investee ?? '－' }}</th>
-                <td v-if="severalInvestors" class="seo-table__text stock-investments-page__name">{{ row.investor ?? '－' }}</td>
-                <td>{{ investeeKindText(row.intraGroup) }}</td>
-                <td>{{ row.location ?? '－' }}</td>
-                <td class="seo-table__text stock-investments-page__text">{{ row.mainBusinesses ?? '－' }}</td>
-                <td class="seo-table__num">{{ percentText(row.ownershipPct) }}</td>
-                <td class="seo-table__num">{{ amount(row.bookValue) }}</td>
-                <td class="seo-table__num">{{ amount(row.investmentIncomeRecognized) }}</td>
-              </tr>
+              <template v-for="(row, index) in investees.rows" :key="index">
+                <tr>
+                  <th scope="row" class="seo-table__text seo-table__name">{{ row.investee ?? '－' }}</th>
+                  <td class="seo-table__num">{{ withoutUnit(amount(row.bookValue), '元') }}</td>
+                  <td class="seo-table__num">{{ withoutUnit(amount(row.investmentIncomeRecognized), '元') }}</td>
+                </tr>
+                <tr class="seo-table__remark">
+                  <td colspan="3"><span class="seo-table__remark-text">{{ detailText([investeeKindText(row.intraGroup), row.location, ownershipText(row.ownershipPct), severalInvestors && row.investor && row.investor !== parent ? `由 ${row.investor} 持有` : null, row.mainBusinesses]) }}</span></td>
+                </tr>
+              </template>
             </tbody>
           </SharedTable>
         </template>
@@ -141,13 +141,3 @@ const GUIDE = [
   </StockPageShell>
 </template>
 
-<style scoped>
-/* 公司名稱與主要業務可能很長（主要業務最長 140 字，9933）：桌機上也折行，不讓表格無限變寬 */
-.stock-investments-page__name {
-  max-width: 14em;
-}
-
-.stock-investments-page__text {
-  max-width: 20em;
-}
-</style>

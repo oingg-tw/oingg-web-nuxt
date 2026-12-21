@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Bottom, Check, Delete, Plus, Search, Top } from '@element-plus/icons-vue'
 import type { MetricsHistoryTimeframe } from '#shared/types/metrics-history'
+import type { RowTool } from '~/components/shared/SharedRowTools.vue'
 import type { StockDividendYieldHistoryResponse } from '#shared/types/stock-dividend-yield-history'
 import type { StockMonthlyRevenuePageResponse } from '#shared/types/stock-monthly-revenue-page'
 import type { StockDupontPageResponse } from '#shared/types/stock-dupont-page'
@@ -289,23 +290,42 @@ onBeforeUnmount(() => {
   clearTimeout(rememberTimer)
 })
 
-// 上移／下移在表格最後一欄（2026-10-07「把上移／下移做進速覽 表格中」）。按鈕不是拖曳：拖曳要另補
-// 一套鍵盤操作（WCAG 2.5.7）。移動後焦點跟著那一列；移到頭／尾時那一顆會 disabled，改落到另一顆。移動與刪除都念給報讀器聽（頁尾看不見的那一行）
+// 調整順序與刪除（2026-10-07「把上移／下移做進速覽 表格中」「也要加上刪除喔」）：按「編輯」才出現，一排放在選到那一列的正下方（2026-12-22）。
+// 按鈕不是拖曳：拖曳要另補一套鍵盤操作（WCAG 2.5.7）。移動與刪除都念給報讀器聽（頁尾看不見的那一行）
 const announcement = ref('')
-
-// 刪除（2026-10-07「也要加上刪除喔」）：立刻拿掉，不跳提示（2026-12-07，使用者：「是刪除速覽卡片會出現的」「不再顯示提示。因為手機版會影響正常使用」，
-// 原本是 10 秒的復原提示，在手機上蓋住畫面）。刪錯了從「加入指標」再釘回來
+const editing = ref(false)
+const selectedSlug = ref<string | null>(null)
+function toggleEditing() {
+  editing.value = !editing.value
+  selectedSlug.value = rows.value[0]?.slug ?? null
+}
+const toolsOf = (label: string, index: number): RowTool[] => [
+  { key: 'up', text: '上移', icon: Top, name: `把「${label}」上移`, disabled: index === 0 },
+  { key: 'down', text: '下移', icon: Bottom, name: `把「${label}」下移`, disabled: index === rows.value.length - 1 },
+  { key: 'remove', text: '刪除', icon: Delete, name: `從自選指標刪除「${label}」` }
+]
+// 刪除（卡片的 ✕ 也用）立刻拿掉，不跳提示（2026-12-07，使用者：「是刪除速覽卡片會出現的」「不再顯示提示。因為手機版會影響正常使用」，原本是
+// 10 秒的復原提示，在手機上蓋住畫面）。刪錯了從「加入指標」再釘回來
 function removeRow(slug: string, label: string) {
   toggle(slug)
   announcement.value = `已從自選指標刪除 ${label}`
 }
-async function moveRow(slug: string, offset: -1 | 1, label: string) {
-  move(slug, offset)
-  const position = rows.value.findIndex(row => row.slug === slug)
-  announcement.value = `${label} 移到第 ${position + 1} 個`
+// 按完焦點留在那顆鈕；移到頭尾不能按了、或那一列刪掉了，換到旁邊能按的
+async function useTool(key: string, slug: string, label: string) {
+  const index = rows.value.findIndex(row => row.slug === slug)
+  if (key === 'remove') {
+    removeRow(slug, label)
+    selectedSlug.value = (rows.value[index] ?? rows.value[index - 1])?.slug ?? null
+    if (!selectedSlug.value) editing.value = false
+  } else {
+    move(slug, key === 'up' ? -1 : 1)
+    announcement.value = `${label} 移到第 ${rows.value.findIndex(row => row.slug === slug) + 1} 個`
+  }
   await nextTick()
-  const atEdge = offset < 0 ? position === 0 : position === rows.value.length - 1
-  document.getElementById(`quick-view-${atEdge ? (offset < 0 ? 'down' : 'up') : (offset < 0 ? 'up' : 'down')}-${slug}`)?.focus()
+  for (const action of key === 'up' ? ['up', 'down'] : ['down', 'up']) {
+    const button = document.querySelector<HTMLElement>(`.stock-quick-view-page__table [data-action="${action}"]:not(:disabled)`)
+    if (button) return button.focus()
+  }
 }
 
 // 格子最後一格固定是「加入指標」（2026-10-07「grid最後一個欄位永遠是個placeholder，按下以後打開彈窗，
@@ -438,11 +458,15 @@ function riverValueText(latest: RiverLatest | RiverMissing | null | undefined, f
   const located = field ? locateFieldInSchema(schema.value?.categories ?? [], field) : null
   return formatScreenerValue(latest.ratio, located?.field.unit, field ?? '', located?.metric.options)
 }
-function periodText(field: string | null): string {
-  if (!field) return '整頁內容'
-  const basis = field.split('.')[1] as MetricsHistoryTimeframe | 'EOD'
-  const cell = values.value[field]
-  return `${(TIMEFRAME_LABELS as Record<string, string | undefined>)[basis] ?? basis}${cell?.knowledgeDate ? `（${cellPeriodText(cell)}）` : ''}`
+// 表格裡的期別。沒有單一數字的卡片（景氣循環度）留空；卡片標題後面帶「近一年」的（現金股利），期別就寫近一年
+function rowPeriodText(row: { slug: string; field: string | null }): string {
+  if (row.slug === 'profile') return profileDateText.value
+  if (riverKindOf(row.slug)) return riverPeriodText(row.slug)
+  if (!row.field) return ''
+  const basis = row.field.split('.')[1] as MetricsHistoryTimeframe | 'EOD'
+  const cell = values.value[row.field]
+  const label = VALUE_PREFIX[row.slug]?.trim() ?? (TIMEFRAME_LABELS as Record<string, string | undefined>)[basis] ?? basis
+  return `${label}${cell?.knowledgeDate ? `（${cell.fiscalYear && cell.fiscalQuarter ? `${cell.fiscalYear} Q${cell.fiscalQuarter}` : cellPeriodText(cell)}）` : ''}`
 }
 
 // 「這些數字是哪一期的？」的答句（2026-11-13，使用者：「改」）：財報類最新到哪一季、跟股價有關的用哪天收盤，伺服器端就算得出來。原本寫的是
@@ -697,42 +721,37 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
       :answer="periodAnswer"
       :answer-skeleton="periodLoading && !periodAnswer ? '財報類是 2026 年第 2 季，跟股價有關的是 2026-11-13 收盤。' : null"
     >
-      <!-- 不畫捲動區（:scrollable="false"）：窄的時候是堆疊列、寬的時候四欄放得下，兩種都不需要左右捲動。
-           卡片本身是窄寬切換的容器（.stock-quick-view-page__table-wrap） -->
-      <SharedTable
-        v-if="rows.length"
-        :label="`${stockShortName} ${code} 的自選指標最新數值與期別`"
-        table-class="stock-quick-view-page__table"
-        :scrollable="false"
-        class="stock-quick-view-page__table-wrap"
-      >
+      <!-- 平常只看數字，按「編輯」才能調整（2026-12-22，使用者選乙；原本每列三顆按鈕，七列二十一顆，比數字還搶眼）：先選第一列，那一排按鈕在選到那一列的
+           正下方，同管理我的篩選。手機的期別在名稱底下，三欄併成兩欄，不需要左右捲 -->
+      <SharedTable v-if="rows.length" :label="`${stockShortName} ${code} 的自選指標最新數值與期別`" table-class="stock-quick-view-page__table" :scrollable="false">
+        <template #header>
+          <div class="stock-quick-view-page__table-head">
+            <h3>自選指標</h3>
+            <el-button :aria-label="editing ? '完成編輯自選指標' : '編輯自選指標'" @click="toggleEditing">{{ editing ? '完成' : '編輯' }}</el-button>
+          </div>
+        </template>
         <thead>
           <tr>
             <th scope="col">指標</th>
             <th scope="col" class="seo-table__num">最新數值</th>
-            <th scope="col">期別</th>
-            <th scope="col">調整</th>
+            <th scope="col" class="app-wide-only">期別</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, index) in rows" :key="row.slug">
-            <th scope="row"><NuxtLink :to="row.to" class="seo-table__link">{{ row.label }}</NuxtLink></th>
-            <td class="seo-table__num" :title="riverKindOf(row.slug) ? riverTitle(row.slug) : undefined">{{ riverKindOf(row.slug) ? riverValueText(riverLatestOfRow(row.slug), row.field) : valueText(row.field, row.slug) || '－' }}</td>
-            <td data-label="期別">{{ row.slug === 'profile' ? profileDateText : riverKindOf(row.slug) ? riverPeriodText(row.slug) : periodText(row.field) }}</td>
-            <td class="stock-quick-view-page__order">
-              <div class="stock-quick-view-page__order-buttons">
-              <button :id="`quick-view-up-${row.slug}`" type="button" class="stock-quick-view-page__move" :disabled="index === 0" :aria-label="`${row.label} 上移`" @click="moveRow(row.slug, -1, row.label)">
-                <el-icon aria-hidden="true"><Top /></el-icon>上移
-              </button>
-              <button :id="`quick-view-down-${row.slug}`" type="button" class="stock-quick-view-page__move" :disabled="index === rows.length - 1" :aria-label="`${row.label} 下移`" @click="moveRow(row.slug, 1, row.label)">
-                <el-icon aria-hidden="true"><Bottom /></el-icon>下移
-              </button>
-              <button type="button" class="stock-quick-view-page__move" :aria-label="`從自選指標刪除 ${row.label}`" @click="removeRow(row.slug, row.label)">
-                <el-icon aria-hidden="true"><Delete /></el-icon>刪除
-              </button>
-              </div>
-            </td>
-          </tr>
+          <template v-for="(row, index) in rows" :key="row.slug">
+            <tr :class="{ 'is-selected': editing && row.slug === selectedSlug }" @click="editing && (selectedSlug = row.slug)">
+              <th scope="row">
+                <button v-if="editing" type="button" class="stock-quick-view-page__pick" :aria-pressed="row.slug === selectedSlug" @focus="selectedSlug = row.slug">{{ row.label }}</button>
+                <NuxtLink v-else :to="row.to" class="seo-table__link">{{ row.label }}</NuxtLink>
+                <span v-if="rowPeriodText(row)" class="seo-table__sub app-narrow-only">{{ rowPeriodText(row) }}</span>
+              </th>
+              <td class="seo-table__num" :title="riverKindOf(row.slug) ? riverTitle(row.slug) : undefined">{{ riverKindOf(row.slug) ? riverValueText(riverLatestOfRow(row.slug), row.field) : valueText(row.field) }}</td>
+              <td class="app-wide-only">{{ rowPeriodText(row) }}</td>
+            </tr>
+            <tr v-if="editing && row.slug === selectedSlug" class="seo-table__remark is-selected">
+              <td colspan="3"><SharedRowTools :label="`對「${row.label}」`" :tools="toolsOf(row.label, index)" @use="key => useTool(key, row.slug, row.label)" /></td>
+            </tr>
+          </template>
         </tbody>
       </SharedTable>
       <p v-else class="stock-quick-view-page__empty">
@@ -951,181 +970,41 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
   opacity: 0.5;
 }
 
-/* 表格 mobile first：基本樣式是堆疊列，每一列三行——名稱｜數值、「期別：…」、三顆按鈕。
-   表格區塊寬 ≥860px 才還原成四欄表格（1024 視窗有側邊欄時內容只剩約 729px，四欄＋三顆按鈕放不下）。
-   只改 CSS 不出第二份 DOM。 */
-.stock-quick-view-page__table-wrap {
-  container-type: inline-size;
-}
-
-/* <table> 是 SharedTable 畫的，不帶這一頁的 scoped 屬性：直接對表格本身的規則要用 :deep（從帶著這一頁屬性的卡片往下找） */
-:deep(.stock-quick-view-page__table) {
-  display: block;
-  background: none;
-}
-
-/* 手機：一張卡片（SharedTable）裡一列一列，列與列之間全站表格那一條淡線（2026-10-23；原本每一列自己一張小卡片，包進表格卡片之後
-   會變成卡片包卡片） */
-.stock-quick-view-page__table tbody {
-  display: grid;
-}
-
-.stock-quick-view-page__table thead {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-.stock-quick-view-page__table tbody tr {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 12px;
+.stock-quick-view-page__table-head {
+  display: flex;
   align-items: center;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--app-divider);
+  justify-content: space-between;
 }
 
-.stock-quick-view-page__table tbody tr:last-child {
-  border-bottom: 0;
-}
-
-.stock-quick-view-page__table tbody th,
-.stock-quick-view-page__table tbody td {
-  position: static;
-  padding: 0;
-  border: 0;
-  white-space: normal;
-  background: none;
-}
-
-.stock-quick-view-page__table tbody th {
-  font-size: 18px;
+.stock-quick-view-page__table-head h3 {
+  margin: 0;
+  font-size: 1.125rem;
   font-weight: 600;
 }
 
-/* 數值是這一列的重點：放大、加粗、等寬數字 */
-.stock-quick-view-page__table tbody td.seo-table__num {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--el-text-color-primary);
-}
-
-.stock-quick-view-page__table td[data-label],
-.stock-quick-view-page__order {
-  grid-column: 1 / -1;
-}
-
-.stock-quick-view-page__table td[data-label] {
-  color: var(--el-text-color-secondary);
-}
-
-.stock-quick-view-page__table td[data-label]::before {
-  content: attr(data-label) '：';
-}
-
-.stock-quick-view-page__table tbody td.stock-quick-view-page__order {
-  padding-top: 8px;
-}
-
-/* 三顆等寬、全站按鈕的淡底（2026-12-15 的丙；框是透明的，Windows 高對比畫得出來）、高度是控制項的 */
-.stock-quick-view-page__order-buttons {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.stock-quick-view-page__move {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: var(--app-control-height);
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: var(--el-border-radius-base);
-  background: var(--app-tonal);
-  color: var(--el-text-color-primary);
+/* 編輯時點那一列就選到，名稱是給鍵盤與讀屏器的鈕 */
+.stock-quick-view-page__pick {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
   font: inherit;
+  text-align: left;
   cursor: pointer;
 }
 
-.stock-quick-view-page__move:not(:disabled):hover {
-  background: var(--app-tonal-hover);
+/* 選到的那一列與底下的按鈕：淡色底加左邊一條主色線，同管理我的篩選 */
+.stock-quick-view-page__table .is-selected > :is(th, td) {
+  background: var(--el-color-primary-light-9);
 }
 
-.stock-quick-view-page__move:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
+.stock-quick-view-page__table .is-selected > :first-child {
+  box-shadow: inset 3px 0 0 var(--el-color-primary);
 }
 
-/* 表格區塊寬 ≥860px：還原成四欄表格，外觀同改版前 */
-@container (min-width: 860px) {
-  :deep(.stock-quick-view-page__table) {
-    display: table;
-    background: var(--app-card-bg);
-  }
-
-  .stock-quick-view-page__table thead {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-  }
-
-  .stock-quick-view-page__table tbody {
-    display: table-row-group;
-  }
-
-  .stock-quick-view-page__table tbody tr {
-    display: table-row;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-  }
-
-  /* 還原全站表格的格子（main.css 的 .seo-table th/td）：內距、淡的列線、第一欄與最後一欄離卡片邊 16px；按鈕列高 44px，文字欄垂直置中 */
-  .stock-quick-view-page__table tbody th,
-  .stock-quick-view-page__table tbody td {
-    padding: 9px 12px;
-    border-bottom: 1px solid var(--app-divider);
-    vertical-align: middle;
-  }
-
-  .stock-quick-view-page__table tbody th:first-child {
-    padding-left: 16px;
-  }
-
-  .stock-quick-view-page__table tbody td:last-child {
-    padding-right: 16px;
-  }
-
-  .stock-quick-view-page__table tbody th {
-    font-size: 1rem;
-    font-weight: 500;
-  }
-
-  .stock-quick-view-page__table tbody td.seo-table__num {
-    font-size: 1rem;
-    font-weight: 400;
-  }
-
-  .stock-quick-view-page__table td[data-label] {
-    color: inherit;
-  }
-
-  .stock-quick-view-page__table td[data-label]::before {
-    content: none;
-  }
-
-  .stock-quick-view-page__order-buttons {
-    display: flex;
-  }
-
-  .stock-quick-view-page__move {
-    padding: 0 12px;
+@media (forced-colors: active) {
+  .stock-quick-view-page__table .is-selected > :first-child {
+    border-left: 3px solid Highlight;
   }
 }
 

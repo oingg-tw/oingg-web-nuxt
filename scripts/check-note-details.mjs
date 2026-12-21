@@ -2,7 +2,7 @@
 // Run: node scripts/check-note-details.mjs
 import assert from 'node:assert/strict'
 import { exposureOrder, guaranteeAnswer, guaranteeLimitText, hasSeveral, interestRateText, loanAnswer, natureText, relatedPartyAnswer, relatedPartyColumns, relationshipText, zeroBalanceRemark } from '../app/utils/guarantees.ts'
-import { investeesAnswer, mainlandAnswer } from '../app/utils/investments.ts'
+import { investeesAnswer, parentInvestor, mainlandAnswer } from '../app/utils/investments.ts'
 
 const money = thousand => `${(thousand / 100000).toFixed(2)}億元`
 const period = { symbol: '9933', fiscalYear: 2026, fiscalQuarter: 3, equity: 26152855 }
@@ -61,5 +61,9 @@ assert.equal(mainlandAnswer({ ...mainland, investees: [] }, money), '2026 Q3 財
 const investees = { ...mainland, totals: { intraGroupCount: 17, externalCount: 4, unresolvedCount: 0 }, rows: [{ investee: 'TSMC Global', location: '英屬維京群島', bookValue: 1973977528 }] }
 assert.equal(investeesAnswer(investees, money), '2026 Q3 子公司 17 家、關聯企業 4 家；帳面最大的是 TSMC Global 19739.78億元，在英屬維京群島。')
 assert.equal(investeesAnswer({ ...investees, totals: { intraGroupCount: 1, externalCount: 0, unresolvedCount: 2 }, rows: [{ investee: 'X', location: '其他', bookValue: 1 }] }, money), '2026 Q3 子公司 1 家、無法判斷 2 家；帳面最大的是 X 0.00億元。')
+
+// 投資公司裡哪一個是自己：不在被投資公司名單裡的那一個；剩兩個以上就分不出來
+assert.equal(parentInvestor([{ investor: '台積公司', investee: 'TSMC Partners' }, { investor: 'TSMC Partners', investee: 'TSMC Development' }]), '台積公司')
+assert.equal(parentInvestor([{ investor: '甲', investee: '乙' }, { investor: '丙', investee: '丁' }]), null)
 
 console.log('check-note-details: ok')

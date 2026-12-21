@@ -240,10 +240,8 @@ const { breadcrumbs } = useStockPageSeo({
           </tr>
         </thead>
         <tbody>
-          <tr v-for="row in rows" :key="row.label">
-            <th scope="row" class="seo-table__text">
-              <span class="stock-cash-cycle-page__name"><span class="stock-cash-cycle-page__op" aria-hidden="true">{{ row.op }}</span>{{ row.label }}</span>
-            </th>
+          <tr v-for="row in rows" :key="row.label" :class="{ 'seo-table__result': row.op === '＝' }">
+            <th scope="row" class="seo-table__text seo-table__step" :data-op="row.op">{{ row.label }}</th>
             <td class="seo-table__num">{{ row.value }}</td>
             <td class="seo-table__text">
               {{ row.from }}
@@ -267,16 +265,3 @@ const { breadcrumbs } = useStockPageSeo({
     </template>
   </StockPageShell>
 </template>
-
-<style scoped>
-/* 加減號在名字前面、等寬，名字折行也對得齊；自己一欄的話手機左右捲時黏住的是它、不是名字 */
-.stock-cash-cycle-page__name {
-  display: flex;
-}
-
-.stock-cash-cycle-page__op {
-  flex: none;
-  width: 1.5em;
-  color: var(--el-text-color-secondary);
-}
-</style>

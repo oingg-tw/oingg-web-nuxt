@@ -64,6 +64,9 @@ export const fixedRateText = (value: number | null): string => {
   return `${value < 0 && text !== '0.00' ? '−' : ''}${groupThousands(text)}%`
 }
 
+// 表格的欄名寫了單位，格子就不再寫一次（2026-12-22，使用者的表格設計指南）：把格式化好的文字後面的單位拿掉，「無法計算」這類照舊
+export const withoutUnit = (text: string, unit: string): string => (unit && text.endsWith(unit) ? text.slice(0, -unit.length) : text)
+
 // 帶正負號：拆解表「加減」那一列只寫「5.72%」，有一半的時候會讀反（業外損益與所得稅兩個方向都有：2330 −5.72、2454 +1.15）。
 // 這一列的值定義成「要加到上一列的量」，整欄可以直接往下加
 export const fixedSignedRateText = (value: number | null): string => (value === null ? '尚無資料' : `${value >= 0 ? '+' : '−'}${groupThousands(Math.abs(value).toFixed(2))}%`)

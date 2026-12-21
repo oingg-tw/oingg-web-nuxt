@@ -95,7 +95,7 @@ const { breadcrumbs } = useStockPageSeo({
             <tr>
               <th scope="row">{{ entry.yearMonth }}</th>
               <td class="seo-table__num">{{ amount(entry.currentMonthRevenue) }}</td>
-              <td class="seo-table__num" :title="monthlyRevenueRateTitle(entry.momChangePct, entry.momChangePctNullReason)">{{ monthlyRevenueRateText(entry.momChangePct, entry.momChangePctNullReason) }}</td>
+              <td class="seo-table__num" :title="monthlyRevenueRateTitle(entry.momChangePct, entry.momChangePctNullReason)">{{ withoutUnit(monthlyRevenueRateText(entry.momChangePct, entry.momChangePctNullReason), '%') }}</td>
               <td class="seo-table__num">{{ amount(entry.cumulativeRevenue) }}</td>
             </tr>
             <!-- 月營收更正過（數據中台 A 批，2026-11-22）：那個月底下一列說哪一天改的 -->

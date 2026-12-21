@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Bottom, CopyDocument, Delete, Top } from '@element-plus/icons-vue'
 import type { PresetChanges, PresetDraftRow } from '~/utils/preset-changes'
+import type { RowTool } from '~/components/shared/SharedRowTools.vue'
 import type { PresetSelectItem } from './ScreenerPresetSelect.vue'
 
 // 「我的篩選」的「管理」（2026-10-22，使用者在三個做法裡選 B 彈窗，方案頁 claude.ai/artifact/Jqhk3ntFqsVKt8fs8Wkdgw；同日：「如果用彈窗
@@ -126,6 +127,18 @@ function dropCopy(row: Row) {
   focusAction(row.copyOf!, 'copy', 'remove')
 }
 
+const toolsOf = (row: Row, index: number): RowTool[] => [
+  { key: 'up', text: '上移', icon: Top, name: `把「${nameOf(row)}」上移`, disabled: !canMove(index, -1) },
+  { key: 'down', text: '下移', icon: Bottom, name: `把「${nameOf(row)}」下移`, disabled: !canMove(index, 1) },
+  { key: 'copy', text: '複製', icon: CopyDocument, name: `複製「${nameOf(row)}」`, disabled: !!row.copyOf },
+  { key: 'remove', text: '刪除', icon: Delete, name: `刪除「${nameOf(row)}」`, disabled: standing.value <= 1 }
+]
+function useTool(key: string, row: Row, index: number) {
+  if (key === 'copy') copy(row)
+  else if (key === 'remove') remove(row)
+  else move(index, key === 'up' ? -1 : 1)
+}
+
 function save() {
   errors.value = presetNameErrors(rows.value)
   const invalid = Object.keys(errors.value)[0]
@@ -177,13 +190,7 @@ function save() {
               <template v-if="row.copyOf" #suffix><span class="preset-manage__tag" aria-hidden="true">新</span></template>
             </el-input>
             <p v-if="errors[row.id]" :id="`${uid}-${row.id}-error`" class="preset-manage__error">{{ errors[row.id] }}</p>
-            <!-- 不用 role="toolbar"：那要方向鍵在鈕之間移動（APG），這裡照一般的 Tab。click.stop：複製之後選到的是副本，傳到列上又會選回這一組 -->
-            <div v-if="row.id === selectedId" class="preset-manage__tools" role="group" :aria-label="`對「${nameOf(row)}」`" @click.stop>
-              <el-button :icon="Top" data-action="up" :disabled="!canMove(index, -1)" :aria-label="`把「${nameOf(row)}」上移`" @click="move(index, -1)">上移</el-button>
-              <el-button :icon="Bottom" data-action="down" :disabled="!canMove(index, 1)" :aria-label="`把「${nameOf(row)}」下移`" @click="move(index, 1)">下移</el-button>
-              <el-button :icon="CopyDocument" data-action="copy" :disabled="!!row.copyOf" :aria-label="`複製「${nameOf(row)}」`" @click="copy(row)">複製</el-button>
-              <el-button :icon="Delete" data-action="remove" :disabled="standing <= 1" :aria-label="`刪除「${nameOf(row)}」`" @click="remove(row)">刪除</el-button>
-            </div>
+            <SharedRowTools v-if="row.id === selectedId" :label="`對「${nameOf(row)}」`" :tools="toolsOf(row, index)" @use="key => useTool(key, row, index)" />
           </template>
           <span v-else class="preset-manage__name preset-manage__name--fixed">
             {{ row.name }}<span class="preset-manage__note">{{ row.unsaved ? '（未儲存，存起來之後才能管理）' : '（內建，不能改）' }}</span>
@@ -204,50 +211,6 @@ function save() {
 </template>
 
 <style scoped>
-/* 四顆一樣寬排一排。圖示加兩個字一顆要 3em＋14px（圖示 1em、間距 6px、左右內距 8px），四顆加三個間距是 12em＋80px：字級 100% 要 17rem，
-   110%、120% 要 16.5、16.2rem。320 的手機剛好 17rem，再窄就只寫字，手機優先：不支援容器查詢的瀏覽器也是只寫字 */
-.preset-manage__tools {
-  container-type: inline-size;
-  display: flex;
-  flex-basis: 100%;
-  gap: 8px;
-  padding-bottom: 4px;
-  /* 剛搬過來的 0.3 秒不收點擊：選下面那一組時它往上移一排，這排剛好落在指標底下，點兩下選字的第二下會按到「上移」或「刪除」。
-     那一下落在列上，列的 mousedown.self.prevent 讓焦點留在名稱框。時間寫在 delay：全站的減少動態只縮短 duration */
-  animation: preset-tools-arrive 1ms 0.3s backwards;
-}
-
-@keyframes preset-tools-arrive {
-  from {
-    pointer-events: none;
-  }
-}
-
-.preset-manage__tools .el-button {
-  flex: 1 1 0;
-  min-width: 0;
-  margin: 0;
-  padding-inline: 4px;
-}
-
-.preset-manage__tools .el-button :deep(.el-icon) {
-  display: none;
-}
-
-.preset-manage__tools .el-button :deep(.el-icon + span) {
-  margin-left: 0;
-}
-
-@container (min-width: 17rem) {
-  .preset-manage__tools .el-button :deep(.el-icon) {
-    display: inline-flex;
-  }
-
-  .preset-manage__tools .el-button :deep(.el-icon + span) {
-    margin-left: 6px;
-  }
-}
-
 .preset-manage__list {
   display: flex;
   flex-direction: column;

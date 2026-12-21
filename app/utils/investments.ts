@@ -53,6 +53,14 @@ const percent = (value: number): string => `${value < 0 && Math.abs(value).toFix
 
 export const investeeKindText = (intraGroup: boolean | null): string => (intraGroup === true ? '子公司' : intraGroup === false ? '關聯企業' : '無法判斷')
 
+// 投資公司裡哪一個是這家公司自己（2026-12-22）：附註寫的是它在集團裡的簡稱（台積公司），跟股票簡稱對不起來；轉投資另外轉投資的（TSMC Partners）
+// 自己也列在被投資公司裡，只有母公司不會。剛好剩一個就是它，那幾列不必寫投資公司；分不出來就每一列都寫
+export function parentInvestor(rows: { investor: string | null; investee: string | null }[]): string | null {
+  const investees = new Set(rows.map(row => row.investee))
+  const outside = [...new Set(rows.map(row => row.investor))].filter(name => name !== null && !investees.has(name))
+  return outside.length === 1 ? outside[0]! : null
+}
+
 export function mainlandAnswer(note: MainlandChinaInvestments, money: Money): string | null {
   const period = periodOf(note)
   if (!period) return null

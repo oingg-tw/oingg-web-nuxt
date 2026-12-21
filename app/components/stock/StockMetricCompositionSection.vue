@@ -106,13 +106,13 @@ const tableRows = computed(() => [...rows.value].reverse())
       <thead>
         <tr>
           <th scope="col">期別</th>
-          <th v-for="i in order" :key="partCodes[i]" scope="col" :class="{ 'seo-table__text': columnName(i).length > 8 }">{{ columnName(i) }}</th>
+          <th v-for="i in order" :key="partCodes[i]" scope="col" class="seo-table__num" :class="{ 'seo-table__text': columnName(i).length > 8 }">{{ columnName(i) }}</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="row in tableRows" :key="`${row.entry.fiscalYear}-${row.entry.fiscalQuarter}`">
           <th scope="row">{{ periodLabel(row.entry, timeframe) }}</th>
-          <td v-for="i in order" :key="partCodes[i]">{{ formatSignificantDigits(row.parts[i]!, 4) }}</td>
+          <td v-for="i in order" :key="partCodes[i]" class="seo-table__num">{{ formatSignificantDigits(row.parts[i]!, 4) }}</td>
         </tr>
       </tbody>
     </SharedTable>

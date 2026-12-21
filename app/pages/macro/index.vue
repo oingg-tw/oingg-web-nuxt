@@ -175,10 +175,15 @@ const tableRows = computed(() => [...rows.value].reverse())
 const periodText = computed(() => (selectedCycle.value ? `第 ${selectedCycle.value.cycleNo} 次循環（${cycleRange(selectedCycle.value)}）` : `最近 ${rows.value.length} 個月`))
 
 // ---- 循環表 ----
-// 依國發會新聞稿補上的欄位（gov-ts 的 supplementedFields）在數字旁註明
-const supplemented = (cycle: BusinessCycleReferenceCycle, field: string) => (cycle.supplementedFields.includes(field) ? '（依國發會公告）' : '')
-const monthOrPending = (value: string | null) => (value ? monthText(value) : '進行中（尚未認定）')
-const countOrPending = (value: number | null) => (value === null ? '進行中（尚未認定）' : `${value} 個月`)
+// 依國發會新聞稿補上的欄位（gov-ts 的 supplementedFields）在數字旁註明，說明寫在表格底下一次（2026-12-22：原本每一格都寫「（依國發會公告）」，
+// 一列折成三行、電腦也要左右捲）
+const supplemented = (cycle: BusinessCycleReferenceCycle, field: string) => (cycle.supplementedFields.includes(field) ? '＊' : '')
+const monthOrPending = (value: string | null) => (value ? monthText(value) : '進行中')
+const countOrPending = (value: number | null) => (value === null ? '進行中' : `${value} 個月`)
+const cycleNote = computed(() => [
+  cycles.value.some(cycle => cycle.supplementedFields.length) ? '＊ 依國家發展委員會的公告補上，還沒放進它的開放資料。' : '',
+  cycles.value.some(cycle => cycle.totalMonths === null) ? '「進行中」是還沒認定的日期。' : ''
+].join(''))
 const cycleAnswer = computed(() => {
   const list = cycles.value
   if (!list.length) return null
@@ -262,20 +267,20 @@ const { breadcrumbs } = useHubPageSeo({
         <tbody>
           <tr v-for="cycle in [...cycles].reverse()" :key="cycle.cycleNo">
             <th scope="row">第 {{ cycle.cycleNo }} 次</th>
-            <td class="seo-table__text">{{ monthText(cycle.troughStart) }}{{ supplemented(cycle, 'troughStart') }}</td>
-            <td class="seo-table__text">{{ monthOrPending(cycle.peak) }}{{ supplemented(cycle, 'peak') }}</td>
-            <td class="seo-table__text">{{ monthOrPending(cycle.troughEnd) }}{{ supplemented(cycle, 'troughEnd') }}</td>
+            <td>{{ monthText(cycle.troughStart) }}{{ supplemented(cycle, 'troughStart') }}</td>
+            <td>{{ monthOrPending(cycle.peak) }}{{ supplemented(cycle, 'peak') }}</td>
+            <td>{{ monthOrPending(cycle.troughEnd) }}{{ supplemented(cycle, 'troughEnd') }}</td>
             <td class="seo-table__num">{{ countOrPending(cycle.expansionMonths) }}{{ supplemented(cycle, 'expansionMonths') }}</td>
             <td class="seo-table__num">{{ countOrPending(cycle.contractionMonths) }}{{ supplemented(cycle, 'contractionMonths') }}</td>
             <td class="seo-table__num">{{ countOrPending(cycle.totalMonths) }}{{ supplemented(cycle, 'totalMonths') }}</td>
             <td>
-              <NuxtLink v-if="drawable(cycle)" :to="{ query: { cycle: cycle.cycleNo }, hash: '#macro-clock-chart' }" :aria-label="`在景氣時鐘上看第 ${cycle.cycleNo} 次循環`">在景氣時鐘上看</NuxtLink>
+              <NuxtLink v-if="drawable(cycle)" :to="{ query: { cycle: cycle.cycleNo }, hash: '#macro-clock-chart' }" :aria-label="`在景氣時鐘上看第 ${cycle.cycleNo} 次循環`">看軌跡</NuxtLink>
               <template v-else>－</template>
             </td>
           </tr>
         </tbody>
       </SharedTable>
-      <p class="hub-answer">景氣指標的資料從 1982 年起，更早的循環只有日期，沒有可以畫在景氣時鐘上的數字。</p>
+      <p class="hub-answer">{{ cycleNote }}景氣指標的資料從 1982 年起，更早的循環只有日期，沒有可以畫在景氣時鐘上的數字。</p>
     </StockQuestionSection>
 
     <section class="stock-page-section" aria-labelledby="macro-clock-notes-heading">

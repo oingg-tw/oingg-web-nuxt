@@ -2,7 +2,7 @@
 // Run: node scripts/check-market-alerts.mjs
 import assert from 'node:assert/strict'
 import { formatMoney } from '../shared/utils/number-format.ts'
-import { attentionAnswer, blockTradesAnswer, dispositionAnswer, liveDispositions, mergeMarkets } from '../app/utils/market-alerts.ts'
+import { attentionAnswer, attentionReasons, blockTradesAnswer, dispositionAnswer, liveDispositions, mergeMarkets } from '../app/utils/market-alerts.ts'
 
 Object.assign(globalThis, { formatMoney })
 
@@ -49,4 +49,13 @@ assert.equal(blockTradesAnswer({ tradeDate: '2026-12-07', coverage: { sii: null,
 assert.equal(blockTradesAnswer({ tradeDate: null, coverage: { sii: null, otc: null }, items: [] }), '目前還沒有鉅額交易的資料。')
 // 沒有簡稱的寫代號；兩所都收完、那天有一所沒有鉅額交易就寫 0 筆
 assert.equal(blockTradesAnswer({ tradeDate: '2026-12-04', coverage: both, items: [trade('1234', null, 'otc', 20000000)] }), '2026-12-04 有上市 0 筆、上櫃 1 筆鉅額交易，合計 2,000萬元；金額最大的是1234 2,000萬元。')
+// 注意股票的原因照款拆開（DEV 2026-12-22 的真資料：大銀微系統 4576）；拆不乾淨就整段照列
+assert.deepEqual(attentionReasons('最近六個營業日累積收盤價漲幅達31.71%。且12月21日之成交量為最近六十個營業日日平均成交量之5.83倍﹝第三款﹞。且12月21日之週轉率為14.57%﹝第四款﹞。12月21日之本益比為64.52，且股價淨值比為8.21﹝第六款﹞。'), [
+  { clause: '第三款', text: '最近六個營業日累積收盤價漲幅達31.71%。且12月21日之成交量為最近六十個營業日日平均成交量之5.83倍' },
+  { clause: '第四款', text: '12月21日之週轉率為14.57%' },
+  { clause: '第六款', text: '12月21日之本益比為64.52，且股價淨值比為8.21' }
+])
+assert.deepEqual(attentionReasons('最近六個營業日漲幅異常﹝第一款﹞。另依其他規定公布'), [{ clause: null, text: '最近六個營業日漲幅異常﹝第一款﹞。另依其他規定公布' }])
+// 上櫃的寫法：半形括號、第十三款左全形右半形
+assert.deepEqual(attentionReasons('最近六個營業日累積收盤價漲幅達30.08%(第一款)。12月18日當日沖銷成交量占該日總成交量比率67.83%（第十三款)。').map(item => item.clause), ['第一款', '第十三款'])
 console.log('PASS: market alerts')

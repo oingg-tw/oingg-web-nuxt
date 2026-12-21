@@ -72,8 +72,8 @@ const rows = computed(() => {
       <thead>
         <tr>
           <th scope="col">期別</th>
-          <th scope="col">{{ topic }}{{ unit ? `（${unit}）` : '' }}</th>
-          <th v-for="i in partColumns" :key="partCodes![i]" scope="col">{{ partNames?.[i] ?? partCodes![i] }}{{ unit ? `（${unit}）` : '' }}</th>
+          <th scope="col" class="seo-table__num">{{ topic }}{{ unit ? `（${unit}）` : '' }}</th>
+          <th v-for="i in partColumns" :key="partCodes![i]" scope="col" class="seo-table__num">{{ partNames?.[i] ?? partCodes![i] }}{{ unit ? `（${unit}）` : '' }}</th>
           <th scope="col">財報公告日</th>
         </tr>
       </thead>
@@ -81,8 +81,8 @@ const rows = computed(() => {
         <template v-for="{ key, entry, period, remark, parts } in rows" :key="key">
           <tr>
             <th scope="row">{{ period }}</th>
-            <td :title="entry.point ? nullReasonTitle(entry.point) : undefined">{{ metricCellText(entry.point, unit) }}</td>
-            <td v-for="i in partColumns" :key="partCodes![i]">{{ parts ? metricCellText({ value: parts[i]!, nullReason: null }, unit) : '－' }}</td>
+            <td class="seo-table__num" :title="entry.point ? nullReasonTitle(entry.point) : undefined">{{ metricCellText(entry.point, '') }}</td>
+            <td v-for="i in partColumns" :key="partCodes![i]" class="seo-table__num">{{ parts ? metricCellText({ value: parts[i]!, nullReason: null }, '') : '－' }}</td>
             <!-- 算不出數值的列不寫財報公告日（2026-10-17「沒上市 那為什麼會有資料時間?」）：那個日期是分母的財報公布日，不是這個數字的 -->
             <td>{{ entry.point?.value != null ? entry.point.knowledgeDate ?? '－' : '－' }}</td>
           </tr>

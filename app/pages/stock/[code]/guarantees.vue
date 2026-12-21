@@ -51,6 +51,8 @@ const loanRows = computed(() => exposureOrder(loans.value?.rows ?? []))
 const externalCount = (rows: { intraGroup: boolean | null }[]) => rows.filter(row => row.intraGroup !== true).length
 const severalEndorsers = computed(() => hasSeveral(guaranteeRows.value.map(row => row.endorser)))
 const severalLenders = computed(() => hasSeveral(loanRows.value.map(row => row.lender)))
+// 要上下比的只有餘額與比率，其他接在對象底下一行（2026-12-22，同轉投資那一頁）
+const detailText = (parts: (string | null)[]) => parts.filter(part => part && part !== '－').join('・')
 const relatedColumns = computed(() => (related.value ? relatedPartyColumns(related.value) : null))
 
 const description = computed(() => clampDescription(guaranteeText.value && !financial.value
@@ -101,46 +103,37 @@ const GUIDE = [
       <StockQuestionSection id="stock-guarantees" :question="`${stockShortName}（${code}）替別人背書保證多少？`" :answer="guaranteeText">
         <StockRatioLinesChart page="guarantees" :entries="entries" />
         <template v-if="guaranteeRows.length">
-          <SharedTable :label="`${stockShortName} ${notePeriodLabel(guarantees)}的背書保證`" class="stock-guarantees-page__table">
+          <SharedTable :label="`${stockShortName} ${notePeriodLabel(guarantees)}的背書保證`">
             <thead>
               <tr>
                 <th scope="col">背書保證對象</th>
-                <th v-if="severalEndorsers" scope="col">背書者</th>
-                <th scope="col">集團內外</th>
-                <th scope="col">關係</th>
-                <th scope="col" class="seo-table__num">期末餘額</th>
-                <th scope="col" class="seo-table__num">占淨值</th>
-                <th scope="col" class="seo-table__num seo-table__text">限額（單一對象／總額）</th>
+                <th scope="col" class="seo-table__num">期末餘額（元）</th>
+                <th scope="col" class="seo-table__num">占淨值（%）</th>
               </tr>
             </thead>
             <tbody>
               <template v-for="(row, index) in guaranteeRows" :key="index">
                 <tr>
-                  <th scope="row" class="seo-table__text stock-guarantees-page__name">{{ row.counterparty ?? '－' }}</th>
-                  <td v-if="severalEndorsers" class="seo-table__text stock-guarantees-page__name">{{ row.endorser ?? '－' }}</td>
-                  <td>{{ groupText(row.intraGroup) }}</td>
-                  <td class="seo-table__text">{{ relationshipText(row) }}</td>
-                  <td class="seo-table__num">{{ amount(row.endingBalance) }}</td>
-                  <td class="seo-table__num">{{ percentText(row.endingBalanceToEquity) }}</td>
-                  <td class="seo-table__num seo-table__text stock-guarantees-page__limit">{{ guaranteeLimitText(row, money) }}</td>
+                  <th scope="row" class="seo-table__text seo-table__name">{{ row.counterparty ?? '－' }}</th>
+                  <td class="seo-table__num">{{ withoutUnit(amount(row.endingBalance), '元') }}</td>
+                  <td class="seo-table__num">{{ withoutUnit(percentText(row.endingBalanceToEquity), '%') }}</td>
                 </tr>
-                <tr v-if="zeroBalanceRemark(row, '保證', money)" class="seo-table__remark">
-                  <td :colspan="severalEndorsers ? 7 : 6"><span class="seo-table__remark-text">{{ zeroBalanceRemark(row, '保證', money) }}</span></td>
+                <tr class="seo-table__remark">
+                  <td colspan="3">
+                    <span class="seo-table__remark-text">{{ detailText([severalEndorsers && row.endorser ? `由 ${row.endorser} 背書` : null, groupText(row.intraGroup), relationshipText(row), `限額（單一對象／總額）${guaranteeLimitText(row, money)}`]) }}</span>
+                    <span v-if="zeroBalanceRemark(row, '保證', money)" class="seo-table__remark-text">{{ zeroBalanceRemark(row, '保證', money) }}</span>
+                  </td>
                 </tr>
               </template>
-              <tr class="is-latest">
+              <tr class="seo-table__result">
                 <th scope="row">集團外 {{ externalCount(guaranteeRows) }} 筆合計</th>
-                <td :colspan="severalEndorsers ? 3 : 2" />
-                <td class="seo-table__num">{{ amount(guarantees.totals.externalEndingBalance) }}</td>
-                <td class="seo-table__num">{{ percentText(guarantees.totals.externalEndingBalanceToEquity) }}</td>
-                <td />
+                <td class="seo-table__num">{{ withoutUnit(amount(guarantees.totals.externalEndingBalance), '元') }}</td>
+                <td class="seo-table__num">{{ withoutUnit(percentText(guarantees.totals.externalEndingBalanceToEquity), '%') }}</td>
               </tr>
-              <tr class="is-latest">
+              <tr class="seo-table__result">
                 <th scope="row">全部 {{ guaranteeRows.length }} 筆合計</th>
-                <td :colspan="severalEndorsers ? 3 : 2" />
-                <td class="seo-table__num">{{ amount(guarantees.totals.endingBalance) }}</td>
-                <td class="seo-table__num">{{ percentText(guarantees.totals.endingBalanceToEquity) }}</td>
-                <td />
+                <td class="seo-table__num">{{ withoutUnit(amount(guarantees.totals.endingBalance), '元') }}</td>
+                <td class="seo-table__num">{{ withoutUnit(percentText(guarantees.totals.endingBalanceToEquity), '%') }}</td>
               </tr>
             </tbody>
           </SharedTable>
@@ -148,53 +141,44 @@ const GUIDE = [
       </StockQuestionSection>
       <StockQuestionSection v-if="loanText && loans" id="stock-guarantees-loans" :question="`${stockShortName}借錢給別人多少？`" :answer="loanText">
         <template v-if="loanRows.length">
-          <SharedTable :label="`${stockShortName} ${notePeriodLabel(loans)}的資金貸與`" class="stock-guarantees-page__table">
+          <SharedTable :label="`${stockShortName} ${notePeriodLabel(loans)}的資金貸與`">
             <thead>
               <tr>
                 <th scope="col">資金貸與對象</th>
-                <th v-if="severalLenders" scope="col">貸出資金的公司</th>
-                <th scope="col">集團內外</th>
-                <th scope="col">關係人</th>
-                <th scope="col">性質</th>
-                <th scope="col" class="seo-table__num">期末餘額</th>
-                <th scope="col" class="seo-table__num">實際動支</th>
-                <th scope="col" class="seo-table__num">利率</th>
+                <th scope="col" class="seo-table__num">期末餘額（元）</th>
+                <th scope="col" class="seo-table__num">實際動支（元）</th>
               </tr>
             </thead>
             <tbody>
               <template v-for="(row, index) in loanRows" :key="index">
                 <tr>
-                  <th scope="row" class="seo-table__text stock-guarantees-page__name">{{ row.counterparty ?? '－' }}</th>
-                  <td v-if="severalLenders" class="seo-table__text stock-guarantees-page__name">{{ row.lender ?? '－' }}</td>
-                  <td>{{ groupText(row.intraGroup) }}</td>
-                  <td>{{ row.isRelatedParty === null ? '－' : row.isRelatedParty ? '是' : '否' }}</td>
-                  <td>{{ natureText(row) }}</td>
-                  <td class="seo-table__num">{{ amount(row.endingBalance) }}</td>
-                  <td class="seo-table__num">{{ amount(row.actualAmountProvided) }}</td>
-                  <td class="seo-table__num">{{ interestRateText(row) }}</td>
+                  <th scope="row" class="seo-table__text seo-table__name">{{ row.counterparty ?? '－' }}</th>
+                  <td class="seo-table__num">{{ withoutUnit(amount(row.endingBalance), '元') }}</td>
+                  <td class="seo-table__num">{{ withoutUnit(amount(row.actualAmountProvided), '元') }}</td>
                 </tr>
-                <tr v-if="zeroBalanceRemark(row, '借出', money)" class="seo-table__remark">
-                  <td :colspan="severalLenders ? 8 : 7"><span class="seo-table__remark-text">{{ zeroBalanceRemark(row, '借出', money) }}</span></td>
+                <tr class="seo-table__remark">
+                  <td colspan="3">
+                    <span class="seo-table__remark-text">{{ detailText([severalLenders && row.lender ? `由 ${row.lender} 貸出` : null, groupText(row.intraGroup), row.isRelatedParty === null ? null : row.isRelatedParty ? '關係人' : '非關係人', natureText(row), interestRateText(row) === '－' ? null : `利率 ${interestRateText(row)}`]) }}</span>
+                    <span v-if="zeroBalanceRemark(row, '借出', money)" class="seo-table__remark-text">{{ zeroBalanceRemark(row, '借出', money) }}</span>
+                  </td>
                 </tr>
               </template>
-              <tr class="is-latest">
+              <tr class="seo-table__result">
                 <th scope="row">集團外 {{ externalCount(loanRows) }} 筆合計</th>
-                <td :colspan="severalLenders ? 4 : 3" />
-                <td class="seo-table__num">{{ amount(loans.totals.externalEndingBalance) }}</td>
-                <td colspan="2" />
+                <td class="seo-table__num">{{ withoutUnit(amount(loans.totals.externalEndingBalance), '元') }}</td>
+                <td />
               </tr>
-              <tr class="is-latest">
+              <tr class="seo-table__result">
                 <th scope="row">全部 {{ loanRows.length }} 筆合計</th>
-                <td :colspan="severalLenders ? 4 : 3" />
-                <td class="seo-table__num">{{ amount(loans.totals.endingBalance) }}</td>
-                <td colspan="2" />
+                <td class="seo-table__num">{{ withoutUnit(amount(loans.totals.endingBalance), '元') }}</td>
+                <td />
               </tr>
             </tbody>
           </SharedTable>
         </template>
       </StockQuestionSection>
       <StockQuestionSection v-if="relatedText && related" id="stock-guarantees-related" :question="`${stockShortName}跟關係人交易有多大？`" :answer="relatedText">
-        <SharedTable v-if="related.rows.length && relatedColumns" :label="`${stockShortName} ${notePeriodLabel(related)}的關係人交易`" class="stock-guarantees-page__table">
+        <SharedTable v-if="related.rows.length && relatedColumns" :label="`${stockShortName} ${notePeriodLabel(related)}的關係人交易`">
           <thead>
             <tr>
               <th scope="col">科目</th>
@@ -220,14 +204,3 @@ const GUIDE = [
   </StockPageShell>
 </template>
 
-<style scoped>
-/* 對象、背書者的名稱可能很長（CTCI Engineering ＆ Construction Sdn. Bhd.）：桌機上也折行，不把數字欄擠到要左右捲 */
-.stock-guarantees-page__name {
-  max-width: 14em;
-}
-
-/* 兩個限額折行時一個一行，不把後面那個的單位擠到下一行 */
-.stock-guarantees-page__limit {
-  text-wrap: balance;
-}
-</style>

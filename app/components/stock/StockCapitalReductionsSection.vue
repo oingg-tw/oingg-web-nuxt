@@ -23,8 +23,8 @@ const answer = computed(() => (error.value && error.value.statusCode !== 404 ? '
         <tr>
           <th scope="col">公告日</th>
           <th scope="col">原因</th>
-          <th scope="col">減資比率</th>
-          <th scope="col">每股退還</th>
+          <th scope="col" class="seo-table__num">減資比率</th>
+          <th scope="col" class="seo-table__num">每股退還</th>
           <th scope="col">恢復買賣</th>
         </tr>
       </thead>
@@ -33,8 +33,8 @@ const answer = computed(() => (error.value && error.value.statusCode !== 404 ? '
           <tr>
             <td>{{ event.firstAnnouncedOn }}</td>
             <td>{{ CAPITAL_REDUCTION_KIND[event.kind] ?? '－' }}</td>
-            <td>{{ reductionRatioText(event) }}</td>
-            <td>{{ refundText(event) }}</td>
+            <td class="seo-table__num">{{ reductionRatioText(event) }}</td>
+            <td class="seo-table__num">{{ refundText(event) }}</td>
             <td>{{ event.resumeDate ?? '還沒恢復買賣' }}</td>
           </tr>
           <tr v-if="reductionRemark(event)" class="seo-table__remark">

@@ -18,7 +18,7 @@ const live = computed(() => liveDispositions(mergeMarkets(disposed.data.value ??
 const notices = computed(() => mergeMarkets(attention.data.value ?? [], item => item.tradeDate))
 const disposedAnswer = computed(() => (disposed.data.value ? dispositionAnswer(live.value) : ''))
 const attentionText = computed(() => (attention.data.value ? attentionAnswer(attention.data.value) : ''))
-const nameOf = (item: { symbol: string; companyName: string | null }) => [item.companyName, item.symbol].filter(Boolean).join(' ')
+const noticeDays = computed(() => [...new Set(notices.value.map(item => item.tradeDate))].map(date => ({ date, items: notices.value.filter(item => item.tradeDate === date) })))
 const pct = (value: number | null) => (value === null ? '－' : minusSign(`${value > 0 ? '+' : ''}${value.toFixed(2)}%`))
 
 const breadcrumbs = [
@@ -52,16 +52,19 @@ const GUIDE = [
             <th scope="col">股票</th>
             <th scope="col">處置期間</th>
             <th scope="col">狀態</th>
-            <th scope="col">原因</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="item in live" :key="`${item.symbol}-${item.dispositionStartDate}`">
-            <th scope="row"><NuxtLink :to="securityPath(item.symbol)" class="seo-table__link">{{ nameOf(item) }}</NuxtLink></th>
-            <td>{{ monthDay(item.dispositionStartDate) }}～{{ monthDay(item.dispositionEndDate) }}</td>
-            <td>{{ item.upcoming ? '將處置' : '處置中' }}</td>
-            <td class="seo-table__text">{{ [item.reason, item.dispositionMeasures].filter(Boolean).join('・') || '－' }}</td>
-          </tr>
+          <template v-for="item in live" :key="`${item.symbol}-${item.dispositionStartDate}`">
+            <tr>
+              <th scope="row" class="seo-table__name"><NuxtLink :to="securityPath(item.symbol)" class="seo-table__link">{{ item.companyName ?? item.symbol }}</NuxtLink><span v-if="item.companyName" class="seo-table__code">{{ item.symbol }}</span></th>
+              <td>{{ monthDay(item.dispositionStartDate) }}～{{ monthDay(item.dispositionEndDate) }}</td>
+              <td>{{ item.upcoming ? '將處置' : '處置中' }}</td>
+            </tr>
+            <tr v-if="item.reason || item.dispositionMeasures" class="seo-table__remark">
+              <td colspan="3"><span class="seo-table__remark-text">{{ [item.reason, item.dispositionMeasures].filter(Boolean).join('・') }}</span></td>
+            </tr>
+          </template>
         </tbody>
       </SharedTable>
       <p class="hub-answer hub-sources">資料來源：臺灣證券交易所、證券櫃檯買賣中心（處置股票）。</p>
@@ -74,21 +77,24 @@ const GUIDE = [
         <thead>
           <tr>
             <th scope="col">股票</th>
-            <th scope="col">日期</th>
             <th scope="col" class="seo-table__num">收盤價</th>
             <th scope="col" class="seo-table__num">六日漲跌幅</th>
           </tr>
         </thead>
-        <tbody>
-          <template v-for="(item, index) in notices" :key="`${item.tradeDate}-${item.symbol}-${index}`">
+        <tbody v-for="day in noticeDays" :key="day.date">
+          <tr class="seo-table__group"><th scope="rowgroup" colspan="3">{{ shortDayLabel(day.date) }}</th></tr>
+          <template v-for="(item, index) in day.items" :key="`${item.symbol}-${index}`">
             <tr>
-              <th scope="row"><NuxtLink :to="securityPath(item.symbol)" class="seo-table__link">{{ nameOf(item) }}</NuxtLink></th>
-              <td>{{ item.tradeDate }}</td>
+              <th scope="row" class="seo-table__name"><NuxtLink :to="securityPath(item.symbol)" class="seo-table__link">{{ item.companyName ?? item.symbol }}</NuxtLink><span v-if="item.companyName" class="seo-table__code">{{ item.symbol }}</span></th>
               <td class="seo-table__num">{{ item.close ?? '－' }}</td>
               <td class="seo-table__num" :class="priceDirectionClass(item.sixDayChangePct)">{{ pct(item.sixDayChangePct) }}</td>
             </tr>
             <tr v-if="item.reason" class="seo-table__remark">
-              <td colspan="4"><span class="seo-table__remark-text">{{ item.reason }}</span></td>
+              <td colspan="3">
+                <ul class="market-alerts__reasons">
+                  <li v-for="(reason, reasonIndex) in attentionReasons(item.reason)" :key="reasonIndex"><span v-if="reason.clause" class="market-alerts__clause">{{ reason.clause }}</span><span>{{ reason.text }}</span></li>
+                </ul>
+              </td>
             </tr>
           </template>
         </tbody>
@@ -99,3 +105,29 @@ const GUIDE = [
     <StockMetricGuide id-prefix="alerts" topic="注意與處置股票" definition-question="注意股票與處置股票是什麼？" :definition="GUIDE" />
   </div>
 </template>
+
+<style scoped>
+/* 注意股票的原因一項一行，第幾款在前（2026-12-22，使用者選甲）：原本好幾項接成一段灰字，要讀到尾才知道有幾項 */
+.market-alerts__reasons {
+  display: grid;
+  gap: 4px;
+  max-width: 58em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--el-text-color-primary);
+}
+
+.market-alerts__reasons li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+/* 第十三款最長，五個字 */
+.market-alerts__clause {
+  flex: 0 0 4.75em;
+  font-size: 0.875rem;
+  color: var(--el-text-color-secondary);
+}
+</style>

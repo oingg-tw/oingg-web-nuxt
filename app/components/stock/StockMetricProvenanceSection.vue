@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { MetricProvenanceResponse } from '#shared/types/metric-provenance'
+import type { MetricProvenanceEntry, MetricProvenanceResponse } from '#shared/types/metric-provenance'
 // 「X 是怎麼算出來的？」那一張計算依據表，2026-10-01 從當時的徽章頁抽出來共用
 // （「eps 沒有怎麼算出來的稽核表格又是為什麼? 都補上好嗎?」）。
 //
@@ -50,38 +50,45 @@ const label = computed(() => `${props.shortName} ${props.symbol} 的${props.topi
 // 年度的溯源（2026-12-02 起年度頁拿年度的）：資料裡的期別是 Q4，照寫會變成「2025 Q4」，跟歷史表一樣只寫年
 const annual = computed(() => !!props.provenance?.timeframe && isAnnualTimeframe(props.provenance.timeframe))
 const quarterOf = (fiscalQuarter: number | null) => (annual.value ? null : fiscalQuarter)
+const groups = computed(() => provenanceGroups(props.provenance?.entries ?? [], annual.value))
+// 名稱裡已經寫了哪一年的（2025 年年報、2025 年度宣告的現金股利），底下不再寫一次期別
+const periodUnder = (item: MetricProvenanceEntry) => (item.fiscalYear === null || /\d{3,4} 年/.test(item.role) ? '' : formatProvenancePeriod(item.fiscalYear, quarterOf(item.fiscalQuarter)))
 </script>
 
 <template>
   <StockQuestionSection v-if="provenance?.entries.length && reconciles" id="stock-metric-provenance" :question="`${topic}是怎麼算出來的？`" :answer="answer">
     <!-- data-ssr-table="audit"：計算依據是審計（2026-10-14 使用者：「審計功能要保留」），不算在一圖一表的「表」裡 -->
-    <!-- 數值緊跟在用途後面、用途與來源換行（2026-10-23）：原本數值是最後一欄，來源一長就被擠到卡片外，要左右捲才看得到 -->
+    <!-- 數值緊跟在名稱後面、名稱與來源換行（2026-10-23）：原本數值是最後一欄，來源一長就被擠到卡片外，要左右捲才看得到。會計期別 2026-12-22 不再
+         自己一欄：同一個項目的好幾期收成一組、底下只寫季別（provenanceGroups），單獨一列的寫在名稱底下 -->
     <SharedTable :label="label" ssr="audit" table-class="stock-provenance__table">
       <thead>
         <tr>
-          <th scope="col">用途</th>
-          <th scope="col">數值</th>
-          <th scope="col">會計期別</th>
+          <th scope="col">用到的數字</th>
+          <th scope="col" class="seo-table__num">數值</th>
           <th scope="col">來源</th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="(item, index) in provenance.entries" :key="index">
+        <template v-for="(group, groupIndex) in groups" :key="groupIndex">
+          <tr v-if="group.topic" class="seo-table__group"><th scope="rowgroup" colspan="3">{{ group.topic }}</th></tr>
+          <tr v-for="({ item, label: rowLabel }, index) in group.rows" :key="index">
+            <th scope="row" :class="group.topic ? 'seo-table__inner' : 'seo-table__text'">
+              <button v-if="opensStatement(item)" type="button" class="stock-provenance__link" @click="openProvenanceEntry(item, opensFullYear(item, annual))">
+                {{ rowLabel }}
+              </button>
+              <template v-else>{{ rowLabel }}</template>
+              <span v-if="!group.topic && periodUnder(item)" class="seo-table__sub">{{ periodUnder(item) }}</span>
+            </th>
+            <td class="seo-table__num">{{ formatProvenanceValue(item) }}</td>
+            <td class="seo-table__text">{{ provenanceSourceText(item) }}</td>
+          </tr>
+        </template>
+        <tr v-if="result" class="seo-table__result">
           <th scope="row" class="seo-table__text">
-            <button v-if="opensStatement(item)" type="button" class="stock-provenance__link" @click="openProvenanceEntry(item, annual)">
-              {{ item.role }}
-            </button>
-            <template v-else>{{ item.role }}</template>
+            {{ topic }}<span class="seo-table__sub">{{ provenance.fiscalYear === null ? result.basis : `${formatProvenancePeriod(provenance.fiscalYear, quarterOf(provenance.fiscalQuarter))}（${result.basis}）` }}</span>
           </th>
-          <td>{{ formatProvenanceValue(item) }}</td>
-          <td>{{ formatProvenancePeriod(item.fiscalYear, quarterOf(item.fiscalQuarter)) }}</td>
-          <td class="seo-table__text">{{ provenanceSourceText(item) }}</td>
-        </tr>
-        <tr v-if="result" class="stock-provenance__result">
-          <th scope="row" class="seo-table__text">{{ topic }}（計算結果）</th>
-          <td>{{ result.value }}</td>
-          <td class="seo-table__text">{{ provenance.fiscalYear === null ? result.basis : `${formatProvenancePeriod(provenance.fiscalYear, quarterOf(provenance.fiscalQuarter))}（${result.basis}）` }}</td>
-          <td>由以上數字計算</td>
+          <td class="seo-table__num">{{ result.value }}</td>
+          <td class="seo-table__text">由以上數字計算</td>
         </tr>
       </tbody>
     </SharedTable>
@@ -94,10 +101,6 @@ const quarterOf = (fiscalQuarter: number | null) => (annual.value ? null : fisca
 /* 真的 <button>，不是看起來可以按的 div——它會跳到財報三表的那一列，是一個動作不是一個連結。
    樣式照搬徽章頁原本那一條（2026-10-01 抽成共用元件時一起搬過來），`font: inherit` 讓它跟同一格
    的純文字列對齊：同一欄裡有的列可跳、有的不可跳，字體一變就看起來像兩種資料。 */
-.stock-provenance__result > * {
-  font-weight: 600;
-}
-
 .stock-provenance__link {
   padding: 0;
   border: none;

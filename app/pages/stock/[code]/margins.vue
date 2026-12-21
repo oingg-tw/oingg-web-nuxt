@@ -325,7 +325,7 @@ const { breadcrumbs } = useStockPageSeo({
         <thead>
           <tr>
             <th scope="col">期別</th>
-            <th v-for="rateCode in rateCodes" :key="rateCode" scope="col">{{ RATE_NAMES[rateCode] }}（%）</th>
+            <th v-for="rateCode in rateCodes" :key="rateCode" scope="col" class="seo-table__num">{{ RATE_NAMES[rateCode] }}（%）</th>
             <th scope="col">財報公告日</th>
           </tr>
         </thead>
@@ -333,7 +333,7 @@ const { breadcrumbs } = useStockPageSeo({
           <template v-for="entry in periods" :key="`${entry.fiscalYear}-${entry.fiscalQuarter}`">
             <tr>
               <th scope="row">{{ periodLabel(entry) }}</th>
-              <td v-for="rateCode in rateCodes" :key="rateCode" :title="nullReasonTitle(entry.values[rateCode])">{{ reasonedCellText(entry.values[rateCode], fixedRateText) }}</td>
+              <td v-for="rateCode in rateCodes" :key="rateCode" class="seo-table__num" :title="nullReasonTitle(entry.values[rateCode])">{{ withoutUnit(reasonedCellText(entry.values[rateCode], fixedRateText), '%') }}</td>
               <td>{{ rateCodes.map(rateCode => entry.values[rateCode]?.knowledgeDate).find(Boolean) ?? '－' }}</td>
             </tr>
             <tr v-if="entry.remark" class="seo-table__remark">
@@ -370,43 +370,43 @@ const { breadcrumbs } = useStockPageSeo({
           <thead>
             <tr>
               <th scope="col">項目</th>
-              <th scope="col">占營收比率</th>
+              <th scope="col" class="seo-table__num">占營收（%）</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <th scope="row">毛利率</th>
-              <td>{{ fixedRateText(grossMargin) }}</td>
+            <tr class="seo-table__result">
+              <th scope="row" class="seo-table__step" data-op="">毛利率</th>
+              <td class="seo-table__num">{{ withoutUnit(fixedRateText(grossMargin), '%') }}</td>
             </tr>
             <template v-if="hasExpenseBreakdown">
               <tr>
-                <th scope="row" class="seo-table__text">減：推銷及管理費用率</th>
-                <td>{{ fixedRateText(expenseRatio) }}</td>
+                <th scope="row" class="seo-table__text seo-table__step" data-op="−"><span class="visually-hidden">減：</span>推銷及管理費用率</th>
+                <td class="seo-table__num">{{ withoutUnit(fixedRateText(expenseRatio), '%') }}</td>
               </tr>
               <tr>
-                <th scope="row">減：研發費用率</th>
-                <td>{{ fixedRateText(rdIntensity) }}</td>
+                <th scope="row" class="seo-table__step" data-op="−"><span class="visually-hidden">減：</span>研發費用率</th>
+                <td class="seo-table__num">{{ withoutUnit(fixedRateText(rdIntensity), '%') }}</td>
               </tr>
               <tr>
-                <th scope="row" class="seo-table__text">加減：其他收益及費損（含四捨五入差額）</th>
-                <td>{{ fixedSignedRateText(otherOperating) }}</td>
+                <th scope="row" class="seo-table__text seo-table__step" data-op="±"><span class="visually-hidden">加減：</span>其他收益及費損（含四捨五入差額）</th>
+                <td class="seo-table__num">{{ withoutUnit(fixedSignedRateText(otherOperating), '%') }}</td>
               </tr>
             </template>
             <tr v-else>
-              <th scope="row" class="seo-table__text">減：營業費用合計</th>
-              <td>{{ fixedRateText(expenseTotal) }}</td>
+              <th scope="row" class="seo-table__text seo-table__step" data-op="−"><span class="visually-hidden">減：</span>營業費用合計</th>
+              <td class="seo-table__num">{{ withoutUnit(fixedRateText(expenseTotal), '%') }}</td>
+            </tr>
+            <tr class="seo-table__result">
+              <th scope="row" class="seo-table__step" data-op="＝"><span class="visually-hidden">等於：</span>營業利益率</th>
+              <td class="seo-table__num">{{ withoutUnit(fixedRateText(operatingMargin), '%') }}</td>
             </tr>
             <tr>
-              <th scope="row">等於：營業利益率</th>
-              <td>{{ fixedRateText(operatingMargin) }}</td>
+              <th scope="row" class="seo-table__text seo-table__step" data-op="±"><span class="visually-hidden">加減：</span>業外損益與所得稅</th>
+              <td class="seo-table__num">{{ withoutUnit(fixedSignedRateText(nonOperatingAndTax), '%') }}</td>
             </tr>
-            <tr>
-              <th scope="row" class="seo-table__text">加減：業外損益與所得稅</th>
-              <td>{{ fixedSignedRateText(nonOperatingAndTax) }}</td>
-            </tr>
-            <tr>
-              <th scope="row">等於：稅後淨利率</th>
-              <td>{{ fixedRateText(netProfitMargin) }}</td>
+            <tr class="seo-table__result">
+              <th scope="row" class="seo-table__step" data-op="＝"><span class="visually-hidden">等於：</span>稅後淨利率</th>
+              <td class="seo-table__num">{{ withoutUnit(fixedRateText(netProfitMargin), '%') }}</td>
             </tr>
           </tbody>
         </SharedTable>

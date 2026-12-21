@@ -85,19 +85,19 @@ const { breadcrumbs } = useStockPageSeo({
         <thead>
           <tr>
             <th scope="col">除息日</th>
-            <th scope="col">現金股利（元）</th>
-            <th scope="col" class="seo-table__text">除息前一交易日收盤價（元）</th>
+            <th scope="col" class="seo-table__num">現金股利（元）</th>
+            <th scope="col" class="seo-table__num seo-table__text">除息前一交易日收盤價（元）</th>
             <th scope="col">回到該價位的日期</th>
-            <th scope="col">經過交易日數</th>
+            <th scope="col" class="seo-table__num">經過交易日數</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="fill in fills" :key="fill.exDividendDate">
             <th scope="row">{{ fill.exDividendDate }}</th>
-            <td>{{ dividendAmount(fill.cashDividend) }}</td>
-            <td>{{ fill.preExClose === null ? '－' : groupThousands(fill.preExClose.toFixed(2)) }}</td>
+            <td class="seo-table__num">{{ dividendAmount(fill.cashDividend) }}</td>
+            <td class="seo-table__num">{{ fill.preExClose === null ? '－' : groupThousands(fill.preExClose.toFixed(2)) }}</td>
             <td>{{ fill.filledDate ?? '－' }}</td>
-            <td>{{ fillDayText(fill) }}</td>
+            <td class="seo-table__num">{{ fillDayText(fill) }}</td>
           </tr>
         </tbody>
       </SharedTable>

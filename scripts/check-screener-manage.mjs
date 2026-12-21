@@ -241,7 +241,7 @@ const phoneTools = phoneDialog.getByRole('group', { name: '對「第 14 組」' 
 await phoneTools.waitFor({ timeout: 5000 }).catch(() => {})
 await phone.waitForTimeout(300)
 const gap = await phoneDialog.evaluate((el) => {
-  const tools = el.querySelector('.preset-manage__tools')?.getBoundingClientRect()
+  const tools = el.querySelector('.row-tools')?.getBoundingClientRect()
   return tools ? Math.round(el.querySelector('.el-dialog__footer').getBoundingClientRect().top - tools.bottom) : null
 })
 check(await phoneTools.count() === 1 && gap !== null && gap >= 0, '點最下面那一組：工具列在它底下、沒被「儲存」那排蓋住', `離底部那排 ${gap}px`)

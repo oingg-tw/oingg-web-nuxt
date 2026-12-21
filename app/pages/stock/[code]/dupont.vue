@@ -179,22 +179,22 @@ const { breadcrumbs } = useStockPageSeo({
         <thead>
           <tr>
             <th scope="col">期別</th>
-            <th v-if="!financial" scope="col">稅後淨利率</th>
-            <th v-if="!financial" scope="col">資產週轉率</th>
-            <th v-if="financial" scope="col">資產報酬率</th>
-            <th scope="col">權益乘數</th>
-            <th scope="col">ROE</th>
+            <th v-if="!financial" scope="col" class="seo-table__num">稅後淨利率（%）</th>
+            <th v-if="!financial" scope="col" class="seo-table__num">資產週轉率（次）</th>
+            <th v-if="financial" scope="col" class="seo-table__num">資產報酬率（%）</th>
+            <th scope="col" class="seo-table__num">權益乘數（倍）</th>
+            <th scope="col" class="seo-table__num">ROE（%）</th>
           </tr>
         </thead>
         <tbody>
           <template v-for="entry in periods" :key="`${entry.fiscalYear}-${entry.fiscalQuarter}`">
             <tr>
               <th scope="row">{{ periodLabel(entry) }}</th>
-              <td v-if="!financial" :title="nullReasonTitle(entry.values.netProfitMargin)">{{ reasonedCellText(entry.values.netProfitMargin, fixedRateText) }}</td>
-              <td v-if="!financial" :title="nullReasonTitle(entry.values.assetTurnover)">{{ reasonedCellText(entry.values.assetTurnover, timesText) }}</td>
-              <td v-if="financial" :title="nullReasonTitle(entry.values.roa)">{{ reasonedCellText(entry.values.roa, fixedRateText) }}</td>
-              <td :title="nullReasonTitle(entry.values.equityMultiplier)">{{ reasonedCellText(entry.values.equityMultiplier, multipleText) }}</td>
-              <td :title="nullReasonTitle(entry.values.roe)">{{ reasonedCellText(entry.values.roe, fixedRateText) }}</td>
+              <td v-if="!financial" class="seo-table__num" :title="nullReasonTitle(entry.values.netProfitMargin)">{{ withoutUnit(reasonedCellText(entry.values.netProfitMargin, fixedRateText), '%') }}</td>
+              <td v-if="!financial" class="seo-table__num" :title="nullReasonTitle(entry.values.assetTurnover)">{{ withoutUnit(reasonedCellText(entry.values.assetTurnover, timesText), ' 次') }}</td>
+              <td v-if="financial" class="seo-table__num" :title="nullReasonTitle(entry.values.roa)">{{ withoutUnit(reasonedCellText(entry.values.roa, fixedRateText), '%') }}</td>
+              <td class="seo-table__num" :title="nullReasonTitle(entry.values.equityMultiplier)">{{ withoutUnit(reasonedCellText(entry.values.equityMultiplier, multipleText), ' 倍') }}</td>
+              <td class="seo-table__num" :title="nullReasonTitle(entry.values.roe)">{{ withoutUnit(reasonedCellText(entry.values.roe, fixedRateText), '%') }}</td>
             </tr>
             <tr v-if="remarkOf(entry)" class="seo-table__remark">
               <td :colspan="financial ? 4 : 5"><span class="seo-table__remark-text">{{ remarkOf(entry) }}</span></td>
@@ -209,29 +209,29 @@ const { breadcrumbs } = useStockPageSeo({
         <thead>
           <tr>
             <th scope="col">項目</th>
-            <th scope="col">數值</th>
+            <th scope="col" class="seo-table__num">數值</th>
             <th scope="col">意思</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <th scope="row">稅後淨利率</th>
-            <td>{{ fixedRateText(netProfitMargin) }}</td>
+            <td class="seo-table__num">{{ fixedRateText(netProfitMargin) }}</td>
             <td class="seo-table__text">每 100 元營收最後留下多少</td>
           </tr>
           <tr>
             <th scope="row">資產週轉率</th>
-            <td>{{ timesText(assetTurnover) }}</td>
+            <td class="seo-table__num">{{ timesText(assetTurnover) }}</td>
             <td class="seo-table__text">資產{{ turnoverPeriodWord }}做出幾倍營收</td>
           </tr>
           <tr>
             <th scope="row">權益乘數</th>
-            <td>{{ multipleText(equityMultiplier) }}</td>
+            <td class="seo-table__num">{{ multipleText(equityMultiplier) }}</td>
             <td class="seo-table__text">總資產是自有資本的幾倍（槓桿）</td>
           </tr>
-          <tr>
+          <tr class="seo-table__result">
             <th scope="row">三項相乘＝ROE</th>
-            <td>{{ fixedRateText(roe) }}</td>
+            <td class="seo-table__num">{{ fixedRateText(roe) }}</td>
             <td class="seo-table__text">股東每 1 元一年賺回多少</td>
           </tr>
         </tbody>
@@ -261,29 +261,29 @@ const { breadcrumbs } = useStockPageSeo({
           <thead>
             <tr>
               <th scope="col">項目</th>
-              <th scope="col">數值</th>
+              <th scope="col" class="seo-table__num">數值</th>
               <th scope="col">意思</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <th scope="row">稅務負擔</th>
-              <td>{{ fixedRateText(taxBurden) }}</td>
+              <td class="seo-table__num">{{ fixedRateText(taxBurden) }}</td>
               <td>繳稅後留下幾成</td>
             </tr>
             <tr>
               <th scope="row">利息負擔</th>
-              <td>{{ fixedRateText(interestBurden) }}</td>
+              <td class="seo-table__num">{{ fixedRateText(interestBurden) }}</td>
               <td>付利息後留下幾成</td>
             </tr>
             <tr>
               <th scope="row">EBIT 利潤率</th>
-              <td>{{ fixedRateText(ebitMargin) }}</td>
+              <td class="seo-table__num">{{ fixedRateText(ebitMargin) }}</td>
               <td class="seo-table__text">每 100 元營收的本業獲利</td>
             </tr>
-            <tr>
+            <tr class="seo-table__result">
               <th scope="row" class="seo-table__text">三項相乘＝稅後淨利率</th>
-              <td>{{ fixedRateText(netProfitMargin) }}</td>
+              <td class="seo-table__num">{{ fixedRateText(netProfitMargin) }}</td>
               <td class="seo-table__text">每 100 元營收最後留下多少</td>
             </tr>
           </tbody>

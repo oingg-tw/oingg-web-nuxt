@@ -163,8 +163,8 @@ const { breadcrumbs } = useStockPageSeo({
           <template v-for="entry in descending" :key="entry.yearMonth">
             <tr>
               <th scope="row">{{ entry.yearMonth }}</th>
-              <td class="seo-table__num" :title="monthlyRevenueRateTitle(entry.yoyChangePct, entry.yoyChangePctNullReason)">{{ monthlyRevenueRateText(entry.yoyChangePct, entry.yoyChangePctNullReason) }}</td>
-              <td class="seo-table__num" :title="monthlyRevenueRateTitle(entry.cumulativeChangePct, entry.cumulativeChangePctNullReason)">{{ monthlyRevenueRateText(entry.cumulativeChangePct, entry.cumulativeChangePctNullReason) }}</td>
+              <td class="seo-table__num" :title="monthlyRevenueRateTitle(entry.yoyChangePct, entry.yoyChangePctNullReason)">{{ withoutUnit(monthlyRevenueRateText(entry.yoyChangePct, entry.yoyChangePctNullReason), '%') }}</td>
+              <td class="seo-table__num" :title="monthlyRevenueRateTitle(entry.cumulativeChangePct, entry.cumulativeChangePctNullReason)">{{ withoutUnit(monthlyRevenueRateText(entry.cumulativeChangePct, entry.cumulativeChangePctNullReason), '%') }}</td>
             </tr>
             <tr v-if="periodNotesText([entry])" class="seo-table__remark">
               <td colspan="3"><span class="seo-table__remark-text">{{ periodNotesText([entry]) }}</span></td>

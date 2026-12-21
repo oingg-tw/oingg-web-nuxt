@@ -56,6 +56,16 @@ export function attentionAnswer(lists: MarketList<AttentionStock>[]): string {
   return `${latest} ${cut ? '至少' : ''}有 ${count} 檔被列為注意股票。`
 }
 
+// 注意股票的原因（2026-12-22，使用者的表格設計：甲，一項原因一行）：交易所把好幾項接成一段，每一項的句尾寫「﹝第幾款﹞」
+//（上櫃是半形的「(第一款)」，第十三款左全形右半形）。照款拆開、款號放前面，文字照原文，只去掉接下一項的「且」「另」。拆不乾淨（後面還有字：證交所把
+// 太長的原文截斷，留下半句）就整段照列。櫃買拿 2011 年以來 37,621 筆跑過，37,542 筆拆得乾淨、其餘整段照列
+const CLAUSE = /(.+?)[﹝（(](第[一二三四五六七八九十]+款)[﹞）)][。，,]?/g
+export function attentionReasons(reason: string): { clause: string | null; text: string }[] {
+  const rest = reason.replace(CLAUSE, '').trim()
+  const items = [...reason.matchAll(CLAUSE)].map(([, text, clause]) => ({ clause: clause!, text: text!.trim().replace(/^(?:且|另)(?=\d|最近|當日)/, '') }))
+  return items.length && !rest ? items : [{ clause: null, text: reason }]
+}
+
 // 鉅額交易（2026-12-06，使用者選「要，先做市場頁」；數據中台 /market/block-trades，業務中台轉發）：上市取自證交所的開放資料、上櫃取自
 // 櫃買 OpenAPI。tradeDate 是兩所都收完的最新一天，所以清單不會只有一所的半天；coverage 是各所收完的最新一天，null＝那一所還沒開始收
 export interface BlockTrade {

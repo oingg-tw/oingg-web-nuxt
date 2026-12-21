@@ -190,10 +190,10 @@ const { breadcrumbs } = useStockPageSeo({
         <thead>
           <tr>
             <th scope="col">期別</th>
-            <th scope="col">流動比率（%）</th>
-            <th scope="col">速動比率（%）</th>
-            <th scope="col">現金比率（%）</th>
-            <th scope="col">負債比率（%）</th>
+            <th scope="col" class="seo-table__num">流動比率（%）</th>
+            <th scope="col" class="seo-table__num">速動比率（%）</th>
+            <th scope="col" class="seo-table__num">現金比率（%）</th>
+            <th scope="col" class="seo-table__num">負債比率（%）</th>
             <th scope="col">財報公告日</th>
           </tr>
         </thead>
@@ -201,8 +201,8 @@ const { breadcrumbs } = useStockPageSeo({
           <template v-for="entry in periods" :key="`${entry.fiscalYear}-${entry.fiscalQuarter}`">
             <tr>
               <th scope="row">{{ periodLabel(entry) }}</th>
-              <td v-for="metricCode in TABLE_CODES" :key="metricCode" :title="nullReasonTitle(entry.values[metricCode])">
-                {{ reasonedCellText(entry.values[metricCode], fixedRateText) }}
+              <td v-for="metricCode in TABLE_CODES" :key="metricCode" class="seo-table__num" :title="nullReasonTitle(entry.values[metricCode])">
+                {{ withoutUnit(reasonedCellText(entry.values[metricCode], fixedRateText), '%') }}
               </td>
               <td>{{ entry.values.currentRatio?.knowledgeDate ?? '－' }}</td>
             </tr>
@@ -226,29 +226,29 @@ const { breadcrumbs } = useStockPageSeo({
           <thead>
             <tr>
               <th scope="col">項目</th>
-              <th scope="col">占流動負債比率</th>
+              <th scope="col" class="seo-table__num">占流動負債（%）</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <th scope="row">流動比率</th>
-              <td>{{ fixedRateText(currentRatio) }}</td>
+            <tr class="seo-table__result">
+              <th scope="row" class="seo-table__step" data-op="">流動比率</th>
+              <td class="seo-table__num">{{ withoutUnit(fixedRateText(currentRatio), '%') }}</td>
             </tr>
             <tr>
-              <th scope="row">減：存貨</th>
-              <td>{{ fixedRateText(inventoryShare === null ? null : Math.abs(inventoryShare)) }}</td>
+              <th scope="row" class="seo-table__step" data-op="−"><span class="visually-hidden">減：</span>存貨</th>
+              <td class="seo-table__num">{{ withoutUnit(fixedRateText(inventoryShare === null ? null : Math.abs(inventoryShare)), '%') }}</td>
+            </tr>
+            <tr class="seo-table__result">
+              <th scope="row" class="seo-table__step" data-op="＝"><span class="visually-hidden">等於：</span>速動比率</th>
+              <td class="seo-table__num">{{ withoutUnit(fixedRateText(quickRatio), '%') }}</td>
             </tr>
             <tr>
-              <th scope="row">等於：速動比率</th>
-              <td>{{ fixedRateText(quickRatio) }}</td>
+              <th scope="row" class="seo-table__text seo-table__step" data-op="−"><span class="visually-hidden">減：</span>應收帳款等其他速動資產</th>
+              <td class="seo-table__num">{{ withoutUnit(fixedRateText(receivablesShare === null ? null : Math.abs(receivablesShare)), '%') }}</td>
             </tr>
-            <tr>
-              <th scope="row" class="seo-table__text">減：應收帳款等其他速動資產</th>
-              <td>{{ fixedRateText(receivablesShare === null ? null : Math.abs(receivablesShare)) }}</td>
-            </tr>
-            <tr>
-              <th scope="row">等於：現金比率</th>
-              <td>{{ fixedRateText(cashRatio) }}</td>
+            <tr class="seo-table__result">
+              <th scope="row" class="seo-table__step" data-op="＝"><span class="visually-hidden">等於：</span>現金比率</th>
+              <td class="seo-table__num">{{ withoutUnit(fixedRateText(cashRatio), '%') }}</td>
             </tr>
           </tbody>
         </SharedTable>
@@ -261,21 +261,21 @@ const { breadcrumbs } = useStockPageSeo({
         <thead>
           <tr>
             <th scope="col">來源</th>
-            <th scope="col">占總資產比率</th>
+            <th scope="col" class="seo-table__num">占總資產（%）</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <th scope="row">負債</th>
-            <td>{{ fixedRateText(debtRatio) }}</td>
+            <td class="seo-table__num">{{ withoutUnit(fixedRateText(debtRatio), '%') }}</td>
           </tr>
           <tr>
             <th scope="row">股東權益</th>
-            <td>{{ fixedRateText(equityRatio) }}</td>
+            <td class="seo-table__num">{{ withoutUnit(fixedRateText(equityRatio), '%') }}</td>
           </tr>
-          <tr>
+          <tr class="seo-table__result">
             <th scope="row">合計</th>
-            <td>{{ fixedRateText(debtRatio !== null && equityRatio !== null ? debtRatio + equityRatio : null) }}</td>
+            <td class="seo-table__num">{{ withoutUnit(fixedRateText(debtRatio !== null && equityRatio !== null ? debtRatio + equityRatio : null), '%') }}</td>
           </tr>
         </tbody>
       </SharedTable>

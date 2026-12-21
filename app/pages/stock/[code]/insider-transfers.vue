@@ -23,10 +23,16 @@ const entries = computed(() => data.value?.entries ?? [])
 const today = useState('taipei-today', () => holdingsTaipeiDate())
 const yesterday = computed(() => new Date(Date.parse(`${today.value}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10))
 const thisYear = computed(() => today.value.slice(0, 4))
-const groups = computed(() => insiderTransferGroups(entries.value).map(group => ({
-  ...group,
-  label: `${group.day === today.value ? '今天 ' : group.day === yesterday.value ? '昨天 ' : ''}${group.day.startsWith(thisYear.value) ? '' : `${group.day.slice(0, 4)}/`}${shortDayLabel(group.day)}`
-})))
+// 一年一組、日期自己一欄，同一天只寫一次（2026-12-22，使用者的表格設計）：原本一天一條分組列，底下多半只有一筆，等於每筆佔兩列
+const years = computed(() => {
+  const list: { year: string; rows: { entry: InsiderTransfer; day: string; weekday: string; repeated: boolean }[] }[] = []
+  for (const { day, items } of insiderTransferGroups(entries.value)) {
+    const [date, weekday = ''] = shortDayLabel(day).split(/(?=（)/)
+    if (list.at(-1)?.year !== day.slice(0, 4)) list.push({ year: day.slice(0, 4), rows: [] })
+    for (const [index, entry] of items.entries()) list.at(-1)!.rows.push({ entry, day: date!, weekday: day === today.value ? '（今天）' : day === yesterday.value ? '（昨天）' : weekday, repeated: index > 0 })
+  }
+  return list
+})
 
 const older = computed(() => data.value && olderInsiderTransfersText(data.value))
 
@@ -74,30 +80,33 @@ const GUIDE = [
     :footer="footer"
   >
     <StockQuestionSection id="stock-insider-transfers" :question="`${stockShortName}的內部人最近申報轉讓多少？`" :answer="answer">
-      <SharedTable v-if="groups.length" :label="`${stockShortName}的內部人申報轉讓，依申報日`" table-class="stock-insider-transfers-page__table">
+      <!-- 手機：方式、期間、持股變化收在第二行，不必左右捲；電腦各自一欄 -->
+      <SharedTable v-if="years.length" :label="`${stockShortName}的內部人申報轉讓，依申報日`" table-class="stock-insider-transfers-page__table">
         <thead>
           <tr>
-            <th scope="col" class="seo-table__text">身分</th>
+            <th scope="col">申報日</th>
+            <th scope="col">身分</th>
             <th scope="col" class="seo-table__num">預定轉讓</th>
-            <th scope="col" class="seo-table__num">持股：前 → 後</th>
-            <th scope="col" class="seo-table__text">方式</th>
-            <th scope="col" class="seo-table__text">轉讓期間</th>
+            <th scope="col" class="seo-table__num app-wide-only">持股：前 → 後</th>
+            <th scope="col" class="app-wide-only">方式</th>
+            <th scope="col" class="app-wide-only">轉讓期間</th>
           </tr>
         </thead>
-        <tbody v-for="group in groups" :key="group.day">
+        <tbody v-for="group in years" :key="group.year">
           <tr class="seo-table__group">
-            <th colspan="5" scope="rowgroup"><span class="seo-table__remark-text">{{ group.label }} 申報</span></th>
+            <th colspan="6" scope="rowgroup">{{ group.year }} 年</th>
           </tr>
-          <template v-for="(entry, index) in group.items" :key="`${group.day}-${index}`">
+          <template v-for="({ entry, day, weekday, repeated }, index) in group.rows" :key="index">
             <tr>
-              <th scope="row" class="seo-table__text">{{ entry.declarantRole }}</th>
-              <td class="seo-table__num">{{ lotsText(sharesOf(entry.plannedTransferShares)) }}</td>
-              <td class="seo-table__num">{{ holdingChangeText(entry) }}</td>
-              <td class="seo-table__text">{{ transferMethodText(entry) }}</td>
-              <td class="seo-table__text">{{ transferPeriodText(entry) }}</td>
+              <th scope="row"><span :class="{ 'visually-hidden': repeated }">{{ day }}<span class="app-wide-only">{{ weekday }}</span></span></th>
+              <td>{{ entry.declarantRole }}<span class="seo-table__sub app-narrow-only">{{ transferMethodText(entry) }}・<span class="stock-insider-transfers-page__whole">{{ transferPeriodText(entry) }}</span></span></td>
+              <td class="seo-table__num">{{ lotsText(sharesOf(entry.plannedTransferShares)) }}<span class="seo-table__sub app-narrow-only">{{ withoutUnit(holdingChangeText(entry), ' 張') }}</span></td>
+              <td class="seo-table__num app-wide-only">{{ holdingChangeText(entry) }}</td>
+              <td class="app-wide-only">{{ transferMethodText(entry) }}</td>
+              <td class="app-wide-only">{{ transferPeriodText(entry) }}</td>
             </tr>
             <tr v-if="untransferredText(entry)" class="seo-table__remark">
-              <td colspan="5"><span class="seo-table__remark-text">{{ untransferredText(entry) }}</span></td>
+              <td colspan="6"><span class="seo-table__remark-text">{{ untransferredText(entry) }}</span></td>
             </tr>
           </template>
         </tbody>
@@ -111,8 +120,19 @@ const GUIDE = [
 </template>
 
 <style scoped>
-/* 身分一行 5 個字（經理人本人）：黏住的這一欄窄一點，375 寬的手機放得下預定轉讓與持股兩欄 */
-.stock-insider-transfers-page__table .seo-table__text:first-child {
-  min-width: 7em;
+/* 手機三欄剛好一行：欄與欄之間收成 12px */
+@media not all and (min-width: 768px) {
+  .shared-table :deep(.stock-insider-transfers-page__table tr > :not(:first-child)) {
+    padding-left: 6px;
+  }
+
+  .shared-table :deep(.stock-insider-transfers-page__table tr > :not(:last-child):not([colspan])) {
+    padding-right: 6px;
+  }
+}
+
+/* 期間整段換行，不從中間斷（7/31～8/2） */
+.stock-insider-transfers-page__whole {
+  white-space: nowrap;
 }
 </style>

@@ -115,27 +115,27 @@ const { breadcrumbs } = useStockPageSeo({
         <thead>
           <tr>
             <th scope="col">年度</th>
-            <th scope="col">期初</th>
-            <th scope="col">普通股淨利</th>
-            <th scope="col">現金股利</th>
-            <th scope="col">其他綜合損益</th>
-            <th scope="col">增資</th>
-            <th scope="col">股數變動</th>
-            <th scope="col">其他</th>
-            <th scope="col">期末</th>
+            <th scope="col" class="seo-table__num">期初</th>
+            <th scope="col" class="seo-table__num">普通股淨利</th>
+            <th scope="col" class="seo-table__num">現金股利</th>
+            <th scope="col" class="seo-table__num">其他綜合損益</th>
+            <th scope="col" class="seo-table__num">增資</th>
+            <th scope="col" class="seo-table__num">股數變動</th>
+            <th scope="col" class="seo-table__num">其他</th>
+            <th scope="col" class="seo-table__num">期末</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="entry in flowEntries" :key="entry.fiscalYear">
             <th scope="row">{{ entry.fiscalYear }}</th>
-            <td>{{ perShare(entry.openingBvps) }}</td>
-            <td>{{ perShare(entry.netIncome) }}</td>
-            <td>{{ perShare(entry.cashDividends) }}</td>
-            <td>{{ perShare(entry.otherComprehensiveIncome) }}</td>
-            <td>{{ perShare(entry.capitalIssued) }}</td>
-            <td>{{ perShare(entry.shareCountEffect) }}</td>
-            <td>{{ perShare(entry.other) }}</td>
-            <td>{{ perShare(entry.closingBvps) }}</td>
+            <td class="seo-table__num">{{ perShare(entry.openingBvps) }}</td>
+            <td class="seo-table__num">{{ perShare(entry.netIncome) }}</td>
+            <td class="seo-table__num">{{ perShare(entry.cashDividends) }}</td>
+            <td class="seo-table__num">{{ perShare(entry.otherComprehensiveIncome) }}</td>
+            <td class="seo-table__num">{{ perShare(entry.capitalIssued) }}</td>
+            <td class="seo-table__num">{{ perShare(entry.shareCountEffect) }}</td>
+            <td class="seo-table__num">{{ perShare(entry.other) }}</td>
+            <td class="seo-table__num">{{ perShare(entry.closingBvps) }}</td>
           </tr>
         </tbody>
       </SharedTable>

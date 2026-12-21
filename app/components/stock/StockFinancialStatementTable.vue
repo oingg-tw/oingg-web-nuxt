@@ -40,7 +40,7 @@ const tableId = useId()
           </th>
           <td class="seo-table__num">{{ formatStatementAmount(line.current) }}</td>
           <td class="seo-table__num">{{ formatStatementAmount(line.prior) }}</td>
-          <td class="seo-table__num">{{ statementChangePercent(line.current, line.prior) }}</td>
+          <td class="seo-table__num">{{ withoutUnit(statementChangePercent(line.current, line.prior), '%') }}</td>
         </tr>
       </tbody>
     </SharedTable>

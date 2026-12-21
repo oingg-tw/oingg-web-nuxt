@@ -910,6 +910,9 @@ textarea {
   color: var(--el-text-color-regular);
   background: var(--app-table-head-bg);
   vertical-align: bottom;
+  /* 放不下時在標點折行（「資產週轉率」「（次）」兩行），不從詞中間斷 */
+  white-space: normal;
+  word-break: keep-all;
 }
 
 .seo-table tbody th {
@@ -983,12 +986,85 @@ textarea {
   text-align: right;
 }
 
+/* 滑過亮整列（2026-12-22，同 el-table 的 --el-table-row-hover-bg-color）：寬螢幕上名稱在最左、數字在最右，看得出是同一列。說明列跟它那一列一起亮 */
+@media (hover: hover) {
+  .seo-table tbody tr:hover > :is(th, td),
+  .seo-table tbody tr:hover + .seo-table__remark > :is(th, td),
+  .seo-table tbody tr:has(+ .seo-table__remark:hover) > :is(th, td) {
+    background: var(--el-color-primary-light-9);
+  }
+}
+
+/* 名稱底下一行小字（2026-12-22）：不拿來上下比的資料（類別、所在地、期別、說明）接在名稱後面，不自己佔一欄 */
+.seo-table .seo-table__sub {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--el-text-color-secondary);
+  white-space: normal;
+}
+
+/* 數字底下的（估價公司與日期、持股變化）不折行，跟數字一起靠右 */
+.seo-table .seo-table__num .seo-table__sub {
+  white-space: nowrap;
+}
+
+/* 底下還有說明列或小字的名稱：粗一點，一眼分得出是哪一筆 */
+.seo-table tbody .seo-table__name {
+  font-weight: 600;
+}
+
+/* 名稱旁邊的代號：小一號的灰字，名稱才是主角 */
+.seo-table__code {
+  margin-left: 6px;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--el-text-color-regular);
+}
+
+/* 分組底下的列往內縮 */
+.seo-table tbody .seo-table__inner {
+  padding-left: calc(16px + 1.5em);
+}
+
+/* 算式的一步（2026-12-22）：<th class="seo-table__step" data-op="−">，加減號自己站一欄，名稱折行也對得齊；沒有符號的那一列 data-op=""。
+   符號讀屏器不念，「減：」寫在看不見的字裡。不拆成獨立的一欄：手機左右捲時黏住的會是符號、不是名稱 */
+.seo-table tbody .seo-table__step {
+  padding-left: calc(16px + 1.5em);
+  text-indent: -1.5em;
+}
+
+.seo-table__step::before {
+  content: attr(data-op);
+  content: attr(data-op) / '';
+  display: inline-block;
+  width: 1.5em;
+  text-indent: 0;
+  color: var(--el-text-color-secondary);
+}
+
+/* 算式的答案、合計：整列淡底（同分組列），名稱與數字粗體 */
+.seo-table .seo-table__result > *,
+.seo-table .seo-table__result > th:first-child {
+  background: var(--app-table-group-bg);
+}
+
+.seo-table .seo-table__result > :is(th, .seo-table__num) {
+  color: var(--el-text-color-primary);
+  font-weight: 700;
+}
+
 /* 長的名稱、說明與欄名可以折行（2026-12-15）：格子預設不折，名稱又黏在左邊，手機上三大報表的科目就佔掉 360px 裡的 300px，金額怎麼捲都看不到
    完整的一個；比剩下的寬度還寬的說明也一樣讀不完。掛在那一欄的 th／td 上：表格放得下時照內容寬、一行寫完，放不下才縮到 9em 折行
   （scripts/check-table-columns.mjs：手機上每一欄捲過去都看得到完整） */
 .seo-table .seo-table__text {
   min-width: 9em;
   white-space: normal;
+}
+
+/* 標了可以折行的長欄名照字折：只在標點折的話，「每股透過損益按公允價值衡量之」一段就 312px，手機放不下 */
+.seo-table thead .seo-table__text {
+  word-break: normal;
 }
 
 /* 整列粗體的合計列。寫在格子上：列名有自己的字重，只寫在列上就變成金額粗、名稱細（2026-12-16） */

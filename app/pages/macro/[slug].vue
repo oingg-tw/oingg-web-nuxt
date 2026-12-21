@@ -219,15 +219,15 @@ const chartOption = computed(() => {
         <thead>
           <tr>
             <th scope="col">期別</th>
-            <th v-for="spec in page.series" :key="spec.key" scope="col">{{ spec.name }}{{ unit ? `（${unit}）` : '' }}</th>
-            <th scope="col">加權股價指數</th>
+            <th v-for="spec in page.series" :key="spec.key" scope="col" class="seo-table__num">{{ spec.name }}{{ unit ? `（${unit}）` : '' }}</th>
+            <th scope="col" class="seo-table__num">加權股價指數</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="row in rowsDesc" :key="row.period">
             <th scope="row">{{ row.period }}</th>
-            <td v-for="spec in page.series" :key="spec.key">{{ seriesValueText(row, spec) }}</td>
-            <td>{{ row.close.toLocaleString('zh-TW', { maximumFractionDigits: 0 }) }}</td>
+            <td v-for="spec in page.series" :key="spec.key" class="seo-table__num">{{ withoutUnit(seriesValueText(row, spec), unit) }}</td>
+            <td class="seo-table__num">{{ row.close.toLocaleString('zh-TW', { maximumFractionDigits: 0 }) }}</td>
           </tr>
         </tbody>
       </SharedTable>

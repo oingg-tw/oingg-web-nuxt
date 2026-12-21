@@ -7,10 +7,12 @@ const reitData = await useReit()
 const { code, reit, shortName } = reitData
 
 const properties = computed(() => reit.value?.properties ?? [])
-const hasNote = computed(() => properties.value.some(property => property.note))
-const areaText = (property: ReitProperty) => (property.areaPing == null ? '－' : `${groupThousands(property.areaPing)} 坪`)
-// 一個估價機構一行；沒有估價（[]）寫「－」
-const appraisalLines = (property: ReitProperty): string[] => property.appraisals.map(item => `${item.appraiser} ${formatMoney(item.appraisalValueNtd)}${item.appraisalDate ? `（${item.appraisalDate}）` : ''}`)
+// 要對照的只有估價，其他接在名稱底下（2026-12-22，使用者的表格設計）：原本七欄，長句擠在窄格子裡，手機要左右捲。備註只寫估價日的不列（跟估價重複）
+const detailLines = (property: ReitProperty): string[] => [
+  [property.propertyType, property.areaPing == null ? null : `${groupThousands(property.areaPing)} 坪`].filter(Boolean).join('・'),
+  [property.address, property.floors].filter(Boolean).join('・'),
+  property.note && !property.note.startsWith('估價日期') ? property.note : ''
+].filter(Boolean)
 
 const answer = computed(() => {
   if (!reit.value) return null
@@ -24,30 +26,25 @@ const answer = computed(() => {
 <template>
   <ReitPage :reit-data="reitData" facet="properties" :description="answer">
     <StockQuestionSection id="reit-properties" :question="`${shortName}（${code}）持有哪些不動產？`" :answer="answer">
-      <SharedTable v-if="properties.length" :label="`${shortName}的標的不動產`" :caption="`${shortName} ${code} 的標的不動產：名稱、類型、地址、樓層、面積與估價金額`">
+      <SharedTable v-if="properties.length" :label="`${shortName}的標的不動產`" :caption="`${shortName} ${code} 的標的不動產：名稱、類型、面積、地址、樓層與估價金額`" table-class="reit-properties__table">
         <thead>
           <tr>
-            <th scope="col">名稱</th>
-            <th scope="col">類型</th>
-            <th scope="col">地址</th>
-            <th scope="col">樓層</th>
-            <th scope="col">面積</th>
-            <th scope="col">估價金額</th>
-            <th v-if="hasNote" scope="col">備註</th>
+            <th scope="col">不動產</th>
+            <th scope="col" class="seo-table__num">估價金額</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(property, index) in properties" :key="index" class="reit-properties__row">
-            <th scope="row">{{ property.name ?? '－' }}</th>
-            <td>{{ property.propertyType ?? '－' }}</td>
-            <td>{{ property.address ?? '－' }}</td>
-            <td>{{ property.floors ?? '－' }}</td>
-            <td>{{ areaText(property) }}</td>
-            <td>
-              <span v-for="line in appraisalLines(property)" :key="line" class="reit-properties__line">{{ line }}</span>
-              <template v-if="!appraisalLines(property).length">－</template>
+          <tr v-for="(property, index) in properties" :key="index">
+            <th scope="row" class="seo-table__text seo-table__name reit-properties__name">
+              {{ property.name ?? '－' }}
+              <span v-for="line in detailLines(property)" :key="line" class="seo-table__sub">{{ line }}</span>
+            </th>
+            <td class="seo-table__num">
+              <template v-for="item in property.appraisals" :key="item.appraiser">
+                {{ formatMoney(item.appraisalValueNtd) }}<span class="seo-table__sub">{{ [item.appraiser, item.appraisalDate].filter(Boolean).join('・') }}</span>
+              </template>
+              <template v-if="!property.appraisals.length">－</template>
             </td>
-            <td v-if="hasNote">{{ property.note || '－' }}</td>
           </tr>
         </tbody>
       </SharedTable>
@@ -57,13 +54,8 @@ const answer = computed(() => {
 </template>
 
 <style scoped>
-/* 全站表格不換行；這裡每一格都是公告原文、可能很長（01001T 的樓層寫到三段地址、估價金額含估價機構），桌機上換行，不必左右捲才看得到 */
-.reit-properties__row > * {
-  white-space: normal;
-  min-width: 6em;
-}
-/* 估價一個機構一行 */
-.reit-properties__line {
-  display: block;
+/* 名稱欄可以比全站的 9em 窄一點：320 寬的手機，估價公司與日期（不折行）才放得下 */
+.reit-properties__table .reit-properties__name {
+  min-width: 7em;
 }
 </style>

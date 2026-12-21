@@ -137,9 +137,12 @@ function visibleText(html) {
 // 計算依據描述的必須是頁面講的那個數字（2026-12-02）：有那一段時，結果列有數值，期別跟頁面同一種，年度頁只寫年。3644 的年度股利保障倍數
 // 無法計算時，表格曾經列出近四季 2026 Q3 的輸入、結果寫「無法計算｜2026 Q3（年度）」（溯源沒帶期別、頁面沒有數字時不對帳）
 function provenanceProblem(ssr, route) {
-  const row = ssr.match(/<tr[^>]*class="stock-provenance__result"[^>]*>([\s\S]*?)<\/tr>/)?.[1]
-  if (!row) return null
-  const [, value = '', period = ''] = [...row.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map(match => match[1].replace(/<[^>]+>/g, '').trim())
+  const table = ssr.match(/<table[^>]*stock-provenance__table[\s\S]*?<\/table>/)?.[0]
+  const row = table?.match(/<tr[^>]*class="seo-table__result"[^>]*>([\s\S]*?)<\/tr>/)?.[1]
+  if (!row) return table ? 'no result row' : null
+  // 期別寫在名稱底下的小字（2026-12-22）
+  const period = row.match(/<span[^>]*class="seo-table__sub"[^>]*>([\s\S]*?)<\/span>/)?.[1].trim() ?? ''
+  const value = row.match(/<td[^>]*>([\s\S]*?)<\/td>/)?.[1].replace(/<[^>]+>/g, '').trim() ?? ''
   if (['無法計算', '不適用', '尚無資料', '－'].includes(value)) return `result without a value: ${value}`
   const timeframe = METRIC_PAGES.find(page => `/${page.slug}` === route)?.timeframe
   const fits = timeframe === 'FY' ? /^\d{4} 年（年度）$/.test(period) : !/^\d{4} 年（/.test(period)
@@ -306,7 +309,14 @@ for (const route of ['/eps', '/dividend-coverage-ratio'].filter(route => ROUTES.
   await page.goto(`${baseUrl}/stock/${symbol}${route}`, { waitUntil: 'networkidle', timeout: 180000 })
   const link = page.locator('.stock-provenance__link').first()
   if (await link.count()) {
-    const [, value, period, source] = await link.evaluate(button => [...button.closest('tr').cells].map(cell => cell.textContent.trim()))
+    // 同一個項目收成一組的，按鈕上就是季別；單獨一列的，季別是名稱底下的小字
+    const [period, value, source] = await link.evaluate((button) => {
+      const [name, amount, from] = button.closest('tr').cells
+      // 名稱裡寫了哪一年、哪一季的（每股盈餘（2025 年年報，元）、營業現金流（2025 年全年））底下不再寫一次
+      const [, year, quarter] = /(\d{4}) 年(?:第 (\d) 季)?/.exec(name.textContent) ?? []
+      const period = year ? (quarter ? `${year} Q${quarter}` : `${year} 年`) : (name.querySelector('.seo-table__sub') ?? button).textContent
+      return [period, amount.textContent, from.textContent].map(text => text.trim())
+    })
     await link.click()
     const row = page.locator('.statement-table__row--highlighted')
     const filed = await row.locator('td').first().textContent({ timeout: 30000 }).catch(() => '')
@@ -316,8 +326,8 @@ for (const route of ['/eps', '/dividend-coverage-ratio'].filter(route => ROUTES.
     const labels = [false, true].filter(cumulative => cumulative || quarter).map(cumulative => statementPeriodLabel(Number(year), Number(quarter ?? 4), type, cumulative))
     const asked = parseFloat(value.replace(/,/g, '').replace('−', '-')) * ({ 兆: 1e12, 億: 1e8, 萬: 1e4 }[/[兆億萬]/.exec(value)?.[0]] ?? 1)
     const found = parseFloat(filed.replace(/,/g, '').replace('−', '-')) * 1000
-    // 只申報半年報與年報的公司，下半年那一筆是減出來的，報表上沒有同一個數字
-    const landed = labels.includes(header.trim()) && (source.includes('全年減上半年') || Math.abs(found / asked - 1) < 0.001)
+    // 報表的金額是千元，每股盈餘是元。只申報半年報與年報的公司，下半年那一筆是減出來的，報表上沒有同一個數字
+    const landed = labels.includes(header.trim()) && (source.includes('全年減上半年') || [1, 1000].some(unit => Math.abs(found / unit / asked - 1) < 0.001))
     console.log(`${route} 計算依據 ${period} ${value} → ${header.trim()} ${filed.trim()}: ${landed ? 'ok' : 'FAIL'}`)
     if (!landed) failures.push(`${route} 計算依據`)
   }

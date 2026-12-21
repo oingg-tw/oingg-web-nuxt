@@ -79,8 +79,8 @@ const dailyPhases = computed(() => findMarketPhases(dailyPoints.value))
 const phaseColumns = (duration: (phase: MarketPhase) => number): SortableColumn<MarketPhase>[] => [
   { key: 'peak', label: '高點', sortValue: phase => phase.peakPeriod },
   { key: 'trough', label: '低點', sortValue: phase => phase.troughPeriod },
-  { key: 'decline', label: '跌幅', sortValue: phase => Math.abs(phase.declinePct) },
-  { key: 'duration', label: '下跌歷時', sortValue: duration },
+  { key: 'decline', label: '跌幅', num: true, sortValue: phase => Math.abs(phase.declinePct) },
+  { key: 'duration', label: '下跌歷時', num: true, sortValue: duration },
   { key: 'recovery', label: '回到前高', sortValue: phase => phase.recoveryPeriod }
 ]
 const MONTHLY_PHASE_COLUMNS = phaseColumns(phase => monthsBetween(phase.peakPeriod, phase.troughPeriod))
@@ -341,8 +341,8 @@ useHead({ htmlAttrs: { class: 'smooth-anchors' } })
                link text anyway. -->
           <th scope="row" class="seo-table__text"><a :href="`#phase-${phase.peakPeriod}`">{{ phase.peakPeriod }}（{{ indexText(phase.peakValue) }}）</a></th>
           <td class="seo-table__text">{{ phase.troughPeriod }}（{{ indexText(phase.troughValue) }}）<template v-if="phase.open">，仍在下跌</template></td>
-          <td>{{ pctText(phase.declinePct) }}</td>
-          <td>{{ monthsBetween(phase.peakPeriod, phase.troughPeriod) }} 個月</td>
+          <td class="seo-table__num">{{ pctText(phase.declinePct) }}</td>
+          <td class="seo-table__num">{{ monthsBetween(phase.peakPeriod, phase.troughPeriod) }} 個月</td>
           <td>{{ phase.recoveryPeriod ?? '尚未' }}</td>
         </template>
       </SharedSortableTable>
@@ -391,8 +391,8 @@ useHead({ htmlAttrs: { class: 'smooth-anchors' } })
         <template #row="{ row: phase }">
           <th scope="row" class="seo-table__text"><a :href="`#fast-${phase.peakPeriod}`">{{ phase.peakPeriod }}（{{ indexText(phase.peakValue) }}）</a></th>
           <td class="seo-table__text">{{ phase.troughPeriod }}（{{ indexText(phase.troughValue) }}）<template v-if="phase.open">，仍在下跌</template></td>
-          <td>{{ pctText(phase.declinePct) }}</td>
-          <td>{{ daysBetween(phase.peakPeriod, phase.troughPeriod) }} 天</td>
+          <td class="seo-table__num">{{ pctText(phase.declinePct) }}</td>
+          <td class="seo-table__num">{{ daysBetween(phase.peakPeriod, phase.troughPeriod) }} 天</td>
           <td>{{ phase.recoveryPeriod ?? '尚未' }}</td>
         </template>
       </SharedSortableTable>
