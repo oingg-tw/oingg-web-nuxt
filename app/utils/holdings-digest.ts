@@ -221,7 +221,7 @@ export function paymentSection(rows: PayingCapitalIncrease[]): EventSection | nu
 }
 
 // 觀察清單的本益比河流圖位置（破底、底層）不列：2026-12-21 使用者「觀察清單 不可以把 本益比在底層當成事件 這有暗示 股價低等於買進的風險」。
-// 業務中台的 watchlist.peRatioRiverBands 照送，網站不讀
+// 業務中台當晚也從摘要拿掉了 watchlist.peRatioRiverBands（7b5fa3c）
 
 // 這個月入帳的現金股利：一筆一列（業務中台已經依入帳日排），金額沒有的寫「－」，合計只加有的。同一種資料一列一列比，所以照舊是表格
 export function monthRows(dividends: DigestDividend[], today: string) {
