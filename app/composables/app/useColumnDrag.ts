@@ -1,7 +1,7 @@
 import type { Ref } from 'vue'
 
 // 表頭拖曳換欄位順序（2026-10-08 從 SharedMetricTable 抽出；2026-10-17 改名、不再自己去 el-table 裡找表頭——表頭格子由呼叫端給，
-// SharedMetricTable 的 el-table 與 SharedSheetGrid 的原生表格共用這一份）。2026-10-23 起直的清單也用（axis: 'y'，StockPageNavList
+// SharedMetricTable 的 el-table 用這一份）。2026-10-23 起直的清單也用（axis: 'y'，StockPageNavList
 // 的側欄排序，取代 sortablejs）：同一套「拖曳中不動、縫發亮、放手才搬」。
 // Pragmatic Drag and Drop 而不是 SortableJS（它會在拖過另一欄時就把 <th> 真的換位）：使用者要的是來源欄位拖曳中不動，只用
 // 發亮的邊框標示會插到哪個縫（「該位置左邊 div 的右邊 border 發亮、右邊 div 的左邊 border 發亮」），放手才換。
@@ -35,7 +35,7 @@ export function useColumnDrag<T extends { field: string }>(options: {
   headerClass: string
   // startIndex／finishIndex 跟 reorder() 同一個索引空間（finishIndex 是搬完之後的位置）
   onReorder: (updated: T[], startIndex: number, finishIndex: number) => void
-  // 這一次按下去能不能開始拖（SharedSheetGrid：按在欄寬把手上是調欄寬，不是拖欄）
+  // 這一次按下去能不能開始拖（SharedColumnSettings、StockPageNavList：觸控時不拖，留給捲動）
   canDrag?: () => boolean
   // x＝左右排的欄（預設），y＝上下排的列
   axis?: 'x' | 'y'

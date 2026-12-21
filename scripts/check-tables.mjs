@@ -11,7 +11,6 @@ const ROOT = new URL('../app/', import.meta.url).pathname.replace(/^\/([A-Za-z]:
 const OWNER = 'components/shared/SharedTable.vue'
 // 例外：不是資料表、或自己有一整套互動的格子
 const ALLOWED = {
-  'components/shared/SharedSheetGrid.vue': '試算表（role="grid"、可框選、鍵盤方向鍵）：外觀跟著全站表格的 token 走，結構是自己的',
   'components/holdings/HoldingsTraits.vue': '九宮格是色塊（一張圖，不是表格的樣子），下面的指標表與它共用欄位對齊（使用者：「希望底下表格的數字可以對應到上面九宮格的位置」），整塊是一張卡片'
 }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 排序圖示（2026-10-21，使用者：「排序的icon 請統一用兩個三角形 有排序的時候只呈現一個三角形 往上 或是往下 這個 icon的規範請整個專案
-// 統一」）：沒排序是上下兩個三角形，排序中只剩那個方向的一個、主色。自己畫表頭的表格用這個（SharedSheetGrid、SharedSortableTable）；
+// 統一」）：沒排序是上下兩個三角形，排序中只剩那個方向的一個、主色。自己畫表頭的表格用這個（SharedSortableTable）；
 // Element Plus 的表格（el-table）畫的是它自己的兩個三角形，同一套規則寫在 element-plus.css 的「排序箭頭」，大小、間距、顏色跟這裡一樣。
 // 改樣子兩邊一起改。純裝飾：排序狀態由表頭的 aria-sort 告訴輔助科技
 defineProps<{ state: 'ascending' | 'descending' | null }>()

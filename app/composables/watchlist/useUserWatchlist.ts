@@ -68,7 +68,7 @@ export function useUserWatchlist() {
       const status = businessErrorStatus(error)
       if (status === 409) return { ok: false, reason: 'duplicate' }
       if (status === 404) return { ok: false, reason: 'unknown' }
-      // 看 code 不看狀態碼（同 holding-columns）：403 不一定是額度
+      // 看 code 不看狀態碼：403 不一定是額度
       if (businessErrorCode(error) === 'quota_exceeded') return { ok: false, reason: 'quota' }
       devWarn('user-watchlist', 'POST /watchlist failed', error)
       return { ok: false, reason: 'offline' }

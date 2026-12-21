@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 表頭的欄位選單（2026-10-22，使用者：「點擊 表頭 欄位時 參考，要可以展開選單」附一張欄位選單的圖；選了篩選結果表與觀察清單都要）。
 // 點表頭不再直接排序，打開這個選單：最上面是欄名與指標說明（名字很像的兩支看得出是哪一支，例如即時與季資料的本益成長比），
-// 下面是排序、移動、移除。篩選結果表（SharedMetricTable，貼在表頭按鈕旁）與觀察清單（SharedSheetGrid，貼在表頭格旁）共用。
+// 下面是排序、移動、移除。篩選結果表與觀察清單（SharedMetricTable）、持股表格（HoldingsSymbolTable）共用，貼在表頭按鈕旁。
 // 開關由呼叫端控制（open），選單貼在 anchor 旁邊。鍵盤照 APG 的選單：打開時焦點到目前的排序或第一項、↑↓ Home End 移動、
 // Esc 或 Tab 關掉並回到表頭；點選單外面也會關。
 // 2026-12-15 改過三排分段鈕（設計待選頁的甲），2026-12-21 換回這一條清單（使用者：「篩選表頭的彈窗uiux太爛了，還不如前面一版本來的
@@ -15,8 +15,6 @@ export interface ColumnMenuPeriod { fieldId: string, label: string, current: boo
 const props = defineProps<{
   anchor: HTMLElement | null
   label: string
-  // 指標說明（型錄的 description）；沒有就不畫
-  description?: string
   // 這一欄目前的排序；undefined＝不能排序
   sort?: 'ascending' | 'descending' | null
   // 持股一定照某一欄排（同卡片的排序列沒有「預設順序」）：沒有「取消排序」
@@ -81,7 +79,7 @@ const items = computed<Item[]>(() => [
 
 const uid = useId()
 const menuRef = ref<HTMLElement | null>(null)
-// 第一次打開才建立（同 SharedMetricColumnPicker）：關著的 el-popover 在伺服器也會配一個 z-index，觀察清單同頁還有備註對話框，
+// 第一次打開才建立（同 SharedColumnSettings）：關著的 el-popover 在伺服器也會配一個 z-index，觀察清單同頁還有備註對話框，
 // 兩個的順序在伺服器與瀏覽器對調（2002／2003），hydration 不一致（2026-10-22 check-hydration 量到）
 const everOpened = ref(open.value)
 const placement = ref<'bottom-start' | 'top-start'>('bottom-start')
@@ -185,7 +183,6 @@ watch(() => props.anchor, (_, previous) => {
   >
     <div class="column-menu__head">
       <p :id="`${uid}-title`" class="column-menu__title">{{ label }}</p>
-      <p v-if="description" class="column-menu__description">{{ description }}</p>
     </div>
     <div ref="menuRef" role="menu" :aria-labelledby="`${uid}-title`" class="column-menu__list" @keydown="onKeydown">
       <template v-for="item in items" :key="item.key">
@@ -224,18 +221,6 @@ watch(() => props.anchor, (_, previous) => {
   margin: 0;
   font-weight: 600;
   color: var(--el-text-color-primary);
-}
-
-/* 長的說明（市值有八行）會把選項推到很下面：畫面上最多三行，螢幕閱讀器照樣念全文 */
-.column-menu__description {
-  display: -webkit-box;
-  margin: 4px 0 0;
-  overflow: hidden;
-  color: var(--el-text-color-regular);
-  line-height: 1.5;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  -webkit-box-orient: vertical;
 }
 
 .column-menu__list {

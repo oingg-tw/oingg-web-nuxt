@@ -22,7 +22,7 @@ export function groupThousands(value: number | string): string {
 
 // 文字裡的負號換成減號「−」（2026-11-03，使用者：「負號統一」；起因是利潤率拆解的結果列「-64.72%」跟加減列「−31.45%」並排）：
 // toFixed、String 與 ECharts 印出來的是連字號「-」。只換開頭、或接在空白括號標點後面而且緊接著數字的那個：日期（2026-09-30）、
-// 代號、公式（A1-5）裡的連字號不動，HTML 標籤裡的（style 的負值）也不動。複製到試算表時換回連字號（sheet-grid.ts 的 toTsv）。
+// 代號、公式（A1-5）裡的連字號不動，HTML 標籤裡的（style 的負值）也不動。匯出 CSV 時換回連字號（sheet-grid.ts 的 toCsv）。
 // 四捨五入到 0 的負數（-0.00）不寫負號，同下面的 fixedRateText
 export function minusSign(text: string): string {
   return text.split(/(<[^>]*>)/).map(part => (part.startsWith('<') ? part : part.replace(/(^|[^\p{L}\p{N}.])-(?=\d)(0(?:\.0+)?(?![\d.]))?/gu, (_, before: string, zero?: string) => `${before}${zero ?? '−'}`))).join('')

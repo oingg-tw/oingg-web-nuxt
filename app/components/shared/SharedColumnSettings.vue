@@ -43,7 +43,7 @@ const notice = ref<{ text: string, plan: boolean } | null>(null)
 const status = ref('')
 const listRef = ref<HTMLElement | null>(null)
 const pickerRef = ref<ComponentPublicInstance>()
-// 第一次打開才建立對話框（同 SharedMetricColumnPicker）：關著的 el-dialog 在伺服器也會畫出遮罩、配一個 z-index，跟同頁其他對話框的
+// 第一次打開才建立對話框：關著的 el-dialog 在伺服器也會畫出遮罩、配一個 z-index，跟同頁其他對話框的
 // 順序在伺服器與瀏覽器對不上（hydration 不一致）
 const everOpened = ref(open.value)
 
@@ -145,7 +145,7 @@ function save() {
 </script>
 
 <template>
-  <!-- 寬度與手機滿版寫在 CSS（同 SharedMetricColumnPicker）：挑指標那一頁要寬，清單那一頁窄一點 -->
+  <!-- 寬度與手機滿版寫在 CSS：挑指標那一頁要寬，清單那一頁窄一點 -->
   <el-dialog
     v-if="everOpened"
     v-model="open"
@@ -285,7 +285,7 @@ function save() {
 </style>
 
 <style>
-/* 不加 scoped：el-dialog teleport 到 body。清單那一頁 640px；挑指標那一頁同 SharedMetricColumnPicker 的 960px、每一欄 9.5 列 */
+/* 不加 scoped：el-dialog teleport 到 body。清單那一頁 640px；挑指標那一頁 960px、每一欄 9.5 列 */
 .el-dialog.column-settings {
   --el-dialog-width: min(640px, 92vw);
 }
@@ -301,7 +301,7 @@ function save() {
   }
 }
 
-/* 手機滿版（同 SharedMetricColumnPicker）：外框固定是整個畫面，清單或挑指標的內容在裡面捲。sheet 是貼底面板（.condition-panel），不滿版 */
+/* 手機滿版：外框固定是整個畫面，清單或挑指標的內容在裡面捲。sheet 是貼底面板（.condition-panel），不滿版 */
 @media not all and (min-width: 768px) {
   .el-dialog.column-settings:not(.column-settings--sheet) {
     --el-dialog-width: 100%;

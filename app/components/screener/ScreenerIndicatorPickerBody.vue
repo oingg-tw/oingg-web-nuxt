@@ -7,8 +7,8 @@ import type { MetricCategory, MetricField, Metric } from '~/composables/screener
 import IconHexagon from '~/components/shared/SharedIconHexagon.vue'
 
 // The 大/中/小 (category/metric/field) navigation itself, mounted by two wrappers: the screener's
-// ScreenerConditionPanel (conditions and columns, one panel) and SharedMetricColumnPicker (pick a
-// catalog metric as a column: /watchlist, /holdings/columns). Labels use metricDisplayName so the
+// ScreenerConditionPanel (conditions, 設定範圍) and SharedColumnSettings (欄位設定's 新增欄位 page).
+// Labels use metricDisplayName so the
 // 交易所／即時 variants of one name (本益比, 市值…) never come out identical (2026-10-20).
 const props = defineProps<{
   categories: MetricCategory[]

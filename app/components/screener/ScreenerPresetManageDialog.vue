@@ -27,7 +27,7 @@ const rows = ref<Row[]>([])
 const errors = ref<Record<string, string>>({})
 const status = ref('')
 const listRef = ref<HTMLElement | null>(null)
-// 第一次打開才建立對話框（同 SharedMetricColumnPicker）：關著的 el-dialog 在伺服器也會畫出遮罩、配一個 z-index，跟同頁其他對話框的
+// 第一次打開才建立對話框（同 SharedColumnSettings）：關著的 el-dialog 在伺服器也會畫出遮罩、配一個 z-index，跟同頁其他對話框的
 // 順序在伺服器與瀏覽器對不上（hydration 不一致）
 const everOpened = ref(open.value)
 

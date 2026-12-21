@@ -21,7 +21,6 @@ const ROUTES = {
   '/holdings': { first: ['#holdings-summary-title', '#holdings-list-title'], marker: '.holdings-page__overview' },
   '/holdings/analysis': { first: ['#analysis-sector-title', '.holdings-traits__title'], marker: '.holdings-traits__panel' },
   // 公式列只在改某一欄時出現（2026-10-23 工具列方案 A），平常的結構是工具列。2026-11-01 先隱藏（導回 /holdings），恢復時打開
-  // '/holdings/columns': { first: ['.columns-toolbar', '.sheet'], marker: '.sheet' },
   // 測試帳號沒有配息：上次 0 筆時讀的時候不畫月曆與表格
   '/holdings/dividends': { first: ['#dividends-title'], marker: '.dividends-page__footnote' },
   // 今日摘要（2026-11-30）：四塊的標題從第一個畫面就在，頁尾的「這一頁怎麼整理的」最後畫好

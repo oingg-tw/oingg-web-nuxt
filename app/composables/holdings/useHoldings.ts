@@ -1,6 +1,6 @@
 import { ElMessage } from 'element-plus'
 import type { ImportedTrade } from '~/utils/broker-trade-csv'
-import type { DuplicateGroup, Holding, HoldingColumn, ImportOutcome, ImportResult, ImportShortfall, OpeningPosition, SaveColumnsResult, SaveResult, Transaction, TransactionInput } from '~/composables/holdings/holdings-model'
+import type { DuplicateGroup, Holding, ImportOutcome, ImportResult, ImportShortfall, OpeningPosition, SaveResult, Transaction, TransactionInput } from '~/composables/holdings/holdings-model'
 
 // 持股管理的帳本：業務中台 的 /holdings 與 /transactions（市場資料在 useHoldingsMarket、期間報表在 useHoldingsReports，2026-10-08 拆出）。
 // 彙總本身在 app/utils/holdings-summary.ts，這裡只負責「拿到」與「改」。
@@ -353,32 +353,6 @@ export function useHoldings() {
     }
   }
 
-  // ---- 自訂欄位 ----
-
-  // undefined ＝ 讀不到；null ＝ 這個帳號從來沒存過（套用預設範例）；[] ＝ 使用者把欄位全部刪了。三者不同。
-  async function fetchColumns(): Promise<HoldingColumn[] | null | undefined> {
-    try {
-      const response = await request<{ holdingColumns: { columns: HoldingColumn[] | null } }>('/users/me/holding-columns')
-      return response.holdingColumns?.columns ?? null
-    } catch (error) {
-      devWarn('holdings', 'GET /users/me/holding-columns unavailable', error)
-      return undefined
-    }
-  }
-
-  async function saveColumns(columns: HoldingColumn[]): Promise<SaveColumnsResult> {
-    try {
-      await request('/users/me/holding-columns', { method: 'PUT', body: { columns } })
-      return { ok: true }
-    } catch (error) {
-      // 欄位數是訂閱方案的「廣度」分級：超過上限回 403 code quota_exceeded（業務中台 38cf8dc）。看 code 不看狀態碼——
-      // 403 也可能是別的原因；上限本身從 entitlement 讀，不從訊息解析。
-      if (businessErrorCode(error) === 'quota_exceeded') return { ok: false, reason: 'quota', message: describeBusinessError(error) }
-      devWarn('holdings', 'PUT /users/me/holding-columns failed', error)
-      return { ok: false, reason: 'failed', message: describeBusinessError(error) }
-    }
-  }
-
   // 離開頁面＝確定刪除：把所有還開著的復原提示關掉，各自的 onClose 會送出 DELETE。
   onBeforeUnmount(() => {
     for (const flush of pendingDeletes.values()) flush()
@@ -386,6 +360,6 @@ export function useHoldings() {
 
   return {
     holdings, pending, loadFailed, market, quotesFailed, etfWindow, transactions, marketYield, ledgerVersion,
-    load, reloadAfterWrite, ensureLoaded, clear, loadQuotes, loadTransactions, saveTransaction, removeHolding, removeTransaction, removeTransactions, fetchDuplicates, importTrades, clearAll, fetchRealized, fetchDividends, fetchTraits, fetchPerformance, fetchRisk, fetchColumns, saveColumns
+    load, reloadAfterWrite, ensureLoaded, clear, loadQuotes, loadTransactions, saveTransaction, removeHolding, removeTransaction, removeTransactions, fetchDuplicates, importTrades, clearAll, fetchRealized, fetchDividends, fetchTraits, fetchPerformance, fetchRisk
   }
 }

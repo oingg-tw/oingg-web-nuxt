@@ -6,16 +6,16 @@
 //
 // null ＝ 還沒問到或未登入；quotas 裡的 null ＝ 不限。
 
-export type QuotaResource = 'watchlistItems' | 'watchlists' | 'portfolios' | 'customHoldingColumns' | 'screenerPresets' | 'columnPresets'
+export type QuotaResource = 'watchlistItems' | 'watchlists' | 'portfolios' | 'screenerPresets' | 'columnPresets'
 
 // 每一種額度的名稱與單位：個人資料頁的用量表、方案對照表（SharedPlanCompare）、額度彈窗（AppQuotaDialog）共用。
 // 觀察清單組數與持股帳戶 2026-10-24 補上（業務中台 的 plans／entitlement／usage 早就有這兩項，這裡漏了）。
-// 篩選與欄位組合是三組篩選合計（業務中台 84112d8），名稱要說清楚，不然在 ETF 這邊被擋的人會以為自己只建了一組
+// 篩選與欄位組合是三組篩選合計（業務中台 84112d8），名稱要說清楚，不然在 ETF 這邊被擋的人會以為自己只建了一組。
+// 持股欄位（customHoldingColumnCount）2026-12-21 跟 /holdings/columns 一起拿掉：業務中台照樣會回，網站不列
 export const QUOTA_ROWS: readonly { resource: QuotaResource; label: string; unit: string }[] = [
   { resource: 'watchlistItems', label: '觀察清單', unit: '檔' },
   { resource: 'watchlists', label: '觀察清單組數', unit: '組' },
   { resource: 'portfolios', label: '持股帳戶', unit: '個' },
-  { resource: 'customHoldingColumns', label: '持股欄位', unit: '欄' },
   { resource: 'screenerPresets', label: '我的篩選（普通股、特別股、ETF 合計）', unit: '個' },
   { resource: 'columnPresets', label: '欄位組合（普通股、特別股、ETF 合計）', unit: '個' }
 ]
@@ -25,7 +25,6 @@ export const QUOTA_COUNT_KEY = {
   watchlistItems: 'watchlistItemCount',
   watchlists: 'watchlistCount',
   portfolios: 'portfolioCount',
-  customHoldingColumns: 'customHoldingColumnCount',
   screenerPresets: 'screenerPresetCount',
   columnPresets: 'columnPresetCount'
 } as const satisfies Record<QuotaResource, string>

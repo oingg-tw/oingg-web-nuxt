@@ -1,27 +1,19 @@
-// 從指標目錄挑欄位（SharedMetricColumnPicker，2026-10-20，使用者：「holdings/columns 我要怎麼任意自行加上我要的指標 比如 ROE…
-// 能跟篩選那邊一樣可以自由選擇嗎…抽成一個完整元件 讓 watchlist 也是走同樣邏輯」）：
-//   - /holdings/columns「新增指標」：搜「ROE」挑近四季 → 存成 =METRIC("roe.TTM")、百分比、2 位；2330 顯示 15.20%、0056（ETF 沒有）是「－」；
-//     焦點在新表頭；再挑一次同一個只提示、不存；對話框 axe 0；手機滿版、沒有橫向捲動、Esc 後焦點回到按鈕
-//   - /watchlist 欄位設定彈窗的「＋ 新增欄位」（2026-10-22 起）：同一個挑選器本體在彈窗裡換一頁（不疊彈窗），挑了回到清單、按「儲存」
-//     才存進欄位組合（2026-11-06 起跟篩選共用，分段與額度見 check-watchlist-sections）
+// 從指標目錄挑欄位（2026-10-20，使用者：「…抽成一個完整元件 讓 watchlist 也是走同樣邏輯」）：/watchlist 欄位設定彈窗的「＋ 新增欄位」
+//（2026-10-22 起）：挑選器本體在彈窗裡換一頁（不疊彈窗），挑了回到清單、按「儲存」才存進欄位組合（2026-11-06 起跟篩選共用，分段與額度見
+// check-watchlist-sections）。原本也測 /holdings/columns 的「新增指標」，那一頁 2026-12-21 刪了
 // 持股、觀察清單、欄位設定、方案全是攔截的假資料；寫入一律擋下並記錄（PUT 的內容拿來比對）。
-// 2026-11-01 起 /holdings/columns 先隱藏（導回 /holdings）：持股那兩段不跑（HOLDINGS_COLUMNS），頁面恢復時打開。原本照跑，第一段就逾時當掉，
-// 後面的觀察清單從來沒跑到
 //
-// Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-metric-columns.mjs（要 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD；DIR=資料夾 會存截圖）
+// Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-metric-columns.mjs（要 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD）
 import { chromium } from 'playwright'
-import AxeBuilder from '@axe-core/playwright'
 import { signedInState } from './sign-in.mjs'
 const base = process.env.BASE ?? 'http://localhost:3000'
-const dir = process.env.DIR
 let failures = 0
 const check = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
 
 // 預期的欄名照目錄算（「交易所／即時」前綴＋期別），不寫死
 const catalog = await (await fetch(`${base}/api/hub/filter-schema`)).json()
 const roe = catalog.categories.flatMap(category => category.metrics).find(metric => metric.key === 'roe')
-const ROE_LABEL = `${roe.nameSuffix ? `${roe.nameSuffix} ${roe.name}` : roe.name}（近四季）`
-// 觀察清單那一段挑單季：普通股的基本欄位 2026-12-07 起是篩選的總覽（7 欄），近四季的 ROE 本來就在裡面，挑它不會多一欄
+// 挑單季：普通股的基本欄位 2026-12-07 起是篩選的總覽（7 欄），近四季的 ROE 本來就在裡面，挑它不會多一欄
 const ROE_Q_LABEL = `${roe.nameSuffix ? `${roe.nameSuffix} ${roe.name}` : roe.name}（單季）`
 
 const puts = []
@@ -35,7 +27,6 @@ const mock = async (ctx) => {
     if (p === '/api/core/portfolios' && m === 'GET') return route.fulfill({ json: { portfolios: [{ id: 'p-a', name: '元大', brokerCode: null, position: 0, createdAt: '2026-10-01T00:00:00Z' }] } })
     if (p === '/api/core/holdings' && m === 'GET') return route.fulfill({ json: { holdings: [{ symbol: '2330', quantity: 1000, costUnknownQuantity: 0, averageCost: '580.0000', totalCost: '580000', realizedProfitLoss: '0', close: '100', tradeDate: '2026-10-16', dayClose: '100', dayCloseTradeDate: '2026-10-16', priceChange: '2' }, { symbol: '0056', quantity: 2000, costUnknownQuantity: 0, averageCost: '36.5100', totalCost: '73020', realizedProfitLoss: '0', close: '100', tradeDate: '2026-10-16', dayClose: '100', dayCloseTradeDate: '2026-10-16', priceChange: '2' }] } })
     if (p === '/api/core/shares' && m === 'GET') return route.fulfill({ json: { shares: [] } })
-    if (p === '/api/core/users/me/holding-columns' && m === 'GET') return route.fulfill({ json: { holdingColumns: { columns: null } } })
     if (p === '/api/core/screener/column-presets' && m === 'GET') return route.fulfill({ json: { columnPresets: [] } })
     if (p === '/api/core/screener/column-presets' && m === 'POST') {
       const body = JSON.parse(req.postData() ?? '{}')
@@ -45,11 +36,6 @@ const mock = async (ctx) => {
     if (p.startsWith('/api/core/screener/column-presets/') && m === 'PATCH') return route.fulfill({ json: { columnPreset: { id: 'set-1', name: '觀察清單欄位', isDefault: true, columns: puts.at(-1)?.columns ?? [] } } })
     if (p === '/api/core/watchlists' && m === 'GET') return route.fulfill({ json: { watchlists: [{ id: 'w-1', name: '存股名單', position: 0, sourceShareToken: null, createdAt: '2026-10-01T00:00:00Z' }] } })
     if (p === '/api/core/watchlist' && m === 'GET') return route.fulfill({ json: { entries: ['2330', '0056'].map(symbol => ({ id: `i-${symbol}`, watchlistId: 'w-1', symbol, note: null, createdAt: 'x', updatedAt: 'y' })) } })
-    if (p === '/api/core/users/me/holding-columns' && m === 'PUT') {
-      const body = JSON.parse(req.postData() ?? '{}')
-      puts.push({ path: p, columns: body.columns })
-      return route.fulfill({ json: { holdingColumns: { columns: body.columns } } })
-    }
     // 公開的讀取 POST：ROE 2330 是 15.2（%）、0056（ETF）沒有；報價一律 100
     if (p === '/api/core/screener/values' && m === 'POST') {
       const body = JSON.parse(req.postData() ?? '{}')
@@ -62,7 +48,6 @@ const mock = async (ctx) => {
     return route.abort()
   })
 }
-const axe = async page => (await new AxeBuilder({ page }).include('.metric-column-picker').analyze()).violations.map(v => `${v.id}(${v.nodes.length})`).join(',') || '0'
 
 const browser = await chromium.launch()
 const storageState = await signedInState(browser, base, mock)
@@ -73,64 +58,10 @@ const open = async (ctx, path) => {
   await page.addStyleTag({ content: '#nuxt-devtools-container{display:none!important}' })
   return page
 }
-// 搜「ROE」、點近四季那一列（英文縮寫要搜得到，第三欄要有東西可以點）
-const pickRoe = async (page, dialog, label = ROE_LABEL) => {
+// 搜「ROE」、點那一個期別的列（英文縮寫要搜得到）
+const pickRoe = async (page, dialog, label) => {
   await dialog.getByRole('textbox', { name: '搜尋指標名稱' }).fill('ROE'); await page.waitForTimeout(300)
   await dialog.locator('.indicator-dialog__item', { hasText: label }).first().click(); await page.waitForTimeout(1500)
-}
-
-const HOLDINGS_COLUMNS = false
-if (HOLDINGS_COLUMNS) {
-console.log(`自訂欄位「新增指標」（1440；預期欄名「${ROE_LABEL}」）`)
-{
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState })
-  await mock(ctx)
-  const page = await open(ctx, '/holdings/columns')
-  const button = page.getByRole('button', { name: '新增指標' })
-  check(await button.isVisible() && await page.getByRole('button', { name: '新增公式' }).isVisible(), '工具列有「新增指標」與「新增公式」兩顆')
-  await button.click(); await page.waitForTimeout(800)
-  const dialog = page.getByRole('dialog', { name: '新增指標' })
-  check(await dialog.isVisible(), '按「新增指標」開挑選器')
-  await page.mouse.move(0, 0); await page.waitForTimeout(400)
-  const violations = await axe(page)
-  check(violations === '0', `挑選器 axe 0（${violations}）`)
-  if (dir) await page.screenshot({ path: `${dir}/metric-picker-1440.png` })
-  await pickRoe(page, dialog)
-  const saved = puts.at(-1)?.columns.at(-1)
-  check(saved?.formula === '=METRIC("roe.TTM")' && saved.format === 'percent' && saved.decimals === 2 && saved.label === ROE_LABEL.slice(0, 20), `存成 =METRIC("roe.TTM")、百分比、2 位（${JSON.stringify(saved)}）`)
-  check(!(await dialog.isVisible()), '挑完對話框關掉')
-  const letter = String.fromCharCode(65 + puts.at(-1).columns.length - 1)
-  const cells = await page.evaluate(label => {
-    const headers = [...document.querySelectorAll('thead th')].map(th => th.textContent.trim())
-    const index = headers.findIndex(text => text.includes(label))
-    return [...document.querySelectorAll('tbody tr')].map(tr => `${tr.querySelector('th, td')?.textContent.trim()}｜${tr.children[index]?.textContent.trim()}`)
-  }, ROE_LABEL)
-  check(cells.some(text => text.includes('2330') && text.endsWith('15.20%')) && cells.some(text => text.includes('0056') && text.endsWith('－')), `新欄：2330 是 15.20%、0056（ETF 沒有這個指標）是「－」（${cells.join('；')}）`)
-  check(await page.evaluate(label => document.activeElement?.closest('th')?.textContent.includes(label) ?? false, ROE_LABEL), `焦點移到新的表頭（${letter} 欄）`)
-  if (dir) await page.screenshot({ path: `${dir}/metric-column-1440.png` })
-  const putCount = puts.length
-  await button.click(); await page.waitForTimeout(800)
-  await pickRoe(page, dialog)
-  check(puts.length === putCount && await page.locator('.el-message', { hasText: '已經在表格裡' }).count() > 0, '再挑同一個：提示「已經在表格裡」，不存')
-  await ctx.close()
-}
-
-console.log('自訂欄位「新增指標」（375）')
-{
-  const ctx = await browser.newContext({ viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true, storageState })
-  await mock(ctx)
-  const page = await open(ctx, '/holdings/columns')
-  const button = page.getByRole('button', { name: '新增指標' })
-  await button.click(); await page.waitForTimeout(800)
-  const box = await page.locator('.el-dialog.metric-column-picker').boundingBox()
-  check(box && Math.round(box.x) === 0 && Math.round(box.width) === 375 && Math.round(box.height) === 800, `手機滿版（${box && [box.x, box.y, box.width, box.height].map(Math.round).join('／')}）`)
-  check(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) === 0, '沒有橫向捲動')
-  if (dir) await page.screenshot({ path: `${dir}/metric-picker-375.png` })
-  await page.keyboard.press('Escape'); await page.waitForTimeout(600)
-  check(await page.evaluate(() => document.activeElement?.textContent?.trim()) === '新增指標', 'Esc 關掉之後焦點回到「新增指標」')
-  await ctx.close()
-}
-
 }
 
 console.log('觀察清單「＋ 新增欄位」（1440）')
