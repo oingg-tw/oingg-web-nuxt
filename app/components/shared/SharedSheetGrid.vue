@@ -712,7 +712,7 @@ const cellStyle = (c: number, column: SheetColumn<R>) => ({
                 scope="col"
                 role="columnheader"
                 :aria-sort="ariaSort(column)"
-                :aria-haspopup="columnMenu && column.copyable !== false ? 'dialog' : undefined"
+                :aria-haspopup="columnMenu && column.copyable !== false ? 'menu' : undefined"
                 :aria-expanded="columnMenu && column.copyable !== false ? menu.open && menu.key === column.key : undefined"
                 :tabindex="active.r === -1 && active.c === c ? 0 : -1"
                 :data-r="-1"

@@ -114,12 +114,12 @@ const choose = async (page, index, name) => {
 }
 const removeLastColumn = async (page) => {
   await page.locator('.smt-table-view .screener-result-table__head').last().click()
-  await page.locator('.column-menu:visible').getByRole('button', { name: '移除這一欄' }).click()
+  await page.locator('.column-menu:visible').getByRole('menuitem', { name: /移除這一欄/ }).click()
   await page.waitForTimeout(1500)
 }
 const sortLastColumn = async (page) => {
   await page.locator('.smt-table-view .screener-result-table__head').last().click()
-  await page.locator('.column-menu:visible').getByRole('button', { name: '由大到小' }).click()
+  await page.locator('.column-menu:visible').getByRole('menuitem', { name: /由大到小/ }).click()
   await page.waitForTimeout(1800)
 }
 async function addColumn(page, name) {

@@ -169,7 +169,7 @@ console.log('\n== 欄位沒存成功（普通股）')
   const { ctx, page } = await openSaved(target, log)
   const patches = () => log.filter(line => line.startsWith('column-patch')).length
   await page.locator('.smt-table-view .screener-result-table__head').last().click()
-  await page.locator('.column-menu:visible').getByRole('button', { name: '移除這一欄' }).click()
+  await page.locator('.column-menu:visible').getByRole('menuitem', { name: /移除這一欄/ }).click()
   await page.waitForTimeout(1200)
   check(patches() === 1, '移除一欄當下就存（這次假裝失敗）', `${patches()} 次`)
   await page.locator('.condition-pill__remove').last().click()

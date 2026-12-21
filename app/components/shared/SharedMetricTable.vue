@@ -819,7 +819,7 @@ watch(() => props.loading, (loading, wasLoading) => {
            whatever order the server returned it in. -->
       <el-table-column prop="symbol" label="代號" width="90" fixed class-name="screener-result-table__code" :sortable="sortMode === 'client' ? true : 'custom'">
         <template #header>
-          <button type="button" class="screener-result-table__head screener-result-table__head--start" data-field="symbol" aria-haspopup="dialog" :aria-expanded="menu.open && menu.field === 'symbol'">
+          <button type="button" class="screener-result-table__head screener-result-table__head--start" data-field="symbol" aria-haspopup="menu" :aria-expanded="menu.open && menu.field === 'symbol'">
             <span class="screener-result-table__column-label">代號</span><SharedSortIcon :state="activeSort.field === 'symbol' ? activeSort.order : null" /><span class="visually-hidden">{{ sortStateText('symbol') }}</span>
           </button>
         </template>
@@ -834,7 +834,7 @@ watch(() => props.loading, (loading, wasLoading) => {
            see ScreenerPageShell.vue's openRow). -->
       <el-table-column prop="name" label="名稱" :width="nameWidth" fixed sortable>
         <template #header>
-          <button type="button" class="screener-result-table__head screener-result-table__head--start" data-field="name" aria-haspopup="dialog" :aria-expanded="menu.open && menu.field === 'name'">
+          <button type="button" class="screener-result-table__head screener-result-table__head--start" data-field="name" aria-haspopup="menu" :aria-expanded="menu.open && menu.field === 'name'">
             <span class="screener-result-table__column-label">名稱</span><SharedSortIcon :state="activeSort.field === 'name' ? activeSort.order : null" /><span class="visually-hidden">{{ sortStateText('name') }}</span>
           </button>
         </template>
@@ -868,7 +868,7 @@ watch(() => props.loading, (loading, wasLoading) => {
         <template #header>
           <!-- 點表頭打開欄位選單（2026-10-22，SharedColumnMenu）：排序、移動、移除都在選單裡；表頭上沒有直接刪除的 X
                （2026-10-21 使用者拿掉的，一按就刪）。排序的箭頭是 SharedSortIcon，el-table 自己的箭頭藏起來（見 CSS） -->
-          <button type="button" class="screener-result-table__head" :class="{ 'screener-result-table__head--start': column.wide }" :data-field="column.field" aria-haspopup="dialog" :aria-expanded="menu.open && menu.field === column.field">
+          <button type="button" class="screener-result-table__head" :class="{ 'screener-result-table__head--start': column.wide }" :data-field="column.field" aria-haspopup="menu" :aria-expanded="menu.open && menu.field === column.field">
             <span class="screener-result-table__column-label">{{ shownLabel(column) }}</span><SharedSortIcon :state="activeSort.field === column.field ? activeSort.order : null" /><span class="visually-hidden">{{ sortStateText(column.field) }}</span>
           </button>
         </template>

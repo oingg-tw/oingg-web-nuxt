@@ -211,7 +211,7 @@ for (const target of PAGES) {
   const firstSymbol = () => page.locator('.smt-table-view .el-table__body tbody tr').first().locator('td').first().textContent().then(text => text?.trim() ?? '')
   const symbolBefore = await firstSymbol()
   await page.locator('.smt-table-view .screener-result-table__head', { hasText: target.sortColumn }).first().click()
-  await page.locator('.column-menu:visible').getByRole('button', { name: '由大到小' }).click()
+  await page.locator('.column-menu:visible').getByRole('menuitem', { name: /由大到小/ }).click()
   let symbolAfter = symbolBefore
   for (const start = Date.now(); Date.now() - start < 30000; await page.waitForTimeout(300)) {
     symbolAfter = await firstSymbol()

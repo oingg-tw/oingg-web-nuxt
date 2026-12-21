@@ -1,6 +1,6 @@
 // Windows 高對比（forced-colors: active）下，「選中」「目前」「今天」「走到哪」還分得出來（2026-12-15，使用者給的元件指南「強制色彩環境契約」）：
 // 系統把作者的底色換成 Canvas，只靠底色表示狀態的元件會跟旁邊一模一樣。每一種挑一頁，比選中的跟沒選中的底色（或開關的圓鈕跟軌道）：
-//   分段鈕（/rank 的卡片）、晶片（/rank/roe 手機的換指標）、開關（篩選的「顯示期別」）、表頭選單的分段鈕（篩選結果表）、
+//   分段鈕（/rank 的卡片）、晶片（/rank/roe 手機的換指標）、開關（篩選的「顯示期別」）、表頭選單目前的那一項（篩選結果表）、
 //   月曆的今天（/calendar）、課程的步驟線（新手專區第 1 堂）；
 //   輸入框、下拉的框與聚焦（同日：都是內陰影，系統會拿掉，改畫外框線）；
 //   圖表的深淺跟系統那組配色走、不看網站的設定（useAppTheme.ts）；底色本身就是內容的東西留著顏色（.app-keep-colors：課程插畫的底板、
@@ -54,13 +54,18 @@ const canvas = page => page.evaluate(() => getComputedStyle(document.body).backg
   check(first.checked !== second.checked, '開關：點了會換狀態')
   for (const state of [first, second]) check(state.knob !== state.core, `開關${state.checked ? '開' : '關'}：圓鈕 ${state.knob} 跟軌道 ${state.core} 不同`)
   check(first.core !== second.core, `開關：開與關的軌道不同（${first.core}、${second.core}）`)
-  // 表頭選單（手畫的分段鈕，2026-12-15）：按下的那格跟旁邊的不同
-  await page.locator('.screener-result-table__head:not(.screener-result-table__head--start):visible').first().click()
+  // 表頭選單（2026-12-21 換回清單）：目前的那一項跟旁邊的不同。先照第一個數字欄由大到小排，再打開同一欄看
+  const menuHead = page.locator('.screener-result-table__head:not(.screener-result-table__head--start):visible').first()
   const menu = page.locator('.column-menu:visible')
+  await menuHead.click()
   await menu.waitFor({ timeout: 5000 })
-  const pressed = await bg(menu.locator('[aria-pressed="true"]').first())
-  const unpressed = await bg(menu.locator('[aria-pressed="false"]').first())
-  check(pressed !== unpressed, `表頭選單的分段鈕：按下 ${pressed}、沒按 ${unpressed}`)
+  await menu.getByRole('menuitem', { name: /由大到小/ }).click()
+  await page.waitForTimeout(1500)
+  await menuHead.click()
+  await menu.waitFor({ timeout: 5000 })
+  const currentItem = await bg(menu.locator('.column-menu__item.is-current').first())
+  const otherItem = await bg(menu.locator('.column-menu__item:not(.is-current):not([aria-disabled="true"])').last())
+  check(currentItem !== otherItem, `表頭選單目前的那一項：${currentItem}、其他 ${otherItem}`)
   await page.keyboard.press('Escape')
   check(await page.locator('.sort-icon:visible').first().evaluate(el => getComputedStyle(el).forcedColorAdjust) === 'none', '排序的三角形留著透明的邊框（不變成方塊）')
   // 挑指標：目前的分類跟其他分類不同；對話框有外框（打開時在聚焦狀態，Element 那時寫死 outline: none）

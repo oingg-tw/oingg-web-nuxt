@@ -207,7 +207,7 @@ function toggle(symbol: string, event?: MouseEvent) {
         <el-table-column label="名稱" prop="symbol" :min-width="NAME_MIN_WIDTH">
           <!-- 點表頭打開排序選單（同指標檢視）；靠左的欄圖示在欄名後面 -->
           <template #header>
-            <button type="button" class="symbol-table__head" aria-haspopup="dialog" :aria-expanded="menu.open && menu.key === 'symbol'" @click="openMenu('symbol', $event)">
+            <button type="button" class="symbol-table__head" aria-haspopup="menu" :aria-expanded="menu.open && menu.key === 'symbol'" @click="openMenu('symbol', $event)">
               名稱<SharedSortIcon :state="sort.key === 'symbol' ? sort.order : null" /><span class="visually-hidden">{{ sortStateText('symbol') }}</span>
             </button>
           </template>
@@ -227,7 +227,7 @@ function toggle(symbol: string, event?: MouseEvent) {
           <!-- 靠右的欄圖示在前：欄名跟下面的數字對齊。併成兩行的格子，表頭也是兩顆按鈕，各排各的 -->
           <template #header>
             <span class="symbol-table__stack">
-              <button v-for="item in stackOf(column)" :key="item.key" type="button" class="symbol-table__head" aria-haspopup="dialog" :aria-expanded="menu.open && menu.key === item.key" @click="openMenu(item.key, $event)">
+              <button v-for="item in stackOf(column)" :key="item.key" type="button" class="symbol-table__head" aria-haspopup="menu" :aria-expanded="menu.open && menu.key === item.key" @click="openMenu(item.key, $event)">
                 {{ item.label }}<SharedSortIcon :state="sort.key === item.key ? sort.order : null" /><span class="visually-hidden">{{ sortStateText(item.key) }}</span>
               </button>
             </span>
