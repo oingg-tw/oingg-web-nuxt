@@ -26,6 +26,13 @@ html {
   text-size-adjust: 100%;
 }
 
+/* 手機瀏覽器點下去的高亮不畫（Android Chrome 是半透明淡藍；2026-12-22，使用者：「現在 個股 目錄展開後關閉 會把hover狀態帶下去，
+   造成藍色的閃動」）。它蓋在被點的東西上，那個東西接著滑走或淡出時，它跟著移動、卻不跟著淡掉：底部「目錄」收起時整條標題列帶著藍色
+   沉下去，頁首滑層的返回鈕帶著它滑走，對話框淡掉後「關閉」那裡還留一條藍色。按鈕有自己按下的樣子，連結點了就換頁 */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* 全站對話框上限 85vh＋內部捲動：2026-09-15 手機（390×780）量到 F-Score 徽章對話框 840px 高、關閉鈕在摺線下按不到。寫在全域不寫
    各自的 scoped：append-to-body 把對話框 teleport 出帶 scope 屬性的祖先，:deep(.el-dialog) 永遠配不到。flex column＋min-height: 0 是
    __body 的 overflow-y: auto 在 flex 容器裡生效的條件。鍵盤打開時彈窗在鍵盤以上的空間置中，高度也扣掉鍵盤（--app-keyboard-inset） */

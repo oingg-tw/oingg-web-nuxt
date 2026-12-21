@@ -35,6 +35,7 @@ check(meta.includes('viewport-fit=cover'), `viewport-fit=cover（${meta}）`)
 check(!/maximum-scale|user-scalable/.test(meta), '沒有鎖住放大（WCAG 1.4.4）')
 check(await page.locator('.mobile-header__btn').first().evaluate(el => getComputedStyle(el).touchAction) === 'manipulation', '按鈕連按不會放大，雙指放大照舊')
 check(await page.evaluate(() => getComputedStyle(document.documentElement).webkitTextSizeAdjust) === '100%', '橫拿時字不會自己變大')
+check(await page.locator('.mobile-header__btn').first().evaluate(el => getComputedStyle(el).webkitTapHighlightColor) === 'rgba(0, 0, 0, 0)', '點下去不畫瀏覽器的藍色高亮（它會跟著滑走的面板、淡出的對話框走）')
 
 console.log('鍵盤高度')
 await setViewport(KEYBOARD)
