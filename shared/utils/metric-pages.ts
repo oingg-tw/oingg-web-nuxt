@@ -391,6 +391,8 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   dividendYield: 'dividend', cashDividendYield: 'dividend', liveCashDividendYield: 'dividend', dividendPerShare: 'dividend', liveDividendPerShare: 'dividend',
   // 下一次股利三欄（2026-12-15）：年度股利那張表寫著除息日與發放日
   nextDividendEventDate: 'dividend', nextDividendEventKind: 'dividend', nextDividendCashPerShare: 'dividend',
+  // 連續配息年數（2026-12-21）：配股配息頁的答句寫著它；現金股利卡片本來就連過去，個股輪廓的股東回饋表與篩選格子漏了
+  consecutiveDividendYears: 'dividend',
   threeMarginsRising: 'margins',
   // 三率三升拆成的三支雙升（2026-12-09，數據中台 29ee517：個股輪廓的體質改善改由這三支組成）：財報三率頁畫的就是這三個比率的單季數字與三率三升
   grossMarginRising: 'margins', operatingMarginRising: 'margins', netProfitMarginRising: 'margins',
