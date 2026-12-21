@@ -93,6 +93,12 @@ export function sixDimensionAxes(breakdown: Pick<RadarBreakdown, 'axes'> | null 
   })
 }
 
+// 指標頁頁尾連回個股輪廓（2026-12-22，#factor-pages）：這家公司的哪個面向用到這一頁的數字。照它自己的明細（一般業與金融保險業的組成不同，
+// 改讀別支的算那一支），組成指標連到哪一頁照 slugOf（stockMetricPath 的對照，0／1 條件連到它看的數字頁）；面向不適用的沒有組成，不算
+export function axisUsingPage(breakdown: Pick<RadarBreakdown, 'axes'> | null | undefined, slug: string, slugOf: (metricCode: string) => string | null): string | null {
+  return sixDimensionAxes(breakdown).find(axis => axis.components.some(part => slugOf((part.substituteFieldId ?? part.fieldId).split('.')[0]!) === slug))?.label ?? null
+}
+
 // 一個面向的組成指標跟誰比（明細表分組列括號裡那一句）：都跟同產業比的才寫；跟全部上市櫃公司比的不寫。
 // 金融保險業的財務安全分五類、只跟同類比的那一套（financialType）只活了 2026-11-27 一個上午：同一天財務安全改成三支風險分數
 //（Zmijewski、Beneish、應計比率）、金融保險業整個面向不適用，數據中台把分類比拿掉。不適用的面向沒有組成（sixDimensionAxes），這裡自然不寫

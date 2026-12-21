@@ -151,6 +151,8 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
       { label: '盈餘發放率', perspective: '占比', to: code => `/stock/${code}/dividend-payout-ratio`, hook: '這一年賺的錢，發了幾成出去' },
       // 股東回饋組成 2026-12-08 併進這一頁（圖是現金股利與買回疊起來的長條），hook 兩件事一起講
       { label: '股東總回饋率', perspective: '相對股價', to: code => `/stock/${code}/shareholder-yield`, hook: '除了現金股利，公司買回自己的股票也算還錢給股東；各占多少也在這一頁' },
+      // 個股輪廓的組成指標（2026-12-22，#factor-pages）
+      { label: '綜合股份發行', perspective: '占比', to: code => `/stock/${code}/composite-share-issuance`, hook: '近一年發新股與發股利、買回相抵：正的是股權被稀釋，負的是把錢還給股東' },
       { label: '現金流量股利保障倍數', perspective: '倍數', to: code => `/stock/${code}/dividend-coverage-ratio`, hook: '賺到的現金夠不夠支撐配息；拉長到 3、5、10 年，景氣好的年和差的年一起算' },
       // 2026-11-15：型錄分類是股東政策，放這一組；接在股東回饋組成後面，買回的庫藏股有沒有註銷、增資稀釋多少，看的是同一件事
       { label: '股本變化年增率', perspective: '成長率', to: code => `/stock/${code}/share-count-growth`, hook: '股數比一年前多還是少：增資、配股變多，註銷庫藏股、減資變少' }
@@ -183,6 +185,8 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
       { label: '財報三率', perspective: '組成', to: code => `/stock/${code}/margins`, hook: '三個比率一起看，錢是在哪一關被吃掉的' },
       { label: '毛利率', perspective: '占比', to: code => `/stock/${code}/gross-margin`, hook: '同樣賣一百元，扣掉成本後留下幾元' },
       { label: '營業利益率', perspective: '占比', to: code => `/stock/${code}/operating-margin`, hook: '本業每一百元營業額，最後留下幾元' },
+      // 個股輪廓的組成指標（2026-12-22，#factor-pages）
+      { label: '營業利益率波動', to: code => `/stock/${code}/operating-margin-volatility`, hook: '近 8 季的單季營業利益率上下差多少' },
       // 月營收（2026-09-28「月營收 也要從 metrics 可以被釘選」）。同一天它從側邊欄的固定列拿掉了
       // （「月營收從 sidebar 固定的部分移除」），所以這裡是它唯一的入口——想看的人自己釘，不再有
       // 固定區與我釘的指標各出現一次的重複。
@@ -243,6 +247,8 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
     children: [
       { label: '每股盈餘', perspective: '每股', to: code => `/stock/${code}/eps`, hook: '每一股賺多少，新聞上最常講的那個數字' },
       { label: '淨利成長年增率', perspective: '成長率', to: code => `/stock/${code}/net-income-growth`, hook: '營收成長不一定等於獲利成長，這一項看的是後者' },
+      // 個股輪廓的組成指標（2026-12-22，#factor-pages）
+      { label: '標準化未預期盈餘', to: code => `/stock/${code}/sue`, hook: '這一季淨利比去年同季的變化，是過去八季這類變化的幾個標準差' },
       { label: '稅後淨利率', perspective: '占比', to: code => `/stock/${code}/net-profit-margin`, hook: '營業額最後有幾成變成獲利' },
       { label: '每股稅前淨利', perspective: '每股', to: code => `/stock/${code}/pretax-income`, hook: '繳稅之前的獲利' },
       { label: '每股所得稅費用', perspective: '每股', to: code => `/stock/${code}/income-tax-expense`, hook: '這一年繳了多少稅。有時候是負的，那是所得稅利益' }
@@ -255,7 +261,7 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
   {
     label: '現金流',
     section: '現金與週轉',
-    answer: '帳上的獲利有多少變成真的現金。利潤是算出來的，現金是收到的，下面每一項都在量這兩者差多遠。',
+    answer: '帳上的獲利有多少變成真的現金，收到的現金有沒有變多、發完股利還剩多少。利潤是算出來的，現金是收到的。',
     children: [
       { label: '營業現金流對淨利比', perspective: '占比', to: code => `/stock/${code}/ocf-to-net-income`, hook: '帳面賺一元，實際收到幾元現金' },
       { label: '現金流量的組成', perspective: '組成', to: code => `/stock/${code}/cash-flow-composition`, hook: '現金從哪裡來、花到哪裡去：營業、借錢、買設備、發股利各占多少' },
@@ -263,7 +269,10 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
       { label: '營業現金流利潤率', perspective: '占比', to: code => `/stock/${code}/ocf-margin`, hook: '每一百元營業額，變成本業現金的有幾元' },
       { label: '自由現金流利潤率', perspective: '占比', to: code => `/stock/${code}/fcf-margin`, hook: '每一百元營業額，扣掉買設備的錢還剩幾元現金' },
       { label: '應計項目比率', perspective: '占比', to: code => `/stock/${code}/accruals-ratio`, hook: '獲利裡有多少還只是帳上的數字，錢沒真的收到' },
-      { label: '資本支出占營收比', perspective: '占比', to: code => `/stock/${code}/capex-to-revenue`, hook: '把多少錢拿去買設備蓋廠房。那些錢就不會變成股利' }
+      { label: '資本支出占營收比', perspective: '占比', to: code => `/stock/${code}/capex-to-revenue`, hook: '把多少錢拿去買設備蓋廠房。那些錢就不會變成股利' },
+      // 個股輪廓的組成指標（2026-12-22，#factor-pages）
+      { label: '每股營業現金流成長年增率', perspective: '成長率', to: code => `/stock/${code}/ocf-per-share-growth`, hook: '近四季每一股收到的本業現金，比一年前多了幾 %' },
+      { label: '現金再投資比率', perspective: '占比', to: code => `/stock/${code}/cash-reinvestment-ratio`, hook: '一年的本業現金發完股利還剩多少，占長期資本幾 %' }
     ]
   },
   // 營運資金。六支是一條恆等鏈，可以自己驗算（2330 TTM 實測閉合到分）：

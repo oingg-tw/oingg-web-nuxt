@@ -16,6 +16,8 @@ const props = defineProps<{
   // 上市櫃日（YYYY-MM-DD），只有用到股價的指標（河流圖那幾頁）傳。2026-10-17 6498 久禾光：2025-05-20 才上櫃，之前 7 季財報在 MOPS
   // 有、股價沒有，pbRatio 是 missing_input，原本寫「無法計算」讀起來像資料出錯
   listedOn?: string | null
+  // 期間的名字，預設照期別（單季、近四季）。型錄寫了回看期間的（近 1 年、近 8 季，2026-12-22 個股輪廓的組成指標）期別是 Q、數字不是單季，傳期間
+  basis?: string
   // 組成畫在指標頁的（partsOnPage，2026-12-08：股東總回饋率、每股營業費用，原本各有一頁組成）：多成分欄。只寫各項加起來等於這一支的期別
   //（metricComposition，同圖），拆不開的寫「－」、底下那一列寫為什麼。只有一項有數字的不加欄：那一欄跟這一支一模一樣（沒買回庫藏股的股東總回饋率）
   partCodes?: string[]
@@ -31,7 +33,7 @@ const points = computed(() => metricHistoryPoints(historyTableRows(props.entries
   !(props.listedOn && entry.point?.value === null && (entry.point.knowledgeDate ?? '') < props.listedOn)))
 const text = computed(() => {
   const list = points.value
-  return historyTableText({ ...props, basis: timeframeLabel(props.timeframe), count: list.length, from: list.length ? periodLabel(list.at(-1)!, props.timeframe) : '', to: list.length ? periodLabel(list[0]!, props.timeframe) : '' })
+  return historyTableText({ ...props, basis: props.basis ?? timeframeLabel(props.timeframe), count: list.length, from: list.length ? periodLabel(list.at(-1)!, props.timeframe) : '', to: list.length ? periodLabel(list[0]!, props.timeframe) : '' })
 })
 const partTable = computed(() => (props.partCodes ? compositionTableColumns(props.entries, props.metricCode, props.partCodes, props.negatedPartCodes) : null))
 const partColumns = computed(() => partTable.value?.columns ?? [])

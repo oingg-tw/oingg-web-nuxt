@@ -210,6 +210,17 @@ export const METRIC_PAGES: MetricPageDefinition[] = [
   { slug: 'ocf-margin', metricCode: 'ocfMargin', timeframe: 'TTM', topic: '營業現金流利潤率', titleKeywords: 'OCF 利潤率營收轉現金比率' },
   { slug: 'fcf-margin', metricCode: 'fcfMargin', compareMetricCode: 'ocfMargin', timeframe: 'TTM', topic: '自由現金流利潤率', titleKeywords: 'FCF 利潤率自由現金流占營收比', related: ['ocf-margin', 'capex-to-revenue'] },
 
+  // ── 個股輪廓的組成指標（2026-12-22，使用者：「組成指標頁照建議做」，設計 https://claude.ai/artifact/6x3BSzvKavHYZCdGScT3gL #factor-pages）──
+  // 有季度歷史的 7 支，加上「企業價值對營業現金流比在最高 1/5 連續 6 個月」看的那個數字。只寫數字與期間，百分位只在個股輪廓頁；
+  // 頁尾連回個股輪廓（照這家公司自己的明細，StockMetricDetailPage）。月頻、每日的幾支等數據中台給歷史；0／1 條件不做頁，連到它看的數字頁（METRIC_PAGE_ALIASES）。
+  // 近 1 年、近 8 季是型錄的名稱後綴（期別是 Q，數字不是單季），模板讀後綴寫期間。估值倍數的三支（evToSales、evToOcf、priceToResearchRatio）
+  // 型錄還沒有說明（2026-12-22），沒有說明就不開頁：數據中台補上後加 ev-to-sales、ev-to-ocf、price-to-research 三頁，與 evToOcfTopFifth6m 的對照
+  { slug: 'ocf-per-share-growth', metricCode: 'ocfPerShareGrowthRate', timeframe: 'TTM', topic: '每股營業現金流成長年增率', titleKeywords: '每股營業現金流成長年增率', related: ['ocf-to-net-income'] },
+  { slug: 'cash-reinvestment-ratio', metricCode: 'cashReinvestmentRatio', timeframe: 'TTM', topic: '現金再投資比率', titleKeywords: '現金再投資比率逐季數據', related: ['dividend-coverage-ratio', 'capex-to-revenue'] },
+  { slug: 'sue', metricCode: 'sue', timeframe: 'Q', topic: '標準化未預期盈餘', titleKeywords: 'SUE 標準化未預期盈餘', related: ['net-income-growth', 'eps'] },
+  { slug: 'operating-margin-volatility', metricCode: 'operatingMarginVolatility8q', timeframe: 'Q', topic: '營業利益率波動', titleKeywords: '營業利益率波動逐季數據', related: ['operating-margin'] },
+  { slug: 'composite-share-issuance', metricCode: 'compositeShareIssuance1y', timeframe: 'Q', topic: '綜合股份發行', titleKeywords: '綜合股份發行逐季數據', related: ['shareholder-yield', 'share-count-growth'] },
+
   // ── 損益表那一條鏈（2026-09-25）── 由下而上做的分組：量哪些申報值相加會閉合，長出來的就是損益表本身——營收 −營業成本 = 毛利
   // −營業費用 = 營業利益 ＋業外 = 稅前 −稅 −少數股權 = EPS；全是恆等式不是相關性（/dividend-source 在投信投顧法下說得出口的同一個理由）。
   // 營業費用＝推銷＋管理＋研發＋預期信用減損；業外＝利息收入＋其他收入＋其他利益損失＋權益法 −財務成本（財務成本以正數申報，該減）。
@@ -426,7 +437,9 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   // 算它們的那幾個月畫在那裡。現金再投資比率、現金流量比率、長期資金適合率、盈再率沒有對應的頁，點了是整列
   exDividendFillDays: 'dividend-fill', revenueToRecordHigh: 'monthly-revenue', consecutiveRevenueGrowthMonths: 'monthly-revenue-growth',
   // 最近一次除權息日（2026-12-21，數據中台：填權息天數從這一天算起）：填權填息頁逐次列著除權息日
-  latestExDividendDate: 'dividend-fill'
+  latestExDividendDate: 'dividend-fill',
+  // 個股輪廓的 0／1 條件（2026-12-22，#factor-pages 甲）：不做頁，連到它看的那個數字。營收年增連四季看的是單季營收年增率，那四季就在營收成長年增率頁的表上
+  revenueHighGrowth4q: 'revenue-growth'
 }
 
 // 併進母頁的頁：舊網址 301 到母頁（[slug].vue），釘在速覽的卡片換成母頁（useStockPinnedMetrics）。股東回饋組成、營業費用組成 2026-12-08

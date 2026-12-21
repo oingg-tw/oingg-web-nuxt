@@ -1,7 +1,7 @@
 // 個股輪廓（app/utils/six-dimensions.ts）：固定的軸序、雷達圖的座標（缺值的軸不連線）、答句。
 // Run: node scripts/check-six-dimensions.mjs（pnpm selfcheck 會跑）
 import assert from 'node:assert/strict'
-import { PROFILE_AXES_TEXT, SIX_DIMENSIONS, percentileLabel, percentileText, radarGeometry, radarSlot, sixDimensionAxes, sixDimensionChartAxes, sixDimensionMissingLabel, sixDimensionNullText, sixDimensionScopeNote, sixDimensionScopeText, sixDimensionsAnswer, sixDimensionsAriaLabel, profileTotal, profileTotalText, profileTotalNullText } from '../app/utils/six-dimensions.ts'
+import { PROFILE_AXES_TEXT, SIX_DIMENSIONS, percentileLabel, percentileText, radarGeometry, radarSlot, sixDimensionAxes, sixDimensionChartAxes, sixDimensionMissingLabel, sixDimensionNullText, sixDimensionScopeNote, sixDimensionScopeText, sixDimensionsAnswer, sixDimensionsAriaLabel, profileTotal, profileTotalText, profileTotalNullText, axisUsingPage } from '../app/utils/six-dimensions.ts'
 
 const axis = (metricCode, value, nullReason = null) => ({ metricCode, value, nullReason, components: [] })
 // 上游的順序亂掉、多給（舊快取裡的 valuePercentile、不認得的）、少給一支：照固定的六個軸排，多的不畫，沒有的當沒有值
@@ -148,5 +148,22 @@ assert.ok(sixDimensionsAnswer(sample.map(item => ({ ...item, value: item.label =
 
 assert.equal(sixDimensionsAriaLabel('範例', financial), '範例個股輪廓雷達圖：成長動能 82、價格趨勢 91、體質改善 不適用、財務安全 不適用、股東回饋 38、估值倍數 不適用')
 assert.equal(sixDimensionsAriaLabel('範例', sample.map(item => (item.label === '體質改善' ? { ...item, value: null, nullReason: 'missing_input' } : item))), '範例個股輪廓雷達圖：成長動能 82、價格趨勢 91、體質改善 無法計算、財務安全 23、股東回饋 38、估值倍數 55')
+
+
+// 指標頁頁尾連回個股輪廓：照這家公司的明細、改讀的算那一支、0／1 條件照對照連到數字頁、不適用的面向不算
+const { metricPageSlug } = await import('../shared/utils/metric-pages.ts')
+const comp = (fieldId, substituteFieldId = null) => ({ ...part('market'), fieldId, substituteFieldId })
+const own = { axes: [
+  { metricCode: 'growthMomentumPercentile', value: 60, nullReason: null, components: [comp('revenueHighGrowth4q.Q')] },
+  { metricCode: 'financialSafetyPercentile', value: null, nullReason: 'not_applicable_industry', components: [comp('accrualsRatio.TTM')] },
+  { metricCode: 'shareholderReturnPercentile', value: 40, nullReason: null, components: [comp('compositeShareIssuance1y.Q')] },
+  { metricCode: 'valuationPercentile', value: 55, nullReason: null, components: [comp('evToOcf.TTM', 'cashReinvestmentRatio.TTM')] }
+] }
+assert.equal(axisUsingPage(own, 'revenue-growth', metricPageSlug), '成長動能')
+assert.equal(axisUsingPage(own, 'composite-share-issuance', metricPageSlug), '股東回饋')
+assert.equal(axisUsingPage(own, 'cash-reinvestment-ratio', metricPageSlug), '估值倍數')
+assert.equal(axisUsingPage(own, 'accruals-ratio', metricPageSlug), null)
+assert.equal(axisUsingPage(own, 'eps', metricPageSlug), null)
+assert.equal(axisUsingPage(null, 'composite-share-issuance', metricPageSlug), null)
 
 console.log('PASS: six dimensions')

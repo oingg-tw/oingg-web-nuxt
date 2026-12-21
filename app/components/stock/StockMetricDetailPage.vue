@@ -2,6 +2,7 @@
 import type { RiverLatest, StockMetricPageResponse } from '#shared/types/stock-metric-page'
 import type { MetricsHistoryTimeframe } from '#shared/types/metrics-history'
 import type { RiverTimeframe } from '#shared/utils/metric-pages'
+import type { RadarBreakdown } from '~/utils/six-dimensions'
 // Explicit, not auto-imported: a newly added file under shared/ isn't picked up until the dev
 // server restarts, which showed up here as a live「findMetricCopy is not defined」500. The rest of
 // this component's own helpers are imported explicitly too.
@@ -78,8 +79,13 @@ const footerLinks = computed(() => [
   ...(learnStep.value ? [{ to: learnStep.value, label: `${guideTopic.value}怎麼看（新手專區）` }] : []),
   { to: `/stock/${code.value}/financial-statements`, label: `${stockShortName.value} ${code.value} 的財務報表原始數字` },
   ...(metricText.value?.referenceUrl ? [{ to: metricText.value.referenceUrl, label: `${guideTopic.value}的公開說明`, external: true }] : []),
-  ...related.map(item => ({ to: `/stock/${code.value}/${item.slug}`, label: item.topic }))
+  ...related.map(item => ({ to: `/stock/${code.value}/${item.slug}`, label: item.topic })),
+  ...(profileAxis.value ? [{ to: `/stock/${code.value}/six-dimensions`, label: `個股輪廓（${profileAxis.value}）` }] : [])
 ])
+// 個股輪廓用到這一頁的數字時，頁尾連回去，寫是哪個面向（2026-12-22，#factor-pages）：百分位只在個股輪廓頁，這裡不寫。照這家公司自己的明細，
+// 組成換版也跟著換；興櫃、讀不到的沒有這一條。lazy：瀏覽器換頁不等它，頁尾最後才補上
+const { data: radar } = useFetch<RadarBreakdown>(() => `/api/cached/stocks/${code.value}/radar-breakdown`, { key: () => `stock-profile-axis-${code.value}`, watch: [code], lazy: true })
+const profileAxis = computed(() => axisUsingPage(radar.value, slug.value, metricPageSlug))
 
 const copy = computed(() => findMetricCopy(metricCode.value))
 // 數值句裡的名字；頁面本身（標題、「是什麼」）仍用 topic。見 MetricPageDefinition.valueTopic。金控畫集團資本適足率時用它的名字
@@ -171,7 +177,10 @@ const valueTextOf = (value: number | null): string => metricCellText({ value, nu
 // reason（1101's FCF 轉換率 since the zero-denominator guard landed）. 無法計算 is the honest word.
 const latestValueText = computed(() => cellTextOf(latest.value?.point ?? null))
 
-const timeframeLabel = computed(() => TIMEFRAME_LABELS[metricPage.timeframe])
+// 型錄名稱後綴寫的回看期間（近 1 年、近 8 季；2026-12-22 個股輪廓的組成指標）：期別是 Q，數字卻不是單季，答句、歷年表與計算依據都寫期間。
+// 後綴還有「即時」「交易所」這類，只認「近」開頭的
+const windowLabel = computed(() => (metricEntry.value?.nameSuffix?.startsWith('近') ? metricEntry.value.nameSuffix : null))
+const timeframeLabel = computed(() => windowLabel.value ?? TIMEFRAME_LABELS[metricPage.timeframe])
 
 // 河流圖頁（本益比、股價淨值比）的答句、title、meta description 用圖的最後一點（2026-11-01，使用者選「摘要用圖的最新一點」：原本寫的是
 // 財報公告日那天的數字，5314 股價淨值比答句 10.89、圖上 10/30 是 17.26）。期別跟圖的切換同一個（v-model:timeframe）；圖自己的資料
@@ -234,6 +243,7 @@ const quarterlyLead = computed(() => {
   if (q && zeroNotListed.value) return `${stockShortName.value} ${q.fiscalYear}年第${q.fiscalQuarter}季的${metricPage.zeroText}`
   // 「（單季）」只在答句與 meta description，<title> 有自己的一份（字數預算）。近四季那一句本來就寫「近四季」（2026-10-23，使用者：
   //「要標清楚 到底是單季還是近四季」）
+  if (q && windowLabel.value) return `${stockShortName.value}截至 ${q.fiscalYear}年第${q.fiscalQuarter}季的${windowLabel.value}${valueTopic.value}為 ${valueTextOf(q.value)}`
   return q ? `${stockShortName.value} ${q.fiscalYear}年第${q.fiscalQuarter}季（單季）${valueTopic.value}為 ${valueTextOf(q.value)}${bankNote.value}` : null
 })
 
@@ -283,10 +293,10 @@ const titleKeywords = computed(() => {
   const q = latestQuarterly.value
   // 值是 0 的那一句不放進 <title>：兩頁（合約負債占總資產比、占股本比）會變成同一個標題，主題名稱也不見了
   if (!q || metricPage.valueTopic || zeroNotListed.value) return metricPage.titleKeywords
-  const quarterly = `${q.fiscalYear}年第${q.fiscalQuarter}季${valueTopic.value}為 ${valueTextOf(q.value)}`
-  if (!hasTrailingFigure.value) return quarterly
-  const full = `${quarterly}，近四季 ${latestValueText.value}`
+  const quarterly = `${q.fiscalYear}年第${q.fiscalQuarter}季${windowLabel.value ?? ''}${valueTopic.value}為 ${valueTextOf(q.value)}`
   const prefix = cjkLength(`${stockShortName.value} ${code.value} `)
+  if (!hasTrailingFigure.value) return prefix + cjkLength(quarterly) + TITLE_BRAND_COST <= TITLE_BUDGET ? quarterly : metricPage.titleKeywords
+  const full = `${quarterly}，近四季 ${latestValueText.value}`
   return prefix + cjkLength(full) + TITLE_BRAND_COST <= TITLE_BUDGET ? full : quarterly
 })
 
@@ -449,6 +459,7 @@ const { breadcrumbs } = useStockPageSeo({
       :short-name="stockShortName"
       :code="code"
       :listed-on="metricPage.riverKind ? profile?.listedDate?.toISOString().slice(0, 10) : null"
+      :basis="windowLabel ?? undefined"
       :part-codes="partCodes"
       :part-names="partNames"
       :negated-part-codes="partCodes && metricPage.negatedPartMetricCodes"
