@@ -43,7 +43,7 @@ export const REPLACED_METRICS: Record<string, string> = {
 // 存股與股利的 Chowder Number）。新範本等數據中台有上一輪景氣循環的完整資料再設計
 // 2026-11-24 官方篩選範本可以用分數了（使用者在業務中台：「開放分數型指標給新範本用」，新範本照數據中台回測第三輪）：套用後的條件照樣能看、
 // 能改範圍、能刪。挑選器：使用者同日改成「挑選器也可以，但是要請數據中臺研究是否有範圍選項可以選」，型錄裡帶 rangePresets 的那一支就放回挑選器
-//（ScreenerIndicatorPickerBody 的 hiddenInPicker），設定範圍那一步可以點選（ScreenerRangeEditor）。欄位範本照舊不能用（scripts/check-replaced-metrics.mjs）
+//（下面的 pickerHides），設定範圍那一步可以點選（ScreenerRangeEditor）。欄位範本照舊不能用（scripts/check-replaced-metrics.mjs）
 export const SCORE_METRICS = ['threeMarginsRising', 'piotroskiFScore', 'altmanZScore', 'altmanZDoublePrimeScore', 'ohlsonOScore', 'zmijewskiScore', 'beneishMScore', 'sue', 'sus']
 // 2026-11-25 窗口全站統一成 1／3／5／10 年（數據中台加 1、10 年版），使用者選「成長率四個都列、成本殖利率不列」：持股股利 3 年成長率
 // 放回挑選器（1、10 年版加進型錄就會出現），成本殖利率每個窗口都藏（1、10 年版的代號數據中台 11-25 給了，上 DEV 前先列，一出現就藏住）
@@ -58,6 +58,12 @@ export const SIX_DIMENSION_METRICS = ['growthMomentumPercentile', 'priceTrendPer
 // 選擇項目的搜尋框（200 個選項）與結果欄連到 /business-groups#c-代號 先前已做好
 // 成本殖利率 2026-12-09 四個年數合成 yieldOnCost 一支（數據中台 dbff04cd），舊的四支 2026-12-10 離開型錄（f03771fd）
 export const PICKER_UNLISTED_METRICS = ['yieldOnCost', ...SCORE_METRICS, 'foreignHoldingChange3m']
+
+// 挑選器藏哪幾支（ScreenerIndicatorPickerBody）：被換掉的、只藏不換的，以及單位是「分」、型錄還沒帶常用範圍的。分數照單位判斷，不照上面那張表
+//（2026-12-21：個股輪廓新組成的週 DIF 為正、營收年增連四季 20% 以上是 0／1、單位「分」，進型錄時沒有常用範圍，照表判斷就漏進了挑選器）。
+// 有常用範圍的分數就列（11-24）：三支雙升各有一個
+export const pickerHides = (metric: { key: string; unit?: string | null; rangePresets?: readonly unknown[] | null }): boolean =>
+  metric.unit === '分' || SCORE_METRICS.includes(metric.key) ? !metric.rangePresets?.length : metric.key in REPLACED_METRICS || PICKER_UNLISTED_METRICS.includes(metric.key)
 
 // 改名的欄位 id，整個 id 對（上面那張表是用指標對）：類股欄位 2026-11-16 從 sector.code 改叫 sector.name（詞彙檢核 X17 第 1 步，業務中台兩個都收，
 // 之後才用 migration 改寫存檔、再把 sector.code 改成真的代碼）。不放進上面那張表：它對的是型錄裡的指標，類股是網站自己加的。

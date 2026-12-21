@@ -1,7 +1,15 @@
 // 被藏起來的指標 → 留下來的那一支（app/utils/replaced-metrics.ts）要對得上型錄：兩邊都還在、單位一樣（條件的數字照搬才有意義）。
 // 上游改名（例如等著要改名的那 9 支）時這支會先紅。Run: 本機 dev（:3000）開著，node scripts/check-replaced-metrics.mjs
 import assert from 'node:assert/strict'
-import { PICKER_UNLISTED_METRICS, REPLACED_METRICS, SCORE_METRICS, SIX_DIMENSION_METRICS, replacedField, replacedFields } from '../app/utils/replaced-metrics.ts'
+import { PICKER_UNLISTED_METRICS, REPLACED_METRICS, SCORE_METRICS, SIX_DIMENSION_METRICS, pickerHides, replacedField, replacedFields } from '../app/utils/replaced-metrics.ts'
+
+// 挑選器：分數照單位判斷，有常用範圍才列（2026-12-21：新的 0／1 分數不在 SCORE_METRICS 那張表也要藏）
+assert.equal(pickerHides({ key: 'weeklyMacdDifPositive', unit: '分' }), true)
+assert.equal(pickerHides({ key: 'grossMarginRising', unit: '分', rangePresets: [{}] }), false)
+assert.equal(pickerHides({ key: 'piotroskiFScore', unit: '分', rangePresets: [] }), true)
+assert.equal(pickerHides({ key: 'roe', unit: '%' }), false)
+assert.equal(pickerHides({ key: 'yieldOnCost', unit: '%' }), true)
+assert.equal(pickerHides({ key: Object.keys(REPLACED_METRICS)[0], unit: '%' }), true)
 
 const base = process.env.BASE ?? 'http://localhost:3000'
 const catalog = await (await fetch(`${base}/api/hub/filter-schema`)).json()

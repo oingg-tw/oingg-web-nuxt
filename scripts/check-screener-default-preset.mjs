@@ -1,5 +1,5 @@
 // 篩選的預設值（2026-11-25，使用者要三種選法：預設範圍、預設值、自定義）：數據中台的 rangePresets 有 isDefault 時，新增條件一打開設定範圍
-// 就先按下它；分數型指標帶了範圍選項就回到挑選器（ScreenerIndicatorPickerBody 的 hiddenInPicker）。型錄還沒帶 isDefault 也測得了：
+// 就先按下它；分數型指標帶了範圍選項就回到挑選器（replaced-metrics.ts 的 pickerHides）。型錄還沒帶 isDefault 也測得了：
 // 先開別的頁面再用 router 切到篩選頁，讓目錄在瀏覽器讀（伺服器先讀好的目錄攔不到），攔下來替 Altman Z 塞兩個選項。
 //
 // Run: 本機 dev（:3000）開著，node scripts/check-screener-default-preset.mjs（BASE= 換伺服器）
