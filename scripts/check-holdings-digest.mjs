@@ -5,7 +5,6 @@ import assert from 'node:assert/strict'
 import { groupThousands } from '../shared/utils/number-format.ts'
 import { withExType } from '../shared/utils/business-shapes.ts'
 import { EX_TYPE_LABELS, monthDay, shortDayLabel } from '../app/utils/dividend-event.ts'
-import { RIVER_ZONE_NAMES } from '../app/utils/river-zone.ts'
 import { periodText, priceText, ratioText } from '../app/utils/capital-increases.ts'
 import { formatMoney } from '../shared/utils/number-format.ts'
 import { securityPath } from '../shared/utils/hub-slugs.ts'
@@ -13,11 +12,11 @@ import { negativeEventLabel, taipeiMinute } from '../app/utils/stock-news.ts'
 import { lotsText, sharesOf, transferMethodText } from '../app/utils/insider-transfers.ts'
 import {
   announcementSection, attentionSection, dispositionSection, eventSections, eventsNote, exRightsSection, insiderSection, meetingSection, monthRows,
-  nextDayWords, paidTodaySection, paymentSection, revenueSection, riverSection
+  nextDayWords, paidTodaySection, paymentSection, revenueSection
 } from '../app/utils/holdings-digest.ts'
 
 // 網站裡是自動匯入的
-Object.assign(globalThis, { groupThousands, formatMoney, securityPath, withExType, EX_TYPE_LABELS, monthDay, shortDayLabel, negativeEventLabel, taipeiMinute, RIVER_ZONE_NAMES, periodText, priceText, ratioText, lotsText, sharesOf, transferMethodText })
+Object.assign(globalThis, { groupThousands, formatMoney, securityPath, withExType, EX_TYPE_LABELS, monthDay, shortDayLabel, negativeEventLabel, taipeiMinute, periodText, priceText, ratioText, lotsText, sharesOf, transferMethodText })
 
 const dividend = fields => ({ symbol: '2330', exDividendDate: null, exRightsDate: null, paymentDate: null, stockDividendDistributionDate: null, payoutStatus: 'announced', cashDividend: null, stockDividendRatio: null, sharesHeld: 3000, sharesHeldIsEstimate: true, cashAmount: null, stockShares: null, fractionalShares: null, ...fields })
 const today = '2026-12-10'
@@ -70,17 +69,6 @@ assert.deepEqual(items(paymentSection([
   ['6488', '認購價 120 元', false, null, '繳款 12/1～12/11・每仟股可認購 85.4571 股', null]
 ])
 assert.equal(paymentSection([]), null)
-
-// 河道位置：0 破底、1 底層；比值在右邊（還沒有就只寫位置）；不認得的位置不列
-const bands = [
-  { symbol: '2454', peRatioRiverBand: 1, knowledgeDate: '2026-12-09', riverPeRatio: 11.8234 },
-  { symbol: '2303', peRatioRiverBand: 0, knowledgeDate: '2026-12-10' },
-  { symbol: '9999', peRatioRiverBand: 9, knowledgeDate: null }
-]
-const river = riverSection(bands)
-assert.equal(river.label, '本益比')
-assert.deepEqual(items(river), [['2303', null, true, null, '在近 5 年河流圖的破底', null], ['2454', '11.82 倍', true, null, '在近 5 年河流圖的底層', null]])
-assert.deepEqual(river.items.map(item => item.to), ['/stock/2303/pe-ratio', '/stock/2454/pe-ratio'])
 
 // 這個月入帳（照舊是表格）：今天的寫「今天」，金額沒有寫「－」，合計只加有的
 const month = monthRows([
@@ -159,10 +147,9 @@ assert.deepEqual(items(meetingSection({ latestGeneratedDate: '2026-12-09', entri
 // 沒有列的段落拿掉，其餘照給的順序
 assert.deepEqual(eventSections([dispositionSection(events), paidTodaySection([], today), revenueSection(events)]).map(section => section.key), ['disposition', 'revenue'])
 
-// 底下那一行：重大訊息到哪一刻（台北時間）、收盤資料（名單與河道裡最新的一天）；列出注意股或處置股才寫交易所的出處，括號寫是哪幾種
-assert.deepEqual(eventsNote(events, ['2026-12-08']), { text: '重大訊息到 11/30 19:29・收盤資料 12/10', credit: '資料來源：臺灣證券交易所、證券櫃檯買賣中心（注意股、處置股）' })
-assert.deepEqual(eventsNote({ ...events, attentionStocks: { latestListDate: '2026-12-09', entries: [] } }, []), { text: '重大訊息到 11/30 19:29・收盤資料 12/10', credit: '資料來源：臺灣證券交易所、證券櫃檯買賣中心（處置股）' })
-assert.deepEqual(eventsNote(undefined, ['2026-11-27']), { text: '收盤資料 11/27', credit: null })
+// 底下那一行：重大訊息到哪一刻（台北時間）、收盤資料（注意股與處置股名單最新的一天）；列出注意股或處置股才寫交易所的出處，括號寫是哪幾種
+assert.deepEqual(eventsNote(events), { text: '重大訊息到 11/30 19:29・收盤資料 12/10', credit: '資料來源：臺灣證券交易所、證券櫃檯買賣中心（注意股、處置股）' })
+assert.deepEqual(eventsNote({ ...events, attentionStocks: { latestListDate: '2026-12-09', entries: [] } }), { text: '重大訊息到 11/30 19:29・收盤資料 12/10', credit: '資料來源：臺灣證券交易所、證券櫃檯買賣中心（處置股）' })
 assert.deepEqual(eventsNote(undefined), { text: null, credit: null })
 
 console.log('PASS: holdings digest text')

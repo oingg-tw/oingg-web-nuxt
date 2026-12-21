@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Calendar, Coin, DataLine, Document, Histogram, Lock, Money, User, Warning } from '@element-plus/icons-vue'
+import { Calendar, Coin, Document, Histogram, Lock, Money, User, Warning } from '@element-plus/icons-vue'
 import type { Component } from 'vue'
 import type { EventIcon, EventSection } from '~/utils/holdings-digest'
 
@@ -16,7 +16,7 @@ defineProps<{
   skeletonLines?: number
 }>()
 
-const ICONS: Record<EventIcon, Component> = { lock: Lock, warning: Warning, coin: Coin, document: Document, chart: Histogram, calendar: Calendar, user: User, money: Money, river: DataLine }
+const ICONS: Record<EventIcon, Component> = { lock: Lock, warning: Warning, coin: Coin, document: Document, chart: Histogram, calendar: Calendar, user: User, money: Money }
 </script>
 
 <template>

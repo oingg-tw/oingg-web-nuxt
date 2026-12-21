@@ -42,11 +42,11 @@ const loading = computed(() => resolving.value || (member.value && !digest.value
 const held = computed(() => digest.value?.holdings)
 const unavailable = (block: { nullReason: string | null } | undefined) => block?.nullReason === UPSTREAM_UNAVAILABLE
 // 整支讀不到，或其中一塊讀不到（數據中台的端點取不到）：交給全站的讀取失敗提示（會自動重讀），那一塊畫面上不說「沒有」
-const blockFailed = computed(() => !!digest.value && [held.value?.recentEvents, held.value?.nextTradeDateEvents, held.value?.dividendsThisMonth, digest.value.watchlist.recentEvents, digest.value.watchlist.peRatioRiverBands].some(unavailable))
+const blockFailed = computed(() => !!digest.value && [held.value?.recentEvents, held.value?.nextTradeDateEvents, held.value?.dividendsThisMonth, digest.value.watchlist.recentEvents].some(unavailable))
 watchLoadFailure('holdings-today', () => failed.value || blockFailed.value, () => load())
 
 const asOf = computed(() => digest.value?.asOfDate ?? today.value)
-// 段落的順序：先看要小心的（處置股、注意股），再看錢與觀察清單自己的訊號，最後是公告、營收與內部人申報
+// 段落的順序：先看要小心的（處置股、注意股），再看錢，最後是公告、營收與內部人申報
 const todaySections = computed(() => {
   const events = held.value?.recentEvents
   return eventSections([dispositionSection(events), attentionSection(events), paidTodaySection(events?.dividends ?? [], asOf.value), announcementSection(events, asOf.value), revenueSection(events), insiderSection(events)])
@@ -58,15 +58,14 @@ const nextSections = computed(() => {
   return block && day ? eventSections([exRightsSection(block.dividends ?? [], day), meetingSection(block.shareholderMeetings), paymentSection(block.capitalIncreases ?? [])]) : []
 })
 const month = computed(() => monthRows(held.value?.dividendsThisMonth.dividends ?? [], asOf.value))
-const riverEntries = computed(() => digest.value?.watchlist.peRatioRiverBands.entries ?? [])
 const watchSections = computed(() => {
   const events = digest.value?.watchlist.recentEvents
-  return eventSections([dispositionSection(events), attentionSection(events), riverSection(riverEntries.value), announcementSection(events, asOf.value), revenueSection(events), insiderSection(events)])
+  return eventSections([dispositionSection(events), attentionSection(events), announcementSection(events, asOf.value), revenueSection(events), insiderSection(events)])
 })
 // 每一塊底下：資料到哪一刻、哪一天的收盤，列出注意股或處置股時接著寫交易所的出處
 const noteText = (note: { text: string | null; credit: string | null }) => [note.text, note.credit].filter(Boolean).join('・')
 const todayNote = computed(() => noteText(eventsNote(held.value?.recentEvents)))
-const watchNote = computed(() => noteText(eventsNote(digest.value?.watchlist.recentEvents, riverEntries.value.map(entry => entry.knowledgeDate))))
+const watchNote = computed(() => noteText(eventsNote(digest.value?.watchlist.recentEvents)))
 
 const symbols = computed(() => [...new Set([...[todaySections.value, nextSections.value, watchSections.value].flat().flatMap(section => section.items), ...month.value.rows].map(row => row.symbol))])
 const companyByCode = useCompanyLookup(() => symbols.value)
@@ -111,7 +110,7 @@ const navItems = computed(() => {
 })
 const navNotes = computed(() => {
   if (!digest.value) return []
-  const note = eventsNote(held.value?.recentEvents ?? digest.value.watchlist.recentEvents, riverEntries.value.map(entry => entry.knowledgeDate)).text
+  const note = eventsNote(held.value?.recentEvents ?? digest.value.watchlist.recentEvents).text
   return [...(note ? note.split('・') : []), nextTradeDayLine(digest.value.nextTradeDate ?? null)].filter((line): line is string => !!line)
 })
 
@@ -154,7 +153,7 @@ watch([digest, namesReady], async ([value, ready]) => {
     ['today', rowsOf(todaySections.value), todayQuiet.value, value.holdings.recentEvents, todayNote.value],
     ['next', rowsOf(nextSections.value), nextQuiet.value, value.holdings.nextTradeDateEvents, null],
     ['month', month.value.rows.length ? month.value.rows.length + 1 : 0, monthQuiet.value, value.holdings.dividendsThisMonth, null],
-    ['watch', rowsOf(watchSections.value), watchQuiet.value, unavailable(value.watchlist.recentEvents) ? value.watchlist.recentEvents : value.watchlist.peRatioRiverBands, watchNote.value]
+    ['watch', rowsOf(watchSections.value), watchQuiet.value, value.watchlist.recentEvents, watchNote.value]
   ]
   const hint: DigestHints = { ...layoutHint.value }
   const heights: Partial<Record<Block, number>> = {}
@@ -287,7 +286,7 @@ watch([digest, namesReady], async ([value, ready]) => {
               :name-of="nameOf"
             />
             <div v-else-if="loading || !namesReady" class="app-card holdings-today__empty" aria-hidden="true"><SharedEmptyState><span class="app-skeleton app-skeleton--flow">{{ sample('watch', '觀察清單 20 檔今天也都沒事。') }}</span></SharedEmptyState></div>
-            <div v-else-if="digest && !unavailable(digest.watchlist.recentEvents) && !unavailable(digest.watchlist.peRatioRiverBands)" class="app-card holdings-today__empty"><SharedEmptyState :description="watchQuiet" /></div>
+            <div v-else-if="digest && !unavailable(digest.watchlist.recentEvents)" class="app-card holdings-today__empty"><SharedEmptyState :description="watchQuiet" /></div>
             <p v-if="loading || !namesReady ? sample('watchNote', '重大訊息到 11/30 19:29・收盤資料 11/30') : watchNote" class="holdings-today__note">
               <span v-if="loading || !namesReady" class="app-skeleton app-skeleton--flow" aria-hidden="true">{{ sample('watchNote', '重大訊息到 11/30 19:29・收盤資料 11/30') }}</span>
               <template v-else>{{ watchNote }}</template>
@@ -306,7 +305,7 @@ watch([digest, namesReady], async ([value, ready]) => {
               <li>內部人申報轉讓在平日中午過後更新前一個工作日的，早上看到的是再前一次的申報。申報的是打算轉讓多少，信託與贈與也要申報。</li>
               <li>預估金額是股數乘以每股，還沒扣匯費與二代健保補充保費；除權息用今天的持股估算。</li>
               <li>「這個月領多少股利」照入帳日算，配息日程照除息日排。</li>
-              <li>觀察清單的本益比落在它近 5 年河流圖的破底或底層才列，只寫位置；已經持有的股票只列在持股那一塊。</li>
+              <li>觀察清單列重大訊息、月營收、注意股、處置股與內部人申報轉讓；已經持有的股票只列在持股那一塊。</li>
             </ul>
           </details>
           <p class="holdings-today__disclaimer">本頁整理公開資訊，不代表本站對個股的評等或投資建議。</p>

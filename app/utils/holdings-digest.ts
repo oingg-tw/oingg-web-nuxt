@@ -4,22 +4,13 @@ import type { InsiderShares } from '~/utils/insider-transfers'
 
 // 今日摘要（持股每日摘要，/today，2026-11-30；設計 https://claude.ai/artifact/TJ3RcSQYGqyM6cf3GKbiPy）。資料是業務中台的 GET /holdings/digest
 //（3ed0739，合約 HoldingDigest）：每一塊各自成敗，陣列是 null 時看 nullReason。第一版有今天入帳的股利、下一個交易日的除權息與增資繳款、
-// 這個月入帳的股利、觀察清單的河流圖位置；第二版（67806cc，數據中台的 POST /stocks/events）加重大訊息、月營收、注意股、處置股、股東會與
+// 這個月入帳的股利、觀察清單的河流圖位置（2026-12-21 拿掉）；第二版（67806cc，數據中台的 POST /stocks/events）加重大訊息、月營收、注意股、處置股、股東會與
 // 觀察清單的事件，觀察清單排除已持有的；第三版（cb063c9，2026-12-15）加內部人申報轉讓。這支只把回應寫成畫面的字，不算日期、不算金額：今天、
 // 前後一個交易日、入帳日、範圍都照業務中台。被 scripts/check-holdings-digest.mjs 直接 import，網站裡自動匯入的（groupThousands、formatMoney、
-// withExType、EX_TYPE_LABELS、RIVER_ZONE_NAMES、monthDay、shortDayLabel、negativeEventLabel、taipeiMinute、securityPath、增資與內部人申報那幾支）由它掛在 globalThis
+// withExType、EX_TYPE_LABELS、monthDay、shortDayLabel、negativeEventLabel、taipeiMinute、securityPath、增資與內部人申報那幾支）由它掛在 globalThis
 
 // 股利每一筆同 GET /holdings/dividends（除權息日還沒拆成 exDate／exType）
 export type DigestDividend = Omit<HoldingDividendEvent, 'exDate' | 'exType'> & { exDividendDate: string | null; exRightsDate: string | null }
-export interface DigestRiverBand {
-  symbol: string
-  // peRatioRiverBand.5Y_1D：0 破底、1 底層
-  peRatioRiverBand: number
-  knowledgeDate: string | null
-  // 河流圖本益比（數據中台 riverPeRatio，2026-11-30）：河道判斷層級用的那個比值（收盤 ÷ 當天生效的近四季 EPS），跟位置永遠對得上；即時本益比的分母不同。
-  // 收盤批次寫值之前是 null：沒有就只寫位置
-  riverPeRatio: number | null
-}
 // 公告類四種（業務中台照轉數據中台的 POST /stocks/events，每一類是「資料到哪一天」加 entries；取不到時那一類是 null）
 export interface DigestAnnouncements {
   // 負面事件分類到哪一刻（ISO、UTC），同個股重大訊息
@@ -64,14 +55,13 @@ export interface HoldingDigest {
     symbolCount: number
     heldSymbolCount?: number | null
     recentEvents?: DigestStockEvents
-    peRatioRiverBands: { entries: DigestRiverBand[] | null; nullReason: string | null }
   }
 }
 
 // 事件清單（SharedEventList）的一段與一列（2026-12-04，使用者看了設計第 20 版選方案二「依種類分段」，原因是表格這個元件選錯了：
 // 「選了一個特別不適合的呈現的元件，所以怎麼改都怪怪的」）。一種事一段，小標寫一次種類與幾檔；每一列照那一種資料排，
 // 不是每列都塞進同一個「內容」欄
-export type EventIcon = 'lock' | 'warning' | 'coin' | 'document' | 'chart' | 'calendar' | 'user' | 'money' | 'river'
+export type EventIcon = 'lock' | 'warning' | 'coin' | 'document' | 'chart' | 'calendar' | 'user' | 'money'
 export interface EventItem {
   symbol: string
   to: string
@@ -230,18 +220,8 @@ export function paymentSection(rows: PayingCapitalIncrease[]): EventSection | nu
   })))
 }
 
-// 觀察清單的本益比河流圖位置：比值在右邊，位置一行小字（使用者：破底與底層才列、照型錄的區間名稱）；不認得的位置不列
-export function riverSection(entries: DigestRiverBand[]): EventSection | null {
-  return section('river', 'river', '本益比', bySymbol(entries).flatMap(entry => (RIVER_ZONE_NAMES[entry.peRatioRiverBand]
-    ? [{
-        symbol: entry.symbol,
-        to: `/stock/${entry.symbol}/pe-ratio`,
-        meta: typeof entry.riverPeRatio === 'number' ? `${entry.riverPeRatio.toFixed(2)} 倍` : null,
-        strong: true,
-        detail: `在近 5 年河流圖的${RIVER_ZONE_NAMES[entry.peRatioRiverBand]}`
-      }]
-    : [])))
-}
+// 觀察清單的本益比河流圖位置（破底、底層）不列：2026-12-21 使用者「觀察清單 不可以把 本益比在底層當成事件 這有暗示 股價低等於買進的風險」。
+// 業務中台的 watchlist.peRatioRiverBands 照送，網站不讀
 
 // 這個月入帳的現金股利：一筆一列（業務中台已經依入帳日排），金額沒有的寫「－」，合計只加有的。同一種資料一列一列比，所以照舊是表格
 export function monthRows(dividends: DigestDividend[], today: string) {
@@ -271,9 +251,9 @@ export function nextDayWords(today: string, next: string | null): { title: strin
 
 // 每一塊底下那一行：重大訊息到哪一刻、收盤資料（注意股與處置股的名單、河道位置）是哪一天；列出注意股或處置股時照全站規則寫交易所的出處
 //（2026-11-24，證交所網站使用條款第 8 條）
-export function eventsNote(events: DigestStockEvents | undefined, closeDates: (string | null | undefined)[] = []): { text: string | null; credit: string | null } {
+export function eventsNote(events: DigestStockEvents | undefined): { text: string | null; credit: string | null } {
   const moment = taipeiMinute(events?.materialAnnouncements?.classifiedThrough)
-  const close = [...closeDates, events?.attentionStocks?.latestListDate, events?.dispositionStocks?.latestListDate].filter((day): day is string => !!day).sort().at(-1)
+  const close = [events?.attentionStocks?.latestListDate, events?.dispositionStocks?.latestListDate].filter((day): day is string => !!day).sort().at(-1)
   const parts = [moment ? `重大訊息到 ${monthDay(moment.slice(0, 10))} ${moment.slice(11)}` : null, close ? `收盤資料 ${monthDay(close)}` : null].filter(Boolean)
   // 括號裡寫它出處的是哪幾種（篩選結果表 2026-12-09 起不寫這一行，這裡照舊）
   const credited = [events?.attentionStocks?.entries.length ? '注意股' : null, events?.dispositionStocks?.entries.length ? '處置股' : null].filter(Boolean)
