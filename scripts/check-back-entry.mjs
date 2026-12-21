@@ -4,6 +4,8 @@
 //   - 從裡面換頁後按返回：回到打開前那一頁；再按一次回到更前一頁（原本第二次按了沒反應：新的頁疊在同網址的那一筆上面）
 //   - 平板（768 寬以上，2026-12-14 設計頁的甲）：清單是目錄上方的卡片、前後頁鈕還在；打開時按後一頁，返回一樣回到打開前那一頁
 //     （按鈕時焦點已經離開清單，只看清單的話那一下就收起、先退掉那一筆）；Tab 到前後頁鈕時卡片還開著；卡片的 × 收起後焦點回到底部條
+//   - 開關不閃（2026-12-22，使用者：「screener手機版的目錄開關請做動畫避免閃動」）：打開的第一格標題列與遮罩已經到位、前後頁鈕已經收起，
+//     整條從底部升上來；收起時先沉回去，播完才關上
 //
 // Run: 本機 dev（:3000）開著，node scripts/check-back-entry.mjs（BASE= 換伺服器）
 import { chromium } from 'playwright'
@@ -68,8 +70,26 @@ check(path() === '/sitemap', `再按返回到 /sitemap（${path()}）`)
 
 console.log('目錄面板')
 await visit('/stock/2330', '/stock/2330/eps')
+// 點下去之後每一格記下 <details> 開了沒、標題列、前後頁鈕、遮罩與整條的上緣
+await page.evaluate(() => document.querySelector('.app-bottom-nav__bar').addEventListener('click', () => {
+  window.sheetFrames = []
+  const tick = () => {
+    window.sheetFrames.push({
+      open: document.querySelector('.app-bottom-nav__details').open,
+      head: !!document.querySelector('.app-bottom-nav__bar .app-bottom-nav__bar-head'),
+      steps: getComputedStyle(document.querySelector('.app-bottom-nav__steps')).display !== 'none',
+      overlay: !!document.querySelector('.app-bottom-nav__overlay'),
+      top: Math.round(document.querySelector('.app-bottom-nav').getBoundingClientRect().top)
+    })
+    if (window.sheetFrames.length < 30) requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+}, { once: true, capture: true }))
 await page.locator('.app-bottom-nav__bar').click(); await page.waitForTimeout(400)
 check(await sheetOpen(), '面板打開')
+const opening = (await page.evaluate(() => window.sheetFrames)).filter(frame => frame.open)
+check(opening.length > 0 && opening.every(frame => frame.head && !frame.steps && frame.overlay), `打開的每一格標題列、遮罩都在、前後頁鈕收起（${opening.filter(frame => !frame.head || frame.steps || !frame.overlay).length} 格不對）`)
+check(opening.length > 2 && opening[0].top > opening.at(-1).top + 100, `整條從底部升上來（第一格上緣 ${opening[0]?.top}、最後 ${opening.at(-1)?.top}）`)
 await back()
 check(!(await sheetOpen()) && path() === '/stock/2330/eps', `返回收起面板、留在 /stock/2330/eps（${path()}）`)
 await back()

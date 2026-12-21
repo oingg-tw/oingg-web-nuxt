@@ -42,11 +42,33 @@ const props = defineProps<{
 const navRef = ref<HTMLElement>()
 const detailsRef = ref<HTMLDetailsElement>()
 const summaryRef = ref<HTMLElement>()
+const overlayRef = ref<HTMLElement>()
+const panelRef = ref<HTMLElement>()
 const open = ref(false)
+const closing = ref(false)
 
-function close(returnFocus: boolean) {
-  if (!detailsRef.value?.open) return
-  detailsRef.value.open = false
+// 開關有動畫（2026-12-22，使用者：「screener手機版的目錄開關請做動畫避免閃動」）。原本 <details> 一打開面板就畫出來，標題列、遮罩要等
+// toggle 事件（下一個工作）才換，中間那一格是舊的底部條配上打開的清單；收起時反過來。現在點下去同一格一起換，收起先播完動畫才關上
+// <details>（一關上面板就不見，動畫看不到）。偏好減少動態時 main.css 把動畫縮成 0.01ms，這裡照樣等得到
+function toggle() {
+  const details = detailsRef.value
+  if (!details || closing.value) return
+  if (details.open) return close(false)
+  details.open = true
+  open.value = true
+}
+
+async function close(returnFocus: boolean) {
+  const details = detailsRef.value
+  if (!details?.open || closing.value) return
+  closing.value = true
+  await nextTick()
+  // 只等這三個元素自己的動畫：清單裡可能有骨架列，它們的動畫不會停
+  const animations = [overlayRef.value, navRef.value, panelRef.value].flatMap(element => element?.getAnimations() ?? [])
+  await Promise.race([Promise.allSettled(animations.map(animation => animation.finished)), new Promise(resolve => setTimeout(resolve, 400))])
+  closing.value = false
+  details.open = false
+  open.value = false
   if (returnFocus) summaryRef.value?.focus()
 }
 
@@ -89,11 +111,11 @@ useHead({ bodyAttrs: { class: 'has-bottom-nav-bar' } })
   <!-- 遮罩（2026-10-22，使用者：「手機版本 sidebar 展開時希望後面有overlay阻擋操作」）：原本點外面是 pointerdown 就收，那一下同時落在後面的
        連結或圖表上（換頁、點開提示框）。現在後面整片（連頁首）由遮罩接住，點遮罩只收清單；收在 click 而不是 pointerdown，手指放開時遮罩
        還在，那一下不會穿到後面。在底部條前面、同一個 z-index：清單畫在遮罩上面 -->
-  <div v-if="open" class="app-bottom-nav__overlay" aria-hidden="true" @click="close(false)" />
+  <div v-if="open" ref="overlayRef" class="app-bottom-nav__overlay" :class="{ 'app-bottom-nav__overlay--closing': closing }" aria-hidden="true" @click="close(false)" />
   <!-- focusout 與連結的捕獲掛在整條：平板打開時前後頁鈕也算在裡面（onFocusOut） -->
-  <div ref="navRef" class="app-bottom-nav" :class="{ 'app-bottom-nav--open': open }" @focusout="onFocusOut" @click.capture="releaseBackEntryOnLink">
+  <div ref="navRef" class="app-bottom-nav" :class="{ 'app-bottom-nav--open': open, 'app-bottom-nav--closing': closing }" @focusout="onFocusOut" @click.capture="releaseBackEntryOnLink">
     <details ref="detailsRef" class="app-bottom-nav__details" @toggle="onToggle">
-      <summary ref="summaryRef" class="app-bottom-nav__bar">
+      <summary ref="summaryRef" class="app-bottom-nav__bar" @click.prevent="toggle">
         <!-- 三條線：Element Plus 的 Menu 是四個方塊（頁首「選單」用的那一個），沒有三條線，所以內嵌 -->
         <span class="app-bottom-nav__menu">
           <el-icon aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg></el-icon>目錄
@@ -105,7 +127,7 @@ useHead({ bodyAttrs: { class: 'has-bottom-nav-bar' } })
           <el-icon class="app-bottom-nav__close app-bottom-nav__bar-head" aria-hidden="true"><Close /></el-icon>
         </template>
       </summary>
-      <div class="app-bottom-nav__panel">
+      <div ref="panelRef" class="app-bottom-nav__panel">
         <!-- 平板卡片的標題列。不跟著 open 才畫：<details> 一打開卡片就畫出來，open 要等 toggle 事件，標題列晚一格才出現 -->
         <div class="app-bottom-nav__panel-head">
           <span class="app-bottom-nav__title">{{ props.title }}</span>
@@ -143,6 +165,58 @@ useHead({ bodyAttrs: { class: 'has-bottom-nav-bar' } })
   z-index: 10;
   background: var(--el-overlay-color-lighter);
   touch-action: none;
+  animation: app-bottom-nav-fade-in 0.22s ease;
+}
+
+.app-bottom-nav__overlay--closing {
+  animation: app-bottom-nav-fade-out 0.22s ease forwards;
+}
+
+/* 開關的動畫（toggle、close），節奏同滑動圖層（AppSlideLayer 0.22s ease）。手機：整條從底部升上來，開始時標題列正好在底部條的位置
+  （位移＝打開後的高度減底部條的高度 --app-bottom-nav-height），收起時沉回去。平板：卡片淡入並往上 8px，底部條不動。
+   位移用 transform，不碰 translate（圖層滑動時的補位） */
+@keyframes app-bottom-nav-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes app-bottom-nav-fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes app-bottom-nav-rise {
+  from { transform: translateY(calc(100% - var(--app-bottom-nav-height, 0px))); }
+}
+
+@keyframes app-bottom-nav-sink {
+  to { transform: translateY(calc(100% - var(--app-bottom-nav-height, 0px))); }
+}
+
+@keyframes app-bottom-nav-card-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes app-bottom-nav-card-out {
+  to { opacity: 0; transform: translateY(8px); }
+}
+
+@media not all and (min-width: 768px) {
+  .app-bottom-nav--open {
+    animation: app-bottom-nav-rise 0.22s ease;
+  }
+
+  .app-bottom-nav--closing {
+    animation: app-bottom-nav-sink 0.22s ease forwards;
+  }
+}
+
+@media (min-width: 768px) {
+  .app-bottom-nav--open .app-bottom-nav__panel {
+    animation: app-bottom-nav-card-in 0.22s ease;
+  }
+
+  .app-bottom-nav--closing .app-bottom-nav__panel {
+    animation: app-bottom-nav-card-out 0.22s ease forwards;
+  }
 }
 
 /* 收合時一列：目錄與頁名（<details> 的 summary）、前後頁兩個鈕。手機打開時鈕藏起來，<details> 佔滿寬、往上長；768 寬以上這一列不變，
