@@ -44,7 +44,13 @@ export interface StockNavNode {
   // 路由只看路徑分不出是哪一組；不給就照路由）；skeleton＝名稱還沒讀到，畫同樣高的骨架
   current?: boolean
   skeleton?: boolean
+  // 不是自己一頁的卡片（速覽的現金股利，2026-12-21）：釘選用的代號寫在這裡，`to` 是標題連去的頁（配股配息，現金殖利率那張也連那裡）。
+  // 頁序（stockPageSequence）不走它，那一頁已經由自己的節點走過
+  slug?: string
 }
+
+// 釘選用的代號：卡片寫了 slug 就用它，否則從 `to` 推（見 METRIC_INDEX_BY_SLUG）
+export const navSlug = (node: StockNavNode): string => node.slug ?? node.to?.('_').split('/').pop() ?? ''
 
 // 2026-09-26：側邊欄只留固定幾列，其餘目的地搬到 /stock/{code}/metrics 目錄頁（STOCK_METRIC_INDEX），使用者再從那裡釘回側邊欄
 // （useStockPinnedMetrics）。第一層列數上限是硬的：手機抽屜 60dvh、48px 一列，約 10 列就滿——要新增第一層列之前先量那個高度。
@@ -138,6 +144,8 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
     answer: '公司把賺到的錢分多少出來，那些錢相對股價、相對盈餘、相對現金流各是多少，以及增資、買回讓股數怎麼變。',
     children: [
       { label: '現金殖利率', perspective: '相對股價', to: code => `/stock/${code}/dividend`, hook: '用今天的股價買進，一年可以領回幾 %' },
+      // 現金股利（2026-12-21）：速覽的數字清單卡片，七個數字一張看完，沒有自己的頁；排在現金殖利率後面，配股配息頁的名稱照舊找到現金殖利率
+      { label: '現金股利', slug: 'cash-dividend', to: code => `/stock/${code}/dividend`, hook: '領多少、配了多久、配得起嗎、多久填息，七個數字一張卡片' },
       // 填權填息 2026-09-24（「配股配息底下 新增一個填權填息，把現在現金殖利率的部分資訊搬過去」）
       { label: '填權填息', perspective: '相對股價', to: code => `/stock/${code}/dividend-fill`, hook: '除息之後股價有沒有漲回來。領到股利不等於賺到，差別在這裡' },
       { label: '盈餘發放率', perspective: '占比', to: code => `/stock/${code}/dividend-payout-ratio`, hook: '這一年賺的錢，發了幾成出去' },
@@ -362,7 +370,7 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
 // 型錄的搜尋別名（數據中台的 searchAliases，篩選挑指標也讀它；2026-11-19，使用者：「加入指標 輸入 流速動比 沒東西跑出來」）：中文俗稱
 // 比對整串，英文只比對全大寫的縮寫（CR、QR）的開頭，同上：英文寫法（Working Capital Ratio）的一般單字會讓打 per 撈出一串頁
 export function matchesStockNavKeyword(node: StockNavNode, query: string, aliasesOf?: (metricCode: string) => string[] | undefined): boolean {
-  const slug = node.to?.('_').split('/').pop() ?? ''
+  const slug = navSlug(node)
   const page = findMetricPage(slug)
   const aliases = (page && aliasesOf?.(page.metricCode)) || []
   const words = [
@@ -380,7 +388,7 @@ export const METRIC_INDEX_BY_SLUG: ReadonlyMap<string, StockNavNode> = (() => {
   const walk = (nodes: StockNavNode[]) => {
     for (const node of nodes) {
       if (node.children) { walk(node.children); continue }
-      const slug = node.to?.('_')?.split('/').pop()
+      const slug = navSlug(node)
       if (slug) map.set(slug, node)
     }
   }
@@ -418,7 +426,7 @@ export function stockPageSequence(code: string, path: string, hidden: ReadonlySe
   const entry = (node: StockNavNode, section: string | null) => ({ label: node.label, to: node.to!(code), section })
   const pages = [
     ...STOCK_NAV_ITEMS.filter(item => !item.trailing).map(item => entry(item, null)),
-    ...STOCK_METRIC_INDEX.flatMap(group => (group.children ?? []).map(link => entry(link, group.section ?? group.label))),
+    ...STOCK_METRIC_INDEX.flatMap(group => (group.children ?? []).filter(link => !link.slug).map(link => entry(link, group.section ?? group.label))),
     ...STOCK_NAV_ITEMS.filter(item => item.trailing).map(item => entry(item, null))
   ].filter(page => page.to === path || !hidden.has(page.to.split('/').pop()!))
   const index = pages.findIndex(page => page.to === path)
@@ -432,7 +440,7 @@ export interface MetricIndexSection { id: string; label: string; groups: MetricI
 export function metricIndexSections(index: StockNavNode[], hidden: ReadonlySet<string>): MetricIndexSection[] {
   const sections: MetricIndexSection[] = []
   index.forEach((group, position) => {
-    const links = (group.children ?? []).filter(link => !hidden.has(link.to?.('_').split('/').pop() ?? ''))
+    const links = (group.children ?? []).filter(link => !hidden.has(navSlug(link)))
     if (!links.length) return
     const label = group.section ?? group.label
     const entry = { id: `stock-metric-group-${position}`, label: group.label, answer: group.answer ?? null, links }

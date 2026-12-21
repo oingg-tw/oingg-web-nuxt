@@ -3,9 +3,9 @@
 // 版面的 metricIndexSections、上市櫃別的 marketHiddenSlugs 與手機底部條照它走的前後頁 stockPageSequence（app/utils/stock-page-nav.ts）。Run: node scripts/check-metric-index.mjs（pnpm selfcheck 會跑）
 import assert from 'node:assert/strict'
 import { APPLICABILITY_PROBES, METRIC_PAGES, notApplicableSlugs } from '../shared/utils/metric-pages.ts'
-import { STOCK_METRIC_INDEX, marketHiddenSlugs, metricIndexSections, pageNeighbours, stockPageSequence } from '../app/utils/stock-page-nav.ts'
+import { METRIC_INDEX_BY_SLUG, STOCK_METRIC_INDEX, marketHiddenSlugs, metricIndexSections, navSlug, pageNeighbours, stockPageSequence } from '../app/utils/stock-page-nav.ts'
 
-const slugOf = link => link.to('_').split('/').pop()
+const slugOf = navSlug
 const indexSlugs = new Set(STOCK_METRIC_INDEX.flatMap(group => group.children.map(slugOf)))
 
 // 每一支探針都是目錄裡的頁，每一頁指標頁都有探針
@@ -84,9 +84,14 @@ assert.equal(at('/stock/2330/margins', noGrossMargin).next?.label, '營業利益
 const onHidden = at('/stock/2330/gross-margin', noGrossMargin)
 assert.deepEqual([onHidden.prev?.label, onHidden.current?.label, onHidden.next?.label], ['財報三率', '毛利率', '營業利益率'])
 assert.deepEqual(at('/stock/2330/no-such-page'), { current: null, prev: null, next: null })
-// 目錄裡同一個網址出現兩次的話，findIndex 停在第一個，第二個位置的前後永遠走不到
-const indexPaths = STOCK_METRIC_INDEX.flatMap(group => group.children.map(link => link.to('2330')))
+// 目錄裡同一個網址出現兩次的話，findIndex 停在第一個，第二個位置的前後永遠走不到。沒有自己一頁的卡片（slug，現金股利）連到別人的頁，頁序不走它
+const indexPaths = STOCK_METRIC_INDEX.flatMap(group => group.children.filter(link => !link.slug).map(link => link.to('2330')))
 assert.equal(new Set(indexPaths).size, indexPaths.length, '指標總覽有重複的網址')
+// 現金股利卡片（2026-12-21）：釘選代號是 cash-dividend、標題連到配股配息；配股配息頁的前後照舊，下一頁是填權填息
+assert.equal(METRIC_INDEX_BY_SLUG.get('cash-dividend')?.to('2330'), '/stock/2330/dividend')
+assert.equal(METRIC_INDEX_BY_SLUG.get('dividend')?.label, '現金殖利率')
+const dividendPage = at('/stock/2330/dividend')
+assert.deepEqual([dividendPage.current?.label, dividendPage.next?.label], ['現金殖利率', '填權填息'])
 assert.deepEqual(pageNeighbours([{ label: '甲', to: '/a' }, { label: '乙', to: '/b' }], -1), { prev: null, next: null })
 assert.deepEqual(pageNeighbours([{ label: '甲', to: '/a' }, { label: '乙', to: '/b' }], 1), { prev: { label: '甲', to: '/a' }, next: null })
 

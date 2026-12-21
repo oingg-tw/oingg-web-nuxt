@@ -20,7 +20,6 @@ import type { RiverCellsByTimeframe, RiverLatest, RiverMissing } from '#shared/t
 import type { RiverKind } from '#shared/utils/metric-pages'
 import type { BalanceCompositionKind } from '#shared/utils/balance-composition'
 import type { QuickViewChart } from '#shared/utils/metric-pages'
-import type { StockNavNode } from '~/utils/stock-page-nav'
 // 指標速覽（2026-10-07「我想增加一個功能，自選指標的速覽」→「指標速覽請放在配息從哪來的下面」）。
 // 側邊欄釘選的每一支指標，這檔股票的最新數值一頁看完；點名稱進該指標頁看歷史。
 //
@@ -61,6 +60,7 @@ const profileDateText = computed(() => (profileDetail.value?.generatedDate ? `�
 //   - 財報三率是三個數並列，沒有單一數值，只給連結
 const SPECIAL_FIELDS: Record<string, string> = {
   'dividend': 'liveCashDividendYield.EOD',
+  'cash-dividend': 'liveDividendPerShare.EOD',
   'monthly-revenue-growth': 'revenueYoy3m.M',
   'dupont': 'roe.TTM',
   'equity-source': 'bvps.Q',
@@ -82,6 +82,7 @@ function fieldOf(slug: string): string | null {
 // 數值跟列名不是同一件事時，數值前面說清楚是什麼（「月營收 139.32%」會被讀成營收本身）
 // 依頁面（slug）而不是欄位：杜邦分析與 ROE 頁是同一個欄位 roe.TTM，只有杜邦那一列要說明它是 ROE
 const VALUE_PREFIX: Record<string, string> = {
+  'cash-dividend': '近一年 ',
   'monthly-revenue-growth': '近三個月年增率 ',
   'dupont': 'ROE ',
   'equity-source': '每股淨值 ',
@@ -117,11 +118,13 @@ const rows = computed(() =>
   })
 )
 // 要問的欄位跟著釘選走，不跟著上面寫了哪一支（那要等值回來，跟著它會變成值回來就重問）
-const fields = computed(() => [...new Set(pinnedSlugs.value.flatMap(slug => (METRIC_INDEX_BY_SLUG.has(slug) ? [knownField(fieldOf(slug)), knownField(holdingFieldOf(slug))] : [])).filter((field): field is string => !!field))])
+// 現金股利卡片的七列一起問（同一支 /screener/values）
+const cardFields = (slug: string): readonly string[] => (slug === 'cash-dividend' ? CASH_DIVIDEND_FIELDS : [])
+const fields = computed(() => [...new Set(pinnedSlugs.value.flatMap(slug => (METRIC_INDEX_BY_SLUG.has(slug) ? [knownField(fieldOf(slug)), knownField(holdingFieldOf(slug)), ...cardFields(slug).map(knownField)] : [])).filter((field): field is string => !!field))])
 // 頁尾的資料來源（2026-10-11 補上）：釘選的那幾個欄位各自的型錄來源
-const dataSources = computed(() => collectMetricSources(schema.value?.categories ?? [], rows.value.flatMap(row => (row.field ? [row.field.split('.')[0]!] : []))))
+const dataSources = computed(() => collectMetricSources(schema.value?.categories ?? [], [...new Set(rows.value.flatMap(row => [...(row.field ? [row.field] : []), ...cardFields(row.slug)].map(field => field.split('.')[0]!)))]))
 
-interface ScreenerValue { value: string | number | null; knowledgeDate: string | null; fiscalYear?: number | null; fiscalQuarter?: number | null; yearMonth?: string | null }
+interface ScreenerValue { value: string | number | null; nullReason?: string | null; knowledgeDate: string | null; fiscalYear?: number | null; fiscalQuarter?: number | null; yearMonth?: string | null }
 // 鍵用排好的欄位：調整順序不是換一批欄位，不重抓（2026-11-13 前每按一次上移／下移就重抓同一份）
 const fieldsKey = computed(() => [...fields.value].sort().join(','))
 const { data: values, status: valuesStatus, error: valuesError, refresh: refreshValues } = useAsyncData(
@@ -207,9 +210,12 @@ const heightHints = useCookie<HeightHints | null>('layout-hint-quick-view', { ma
 // 窄卡片上折線圖連圖例固定高 400（StockMultiSeriesLineChart 的 __frame），比長條圖多 80。堆疊圖的圖例折幾行看那家公司有幾項，預設猜不準，
 // 第一次來會動一次、之後照記下來的
 const CHART_BODY = 'calc(var(--app-control-height) + 356px)'
+// 現金股利卡片七列：保障倍數的名稱折成兩行，那一列兩行字高（3rem）加分隔線，其餘列跟它一樣高（grid-auto-rows 1fr）；2412 在 375 與 1440 都量到 367
+const CASH_DIVIDEND_BODY = 'calc(7 * (3rem + 1px) + 24px)'
 const LINES_BODY: [string, string] = ['calc(var(--app-control-height) + 432px)', CHART_BODY]
 const BODY_DEFAULTS: Partial<Record<QuickViewChart['kind'], [string, string]>> = {
   'profile': ['calc(8 * 2.75rem + 24px)', 'calc(8 * 2.75rem + 24px)'],
+  'cash-dividend': [CASH_DIVIDEND_BODY, CASH_DIVIDEND_BODY],
   'six-dimensions': ['396px', '384px'],
   'cyclicality': ['396px', '384px'],
   'news': ['396px', '384px'],
@@ -306,7 +312,7 @@ async function moveRow(slug: string, offset: -1 | 1, label: string) {
 // 這個彈窗可以選要加入的指標」）。彈窗列的是全部指標頁同一份目錄、同一個分組；按一下就釘／取消，
 // 跟側邊欄共用同一份清單，所以沒有「確定」鈕——關掉就是完成。
 const pickerOpen = ref(false)
-const slugOf = (node: StockNavNode) => node.to!('_').split('/').pop()!
+const slugOf = navSlug
 const pickerGroups = STOCK_METRIC_INDEX
   .map(group => ({ label: group.label, children: (group.children ?? []).filter(link => hasPinnableChart(slugOf(link))) }))
   .filter(group => group.children.length)
@@ -331,7 +337,7 @@ watch(pickerOpen, (open) => {
 
 // 河流圖與互動卡片自己讀資料；其餘的圖跟它那一頁讀同一支端點（Nitro 快取的同一份），有釘那一種才抓。以 kind 為鍵：
 // metric-pages.ts 新增一種 kind 而這裡漏接，typecheck 會報。配股配息 2026-10-15 起畫這檔自己的殖利率走勢（全市場分布留在那一頁）
-const PAGE_DATA: Record<Exclude<QuickViewChart['kind'], 'river' | 'metric' | 'profile'>, string> = {
+const PAGE_DATA: Record<Exclude<QuickViewChart['kind'], 'river' | 'metric' | 'profile' | 'cash-dividend'>, string> = {
   'dividend': 'dividend-yield-history',
   'monthly-revenue': 'monthly-revenue',
   'monthly-revenue-growth': 'monthly-revenue',
@@ -585,6 +591,12 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
           <!-- 查完是 404（數據中台的公司目錄沒有這家，例如已經離開櫃買名單）：同其他卡片說沒有資料，不留一塊永遠在載入的骨架 -->
           <p v-else-if="profileStatus === 'success'" class="stock-quick-view-page__chart-empty">目前沒有這家公司的基本資料。</p>
           <div v-else-if="profileStatus !== 'error'" class="stock-quick-view-page__facts-placeholder app-skeleton" aria-hidden="true" />
+        </SharedChartCard>
+        <!-- 現金股利（2026-12-21）：同基本資料卡的數字清單，七列；數字跟表格同一支 /screener/values，讀完才畫 -->
+        <SharedChartCard v-else-if="item.spec.kind === 'cash-dividend'" class="stock-quick-view-page__profile">
+          <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" value="" @remove="removeRow(item.slug, item.label)" /></template>
+          <SharedFactList v-if="valuesStatus === 'success' || Object.keys(values).length" :items="cashDividendFacts(values, code)" :label="`${stockShortName}的現金股利`" class="stock-quick-view-page__facts" />
+          <div v-else-if="valuesStatus !== 'error'" class="stock-quick-view-page__facts-placeholder stock-quick-view-page__facts-placeholder--cash app-skeleton" aria-hidden="true" />
         </SharedChartCard>
         <StockNewsCard v-else-if="item.spec.kind === 'news'" :news="newsData" :loading="pageLoading('news')" :short-name="stockShortName" :today="taipeiToday">
           <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" value="" @remove="removeRow(item.slug, item.label)" /></template>
@@ -844,6 +856,11 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
 .stock-quick-view-page__facts-placeholder {
   flex: 1;
   min-height: calc(8 * 2.75rem);
+}
+
+/* 現金股利卡片的七列（CASH_DIVIDEND_BODY） */
+.stock-quick-view-page__facts-placeholder--cash {
+  min-height: calc(7 * (3rem + 1px));
 }
 
 /* 虛線外框＝空位，跟實心的圖表卡片一眼分得出來；同一列裡會被 grid 撐到跟旁邊的卡片一樣高 */

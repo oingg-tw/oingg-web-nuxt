@@ -293,7 +293,7 @@ export type QuickViewChart =
   | { kind: 'river'; river: 'pe' | 'pb' | 'ps' }
   | { kind: 'metric'; metricCode: string; holdingMetricCode?: string; bankOnly?: string; topic: string; timeframe: 'TTM' | 'Q' | 'FY'; partCodes?: string[]; negatedPartCodes?: string[]; partOthers?: Record<string, string>; partTotals?: Record<string, string>; compareMetricCode?: string; rightMetricCode?: string; rightMetricBar?: boolean; line?: boolean }
   | { kind: 'balance'; part: 'current' | 'noncurrent' | 'debt' | 'bankAssets' | 'equity' | 'intangible' }
-  | { kind: 'dividend' | 'monthly-revenue' | 'monthly-revenue-growth' | 'dupont' | 'book-value-flow' | 'margins' | 'solvency' | 'cash-cycle' | 'cash-flow' | 'profile' | 'holders' | 'news' | 'announcements' | 'six-dimensions' | 'cyclicality' | 'ulcer-index' }
+  | { kind: 'dividend' | 'monthly-revenue' | 'monthly-revenue-growth' | 'dupont' | 'book-value-flow' | 'margins' | 'solvency' | 'cash-cycle' | 'cash-flow' | 'profile' | 'holders' | 'news' | 'announcements' | 'six-dimensions' | 'cyclicality' | 'ulcer-index' | 'cash-dividend' }
 
 // 組成頁的圖＝母項的互動卡片加上成分，StockMetricCompositionPage 畫的就是這張
 function compositionChart(parentSlug: string): QuickViewChart {
@@ -319,6 +319,9 @@ const RELATIONSHIP_PAGES: Record<string, { topic: string; chart?: QuickViewChart
   // 重大訊息（2026-11-30，使用者：「重大訊息 也可以讓他釘選在速覽 用scroll控制高度就好」）：那一頁的清單，在卡片裡捲（StockAnnouncementsCard）；能釘，不在預設
   announcements: { topic: '重大訊息', chart: { kind: 'announcements' } },
   dividend: { topic: '配股配息', chart: { kind: 'dividend' } },
+  // 現金股利（2026-12-21，使用者選甲一）：七個數字的清單卡片（cash-dividend-card.ts），沒有自己的頁，標題連到配股配息（stock-page-nav 那個節點的 slug）。
+  // 不要列進別頁的 related：related 連到 /stock/{code}/{slug}，這一支沒有那個網址
+  'cash-dividend': { topic: '現金股利', chart: { kind: 'cash-dividend' } },
   margins: { topic: '財報三率', chart: { kind: 'margins' } },
   solvency: { topic: '償債能力比率', chart: { kind: 'solvency' } },
   dupont: { topic: '杜邦分析', chart: { kind: 'dupont' } },

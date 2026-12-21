@@ -12,6 +12,7 @@ import { chromium } from 'playwright'
 //     第一次來，手機第一個畫面裡的前兩張（基本資料、本益比）也不動
 //   - 個股輪廓（2026-12-05 拿出預設，使用者：「只要讓輪廓卡片不要成為預設速覽就好了」）：預設裡沒有它；釘了之後雷達圖畫得出來、
 //     不比圖表卡高、軸名不黏在一起
+//   - 現金股利（2026-12-21，使用者選甲一、取代）：預設第五張，七列的數字清單、不比圖表卡高；現金殖利率的圖不在預設、照樣能釘
 // 用法：先開伺服器（正式建置：PORT=3100 node --env-file=.env .output/server/index.mjs），
 //   BASE=http://localhost:3100 node scripts/check-quick-view.mjs
 const baseUrl = process.env.BASE ?? 'http://localhost:3000'
@@ -19,7 +20,7 @@ const baseUrl = process.env.BASE ?? 'http://localhost:3000'
 // 每種 kind 一支，列名同指標目錄（STOCK_METRIC_INDEX）。一次最多釘 12 支，所以分兩批。股東總回饋率是畫成分的指標頁（partsOnPage，2026-12-08 股東回饋組成併進來），業外損益組成是自己的組成頁
 const BATCHES = [
   ['本益比', '每股盈餘', 'ROE', '股東總回饋率', '業外損益組成', '現金殖利率', '月營收', '杜邦分析', '淨值從哪來', '財報三率', '償債能力比率', '現金循環的組成'],
-  ['淨值組成', '流動資產組成', '非流動資產組成', '負債組成', '現金流量的組成', '近期新聞', '重大訊息', '個股輪廓', '景氣循環度']
+  ['淨值組成', '流動資產組成', '非流動資產組成', '負債組成', '現金流量的組成', '近期新聞', '重大訊息', '個股輪廓', '景氣循環度', '現金股利']
 ]
 const TABLE_ONLY = ['填權填息', '三大財務報表', '資產負債表', '損益表', '現金流量表']
 
@@ -50,8 +51,8 @@ const cardOf = (page, label) => page.locator('.stock-quick-view-page__grid > *')
 async function hasChart(card) {
   await card.scrollIntoViewIfNeeded().catch(() => {})
   // 近期新聞（2026-11-16 起能釘）不是圖：有新聞列表就算畫出來了。六面向（2026-11-27）是自己畫的雷達圖：有連線就算。
-  // 景氣循環度（2026-11-28）是自己畫的點與趨勢線：有年度的點就算。重大訊息（2026-11-30）同新聞：有公告列就算
-  return (await card.locator('[role="img"] svg path').count()) >= 3 || (await card.locator('.cctl__seg').count()) > 0 || (await card.locator('.news-card__item').count()) > 0 || (await card.locator('.announcement-list__item').count()) > 0 || (await card.locator('.six-radar__line').count()) > 0 || (await card.locator('.cycle-trend__dot').count()) > 0
+  // 景氣循環度（2026-11-28）是自己畫的點與趨勢線：有年度的點就算。重大訊息（2026-11-30）同新聞：有公告列就算。現金股利（2026-12-21）是七列的清單
+  return (await card.locator('.fact-list__item').count()) === 7 || (await card.locator('[role="img"] svg path').count()) >= 3 || (await card.locator('.cctl__seg').count()) > 0 || (await card.locator('.news-card__item').count()) > 0 || (await card.locator('.announcement-list__item').count()) > 0 || (await card.locator('.six-radar__line').count()) > 0 || (await card.locator('.cycle-trend__dot').count()) > 0
 }
 
 async function waitFor(check, timeout = 45000) {
@@ -131,6 +132,17 @@ for (const { code, needChart } of [{ code: '2330', needChart: true }, { code: '2
   expect(code, '預設第二張是本益比', (await titleOf(1)) === '本益比')
   expect(code, '預設裡沒有個股輪廓', (await cardOf(page, '個股輪廓').count()) === 0)
   expect(code, '基本資料卡 8 列', await waitFor(async () => (await cards.nth(0).locator('.fact-list__item').count()) === 8))
+  expect(code, '預設第五張是現金股利、7 列', await waitFor(async () => (await titleOf(4)) === '現金股利' && (await cards.nth(4).locator('.fact-list__item').count()) === 7))
+  expect(code, '預設裡沒有現金殖利率', (await cardOf(page, '現金殖利率').count()) === 0)
+  // 現金股利卡不比同一列的圖表卡高（桌機兩欄時第五、六張同一列）：先取消拉伸量自己的高度
+  await waitFor(async () => hasChart(cards.nth(5)))
+  const [cashHeight, debtHeight] = await page.evaluate(() => [...document.querySelectorAll('.stock-quick-view-page__grid > *')].slice(4, 6).map((card) => {
+    card.style.alignSelf = 'start'
+    const height = Math.round(card.getBoundingClientRect().height)
+    card.style.alignSelf = ''
+    return height
+  }))
+  expect(code, '現金股利卡不比負債比率的圖表卡高', cashHeight <= debtHeight, `${cashHeight} / ${debtHeight}`)
   await pinOnly(page, ['基本資料', '個股輪廓', '本益比'])
   expect(code, '釘了個股輪廓：畫出雷達圖', await waitFor(async () => (await titleOf(1)) === '個股輪廓' && hasChart(cards.nth(1))))
   await waitFor(async () => hasChart(cards.nth(2)))

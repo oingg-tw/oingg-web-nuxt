@@ -56,7 +56,7 @@ const code = computed(() => String(route.params.code))
 const { stock, profile, stockShortName, stockPending } = useStockDetailSummary(code)
 
 const { isPinned, isFull, toggle } = useStockPinnedMetrics()
-const slugOf = (node: StockNavNode) => node.to!('_').split('/').pop()!
+const slugOf = navSlug
 
 // 只列這家公司用得到的（2026-11-29，使用者：「metrics 頁面的分類好好整理下，這對新手來說夠直覺嗎?」）：原本每一家都列全部 100 項，
 // 台積電看得到資本適足率、兆豐金看得到毛利率與存貨週轉天數，點進去只有一句「不適用」。不適用由數據中台判斷（not-applicable，

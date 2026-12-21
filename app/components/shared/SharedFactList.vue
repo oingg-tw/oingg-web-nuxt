@@ -11,6 +11,8 @@ export interface FactItem {
   warning?: boolean
   // 值是外部網址（公司網站）：另開新視窗，同站上其他外部連結把「（另開新視窗）」寫在連結字裡、同色（灰字 note 的 8px 間距在手機換行時變成縮排）
   href?: string
+  // 站內那個數字的頁（速覽的現金股利卡片，2026-12-21）：同篩選結果的格子，字的顏色不變、滑過或聚焦才有底線，一整串數字不會滿是底線
+  to?: string
   // 一整段的原文（收益分配、投資標的，2026-11-21）：占滿整列、名稱在上一行，不擠在名稱右邊那一條窄欄（手機上排成一長條）
   long?: boolean
 }
@@ -27,6 +29,7 @@ defineProps<{
       <dt class="fact-list__label">{{ item.label }}</dt>
       <dd class="fact-list__value" :class="{ 'fact-list__value--warning': item.warning }">
         <a v-if="item.href" :href="item.href" target="_blank" rel="noopener noreferrer" class="hub-inline-link">{{ item.value }}（另開新視窗）</a>
+        <NuxtLink v-else-if="item.to" :to="item.to" class="fact-list__link">{{ item.value }}</NuxtLink>
         <template v-else>{{ item.value }}</template>
         <span v-if="item.note" class="fact-list__note">{{ item.note }}</span>
       </dd>
@@ -91,6 +94,17 @@ defineProps<{
   flex-basis: 100%;
   line-height: 1.8;
   white-space: pre-line;
+}
+
+.fact-list__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.fact-list__link:hover,
+.fact-list__link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .fact-list__value--warning {
