@@ -2,9 +2,10 @@
 // 比對的兩邊（查詢字與名稱、別名、說明）都先換成同一個鍵再比：英文不分大小寫，全形字換半形（２３３０），異體字換成同一個寫法（臺／台：
 // 站上是 台積電、臺企銀，兩種都有人打）。指標挑選器（篩選、觀察清單、自訂欄位）、個股的指標總覽、股票搜尋、除權息月覽共用。
 // 之後有別的異體字加在這張表。佔／占（2026-11-16）：詞彙表統一寫「占」（資本支出占營收比），習慣打「佔」的人也要找得到。
+// 庫存／存貨（2026-12-22，使用者：「個股 metrics 打 庫存 搜不到東西」）：頁面與型錄寫「存貨」，口語說「庫存」；「庫存股」是庫藏股，不換。
 // 跟中文相鄰的空白不算（2026-11-04，型錄名稱統一成「營收 3 年複合成長率」，打「營收3年」要對得到）。英文字之間的留著：
 // ScreenerIndicatorPickerBody 的 nameEnMatches 靠空白認出「book value」這種多字查詢。不用 lookbehind：Safari 16.4 以前整支 JS 會解析失敗
-const VARIANTS: [RegExp, string][] = [[/周/g, '週'], [/臺/g, '台'], [/佔/g, '占'],[/\s+(\p{Script=Han})/gu, '$1'], [/(\p{Script=Han})\s+/gu, '$1']]
+const VARIANTS: [RegExp, string][] = [[/周/g, '週'], [/臺/g, '台'], [/佔/g, '占'], [/庫存(?!股)/g, '存貨'],[/\s+(\p{Script=Han})/gu, '$1'], [/(\p{Script=Han})\s+/gu, '$1']]
 
 export function searchKey(text: string): string {
   let key = text.normalize('NFKC').trim().toLowerCase()

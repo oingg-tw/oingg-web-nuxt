@@ -23,6 +23,10 @@ assert.equal(searchKey('  ROE '), 'roe')
 assert.equal(searchKey('周轉率'), '週轉率')
 assert.equal(searchKey('臺積電'), searchKey('台積電'))
 assert.equal(searchKey('資本支出佔營收比'), searchKey('資本支出占營收比'))
+// 庫存／存貨（2026-12-22）：打「庫存」找得到存貨週轉天數；「庫存股」是庫藏股，不換成存貨
+assert.ok(searchKey('存貨週轉天數').includes(searchKey('庫存')))
+assert.ok(searchKey('貨平均要在倉庫放幾天才賣出去，存貨水位').includes(searchKey('庫存水位')))
+assert.equal(searchKey('庫存股'), '庫存股')
 assert.equal(searchKey('２３３０'), '2330')
 
 const STOCKS = [
