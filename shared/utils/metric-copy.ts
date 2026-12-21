@@ -92,19 +92,19 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   grossMargin: {
-    pin: '7da03bbcc20e',
+    pin: 'e2f2e17ec23c',
     definition:
       '每賣 100 元的東西，扣掉原料、人工、製造這些直接成本之後，還剩下多少。剩得多，通常代表產品賣得起價錢，或成本壓得住。'
   },
 
   operatingMargin: {
-    pin: '60e47de04ef5',
+    pin: '511bf9085a0b',
     definition:
       '每賣 100 元的東西，扣掉直接成本，再扣掉推銷、管理、研發這些營運費用之後，本業還剩下多少。它不含匯兌、賣資產這類跟本業無關的損益。'
   },
 
   netProfitMargin: {
-    pin: 'ee007f23941f',
+    pin: '156ca39cbb9b',
     definition:
       '每賣 100 元的東西，把所有成本、費用、利息和稅都扣完之後，最後真正留下多少。淨利用整間公司的總額，包含子公司裡其他股東應得的那一份，跟券商看盤軟體和證交所的算法一樣；少數財報缺總額的期別，改用母公司股東應得的數字。'
   },
@@ -120,13 +120,13 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   peRatio: {
-    pin: '9563021368b6',
+    pin: 'ac6f9bb096f1',
     definition:
       '市場願意為公司每賺 1 元付出多少倍的價格。算法是股價除以近四季每股盈餘（近四季淨利除以季末的流通股數）。'
   },
 
   pbRatio: {
-    pin: 'c6fec6458ae2',
+    pin: '33508c6c88a6',
     definition:
       '市場願意為公司帳上每 1 元的淨值付出多少倍的價格。淨值就是把資產減掉負債之後、屬於股東的部分，除以股數。'
   },
