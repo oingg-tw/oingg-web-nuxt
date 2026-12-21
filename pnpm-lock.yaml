@@ -19,8 +19,8 @@ importers:
   .:
     dependencies:
       '@atlaskit/pragmatic-drag-and-drop':
-        specifier: ^4.0.0
-        version: 4.0.0
+        specifier: ^4.0.1
+        version: 4.0.1
       '@element-plus/icons-vue':
         specifier: ^2.3.2
         version: 2.3.2(vue@3.5.47(typescript@6.0.3))
@@ -85,8 +85,8 @@ importers:
 
 packages:
 
-  '@atlaskit/pragmatic-drag-and-drop@4.0.0':
-    resolution: {integrity: sha512-pyDo2B5NiaExoKGmgeXKGNUL4aR4UzzSZm8QWWjYTEyBLVqSqKyKUwtVxMw2YEkakagOGFONUdHM32LAH2nPug==}
+  '@atlaskit/pragmatic-drag-and-drop@4.0.1':
+    resolution: {integrity: sha512-vDy5GW9XvwE8ponhrGFMgDb1DmsiHlbspmpE9B38uIIrhZ8YKVy6IvwKYgdDNnm8Sh4pMwdTIvBZT0lu0MC3JQ==}
 
   '@axe-core/playwright@4.14.1':
     resolution: {integrity: sha512-cSN1ijrWLnlOof22sPN4RtWGSoPpt7GzOVyOKomyhnPsy1fPNoRdBiJAUziuCRs8KoK50kKufiMUFt7itAuwOg==}
@@ -4217,7 +4217,7 @@ packages:
 
 snapshots:
 
-  '@atlaskit/pragmatic-drag-and-drop@4.0.0':
+  '@atlaskit/pragmatic-drag-and-drop@4.0.1':
     dependencies:
       '@babel/runtime': 7.29.10
       bind-event-listener: 3.0.0

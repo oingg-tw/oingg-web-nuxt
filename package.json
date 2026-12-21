@@ -19,7 +19,7 @@
     "lint:fix": "oxlint --fix"
   },
   "dependencies": {
-    "@atlaskit/pragmatic-drag-and-drop": "^4.0.0",
+    "@atlaskit/pragmatic-drag-and-drop": "^4.0.1",
     "@element-plus/icons-vue": "^2.3.2",
     "@element-plus/nuxt": "^1.2.1",
     "@nuxtjs/robots": "^7.1.0",
