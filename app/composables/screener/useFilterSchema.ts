@@ -98,7 +98,8 @@ export interface Metric {
   // value 是字串（特別股、ETF 的型錄）或數字（GET /metrics 的類別型欄位，例如河道位置 0～6，2026-10-21）；條件原樣送回上游
   // count：勾選清單在名稱後面括號列的家數（類股）。不放進 label，結果表的欄寬照名稱估、膠囊只寫名稱
   // fiscalYear＋fiscalQuarter：相對值選項（最新財報季別的 latest、latest-1…）對應的實際季別（findScreenerOption）
-  options?: { value: string | number, label: string, count?: number, fiscalYear?: number | null, fiscalQuarter?: number | null }[]
+  // parent：第二層的選項（金融保險業的五類），值是上一層的值，接在上一層後面
+  options?: { value: string | number, label: string, count?: number, parent?: string | number, fiscalYear?: number | null, fiscalQuarter?: number | null }[]
   // 條件裡有、選項裡沒有的值要怎麼寫（已經持有：刪掉的帳戶）；不給就照原值
   missingOptionLabel?: string
   // 設定範圍的常用範圍（數據中台 7f8792e，2026-11-24；沒有是空陣列，見 RangePreset）

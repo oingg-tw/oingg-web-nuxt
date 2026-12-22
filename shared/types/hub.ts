@@ -12,6 +12,8 @@ export interface HubSector {
 // GET /api/hub/sectors：companyCount 不含興櫃（產業頁列出來的家數），screenerCount 含興櫃（篩選查得出來的家數，類股條件的選項寫這個）
 export interface ScreenerSector extends HubSector {
   screenerCount: number
+  // 第二層（目前只有金融保險業，數據中台分的五類）；家數含興櫃
+  subSectors: { code: string; name: string; screenerCount: number }[]
 }
 
 export interface DirectoryCompany {

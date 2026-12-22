@@ -390,7 +390,7 @@ export function withHeldCondition(categories: MetricCategory[], portfolios: { po
 // 挑選面板裡的「類股」。放在型錄的「基本資料」裡、市場別後面（2026-10-22，使用者：「為什麼 篩選指標 類股 不放在 基本資料中?
 // 產業不算是基本資料嗎」——原本自成一個分類排最後）；型錄沒有基本資料時才自成一類。
 // 條件也是欄位（同一天：「篩選指標 與 欄位 應該要有非常多重疊才對」）：同已經持有，條件送代碼，欄位是 業務中台 填的類股名稱
-export function withSectorCondition(categories: MetricCategory[], sectors: { code: string; name: string; screenerCount: number }[]): MetricCategory[] {
+export function withSectorCondition(categories: MetricCategory[], sectors: Pick<ScreenerSector, 'code' | 'name' | 'screenerCount' | 'subSectors'>[]): MetricCategory[] {
   const profile = categories.find(category => category.key === 'profile')
   const metric = {
     key: 'sector',
@@ -401,7 +401,10 @@ export function withSectorCondition(categories: MetricCategory[], sectors: { cod
     kind: 'categorical' as const,
     // 使用者叫它產業（上面那句「產業不算是基本資料嗎」），站上的產業頁也叫產業：搜「產業」要找得到（2026-11-15）
     searchAliases: ['產業別'],
-    options: sectors.map(sector => ({ value: sector.code, label: sector.name, count: sector.screenerCount })),
+    options: sectors.flatMap(sector => [
+      { value: sector.code, label: sector.name, count: sector.screenerCount },
+      ...sector.subSectors.map(sub => ({ value: sub.code, label: sub.name, count: sub.screenerCount, parent: sector.code }))
+    ]),
     fields: [{ key: 'name', name: '類股', period: 'snapshot', unit: '', sort: 0 }]
   }
   if (!profile) return [...categories, { key: 'sector', name: '類股', sort: Number.MAX_SAFE_INTEGER, metrics: [metric] }]

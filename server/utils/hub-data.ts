@@ -25,7 +25,7 @@ const TTL_CATALOG = 1 * HOUR
 export const getSectors = defineCachedFunction(
   async (): Promise<ScreenerSector[]> => {
     const [response, directory] = await Promise.all([
-      businessFetch<{ sectors: { sectorCode: string; sectorName: string; companyCount: number }[] }>('/industries/securities-sectors'),
+      businessFetch<{ sectors: { sectorCode: string; sectorName: string; companyCount: number; subSectors?: { subSectorCode: string; subSectorName: string; companyCount: number }[] }[] }>('/industries/securities-sectors'),
       getMarketDirectory()
     ])
     // 家數用 directory 自己數、而且**排除興櫃**，不用型錄的 companyCount（2026-10-01）。
@@ -49,11 +49,11 @@ export const getSectors = defineCachedFunction(
       const known = SECTORS[sector.sectorCode]
       const companyCount = listedCounts.get(sector.sectorCode) ?? 0
       if (!known || companyCount <= 0) continue
-      sectors.push({ code: sector.sectorCode, name: known.name, slug: known.slug, companyCount, screenerCount: screenerCounts.get(sector.sectorCode) ?? companyCount })
+      sectors.push({ code: sector.sectorCode, name: known.name, slug: known.slug, companyCount, screenerCount: screenerCounts.get(sector.sectorCode) ?? companyCount, subSectors: (sector.subSectors ?? []).map(sub => ({ code: sub.subSectorCode, name: sub.subSectorName, screenerCount: sub.companyCount })) })
     }
     return sectors.sort((a, b) => a.code.localeCompare(b.code))
   },
-  { name: 'hub-sectors-v2', ...swrCache(TTL_STATIC, TTL_STATIC) }
+  { name: 'hub-sectors-v3', ...swrCache(TTL_STATIC, TTL_STATIC) }
 )
 
 interface StocksCollectionResponse {

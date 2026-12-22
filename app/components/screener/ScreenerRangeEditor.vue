@@ -7,6 +7,8 @@ import type { PeriodOption, RangePreset } from '~/composables/screener/useFilter
 // https://claude.ai/artifact/TeSqpyrgKn1qbbMqVQjqwJ）：標題只剩指標名（彈窗的標題，ScreenerConditionPanel），重置搬到頁尾；
 // 一欄標籤（期別、常用、條件）一欄控制項；期別是分段切換；常用範圍在條件上面，數字是它填的；條件寫成一句「大於［下限 17 %］」，
 // 輸入框不要 −／＋，標籤與單位都在框裡；常用範圍底下的出處 2026-12-09 拿掉
+interface OptionItem { value: string | number, label: string, count?: number, parent?: string | number }
+
 const props = defineProps<{
   // Every period variant of this same field (see periodSiblingsOf in useFilterSchema.ts) —
   // just one entry for a field with no real period choice, in which case the switcher below
@@ -20,7 +22,7 @@ const props = defineProps<{
   visible: boolean
   // 類別型條件（2026-10-15 三組篩選共用）：勾選項目＋包含／排除，取代數字範圍。數字型照舊
   kind?: 'numeric' | 'categorical'
-  options?: { value: string | number, label: string, count?: number }[]
+  options?: OptionItem[]
   // 輸入框後面的單位（元、%、倍…）；舊的 ETF 編輯器有、共用之後要保留（2026-10-15）
   unit?: string
   // 常用範圍（2026-11-24，數據中台的 rangePresets，已照期別篩過）：點了填上下限，之後照樣能改
@@ -43,8 +45,8 @@ const values = defineModel<(string | number)[] | undefined>('values', { default:
 const categorical = computed(() => props.kind === 'categorical')
 // el-checkbox-group 要一個陣列：還沒選過（undefined）就當成空的
 const checkedValues = computed<(string | number)[]>({
-  get: () => values.value ?? [],
-  set: next => { values.value = next }
+  get: () => expandOptionValues(props.options ?? [], values.value ?? []),
+  set: next => { values.value = collapseOptionValues(props.options ?? [], next, checkedValues.value) }
 })
 // el-radio-group 的值型別是 string | number | boolean，這裡只會是兩個字串之一
 const categoricalMode = computed<string>({
@@ -60,16 +62,25 @@ const optionQuery = ref('')
 const matchedOptions = computed(() => searchStocks((props.options ?? []).map(option => ({ code: String(option.value), name: option.label, option })), optionQuery.value).map(entry => entry.option))
 // 選項不多時，欄寬至少放得下最長的那一個（2026-12-23，使用者：「ETF篩選 主動或被動 選項看起來跑版 莫名被折行」：兩個選項照三欄排，
 // 第三欄空著，「被動式（追蹤指數）」卻折成兩行）。全形字算 1rem、半形 0.6rem，加方框與間隔 1.5rem；很多選項的清單照舊固定欄數、在格子裡折行
-const optionWidth = computed(() => {
-  if (searchable.value) return undefined
-  const widths = (props.options ?? []).map(option => [...`${option.label}${option.count ?? ''}`].reduce((width, char) => width + (char > '\u00ff' ? 1 : 0.6), 1.5))
+const widthOf = (options: OptionItem[]) => {
+  const widths = options.map(option => [...`${option.label}${option.count ?? ''}`].reduce((width, char) => width + (char > '\u00ff' ? 1 : 0.6), 1.5))
   return { '--option-width': `${Math.max(0, ...widths).toFixed(1)}rem` }
-})
+}
+const optionWidth = computed(() => (searchable.value ? undefined : widthOf(props.options ?? [])))
 const shownOptions = computed(() => (searchable.value && optionQuery.value.trim() ? matchedOptions.value : props.options ?? []))
+// 第二層：接在上一層底下、內縮一格。搜到下一層時上一層也列著（看得出它屬於哪裡），搜到上一層時整組都列
+const topOptions = computed(() => (props.options ?? []).filter(option => option.parent === undefined))
+const optionRows = computed(() => {
+  const shown = new Set(shownOptions.value.map(option => option.value))
+  const childrenOf = (parent: OptionItem) => (props.options ?? []).filter(option => option.parent === parent.value)
+  return (optionQuery.value.trim() ? [...new Set(shownOptions.value.map(option => topOptions.value.find(top => top.value === (option.parent ?? option.value))!))] : topOptions.value)
+    .map(option => ({ option, children: childrenOf(option).filter(child => shown.has(option.value) || shown.has(child.value)) }))
+})
+const partlyChecked = (option: OptionItem, children: OptionItem[]) => !checkedValues.value.includes(option.value) && children.some(child => checkedValues.value.includes(child.value))
 const optionStatus = computed(() => {
   const query = optionQuery.value.trim()
-  const found = !query ? `共 ${props.options?.length ?? 0} 個` : matchedOptions.value.length ? `找到 ${matchedOptions.value.length} 個` : `找不到「${query}」`
-  return checkedValues.value.length ? `${found}・已勾 ${checkedValues.value.length} 個` : found
+  const found = !query ? `共 ${topOptions.value.length} 個` : matchedOptions.value.length ? `找到 ${matchedOptions.value.length} 個` : `找不到「${query}」`
+  return values.value?.length ? `${found}・已勾 ${values.value.length} 個` : found
 })
 function onOptionSearchEnter(event: Event | KeyboardEvent) {
   // 注音、倉頡選字的 Enter 不算（el-input 的 keydown 型別是 Event | KeyboardEvent）
@@ -236,7 +247,12 @@ defineExpose({ reset })
           <p role="status" class="range-editor__hint range-editor__search-status">{{ optionStatus }}</p>
         </template>
         <el-checkbox-group v-model="checkedValues" class="range-editor__option-list" :style="optionWidth" :aria-label="exclude ? '排除這些項目' : '只要這些項目'">
-          <el-checkbox v-for="option in shownOptions" :key="option.value" :value="option.value" class="range-editor__option">{{ option.label }}<span v-if="option.count != null" class="range-editor__count">{{ option.count }}<span class="visually-hidden"> 家</span></span></el-checkbox>
+          <template v-for="{ option, children } in optionRows" :key="option.value">
+            <el-checkbox :value="option.value" :indeterminate="partlyChecked(option, children)" class="range-editor__option" :class="{ 'range-editor__option--parent': children.length }">{{ option.label }}<span v-if="option.count != null" class="range-editor__count">{{ option.count }}<span class="visually-hidden"> 家</span></span></el-checkbox>
+            <div v-if="children.length" role="group" :aria-label="`${option.label}的細分`" class="range-editor__option-list range-editor__option-children" :style="widthOf(children)">
+              <el-checkbox v-for="child in children" :key="child.value" :value="child.value" class="range-editor__option">{{ child.label }}<span v-if="child.count != null" class="range-editor__count">{{ child.count }}<span class="visually-hidden"> 家</span></span></el-checkbox>
+            </div>
+          </template>
         </el-checkbox-group>
         <p v-if="currentFieldId === LATEST_QUARTER_FIELD" class="range-editor__hint">最新一季在季度結束時就換新，這時多數公司還沒公布財報，只勾這一季家數會很少。要看多數公司，請連前一季一起勾。</p>
       </fieldset>
@@ -458,6 +474,16 @@ defineExpose({ reset })
   /* 第一行字跟左邊的標籤在同一條中線（標籤的行高是控制項高度） */
   padding: calc((var(--app-control-height) - 1.4rem) / 2) 0;
   white-space: normal;
+}
+
+/* 有第二層的那一個自己一列，下一層在它底下，內縮到跟它的字對齊（方框 14px＋間隔 8px） */
+.range-editor__option--parent,
+.range-editor__option-children {
+  grid-column: 1 / -1;
+}
+
+.range-editor__option-children {
+  padding-left: 22px;
 }
 
 /* 方框對齊第一行字（行高 1.4 × 16px 與 14px 方框的差一半） */
