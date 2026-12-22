@@ -655,6 +655,29 @@ textarea {
 }
 
 /* Sector/rank/template chips — real links laid out as a wrapping row; ≥44px tall hit areas. */
+/* 文件頁：只有標題、段落與條列（無障礙聲明、使用條款；2026-12-22 從無障礙聲明收成一份） */
+.app-document__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-document p,
+.app-document ul {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--el-text-color-regular);
+}
+
+.app-document ul {
+  padding-left: 1.5em;
+}
+
+.app-document li + li {
+  margin-top: 4px;
+}
+
 .hub-chip-list {
   display: flex;
   flex-wrap: wrap;

@@ -102,11 +102,12 @@ export interface SiteMapGroup {
 const HOME_LINK: SiteMapLink = { label: '首頁', to: '/', description: '搜尋股票，從這裡進到各個功能' }
 const APPEARANCE_LINK: SiteMapLink = { label: '外觀設定', to: '/appearance', description: '字型大小、深淺色、版面寬度、主題色與漲跌顏色' }
 const PROFILE_LINK: SiteMapLink = { label: '帳號', to: '/account', description: '登入方式、方案與用量、電子報與站內信', requiresLogin: true }
+const TERMS_LINK: SiteMapLink = { label: '使用條款', to: '/terms', description: '使用本站的規則、服務性質、禁止事項與聯絡方式' }
 const ACCESSIBILITY_LINK: SiteMapLink = { label: '無障礙聲明', to: '/accessibility', description: '依據的無障礙標準、已知限制、鍵盤快速鍵與回饋管道' }
 
 // 本站相關：頁尾只放這一組（2026-10-22，使用者先要「網站地圖 請在footer也來一份」，看過之後改成「footer 只放 本站相關」「學習 塞進去
 // 網站導覽」）。其餘分組只在網站導覽頁
-export const ABOUT_SITE_LINKS: SiteMapLink[] = [HOME_LINK, SITEMAP, APPEARANCE_LINK, PROFILE_LINK, ACCESSIBILITY_LINK]
+export const ABOUT_SITE_LINKS: SiteMapLink[] = [HOME_LINK, SITEMAP, APPEARANCE_LINK, PROFILE_LINK, TERMS_LINK, ACCESSIBILITY_LINK]
 
 // 網站地圖（網站導覽頁 /sitemap）：用「我想…」分組（2026-10-22，使用者在方案頁選了 B；網站導覽「主要服務 a11y 與新手」——新手不用先知道
 //「篩選」「月覽」是什麼），每一頁一句說明、要登入的標出來。網站導覽從每一頁的頁尾連過去，所以每個區塊的入口都要列在這裡，不然那一區

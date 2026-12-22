@@ -13,10 +13,10 @@ const FEEDBACK_EMAIL = 'ian.chu@oingg.com'
 </script>
 
 <template>
-  <div class="app-page accessibility-page">
+  <div class="app-page app-document">
     <h1 class="app-page__title app-page__title--app">無障礙聲明</h1>
 
-    <section class="accessibility-page__section" aria-labelledby="a11y-standards">
+    <section class="app-document__section" aria-labelledby="a11y-standards">
       <h2 id="a11y-standards" class="app-page__h2">依據標準與適用範圍</h2>
       <p>安盈選股整個網站，包含登入後的頁面，都依下列兩項標準設計與檢測：</p>
       <ul>
@@ -26,7 +26,7 @@ const FEEDBACK_EMAIL = 'ian.chu@oingg.com'
       <p>我們用檢測工具加上人工操作來檢查，包括只用鍵盤、深色模式、放大文字與手機螢幕。最近一次檢測日期：{{ REVIEWED }}。</p>
     </section>
 
-    <section class="accessibility-page__section" aria-labelledby="a11y-limits">
+    <section class="app-document__section" aria-labelledby="a11y-limits">
       <h2 id="a11y-limits" class="app-page__h2">已知限制</h2>
       <ul>
         <li>登入視窗由第三方提供，有些地方我們無法調整。登入時遇到困難，請來信告訴我們。</li>
@@ -35,14 +35,14 @@ const FEEDBACK_EMAIL = 'ian.chu@oingg.com'
       </ul>
     </section>
 
-    <section class="accessibility-page__section" aria-labelledby="a11y-keys">
+    <section class="app-document__section" aria-labelledby="a11y-keys">
       <h2 id="a11y-keys" class="app-page__h2">鍵盤快速鍵</h2>
       <p>
         依無障礙規範的慣例：Alt+U 上方功能區塊（回首頁）、Alt+C 中央內容區塊、Alt+S 搜尋、Alt+L 左側功能區塊（有側欄的頁面）、Alt+Z 下方功能區塊。Firefox 請按 Shift+Alt+字母，macOS 請按 Control+Option+字母。完整說明與網站架構在<NuxtLink to="/sitemap" class="hub-inline-link">網站導覽</NuxtLink>。
       </p>
     </section>
 
-    <section class="accessibility-page__section" aria-labelledby="a11y-feedback">
+    <section class="app-document__section" aria-labelledby="a11y-feedback">
       <h2 id="a11y-feedback" class="app-page__h2">回饋管道</h2>
       <p>
         若本站任何頁面不便使用，請來信 <a :href="`mailto:${FEEDBACK_EMAIL}`" class="hub-inline-link">{{ FEEDBACK_EMAIL }}</a>，並告訴我們是哪一頁、使用的輔助科技或瀏覽器，我們會盡快回覆並修正。
@@ -50,7 +50,7 @@ const FEEDBACK_EMAIL = 'ian.chu@oingg.com'
       <p>本聲明更新日期：{{ UPDATED }}。</p>
     </section>
 
-    <section class="accessibility-page__section accessibility-page__section--en" lang="en" aria-labelledby="a11y-en">
+    <section class="app-document__section accessibility-page__en" lang="en" aria-labelledby="a11y-en">
       <h2 id="a11y-en" class="app-page__h2">Accessibility Statement</h2>
 
       <h3 class="accessibility-page__h3">Standards and scope</h3>
@@ -74,29 +74,7 @@ const FEEDBACK_EMAIL = 'ian.chu@oingg.com'
 </template>
 
 <style scoped>
-.accessibility-page__section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.accessibility-page__section p,
-.accessibility-page__section ul {
-  margin: 0;
-  font-size: 1rem;
-  line-height: 1.7;
-  color: var(--el-text-color-regular);
-}
-
-.accessibility-page__section ul {
-  padding-left: 1.5em;
-}
-
-.accessibility-page__section li + li {
-  margin-top: 4px;
-}
-
-.accessibility-page__section--en {
+.accessibility-page__en {
   padding-top: 16px;
   border-top: 1px solid var(--app-divider);
 }
