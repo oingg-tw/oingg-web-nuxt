@@ -43,11 +43,13 @@ export interface RadarBreakdown {
 // 知道方向跟名稱相反（「估值倍數 90」是倍數低），所以頁面的定義寫明方向。放最後一軸（詞彙表的順序），六邊形的左上
 // 2026-12-21 換「新長期版＋股東回饋」（數據中台說是使用者當晚定的）：一般業的成長動能、價格趨勢、財務安全、估值倍數換組成（3～5 支，含幾支 0／1），
 // 金融保險業的成長動能、價格趨勢照舊組成。網站照每家公司自己明細裡的 fieldId 畫，不讀型錄的 components，所以兩套都不用另外處理
+// 四個名稱 2026-12-22 改成只說看哪一類數字（投顧法檢查；使用者看過對照後「按照建議」）：成長動能→營收變化、價格趨勢→股價位置、體質改善→三率變化、
+// 財務安全→獲利與波動（「安全」會讀成這檔股票很安全）。上面的註解還是舊名稱。代號不變，型錄的名稱數據中台同一批換
 export const SIX_DIMENSIONS = [
-  { code: 'growthMomentumPercentile', label: '成長動能' },
-  { code: 'priceTrendPercentile', label: '價格趨勢' },
-  { code: 'fundamentalImprovementPercentile', label: '體質改善' },
-  { code: 'financialSafetyPercentile', label: '財務安全' },
+  { code: 'growthMomentumPercentile', label: '營收變化' },
+  { code: 'priceTrendPercentile', label: '股價位置' },
+  { code: 'fundamentalImprovementPercentile', label: '三率變化' },
+  { code: 'financialSafetyPercentile', label: '獲利與波動' },
   { code: 'shareholderReturnPercentile', label: '股東回饋' },
   { code: 'valuationPercentile', label: '估值倍數' }
 ] as const
@@ -212,7 +214,7 @@ export function sixDimensionsAnswer(axes: (Pick<SixDimensionAxis, 'label' | 'val
   if (known.length === 1) return `${PROFILE_AXES_TEXT}裡只有${highest.label}算得出來，百分位 ${percentileLabel(highest.value)}。${dateText}`
   // 照畫面上的數字比：100 與 99.6 都寫成 100，不會一個叫最高、一個叫最低
   if (percentileLabel(highest.value) === percentileLabel(lowest.value)) return `${known.length === axes.length ? PROFILE_AXES_TEXT : `算得出來的 ${known.length} 個面向`}的百分位都是 ${percentileLabel(highest.value)}。${missingText}${dateText}`
-  return `${PROFILE_AXES_TEXT}裡，${highest.label}的百分位 ${percentileLabel(highest.value)}，最高；${lowest.label}的百分位 ${percentileLabel(lowest.value)}，最低。${missingText}${dateText}`
+  return `${PROFILE_AXES_TEXT}裡，${highest.label}的百分位最高（${percentileLabel(highest.value)}），${lowest.label}最低（${percentileLabel(lowest.value)}）。${missingText}${dateText}`
 }
 
 // 給螢幕閱讀器的一句：圖上每個軸的名稱與數字
