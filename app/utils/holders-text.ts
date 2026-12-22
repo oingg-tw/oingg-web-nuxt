@@ -116,3 +116,10 @@ export function pledgeAnswer(months: PledgeMonth[]): string | null {
   const past = highest.pct === latest.pct ? `最高也是 ${text(latest.pct)}` : `最高 ${text(highest.pct)}（${month(highest.label)}）`
   return `董監質押比例 ${text(latest.pct)}（${month(latest.label)}）${points.length > 1 ? `，${since}${past}` : ''}。`
 }
+
+// 外資及陸資的持股比率跟三個月前比（2026-12-23）：只寫變化與日期，上游沒有給比率本身
+export function foreignHoldingAnswer(change: { value: number; date: string } | null | undefined): string | null {
+  if (!change) return null
+  const points = Math.abs(change.value).toFixed(2)
+  return `外資及陸資的持股比率，${points === '0.00' ? '跟三個月前一樣' : `比三個月前${change.value > 0 ? '增加' : '減少'} ${points} 個百分點`}（資料日期 ${change.date}）。`
+}

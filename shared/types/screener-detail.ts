@@ -128,6 +128,10 @@ export interface ShareholdingDistribution {
   latestLevels: { level: number; minShares: number | null; maxShares: number | null; holders: number; shares: number; custodyPct: number }[]
 }
 
+// 外資及陸資持股比率跟三個月前比（百分點）。只有上櫃公司有，其他是 null
+export interface ForeignHoldingChange { value: number; date: string }
+export interface StockHolders extends ShareholdingDistribution { foreignHoldingChange: ForeignHoldingChange | null }
+
 // 每個月的日均成交（舊到新）。成交金額不受分割影響（0050 2025-06 一拆四之後張數變四倍、金額不變），所以圖畫金額、表兩個都列
 export interface EtfLiquidityMonth {
   month: string

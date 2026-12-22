@@ -138,7 +138,7 @@ const autoMatches = computed(() => {
   const q = normalizedQuery.value
   const bankless = hidden.value.has('capital-adequacy')
   return Object.entries(metricTexts.value ?? {})
-    .filter(([metricCode, { autoPage, searchAliases }]) => autoPage && !(bankless && metricCode.startsWith('bank')) && (searchKey(autoPage).includes(q) || aliasMatches(searchAliases ?? [], q)))
+    .filter(([metricCode, { autoPage, searchAliases }]) => autoPage && !METRIC_INDEX_BY_SLUG.has(autoMetricSlug(metricCode)) && !(bankless && metricCode.startsWith('bank')) && (searchKey(autoPage).includes(q) || aliasMatches(searchAliases ?? [], q)))
     .map(([metricCode, { autoPage, description }]) => ({ link: { label: autoPage!, hook: (description && firstSentence(description)) || undefined, to: (symbol: string) => `/stock/${symbol}/${autoMetricSlug(metricCode)}` }, group: '怎麼算出來的' }))
 })
 function linkMatches(link: StockNavNode, q: string): boolean {

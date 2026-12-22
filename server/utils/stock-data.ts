@@ -114,8 +114,8 @@ export const cachedNotApplicable = defineCachedFunction(
       ...(cyclicality?.nullReason === 'not_applicable_industry' ? ['cyclicality'] : [])
     ]
   },
-  // v2（2026-12-22）：加了個股輪廓組成指標的頁，舊的清單裡沒有它們，金融業會列出不適用的市值研發支出比、營業利益率波動。探測的頁變了就升版
-  { name: 'stock-not-applicable-v2', getKey: (symbol: string) => symbol, ...swrCache(TTL_FUNDAMENTALS, TTL_STATIC) }
+  // v2（2026-12-22）：加了個股輪廓組成指標的頁，舊的清單裡沒有它們，金融業會列出不適用的市值研發支出比、營業利益率波動。探測的頁變了就升版；v3（12-23）：加財報綜合分數五支
+  { name: 'stock-not-applicable-v3', getKey: (symbol: string) => symbol, ...swrCache(TTL_FUNDAMENTALS, TTL_STATIC) }
 )
 
 // 產業專屬卡片（2026-11-29，/stock/{code}/metrics 最上面）：數據中台的卡片端點（經業務中台；建材營造只給產業 14、金融只給產業 17，

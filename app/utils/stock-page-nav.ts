@@ -65,7 +65,7 @@ export const STOCK_NAV_ITEMS: StockNavNode[] = [
 ]
 
 // 個股指標目錄，/stock/{code}/metrics 專用。節點多兩個欄位：group.question（那一段的 <h2>，用讀者的問題不用行話）、leaf.hook
-//（一句白話，高中生聽得懂為準）。葛拉漢倍數／PEG／F-Score 刻意不在（「更忠於財報，避免複合運算」），入口是徽章表。
+//（一句白話，高中生聽得懂為準）。葛拉漢倍數／PEG 刻意不在（「更忠於財報，避免複合運算」）；五支綜合分數 2026-12-23 起自成一組。
 // 11 個母項 × 視角（2026-09-27 重排，取代 09-26 的 9 組問句分類——那套好讀但把同一個財報科目拆散在不同問句下，淨值散在三組）。
 // 規則：**母項是這個指標在問哪一個主體，視角是「用什麼當分母／做了什麼變換」**。「主體」是逐支的判斷不是機械規則——第一版寫成
 // 「歸到分子的科目」，對 22 支比率有 7 支不成立（roe／roa 分子是淨利、流動比率分子是流動資產、保障倍數分子是 FCF），改成分母也
@@ -358,6 +358,20 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
       { label: '資本適足率', perspective: '占比', to: code => `/stock/${code}/capital-adequacy`, hook: '銀行與金控的自有資本，夠不夠吸收放款與投資可能的損失' },
       { label: '銀行逾期放款比率', perspective: '占比', to: code => `/stock/${code}/npl-ratio`, hook: '銀行放出去的款，有多少已經逾期沒還' },
       { label: '銀行備抵呆帳覆蓋率', perspective: '占比', to: code => `/stock/${code}/npl-coverage`, hook: '銀行準備的呆帳，是逾期放款的幾倍' }
+    ]
+  },
+  // 五支綜合分數（2026-12-23，徽章整套拿掉之後使用者選的位置：「資產與負債」底下新增一組）。頁面是照型錄自動開的（findAutoMetric），
+  // 不收錄、不能釘；不適用的公司照 APPLICABILITY_PROBES 不列。說明只寫它看什麼、原本拿來估計什麼，不寫幾分算好
+  {
+    label: '財報綜合分數',
+    section: '資產與負債',
+    answer: '把好幾個財報數字合成一個分數，每一個都是學者提出來的算法。分數怎麼加出來的，點進去看計算依據。',
+    children: [
+      { label: 'Piotroski F-Score', to: code => `/stock/${code}/piotroski-fscore`, hook: '獲利、現金流、負債、周轉等九個條件，這一期通過幾個' },
+      { label: 'Altman Z-Score', to: code => `/stock/${code}/altman-zscore`, hook: '五個財報比率合成一個分數，原本用來分辨製造業公司兩年內會不會破產' },
+      { label: 'Beneish M-Score', to: code => `/stock/${code}/beneish-mscore`, hook: '八個會計比率的年度變化合成一個分數，原本用來找財報數字被調整過的跡象' },
+      { label: 'Zmijewski Score', to: code => `/stock/${code}/zmijewski-score`, hook: '資產報酬率、負債比率、流動比率合成一個分數，原本用來估計公司陷入財務困難的可能' },
+      { label: 'Ohlson O-Score', to: code => `/stock/${code}/ohlson-oscore`, hook: '規模、負債、獲利、現金流等九個數字合成一個分數，原本用來估計公司陷入財務困難的可能' }
     ]
   },
   // 原始財報墊底：上面每一個比率都是從這三張表算出來的，要自己核對從這裡進去。這四頁不是指標，

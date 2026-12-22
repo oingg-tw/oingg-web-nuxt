@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ShareholdingDistribution } from '#shared/types/screener-detail'
+import type { StockHolders } from '#shared/types/screener-detail'
 import type { LineSeriesSpec } from '~/components/stock/StockMultiSeriesLineChart.vue'
 import type { PledgeRatioHistory, ShareholderDistribution } from '~/utils/holders-text'
 
@@ -15,7 +15,7 @@ const { stock, profile, stockShortName, stockPending } = useStockDetailSummary(c
 // 兩份一起等它到了才換頁（Nitro 快取的小回應）：頁面沒有讀取中的樣子，就不會有資料晚到把版面往下推
 // 股權分散表（2026-11-22）也一起等：讀不到（404 不在名單）只是不寫那一段
 const [{ data, error, refresh }, { data: pledge }, { data: distribution }] = await Promise.all([
-  useFetch<ShareholdingDistribution>(() => `/api/stock/${code.value}/holders`, { key: () => `stock-holders-${code.value}`, watch: [code] }),
+  useFetch<StockHolders>(() => `/api/stock/${code.value}/holders`, { key: () => `stock-holders-${code.value}`, watch: [code] }),
   useFetch<PledgeRatioHistory>(() => `/api/cached/stocks/${code.value}/pledge-ratio-history`, { key: () => `stock-pledge-${code.value}`, query: { limit: 132 }, watch: [code] }),
   useFetch<ShareholderDistribution>(() => `/api/cached/stocks/${code.value}/shareholder-distribution`, { key: () => `stock-shareholder-distribution-${code.value}`, watch: [code] })
 ])
@@ -51,6 +51,7 @@ const { period: pledgePeriod, shown: pledgeShown } = useChartPeriod({ all: pledg
 const PLEDGE_SERIES: LineSeriesSpec[] = [{ code: 'pledge', name: '董監質押比例', lineType: 'solid', symbol: 'circle' }]
 
 // 哪一類股東持有最多（股權分散表，2026-11-22）：答句寫最大的兩組，圖是一條比例條（一期、七組，用不到圖表套件），表格照 MOPS 列 11 類
+const foreignAnswer = computed(() => foreignHoldingAnswer(data.value?.foreignHoldingChange))
 const typeAnswer = computed(() => holderTypeAnswer(distribution.value))
 const { resolvedMode, color: accentColorName } = useAppTheme()
 const typeGroups = computed(() => {
@@ -68,9 +69,10 @@ const footer = computed(() => ({
   sources: [
     '臺灣集中保管結算所：集保戶股權分散表',
     ...(pledgeText.value ? ['公開資訊觀測站：董監事持股與質押', '金融監督管理委員會證券期貨局（2026）上市公司董事、監察人質權設定占董事及監察人實際持有股數彙總表、上櫃公司董事、監察人質權設定占董事及監察人實際持有股數彙總表'] : []),
-    ...(typeAnswer.value ? ['公開資訊觀測站：股權分散表'] : [])
+    ...(typeAnswer.value ? ['公開資訊觀測站：股權分散表'] : []),
+    ...(foreignAnswer.value ? ['金融監督管理委員會證券期貨局（2026）上櫃僑外資及陸資持股比例排行表'] : [])
   ],
-  ...(pledgeText.value ? { links: [{ to: 'https://data.gov.tw/license', label: '政府資料開放授權條款第 1 版', external: true }] } : {}),
+  ...(pledgeText.value || foreignAnswer.value ? { links: [{ to: 'https://data.gov.tw/license', label: '政府資料開放授權條款第 1 版', external: true }] } : {}),
   freshness: latest.value ? `資料日期 ${latest.value.dataDate}` : null
 }))
 </script>
@@ -125,6 +127,7 @@ const footer = computed(() => ({
         </tbody>
       </SharedTable>
     </StockQuestionSection>
+    <StockQuestionSection v-if="foreignAnswer" id="stock-foreign-holding" :question="`外資這三個月增加還是減少${stockShortName}的持股？`" :answer="foreignAnswer" />
     <StockQuestionSection v-if="pledgeText" id="stock-pledge" :question="`${stockShortName}的董監事把多少持股拿去質押？`" :answer="pledgeText">
       <SharedChartCard v-if="everPledged" :period="pledgePeriod">
         <StockMultiSeriesLineChart :entries="pledgeShown" :series="PLEDGE_SERIES" palette="accent" unit="%" :format="fixedRateText" :top-at-least="1" />
