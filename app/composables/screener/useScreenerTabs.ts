@@ -598,7 +598,6 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
     addLocalCopy,
     saveTab,
     copyTab,
-    addDefaultTab,
     newTabDialogVisible,
     openNewTabDialog,
     addTemplateTab,
@@ -692,8 +691,8 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
       for (const tab of unsavedTabs) tab.columnPresetId ??= columnPresetWithFields(tab.columns.map(column => column.field))
       tabs.value = [...unsavedTabs, ...presets.map(presetToTab)]
       for (const tab of tabs.value) watchTabForAutoSearch(tab)
-      // 全新的帳號、手上也沒有未儲存的：建一組市值排名前 50（addDefaultTab，不套範本）
-      if (!tabs.value.length) await addDefaultTab()
+      // 一組篩選都沒有的帳號：什麼都不建，畫面跟訪客一樣是挑選區（頁面的 #no-tab）。原本自動套用官方範本、還存進帳號，2026-12-22 投顧法檢查後
+      // 使用者選「範本只帶指標不帶數字」、不用操作就不出名單
       const remembered = rememberedChoice(REMEMBERED_TAB_KEY)
       activeTabId.value = activeUnsavedId
         ?? tabs.value.find(tab => tab.id === remembered)?.id

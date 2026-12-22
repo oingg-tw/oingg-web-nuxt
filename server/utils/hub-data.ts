@@ -661,7 +661,7 @@ export const getFilterSchemaCatalog = defineCachedFunction(
             // 設定範圍的常用範圍（2026-11-24，數據中台 7f8792e）。空陣列不帶（ScreenerConditionPanel 當沒有）；出處與補充（source、note）
             // 2026-12-09 起不顯示，留在上游的型錄，不帶：44 KB，占這份的兩成（2026-12-15）
             ...((metric.rangePresets as LooseRecord[] | undefined)?.length
-              ? { rangePresets: (metric.rangePresets as LooseRecord[]).map(({ label, min, max, timeframes, isDefault }) => ({ label, min, max, timeframes, ...(isDefault ? { isDefault } : {}) })) }
+              ? { rangePresets: (metric.rangePresets as LooseRecord[]).map(({ label, min, max, timeframes }) => ({ label, min, max, timeframes })) }
               : {}),
             fields: (metric.fields as LooseRecord[]).map(field => pickKeys(field, ['key', 'name', 'period', 'unit', 'sort'])),
             // 徽章只帶三率三升那一段（/stock/{code}/margins）讀的兩欄；逐一列徽章的大師徽章頁 2026-12-05 拿掉了

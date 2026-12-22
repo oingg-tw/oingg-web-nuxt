@@ -188,8 +188,10 @@ for (const [label, group, addName] of [['我的篩選', savedGroup, '新增篩�
     await page.waitForTimeout(300)
     await page.locator('.indicator-dialog__category').first().click()
 
-    const picked = (await page.locator('.indicator-dialog__metric').first().locator('.indicator-dialog__metric-label').textContent())?.trim() ?? ''
-    await page.locator('.indicator-dialog__metric').first().click()
+    // 挑一支數字型的：河流圖的條件是勾選河道，沒有數字框（型錄沒有小標時它排第一）
+    const numeric = page.locator('.indicator-dialog__metric', { hasNotText: '河流圖' }).first()
+    const picked = (await numeric.locator('.indicator-dialog__metric-label').textContent())?.trim() ?? ''
+    await numeric.click()
     await page.waitForTimeout(1200)
 
     // **挑了欄位之後膠囊數「不該」增加**，那是明文要求的行為，不是漏掉：早期版本按下「新增條件」

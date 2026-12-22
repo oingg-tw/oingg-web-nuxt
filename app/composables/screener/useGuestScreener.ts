@@ -20,7 +20,7 @@ export interface GuestSelection {
   name: string
 }
 
-// 照業務中台的順序，沒有哪一組特別排前面（2026-12-22 起，見 useScreenerTabCrud 的 addDefaultTab）
+// 照業務中台的順序，沒有哪一組特別排前面（2026-12-22，投顧法檢查）
 export function guestSelectableTemplates(templates: ScreenerTemplate[]): ScreenerTemplate[] {
   return templates.filter(template => template.status === 'AVAILABLE')
 }

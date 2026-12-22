@@ -28,7 +28,7 @@ const counter = computed(() => (props.current === 'intro' ? `第 ${props.number}
   <div class="learn-lesson">
     <header class="learn-lesson__bar">
       <div class="learn-lesson__bar-inner">
-        <p class="learn-lesson__name">第 {{ number }} 堂　{{ lesson.title }}</p>
+        <p class="learn-lesson__name">第 {{ number }} 堂　{{ current === 'real' ? '換成真的公司' : lesson.title }}</p>
         <nav class="learn-lesson__steps" aria-label="這堂課的每一步">
           <ol class="learn-lesson__progress">
             <li v-for="item in items" :key="item.index" class="learn-lesson__item" :class="{ 'is-group-start': item.groupStart }">

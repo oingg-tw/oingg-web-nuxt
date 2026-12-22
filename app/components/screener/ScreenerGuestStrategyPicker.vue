@@ -13,11 +13,15 @@ const props = defineProps<{
   templates: ScreenerTemplate[]
   templatesLoading: boolean
   selectedTemplateId: string | null
+  // 一組篩選都沒有的會員也用這個挑選區：登入那一顆換成「空白開始」（跟「新增篩選」的那一格同一件事）
+  member?: boolean
+  creating?: boolean
 }>()
 
 const emit = defineEmits<{
   'update:selectedTemplateId': [id: string | null]
   confirm: []
+  blank: []
   register: []
 }>()
 
@@ -37,7 +41,7 @@ function confirm() {
 <template>
   <section class="guest-picker" aria-labelledby="guest-picker-heading">
     <h2 id="guest-picker-heading" class="guest-picker__heading">先選一組篩選條件</h2>
-    <p class="guest-picker__intro">先選一組篩選策略，馬上看到符合條件的股票清單，不需要登入。</p>
+    <p class="guest-picker__intro">套用之後，每個條件都可以自己改。</p>
 
     <div v-if="templatesLoading" class="guest-picker__status">載入中…</div>
     <div v-else class="guest-picker__grid">
@@ -61,10 +65,9 @@ function confirm() {
 
     <div class="guest-picker__footer">
       <el-button type="primary" :disabled="!canConfirm" class="guest-picker__confirm" @click="confirm">套用這組條件</el-button>
-      <!-- Registration funnel per direct request — the copy is deliberately framed as a benefit
-           (saved presets), not a requirement: confirm still works with zero account, this is
-           only an invitation. -->
-      <el-button class="guest-picker__register" @click="emit('register')">不想每次都重新選嗎？現在就註冊</el-button>
+      <!-- 不用名單拉註冊（2026-12-22，投顧法檢查；原本是「不想每次都重新選嗎？現在就註冊」）：只說登入多了什麼 -->
+      <el-button v-if="member" class="guest-picker__blank" :loading="creating" @click="emit('blank')">空白開始</el-button>
+      <el-button v-else class="guest-picker__register" @click="emit('register')">登入後可以存下自己的條件</el-button>
     </div>
   </section>
 </template>
@@ -169,10 +172,16 @@ function confirm() {
 .guest-picker__footer {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
+}
+
+/* Element 給並排按鈕的 12px 左邊距拿掉，間距只由 gap 決定（全站並排按鈕 8px） */
+.guest-picker__footer .el-button + .el-button {
+  margin-left: 0;
 }
 
 .guest-picker__confirm,
+.guest-picker__blank,
 .guest-picker__register {
   min-height: var(--app-control-height);
   padding: 0 16px;

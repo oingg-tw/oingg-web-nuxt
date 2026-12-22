@@ -39,13 +39,14 @@ const lessonLabel = `第 ${number} 堂`
 // 麵包屑只給搜尋引擎（2026-12-07 回到課程自己的圖層，畫面上不放）
 useHubPageSeo({
   title: computed(() => `${lessonLabel}換成${name.value}：${rows[0]!.term}等 ${rows.length} 個數字`),
-  description: computed(() => `新手專區${lessonLabel}「${lesson.title}」教的${rows.map(row => row.term).join('、')}，巷口咖啡的數字和${name.value}（${code.value}）的並排。`),
+  // 一家真的公司旁邊不放課名（「現在貴不貴？」會讀成在說這家公司，投顧法檢查 2026-12-22）
+  description: computed(() => `新手專區${lessonLabel}教的${rows.map(row => row.term).join('、')}，巷口咖啡的數字和${name.value}（${code.value}）的並排。`),
   path: route.path,
   noindex: true,
   breadcrumbs: [
     { label: '首頁', to: '/' },
     { label: '新手專區', to: '/learn' },
-    { label: `${lessonLabel}：${lesson.title}`, to: learnLessonPath(lesson.slug) },
+    { label: lessonLabel, to: learnLessonPath(lesson.slug) },
     { label: '真的公司', to: route.path }
   ]
 })
@@ -86,7 +87,7 @@ useHubPageSeo({
       <!-- 回去的按鈕跟每一步的上一步同一個位置（2026-12-07，原本是下一堂底下的一行字） -->
       <div class="learn-nav learn-real__nav">
         <NuxtLink :to="learnLessonPath(lesson.slug, 'recap')" class="el-button learn-nav__prev">回小結</NuxtLink>
-        <NuxtLink v-if="nextLesson" :to="learnLessonPath(nextLesson.slug)" class="el-button el-button--primary learn-nav__next">下一堂：<wbr>{{ nextLesson.title }}</NuxtLink>
+        <NuxtLink v-if="nextLesson" :to="learnLessonPath(nextLesson.slug)" class="el-button el-button--primary learn-nav__next">下一堂</NuxtLink>
         <NuxtLink v-else to="/learn" class="el-button el-button--primary learn-nav__next">回新手專區</NuxtLink>
       </div>
     </div>

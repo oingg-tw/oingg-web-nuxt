@@ -1,5 +1,5 @@
-// 篩選的預設值（2026-11-25，使用者要三種選法：預設範圍、預設值、自定義）：數據中台的 rangePresets 有 isDefault 時，新增條件一打開設定範圍
-// 就先按下它；分數型指標帶了範圍選項就回到挑選器（replaced-metrics.ts 的 pickerHides）。型錄還沒帶 isDefault 也測得了：
+// 篩選的常用範圍：打開設定範圍時一個都不預先按下，即使型錄標了 isDefault（2026-12-22，投顧法檢查：不用設定就有結論；2026-11-25 起原本會
+// 先按下它）；分數型指標帶了範圍選項就回到挑選器（replaced-metrics.ts 的 pickerHides）。
 // 先開別的頁面再用 router 切到篩選頁，讓目錄在瀏覽器讀（伺服器先讀好的目錄攔不到），攔下來替 Altman Z 塞兩個選項。
 //
 // Run: 本機 dev（:3000）開著，node scripts/check-screener-default-preset.mjs（BASE= 換伺服器）
@@ -32,7 +32,7 @@ await page.evaluate(() => document.querySelector('#__nuxt').__vue_app__.config.g
 await page.waitForLoadState('networkidle')
 await page.waitForTimeout(3000)
 
-// 範本帶的條件有值：打開它不套預設
+// 範本帶的條件有值：不受新增的條件影響
 const firstPill = page.locator('.screener-shell__setup .condition-pill__value:visible').first()
 const pillBefore = await firstPill.innerText()
 
@@ -47,15 +47,17 @@ const field = page.locator('.indicator-dialog__field:visible').first()
 if (await field.count()) { await field.click(); await page.waitForTimeout(800) }
 // 2026-11-29 方案 A：下限、上限寫在輸入框裡（.el-input-number 的 prefix），不再有 .range-editor__field
 const fields = () => page.locator('.range-editor .el-input-number').evaluateAll(list => list.map(field => `${field.querySelector('.range-editor__label')?.textContent}=${field.querySelector('input')?.value}`).join('、'))
-const pressed = await page.locator('.range-editor .hub-chip[aria-pressed="true"]').allInnerTexts()
-check(pressed.length === 1 && pressed[0] === '1.81～2.99', '新增條件先按下預設', pressed.join('、'))
-check(await fields() === '下限=1.81、上限=2.99', '條件是「之間」，上下限兩格都填好', await fields())
+const pressed = () => page.locator('.range-editor .hub-chip[aria-pressed="true"]').allInnerTexts()
+check((await pressed()).length === 0 && await fields() === '下限=', '新增條件不預先按下，框裡是空的', `${(await pressed()).join('、')} ${await fields()}`)
+await page.locator('.range-editor .hub-chip', { hasText: '1.81～2.99' }).click()
+await page.waitForTimeout(300)
+check((await pressed()).join() === '1.81～2.99' && await fields() === '下限=1.81、上限=2.99', '自己按了才填，上下限兩格都填好', await fields())
 // 常用範圍底下不寫出處（2026-12-09，使用者：「設定範圍一定要附上出處嗎? 不能拿掉避免爭議與雜訊?」）：這裡的選項帶著 Altman (1968)
 check(!(await page.locator('.range-editor').innerText()).includes('Altman'), '常用範圍底下不寫出處')
-// 自己點另一個就換，預設不會再蓋回來；只有上限的選項只留上限那一格
+// 再點另一個就換；只有上限的選項只留上限那一格
 await page.locator('.range-editor .hub-chip', { hasText: '1.81 以下' }).click()
 await page.waitForTimeout(300)
-check((await page.locator('.range-editor .hub-chip[aria-pressed="true"]').allInnerTexts()).join() === '1.81 以下', '點另一個選項就換成它')
+check((await pressed()).join() === '1.81 以下', '點另一個選項就換成它')
 check(await fields() === '上限=1.81', '只有上限的選項只留上限那一格', await fields())
 // 只有常用一排（2026-12-08，使用者：不能叫避開、也不能叫排除，「就常用就好」）
 check(await page.locator('.range-editor__label', { hasText: /避開|排除/ }).count() === 0, '設定範圍只有常用一排，沒有避開或排除')

@@ -134,7 +134,7 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
     section: '股價與股利',
     answer: '同樣一個股價，除以獲利、帳面家底、營業額或研發支出，會得到不一樣的倍數；連負債一起算的企業價值也能這樣除。虧錢的公司算不出本益比，那時候其他的還在。',
     children: [
-      { label: '本益比', perspective: '相對股價', to: code => `/stock/${code}/pe-ratio`, hook: '用現在的股價買，要幾年的獲利才回本' },
+      { label: '本益比', perspective: '相對股價', to: code => `/stock/${code}/pe-ratio`, hook: '股價是一年獲利的幾倍' },
       { label: '股價淨值比', perspective: '相對股價', to: code => `/stock/${code}/pb-ratio`, hook: '現在的股價，是公司帳面家底的幾倍' },
       { label: '股價營收比', perspective: '相對股價', to: code => `/stock/${code}/psr`, hook: '現在的市值，是一年營業額的幾倍' },
       // 個股輪廓的組成指標（2026-12-22，#factor-pages）
@@ -151,9 +151,9 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
     section: '股價與股利',
     answer: '公司把賺到的錢分多少出來，那些錢相對股價、相對盈餘、相對現金流各是多少，以及增資、買回讓股數怎麼變。',
     children: [
-      { label: '現金殖利率', perspective: '相對股價', to: code => `/stock/${code}/dividend`, hook: '用今天的股價買進，一年可以領回幾 %' },
+      { label: '現金殖利率', perspective: '相對股價', to: code => `/stock/${code}/dividend`, hook: '一年的現金股利占股價幾 %' },
       // 現金股利（2026-12-21）：速覽的數字清單卡片，七個數字一張看完，沒有自己的頁；排在現金殖利率後面，配股配息頁的名稱照舊找到現金殖利率
-      { label: '現金股利', slug: 'cash-dividend', to: code => `/stock/${code}/dividend`, hook: '領多少、配了多久、配得起嗎、多久填息，七個數字一張卡片' },
+      { label: '現金股利', slug: 'cash-dividend', to: code => `/stock/${code}/dividend`, hook: '領多少、配了多久、發了幾成獲利、多久填息，七個數字一張卡片' },
       // 填權填息 2026-09-24（「配股配息底下 新增一個填權填息，把現在現金殖利率的部分資訊搬過去」）
       { label: '填權填息', perspective: '相對股價', to: code => `/stock/${code}/dividend-fill`, hook: '除息之後，股價花了幾天漲回除息前的價錢' },
       { label: '盈餘發放率', perspective: '占比', to: code => `/stock/${code}/dividend-payout-ratio`, hook: '這一年賺的錢，發了幾成出去' },
@@ -176,7 +176,7 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
     section: '獲利',
     answer: '同樣一筆獲利，除以股東的錢、除以全部資產、除以真正投入營運的資本，會得到不一樣的報酬率。差別在分母。',
     children: [
-      { label: 'ROE', perspective: '報酬率', to: code => `/stock/${code}/roe`, hook: '股東放進去的錢，一年幫你賺回幾 %' },
+      { label: 'ROE', perspective: '報酬率', to: code => `/stock/${code}/roe`, hook: '股東的錢，一年賺了幾 %' },
       { label: '杜邦分析', perspective: '組成', to: code => `/stock/${code}/dupont`, hook: '把 ROE 拆成三塊，看賺錢靠的是本業、週轉，還是借錢' },
       { label: '資產報酬率', perspective: '報酬率', to: code => `/stock/${code}/roa`, hook: '每動用一元資產賺回幾 %，不管那筆錢是股東出的還是借的' },
       { label: '投入資本報酬率', perspective: '報酬率', to: code => `/stock/${code}/roic`, hook: '扣掉沒在營運的閒置現金之後，真正投入的錢賺回幾 %' }
@@ -334,7 +334,7 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
   {
     label: '償債能力',
     section: '資產與負債',
-    answer: '還得出錢嗎，跟借得多不多，是兩件事。流動比率和速動比率答前面那個，負債比率和利息保障倍數答後面那個。',
+    answer: '手上能變現的資產是一年內要還的錢的幾倍，看流動比率和速動比率；一共借了多少、獲利是利息的幾倍，看負債比率和利息保障倍數。',
     children: [
       { label: '負債比率', perspective: '占比', to: code => `/stock/${code}/debt-ratio`, hook: '公司的資產裡，有幾成是借來的' },
       // 2026-11-23 從「安全韌性的組成」改名（使用者選的）：這一組 9/28 已改叫償債能力，這頁也沒有把哪個總數拆成幾塊，不是組成
@@ -343,7 +343,7 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
       { label: '速動比率', perspective: '倍數', to: code => `/stock/${code}/quick-ratio`, hook: '同上，但不把還沒賣掉的存貨算進去' },
       { label: '利息保障倍數', perspective: '倍數', to: code => `/stock/${code}/interest-coverage`, hook: '一年賺的錢，夠付幾次利息' },
       { label: '有息負債權益比', perspective: '倍數', to: code => `/stock/${code}/interest-bearing-debt-to-equity`, hook: '要付利息的債，相當於股東資本的幾倍' },
-      { label: '長期負債對淨流動資產比', perspective: '倍數', to: code => `/stock/${code}/long-term-debt-to-net-current-assets`, hook: '長期的債，短期資產扛不扛得住' },
+      { label: '長期負債對淨流動資產比', perspective: '倍數', to: code => `/stock/${code}/long-term-debt-to-net-current-assets`, hook: '長期的債，是短期資產扣掉短期負債的幾倍' },
       { label: '負債組成', perspective: '組成', to: code => `/stock/${code}/debt-composition`, hook: '借來的錢裡，一年內要還的占多少；銀行與金控是存款、債券與負債準備各占多少' },
       { label: '流動資產組成', perspective: '組成', to: code => `/stock/${code}/current-asset-composition`, hook: '一年內能變現的資產，是現金、應收帳款還是存貨' },
       { label: '非流動資產組成', perspective: '組成', to: code => `/stock/${code}/non-current-asset-composition`, hook: '長期資產是廠房設備、轉投資還是無形資產' },

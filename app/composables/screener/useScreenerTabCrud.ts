@@ -14,7 +14,7 @@ import type { ScreenerTab, TabFilterSlot } from '~/composables/screener/screener
 //   - **有覆蓋**：`buildLocalTab` / `addLocalTab` / `registerTab` ——
 //     /screener/common?template=low-pb-financial-strength 的訪客頁籤走的就是這條路，check-screener-operations.mjs 與
 //     check-screener-consistency.mjs 會驗它長出結果列。
-//   - **沒覆蓋**：`addTab` / `addTemplateTab` / `addDefaultTab` / `saveTab` / `copyTab` / `reorderTabs` / `removeTab` ——
+//   - **沒覆蓋**：`addTab` / `addTemplateTab` / `saveTab` / `copyTab` / `reorderTabs` / `removeTab` ——
 //     每一個建立路徑都在登入閘門後面（openLogin()），而那需要一個登入的 session。
 //     這幾個只有 `nuxt typecheck` 在保護。動它們之前要有人手動走一遍。
 //
@@ -193,7 +193,7 @@ export function useScreenerTabCrud(ctx: {
     return copy
   }
 
-  async function addTab(name = `未命名 ${ctx.tabs.value.length + 1}`) {
+  async function addTab() {
     // The "+" new-tab control is reachable before login (see ScreenerPresetTabs), since
     // creating a screener preset is exactly the action that should prompt registration.
     if (!currentUser.value) {
@@ -201,6 +201,7 @@ export function useScreenerTabCrud(ctx: {
       return
     }
 
+    const name = `未命名 ${ctx.tabs.value.length + 1}`
     // 空白開始（2026-12-09，使用者：「簡單用市值排行，篩出前50」）：市值最大的 50 家，照即時市值由大到小。普通股的查詢至少要一個條件，
     // 原本先放「ROE > 30」，數據中台回測高 ROE 在兩個景氣循環都輸。數據中台的市值排名只排上市櫃普通股（照收盤市值），不必再加市場別
     const initialFilters: FilterCriterion[] = schema.value && locateFieldInSchema(schema.value.categories, 'marketCapRank.EOD')
@@ -293,10 +294,6 @@ export function useScreenerTabCrud(ctx: {
     }
   }
 
-  // 帳號裡一組篩選都沒有（全新的帳號，或刪掉最後一組）：建「空白開始」那一組，不套任何官方範本。原本套業務中台標 isDefault 的範本，
-  // 2026-12-22 使用者（管理站的投顧法檢查）：「好 先改這兩件」——不用操作就出現一份範本的名單，等於替使用者選股
-  const addDefaultTab = () => addTab('市值排名前 50')
-
   async function renameTab(tab: ScreenerTab, name: string) {
     // 未儲存的（訪客的、深層連結打開的）— no backend preset to PATCH, just rename the local object.
     if (!currentUser.value || tab.unsaved) {
@@ -354,7 +351,6 @@ export function useScreenerTabCrud(ctx: {
       const fallback = ctx.tabs.value[Math.max(index - 1, 0)]
       ctx.activeTabId.value = fallback ? String(fallback.id) : ''
     }
-    if (!ctx.tabs.value.length) await addDefaultTab()
   }
   return {
     addTab,
@@ -362,7 +358,6 @@ export function useScreenerTabCrud(ctx: {
     addLocalCopy,
     saveTab,
     copyTab,
-    addDefaultTab,
     newTabDialogVisible,
     openNewTabDialog,
     addTemplateTab,

@@ -247,22 +247,18 @@ const risingBadge = computed(() =>
 // learns what 三率三升 means and why this site defines it strictly.
 const risingAnswer = computed(() => {
   const entry = threeMarginsRising.value
-  const denominator = risingBadge.value?.badge?.threshold?.denominator ?? null
   if (!entry || entry.value === null) {
     // Deliberately does NOT name a cause. It said「資料還沒回補」while threeMarginsRising existed
     // only for 2330; after the 2026-09-21 market-wide backfill（1,745 of 2,058 symbols scored）the
     // remaining nulls are 數據中台's own insufficient_history / missing_input — a company
     // genuinely lacking a prior-quarter or year-ago figure, not a gap waiting to be filled. Stating
     // what the evaluation REQUIRES is true in both cases; blaming a backfill would not be.
-    return `${stockShortName.value}最新一季的三率三升尚無資料。這項評定需要三個比率各自的單季數字，以及上一季與去年同季的同期數字，缺其中任何一項就沒有分數。`
+    return `${stockShortName.value}最新一季的三率三升尚無資料：要有三個比率各自的單季數字，以及上一季與去年同季的，才比得出來。`
   }
-  const score = denominator ? `${entry.value} / ${denominator}` : String(entry.value)
-  const verdict = entry.passed === null ? '無法判定' : entry.passed ? '符合' : '未符合'
-  return joinClauses([
-    `${stockShortName.value}最新一季的三率三升分數為 ${score}`,
-    `判定 ${verdict}`,
-    entry.knowledgeDate ? `財報公告日 ${entry.knowledgeDate}` : null
-  ])
+  // 只說幾個比率高過上一季與去年同季，不寫分數與「判定符合／未符合」（投顧法檢查，2026-12-22）
+  const count = entry.value === 0 ? '沒有一個同時' : entry.value === 3 ? '三個都' : `有 ${entry.value} 個同時`
+  const filed = entry.knowledgeDate ? `（財報公告日 ${entry.knowledgeDate}）` : ''
+  return `${stockShortName.value}最新一季${filed}的毛利率、營業利益率、稅後淨利率，${count}高過上一季與去年同季。`
 })
 
 const description = computed(() => {

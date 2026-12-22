@@ -171,28 +171,15 @@ function applyPreset(preset: RangePreset) {
 }
 const activePreset = computed(() => (exclude.value ? null : props.presets?.find(preset => preset.min === min.value && preset.max === max.value) ?? null))
 
-// 預設值（2026-11-25，使用者要篩選有三種選法：預設範圍＝上面的按鈕、預設值＝這段、自定義＝輸入框）：新增條件（上下限都空）一打開設定範圍，
-// 就按下這個期別 isDefault 的那個（數據中台定，同一個期別最多一個）。還沒動過就換期別，換成那個期別的預設，沒有預設就清空；動過就不再碰。
-// 既有的條件、存檔的篩選、官方範本打開時都有值，不會套到
-let autoFilled: RangePreset | null = null
-function applyDefaultPreset() {
-  const preset = categorical.value ? null : props.presets?.find(candidate => candidate.isDefault) ?? null
-  if (preset) applyPreset(preset)
-  autoFilled = preset
-}
-onMounted(() => {
-  if (min.value === null && max.value === null && !exclude.value) applyDefaultPreset()
-})
-watch(() => props.presets, () => {
-  const filled = autoFilled
-  if (!filled || exclude.value || min.value !== filled.min || max.value !== filled.max) {
-    autoFilled = null
-    return
-  }
+// 不預先按下任何一個（2026-12-22，投顧法檢查：不用設定就有結論；2026-11-25 起原本會按下數據中台標 isDefault 的那個）。常用的範圍按了才填，
+// 還沒按、沒填數字的條件不算數。換期別時，剛才按的那個範圍在新期別也有就留著，沒有就清空，動過數字就不碰
+watch(() => props.presets, (presets, before) => {
+  if (exclude.value || (min.value === null && max.value === null)) return
+  const same = (list: typeof presets) => !!list?.some(preset => preset.min === min.value && preset.max === max.value)
+  if (!same(before) || same(presets)) return
   min.value = null
   max.value = null
   mode.value = modeOf(null, null, false)
-  applyDefaultPreset()
 })
 
 function reset() {

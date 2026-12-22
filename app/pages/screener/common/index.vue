@@ -46,6 +46,7 @@ const guest = useGuestScreener()
 const templatesReady = guest.loadTemplates()
 if (import.meta.server) await templatesReady
 const { open: openLogin } = useLoginDialog()
+const currentUser = useCurrentUser()
 
 // ---- 深層連結（2026-09-19）：條件頁的「套用至篩選器」帶 ?template={slug}、產業頁的「想用更多條件篩選？」帶 ?sector={code}。
 // 2026-10-15 起兩者都打開一組「未儲存」的篩選，不替登入的人新建（原本每點一次就多一組、吃三組合計的額度），也不改到已存的那一組。
@@ -144,6 +145,13 @@ function applySector(code: string) {
   screener.addLocalCopy(tab, `${tab.name}（${name}）`.slice(0, 20), slots)
 }
 
+const creating = ref(false)
+async function startBlank() {
+  creating.value = true
+  await screener.addTab()
+  creating.value = false
+}
+
 async function confirmGuestOnboarding() {
   const selection = await guest.resolveSelection()
   if (selection) await screener.addLocalTab(selection.filters, selection.fieldKeys, selection.name)
@@ -152,13 +160,16 @@ async function confirmGuestOnboarding() {
 
 <template>
   <ScreenerPageShell universe="common" :screener="screener" :pending="templatePending" :guest-ready="guest.templates.value.length > 0">
-    <!-- 訪客還沒選範本：頁面內的選擇區（不是對話框，2026-09-19 介面複雜度檢討） -->
+    <!-- 還沒有任何一組篩選（訪客，或一組都沒有的會員）：頁面內的選擇區（不是對話框，2026-09-19 介面複雜度檢討） -->
     <template #no-tab>
       <ScreenerGuestStrategyPicker
         :templates="guest.templates.value"
         :templates-loading="guest.templatesLoading.value"
         v-model:selected-template-id="guest.selectedTemplateId.value"
+        :member="!!currentUser"
+        :creating="creating"
         @confirm="confirmGuestOnboarding"
+        @blank="startBlank"
         @register="openLogin()"
       />
     </template>
