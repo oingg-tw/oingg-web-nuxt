@@ -493,7 +493,7 @@ const { breadcrumbs } = useStockPageSeo({
          沒有搬到第 1 位（看到數字後立刻定義），是因為讀者搜的是「台積電 資產報酬率」，答案要在
          最前面——那是本站既有的立場，不為這件事翻掉；而且擠進去會把公司事實那三段切開。 -->
     <template #guide>
-      <StockMetricGuide id-prefix="stock-metric" :topic="guideTopic" :definition="[...(definition ? [firstSentence(definition)!] : []), ...(metricPage.compositionNote ? [metricPage.compositionNote] : []), ...(partCodes && metricPage.partsNote ? [metricPage.partsNote] : []), ...(metricPage.chartNote ? [metricPage.chartNote] : [])]" />
+      <StockMetricGuide id-prefix="stock-metric" :topic="guideTopic" :definition="[...(definition ? [firstSentence(definition)!] : []), ...(metricPage.compositionNote ? [metricPage.compositionNote] : []), ...(partCodes && metricPage.partsNote ? [metricPage.partsNote] : []), ...(metricPage.chartNote ? [metricPage.chartNote] : []), ...(metricPage.riverKind ? [RIVER_NOTE] : [])]" />
     </template>
   </StockPageShell>
 </template>
