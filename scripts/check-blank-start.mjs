@@ -3,6 +3,7 @@
 // 登入測試帳號，但篩選組合與欄位組合全是這支腳本假的：帳號裡什麼都不會變，其他寫入一律擋下。驗：
 //   - 建立的那一組只有一個條件：市值排名 ≤ 50，沒有 ROE
 //   - 排序存進那一組（即時市值、由大到小），而且只存一次，查詢也照這個排
+//   - 帳號裡一組篩選都沒有（全新的會員）時建的也是這一組，不套任何官方範本（2026-12-22，投顧法檢查）
 // Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-blank-start.mjs（要 A11Y_TEST_EMAIL／PASSWORD）
 import { chromium } from 'playwright'
 import { signedInState } from './sign-in.mjs'
@@ -73,6 +74,21 @@ check(sortPatches.length === 1 && sortPatches[0].body.sortField === 'liveMarketC
 const newRuns = log.runs.filter(run => run.id === 'c-new')
 check(newRuns.length > 0 && newRuns.every(run => `${run.search} ${run.body}`.includes('liveMarketCap.EOD') && `${run.search} ${run.body}`.includes('desc')), '查詢照即時市值由大到小', newRuns.map(run => `${run.search} ${run.body}`.slice(0, 160)).join(' ／ '))
 check(log.blocked.length === 0, '沒有其他寫入', log.blocked.join('、'))
+
+// 全新的會員：一組篩選都沒有
+await ctx.close()
+presets.length = 0
+Object.assign(log, { created: [], patches: [], runs: [], blocked: [] })
+const fresh = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState })
+await mock(fresh)
+const first = await fresh.newPage()
+await first.goto(`${base}/screener/common`, { waitUntil: 'networkidle', timeout: 180000 })
+for (const start = Date.now(); Date.now() - start < 20000 && !log.runs.some(run => run.id === 'c-new'); await first.waitForTimeout(200));
+await first.waitForTimeout(1500)
+check(log.created.length === 1 && JSON.stringify(log.created[0].filters.map(filter => [filter.field, filter.max])) === '[["marketCapRank.EOD",50]]', '一組都沒有的會員：建市值排名 ≤ 50 那一組', JSON.stringify(log.created))
+check(log.patches.some(patch => patch.body.name === '市值排名前 50'), '名稱是「市值排名前 50」', JSON.stringify(log.patches))
+check(log.blocked.length === 0, '沒有套用官方範本，也沒有其他寫入', log.blocked.join('、'))
+if (process.env.DIR) await first.screenshot({ path: `${process.env.DIR}/first-screen.png` })
 
 await browser.close()
 console.log(failures ? `\nFAIL ${failures}` : '\nALL PASS')

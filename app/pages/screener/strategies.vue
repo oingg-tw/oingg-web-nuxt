@@ -24,7 +24,6 @@ const groups = computed(() => strategyGroups(available.value).map(group => ({
     return {
       id: item.id,
       name: item.name,
-      isDefault: item.isDefault,
       slug: item.slug!,
       conditions: conditions.map(conditionText).filter(text => !shared.value.includes(text)).join('・'),
       metricLinks: conditions.flatMap(row => (row.metricPage ? [{ to: row.metricPage, label: row.label }] : [])),
@@ -86,7 +85,6 @@ const GUIDE = [
           <details class="app-disclosure app-disclosure--wrap strategies-row__more" :open="openSlug === item.slug">
             <summary>
               <h3 class="strategies-row__name">{{ item.name }}</h3>
-              <el-tag v-if="item.isDefault" size="small" effect="light" disable-transitions>篩選頁預設</el-tag>
               <span v-if="item.conditions" class="strategies-row__conditions">{{ item.conditions }}</span>
             </summary>
             <p v-if="item.intro" class="strategies-row__text">{{ item.intro }}</p>

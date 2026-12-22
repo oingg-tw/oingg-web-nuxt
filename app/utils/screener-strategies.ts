@@ -86,10 +86,10 @@ export function strategyIntro(description: string | null | undefined): string {
 // 詳細說明拆開」；訪客的挑選區一次列 12 組，連這句也不寫，只有名稱）；沒有「——」就整段（特別股、ETF 的範本本來就是一句）
 export const strategyLead = (description: string | null | undefined): string => (description ?? '').split('——')[0]!.trim()
 
-// 依類別排：篩選頁預設那一組的類別排最前面，其餘照業務中台給的順序；同類別裡預設那組在前
-export function strategyGroups<T extends { category: string | null; isDefault: boolean }>(templates: T[]): { category: string; items: T[] }[] {
+// 依類別分段，類別與組都照業務中台給的順序
+export function strategyGroups<T extends { category: string | null }>(templates: T[]): { category: string; items: T[] }[] {
   const groups = new Map<string, T[]>()
-  for (const template of [...templates.filter(item => item.isDefault), ...templates.filter(item => !item.isDefault)]) {
+  for (const template of templates) {
     const category = template.category || '其他'
     groups.set(category, [...(groups.get(category) ?? []), template])
   }

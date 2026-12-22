@@ -194,7 +194,7 @@ async function resend() {
           </div>
 
           <div class="newsletter-page__part newsletter-page__text">
-            <p class="newsletter-page__note">每週一封。專業版之後會有每天或即時，內容一樣，只是寄得比較快。</p>
+            <p class="newsletter-page__note">每週一封。</p>
             <el-button class="newsletter-page__sample" @click="sampleOpen = true">看範例週報</el-button>
           </div>
         </div>

@@ -193,7 +193,7 @@ export function useScreenerTabCrud(ctx: {
     return copy
   }
 
-  async function addTab() {
+  async function addTab(name = `未命名 ${ctx.tabs.value.length + 1}`) {
     // The "+" new-tab control is reachable before login (see ScreenerPresetTabs), since
     // creating a screener preset is exactly the action that should prompt registration.
     if (!currentUser.value) {
@@ -201,7 +201,6 @@ export function useScreenerTabCrud(ctx: {
       return
     }
 
-    const name = `未命名 ${ctx.tabs.value.length + 1}`
     // 空白開始（2026-12-09，使用者：「簡單用市值排行，篩出前50」）：市值最大的 50 家，照即時市值由大到小。普通股的查詢至少要一個條件，
     // 原本先放「ROE > 30」，數據中台回測高 ROE 在兩個景氣循環都輸。數據中台的市值排名只排上市櫃普通股（照收盤市值），不必再加市場別
     const initialFilters: FilterCriterion[] = schema.value && locateFieldInSchema(schema.value.categories, 'marketCapRank.EOD')
@@ -294,25 +293,9 @@ export function useScreenerTabCrud(ctx: {
     }
   }
 
-  // The true "this account has zero saved presets" bootstrap (both a brand-new sign-up and the
-  // "just closed my only tab" fallback in removeTab below) — NOT the same as a user explicitly
-  // clicking "+" → "空白開始" in the dialog, which still goes straight to addTab's own plain
-  // seed (市值排名 ≤ 50 by 即時市值) unconditionally. Per direct confirmation ("自動套用股利穩健"), this bootstrap
-  // case instead seeds from GET /screener/templates' own isDefault:true entry when one exists —
-  // an officially-curated, methodology-backed starting point instead of an arbitrary hardcoded
-  // condition, so a first-time visitor's screener never sits on a plain
-  // list. Falls back to addTab's own plain default if the template list is empty/unreachable or
-  // no template is currently marked isDefault (defensive — 業務中台's own contract already
-  // guarantees "exactly one" today, but this shouldn't hard-fail if that ever briefly isn't true).
-  async function addDefaultTab() {
-    await loadTemplatesIfNeeded()
-    const defaultTemplate = templates.value.find(template => template.isDefault && template.status === 'AVAILABLE' && template.filters.length)
-    if (!defaultTemplate) {
-      await addTab()
-      return
-    }
-    await addTemplateTab(defaultTemplate.id)
-  }
+  // 帳號裡一組篩選都沒有（全新的帳號，或刪掉最後一組）：建「空白開始」那一組，不套任何官方範本。原本套業務中台標 isDefault 的範本，
+  // 2026-12-22 使用者（管理站的投顧法檢查）：「好 先改這兩件」——不用操作就出現一份範本的名單，等於替使用者選股
+  const addDefaultTab = () => addTab('市值排名前 50')
 
   async function renameTab(tab: ScreenerTab, name: string) {
     // 未儲存的（訪客的、深層連結打開的）— no backend preset to PATCH, just rename the local object.

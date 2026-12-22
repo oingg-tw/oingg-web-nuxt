@@ -692,7 +692,7 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
       for (const tab of unsavedTabs) tab.columnPresetId ??= columnPresetWithFields(tab.columns.map(column => column.field))
       tabs.value = [...unsavedTabs, ...presets.map(presetToTab)]
       for (const tab of tabs.value) watchTabForAutoSearch(tab)
-      // 全新的帳號、手上也沒有未儲存的：照舊從預設範本建一組（使用者決定普通股維持現狀）
+      // 全新的帳號、手上也沒有未儲存的：建一組市值排名前 50（addDefaultTab，不套範本）
       if (!tabs.value.length) await addDefaultTab()
       const remembered = rememberedChoice(REMEMBERED_TAB_KEY)
       activeTabId.value = activeUnsavedId

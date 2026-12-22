@@ -7,18 +7,18 @@ import { formatSignificantDigits, groupThousands, minusSign } from '../shared/ut
 // rangeText 在網站裡靠自動匯入
 Object.assign(globalThis, { amountInputScale, findScreenerOption, formatScreenerValue, formatSignificantDigits, groupThousands, minusSign })
 
-// 業務中台的順序：成長突破、低淨值比、高殖利率（預設）、接近高點。預設那組的類別排最前面，其餘照第一次出現的順序
+// 類別照第一次出現的順序，組照原本的順序；沒有哪一組特別排前面（2026-12-22）
 const templates = [
-  { name: '成長突破', category: '大師策略', isDefault: false },
-  { name: '低淨值比＋財務體質', category: '大師策略', isDefault: false },
-  { name: '高殖利率＋財務體質＋低淨值比', category: '存股主題', isDefault: true },
-  { name: '財務體質＋接近高點', category: '量化因子', isDefault: false },
-  { name: '殖利率穩定', category: '存股主題', isDefault: false },
-  { name: '沒有類別的', category: '', isDefault: false }
+  { name: '成長突破', category: '大師策略' },
+  { name: '低淨值比＋財務體質', category: '大師策略' },
+  { name: '高殖利率＋財務體質＋低淨值比', category: '存股主題' },
+  { name: '財務體質＋接近高點', category: '量化因子' },
+  { name: '殖利率穩定', category: '存股主題' },
+  { name: '沒有類別的', category: '' }
 ]
 assert.deepEqual(strategyGroups(templates).map(group => [group.category, group.items.map(item => item.name)]), [
-  ['存股主題', ['高殖利率＋財務體質＋低淨值比', '殖利率穩定']],
   ['大師策略', ['成長突破', '低淨值比＋財務體質']],
+  ['存股主題', ['高殖利率＋財務體質＋低淨值比', '殖利率穩定']],
   ['量化因子', ['財務體質＋接近高點']],
   ['其他', ['沒有類別的']]
 ])
