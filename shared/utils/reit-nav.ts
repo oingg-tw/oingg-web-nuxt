@@ -55,7 +55,9 @@ export interface ReitLiquidityMonthRow {
 }
 
 export function reitLiquidityMonths(entries: ReitDailyPrice[]): ReitLiquidityMonthRow[] {
-  const sorted = [...entries].sort((a, b) => a.tradeDate.localeCompare(b.tradeDate))
+  // 有收盤、量還是 null 的那天先不算：上市收盤價提早到約 15:00 之後，量要到 17:50 才到（數據中台 2026-12-22），當成 0 張會把當月日均拉低
+  const known = entries.filter(day => !(day.close && day.volume === null))
+  const sorted = known.sort((a, b) => a.tradeDate.localeCompare(b.tradeDate))
   return [...Map.groupBy(sorted, day => day.tradeDate.slice(0, 7))].map(([month, days]) => {
     const traded = days.flatMap(day => (day.close !== null && day.close > 0 ? [{ close: day.close, shares: day.volume ?? 0 }] : []))
     return {

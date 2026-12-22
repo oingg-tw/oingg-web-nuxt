@@ -29,6 +29,8 @@ assert.deepEqual(reitLiquidityMonths([
   price('2026-09-30', null, 568),
   price('2026-09-01', 9.9, 1500),
   price('2026-10-01', null, 0),
+  // 收盤先到、量還沒到的那天：不算進日均，也不算交易日
+  price('2026-10-03', 10.1, null),
   price('2026-09-15', 10, 4000)
 ]), [
   { month: '2026-09', tradingDays: 3, noTradeDays: 1, averageDailyLots: 1.8, averageDailyValue: 18283 },
