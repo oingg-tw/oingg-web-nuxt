@@ -6,7 +6,6 @@ import type { MaterialAnnouncementsResponse } from '#shared/types/material-annou
 // 版面沿用近期新聞（依日期分組、寫發言時刻），每則在原地展開看全文（.app-disclosure，原文換行照留）。公開資料，給搜尋引擎收錄；沒有任何
 // 一則就 noindex。每則沒有對外連結：來源不給每則的網址。出處寫在頁尾：公開資訊觀測站（使用者視為已授權），加上兩所開放資料照政府資料開放
 // 授權條款第 1 版附件寫的機關、年份、資料集名稱與條款網址
-// shortcut: 使用者要的是全站的「資料來源與授權」頁加頁尾連結；那一頁等數據中台的 GET /data-sources，到了之後出處改連過去
 const route = useRoute()
 const code = computed(() => String(route.params.code))
 

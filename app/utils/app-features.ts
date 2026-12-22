@@ -105,11 +105,13 @@ const PROFILE_LINK: SiteMapLink = { label: '帳號', to: '/account', description
 const TERMS_LINK: SiteMapLink = { label: '使用條款', to: '/terms', description: '使用本站的規則、服務性質、禁止事項與聯絡方式' }
 const PRIVACY_LINK: SiteMapLink = { label: '隱私權政策', to: '/privacy', description: '蒐集哪些個人資料、用在哪裡、Cookies，以及怎麼查詢與刪除' }
 const DISCLAIMER_LINK: SiteMapLink = { label: '免責聲明', to: '/disclaimer', description: '本站不是投資顧問、資料的限制與投資風險' }
+// 政府資料開放授權條款要求顯名（2026-11-12 使用者選「資料來源頁＋頁尾連結」）：頁尾每一頁都有，各頁的「資料來源」也連過去
+const DATA_SOURCES_LINK: SiteMapLink = { label: '資料來源與授權', to: '/data-sources', description: '本站的數字來自哪些單位與資料集，以及開放資料的授權條款' }
 const ACCESSIBILITY_LINK: SiteMapLink = { label: '無障礙聲明', to: '/accessibility', description: '依據的無障礙標準、已知限制、鍵盤快速鍵與回饋管道' }
 
 // 本站相關：頁尾只放這一組（2026-10-22，使用者先要「網站地圖 請在footer也來一份」，看過之後改成「footer 只放 本站相關」「學習 塞進去
 // 網站導覽」）。其餘分組只在網站導覽頁
-export const ABOUT_SITE_LINKS: SiteMapLink[] = [HOME_LINK, SITEMAP, APPEARANCE_LINK, PROFILE_LINK, TERMS_LINK, PRIVACY_LINK, DISCLAIMER_LINK, ACCESSIBILITY_LINK]
+export const ABOUT_SITE_LINKS: SiteMapLink[] = [HOME_LINK, SITEMAP, APPEARANCE_LINK, PROFILE_LINK, TERMS_LINK, PRIVACY_LINK, DISCLAIMER_LINK, DATA_SOURCES_LINK, ACCESSIBILITY_LINK]
 
 // 網站地圖（網站導覽頁 /sitemap）：用「我想…」分組（2026-10-22，使用者在方案頁選了 B；網站導覽「主要服務 a11y 與新手」——新手不用先知道
 //「篩選」「月覽」是什麼），每一頁一句說明、要登入的標出來。網站導覽從每一頁的頁尾連過去，所以每個區塊的入口都要列在這裡，不然那一區
@@ -168,5 +170,5 @@ export const SITE_MAP: SiteMapGroup[] = [
       { ...HOLDINGS, description: '記下買賣，看持股、配息、報酬與風險', requiresLogin: true }
     ]
   },
-  { key: 'site', label: '我想調整網站或了解本站', links: [APPEARANCE_LINK, PROFILE_LINK, TERMS_LINK, PRIVACY_LINK, DISCLAIMER_LINK, ACCESSIBILITY_LINK, HOME_LINK] }
+  { key: 'site', label: '我想調整網站或了解本站', links: [APPEARANCE_LINK, PROFILE_LINK, TERMS_LINK, PRIVACY_LINK, DISCLAIMER_LINK, DATA_SOURCES_LINK, ACCESSIBILITY_LINK, HOME_LINK] }
 ]

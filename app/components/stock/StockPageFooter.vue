@@ -34,7 +34,8 @@ withDefaults(defineProps<{
 
 <template>
   <div class="stock-page-footer">
-    <p v-if="sources.length">資料來源：{{ sources.join('、') }}<template v-if="freshness">（{{ freshness }}）</template></p>
+    <!-- 「資料來源」連到 /data-sources：每個資料集的全名與授權在那一頁（2026-11-12） -->
+    <p v-if="sources.length"><NuxtLink to="/data-sources" class="hub-inline-link">資料來源</NuxtLink>：{{ sources.join('、') }}<template v-if="freshness">（{{ freshness }}）</template></p>
     <p v-if="links.length">
       <!-- 連結用全站的內文連結樣式（2026-10-21：原本沒有 class，畫成瀏覽器預設的藍色） -->
       相關頁面：<template v-for="(link, index) in links" :key="link.to"><template v-if="index">、</template><a v-if="link.external" :href="link.to" target="_blank" rel="noopener noreferrer" class="hub-inline-link">{{ link.label }}（另開新視窗）</a><NuxtLink v-else :to="link.to" class="hub-inline-link">{{ link.label }}</NuxtLink></template>

@@ -88,6 +88,8 @@ const ALLOW_LIST: { pattern: RegExp; ttl: 'minute' | 'quote' | 'hourly' | 'daily
   { pattern: /^screener\/distribution$/, ttl: 'daily', query: { field: /^[A-Za-z0-9]{1,60}\.[A-Za-z0-9_]{1,12}$/, market: /^sii,otc$/ } },
   { pattern: /^screener\/column-preset-templates$/, ttl: 'hourly' },
   { pattern: /^stocks\/preferred-stocks$/, ttl: 'hourly' },
+  // 資料來源與授權頁（/data-sources）
+  { pattern: /^data-sources$/, ttl: 'hourly' },
   { pattern: /^securities$/, ttl: 'hourly', query: { limit: COUNT, offset: COUNT } },
   // 更新紀錄（2026-10-29）：管理站寫、業務中台存，給站內信與全站橫幅（/changelog 頁 2026-11-25 拿掉）。
   // 2026-11-16 起全站橫幅與站內信也讀它（AppNoticeBanner、/account/notices）：最多舊 1 分鐘加 4 分鐘，維護的橫幅才跟得上

@@ -27,7 +27,7 @@ export const ALL_ROUTES = [
   ...learnLessonPaths(LEARN_LESSONS[0]), learnLessonPath('cash'), learnLessonPath('cash', 2), learnLessonPath('cash', 'recap'), learnRealPath('cash'), '/blog',
   // 部落格的文章頁 2026-12-23 起先不列：四篇舊文下架改寫，重新上架時加回一篇（每一篇的標題、主題與網站地圖由 check-blog.mjs 照列表查）
   // /industries/sensitivity 2026-11-04 先隱藏（導到 /industries/cycle），恢復時加回來
-  '/calendar', '/calendar/months', '/calendar/capital-increases', '/screener/strategies', '/watchlist', '/watchlist/lists', '/holdings', '/today', '/holdings/dividends', '/holdings/accounts', '/sitemap', '/appearance', '/accessibility', '/terms', '/privacy', '/disclaimer', '/account', '/account/plan', '/account/newsletter', '/account/notices',
+  '/calendar', '/calendar/months', '/calendar/capital-increases', '/screener/strategies', '/watchlist', '/watchlist/lists', '/holdings', '/today', '/holdings/dividends', '/holdings/accounts', '/sitemap', '/appearance', '/accessibility', '/data-sources', '/terms', '/privacy', '/disclaimer', '/account', '/account/plan', '/account/newsletter', '/account/notices',
   // 退訂頁用信件標頭那種網址：伺服器就畫好確認頁。內文的 #t= 要瀏覽器查過才知道是哪一頁，假的 token 一定是「連結失效」
   '/newsletter/opt-out?t=example'
 ]
