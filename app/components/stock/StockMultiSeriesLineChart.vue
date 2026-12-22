@@ -126,6 +126,8 @@ const props = defineProps<{
   hero?: boolean
   // 左軸至少畫到這個數字（2026-12-16 董監質押）：台積電最高只有 0.09%，軸自動縮到 0.1 會像衝到頂。資料超過就照常自動
   topAtLeast?: number
+  // 左軸照資料的範圍，不從 0 開始（股價與均線：看的是線跟線的上下，從 0 開始全擠在一起）
+  fitData?: boolean
 }>()
 
 const { resolvedMode, color: accentColorName, market } = useAppTheme()
@@ -312,6 +314,7 @@ const chartOption = computed(() => {
       {
         type: 'value',
         axisLabel: { formatter: axisNumber },
+        ...(props.fitData ? { scale: true } : {}),
         ...(props.topAtLeast ? { max: (range: { max: number }) => (range.max < props.topAtLeast! ? props.topAtLeast : null) } : {}),
         ...logAxis.value[0],
         ...capBounds.value[0]

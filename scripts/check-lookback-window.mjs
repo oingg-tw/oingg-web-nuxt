@@ -12,7 +12,8 @@ assert.equal(periodIndex('2024 Q4', 4), 2024 * 4 + 3)
 assert.equal(periodIndex('2024-03', 12), 2024 * 12 + 2)
 assert.equal(periodIndex('2024', 1), 2024)
 assert.equal(periodIndex('2024', 4), null, '季圖裡讀不出季')
-assert.equal(periodIndex('2024-03-15', 52), null, '週資料照期數')
+assert.equal(periodIndex('2024-03-15', 52) - periodIndex('2024-03-01', 52), 2, '週資料照日曆：隔兩週差 2，中間少一週也一樣')
+assert.equal(periodIndex('2024-03', 52), null)
 
 // 6498 的淨值組成：2018Q4～2023Q2 只有 Q2、Q4，之後每季
 const keys = []

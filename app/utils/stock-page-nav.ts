@@ -128,6 +128,7 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
       // 潰瘍指數（2026-12-05）：看的是股價本身，不是公司的財報，所以跟信用交易、三大法人同一組
       { label: '潰瘍指數', to: code => `/stock/${code}/ulcer-index`, hook: '股價從高點回落多深、多久，每承受一單位回落換到多少報酬（潰瘍表現指數）', brief: '股價從高點回落多深、多久' },
       // 個股輪廓的組成指標（2026-12-22，#factor-pages：股價算的那支，跟潰瘍指數同一組）
+      { label: '均線', to: code => `/stock/${code}/moving-averages`, hook: '收盤價在月線、季線、半年線之上還是之下，三條均線怎麼排', brief: '收盤價在三條均線之上還是之下' },
       { label: '距 52 週高點', to: code => `/stock/${code}/52-week-high`, hook: '最新收盤比過去 52 週的最高收盤低多少，跟一年前比漲跌多少', brief: '比過去 52 週的最高收盤低多少' }
     ]
   },

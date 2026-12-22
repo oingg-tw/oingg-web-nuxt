@@ -4,7 +4,7 @@
 import { LEARN_LESSONS, learnLessonPath, learnLessonPaths, learnRealPath } from '../shared/utils/learn-lessons.ts'
 
 // 個股頁的固定子頁分兩群（指標頁在 METRIC_PAGES）：走「問句 → 答案 → 表」形狀的，結構與 axe 都由 check-stock-pages 驗；其餘的 axe 由 check-a11y-pages 掃
-export const STOCK_DOCUMENTS = ['/audit-and-funds', '/six-dimensions', '/cyclicality', '/ulcer-index', '/52-week-high', '/dividend', '/dividend-fill', '/margins', '/solvency', '/dupont', '/cash-cycle', '/guarantees', '/investments', '/equity-source', '/equity-composition', '/cash-flow-composition',
+export const STOCK_DOCUMENTS = ['/audit-and-funds', '/six-dimensions', '/cyclicality', '/ulcer-index', '/52-week-high', '/moving-averages', '/dividend', '/dividend-fill', '/margins', '/solvency', '/dupont', '/cash-cycle', '/guarantees', '/investments', '/equity-source', '/equity-composition', '/cash-flow-composition',
   '/current-asset-composition', '/non-current-asset-composition', '/intangible-assets', '/debt-composition', '/monthly-revenue', '/monthly-revenue-growth', '/metrics', '/financial-statements', '/balance-sheet', '/income-statement', '/cash-flow-statement',
   // 照型錄自動開的指標頁（metric-pages.ts 的 findAutoMetric）：同一個版型，兩頁當代表（列數多的一頁、一年一列的一頁）
   '/ev-ebitda', '/revenue-cagr']

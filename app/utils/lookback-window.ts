@@ -52,7 +52,7 @@ export function sliceToLookbackWindow<T>(ascending: T[], fitted: LookbackWindow 
 // 近N年照日曆往回算（2026-11-24，使用者：「6498 杜邦分析有年但是淨值組成只有三年?」）：原本照期數切（近5年＝最後 20 期），興櫃時期
 // 只申報半年報的年份一年只有兩點，於是近5年畫出六、七年，而且每張圖多出來的年數不一樣。每一期的 key 換成日曆上的序號（季、月、年），
 // 跨度（最後一期減第一期）決定哪些近N年填得滿，切的時候留最後一期往回 N 年內的。key 是「2024Q1」「2024 Q1」「2024-01」「2024」；
-// 每年期數不是 1、4、12 的圖（週資料、一年配幾次的配息）或有一期讀不出來時回 null，照舊照期數切
+// 每年期數不是 1、4、12、52 的圖（一年配幾次的配息）或有一期讀不出來時回 null，照舊照期數切
 export function periodIndex(key: string, perYear: number): number | null {
   const year = /^(\d{4})/.exec(key)?.[1]
   if (!year) return null
@@ -64,6 +64,11 @@ export function periodIndex(key: string, perYear: number): number | null {
   if (perYear === 12) {
     const month = /^\d{4}-(\d{2})/.exec(key)?.[1]
     return month ? Number(year) * 12 + Number(month) - 1 : null
+  }
+  // 週資料（2026-12-23 均線）：連假那一週沒有交易就少一點，照期數切「近10年」會差幾週而選不到
+  if (perYear === 52) {
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(key) ? Date.UTC(Number(year), Number(key.slice(5, 7)) - 1, Number(key.slice(8))) : null
+    return day === null ? null : Math.floor(day / 604_800_000)
   }
   return null
 }

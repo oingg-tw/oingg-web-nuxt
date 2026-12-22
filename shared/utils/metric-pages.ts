@@ -359,6 +359,8 @@ const RELATIONSHIP_PAGES: Record<string, { topic: string; chart?: QuickViewChart
   'ulcer-index': { topic: '潰瘍指數', chart: { kind: 'ulcer-index' } },
   // 距 52 週高點（2026-12-22，#factor-pages 甲）：不能釘（沒有速覽卡片，設計沒有要）
   '52-week-high': { topic: '距 52 週高點' },
+  // 均線（2026-12-23）：不能釘，同上
+  'moving-averages': { topic: '均線' },
   // 持有人結構（2026-11-12）：集保股權分散的堆疊柱，跟那一頁同一張圖
   holders: { topic: '持有人結構', chart: { kind: 'holders' } },
   // 近期新聞（2026-11-16，使用者選「先不放預設，只做成可以釘」）：不是圖，是最新 5 則標題的卡片（StockNewsCard），跟基本資料一樣能釘
@@ -485,7 +487,9 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   beneishNormalStreak: 'beneish-mscore',
   // 個股輪廓的月營收三支（同日）：月營收年增率頁的三段（METRIC_SECTIONS 帶到那一段）；股價的兩支在距 52 週高點那一頁（交易）
   sus: 'monthly-revenue-growth', revenueYoy3m: 'monthly-revenue-growth', revenueYoy3mChange3m: 'monthly-revenue-growth',
-  distanceFrom52wHigh: '52-week-high', priceReturn52w: '52-week-high'
+  distanceFrom52wHigh: '52-week-high', priceReturn52w: '52-week-high',
+  // 三支技術指標（2026-12-23）：均線頁
+  maAlignment: 'moving-averages', closeAboveMa60Months: 'moving-averages', weeklyMacdDifPositive: 'moving-averages'
 }
 
 // 畫在一頁其中一段的指標：格子點過去直接到那一段（2026-12-22，同 ETF 集保戶數的 #etf-custody），不用從頁首往下找
@@ -494,7 +498,10 @@ const METRIC_SECTIONS: Record<string, string> = {
   revenueYoy3mChange3m: 'stock-revenue-acceleration',
   sus: 'stock-revenue-surprise',
   priceReturn52w: 'stock-52-week-return',
-  foreignHoldingChange3m: 'stock-foreign-holding'
+  foreignHoldingChange3m: 'stock-foreign-holding',
+  maAlignment: 'stock-ma-alignment',
+  closeAboveMa60Months: 'stock-above-ma60',
+  weeklyMacdDifPositive: 'stock-weekly-dif'
 }
 
 // 併進母頁的頁：舊網址 301 到母頁（[slug].vue），釘在速覽的卡片換成母頁（useStockPinnedMetrics）。股東回饋組成、營業費用組成 2026-12-08
