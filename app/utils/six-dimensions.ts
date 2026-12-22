@@ -139,11 +139,16 @@ export const sixDimensionNullText = (nullReason: string | null | undefined): str
 // 12-04～12-07 是迴歸係數（a0cb752d），更早是六個面向等權。頁面的定義寫這一句。
 // 每個面向都有值才有：金融保險業與異業合併格式的公司是 not_applicable_industry（三個面向的平均跟六個的不是同一把尺）；
 // 其餘是缺了哪個面向，原因上面那幾列已經寫了，這一格只說有面向算不出來
-// 2026-12-22 投顧法檢查時拿掉過，使用者當天：「輪廓總分拿掉就變難用了，不能只是把它藏在某個地方嗎？」只留兩個要自己去找的地方：篩選打字搜尋才出現
-//（PICKER_SEARCH_ONLY_METRICS），個股輪廓頁表格最後一列「整體」。速覽卡片標題、答句與 description 不寫
+// 2026-12-22 投顧法檢查時拿掉過，使用者當天：「輪廓總分拿掉就變難用了，不能只是把它藏在某個地方嗎？」只留要自己去找的地方：篩選打字搜尋才出現
+//（PICKER_SEARCH_ONLY_METRICS）、個股輪廓頁表格最後一列「整體」、自己釘選的速覽卡片標題。答句與 description 不寫
 export function profileTotal(breakdown: Pick<RadarBreakdown, 'total'> | null | undefined): { value: number | null; nullReason: string | null } {
   const value = breakdown?.total?.value
   return typeof value === 'number' && Number.isFinite(value) ? { value, nullReason: null } : { value: null, nullReason: breakdown?.total?.nullReason ?? null }
+}
+// 速覽卡片標題後面那一格；沒有就空著。寫「百分位 N」不寫「總分 N」（2026-12-08，使用者：「避免直接對個股評分下判斷」）
+export const profileTotalText = (breakdown: Pick<RadarBreakdown, 'total'> | null | undefined): string => {
+  const { value } = profileTotal(breakdown)
+  return value === null ? '' : `百分位 ${percentileLabel(value)}`
 }
 export const profileTotalNullText = (nullReason: string | null | undefined): string => (nullReason === NOT_APPLICABLE ? sixDimensionNullText(NOT_APPLICABLE) : '有面向算不出來')
 

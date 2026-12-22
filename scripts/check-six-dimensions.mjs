@@ -1,7 +1,7 @@
 // 個股輪廓（app/utils/six-dimensions.ts）：固定的軸序、雷達圖的座標（缺值的軸不連線）、答句。
 // Run: node scripts/check-six-dimensions.mjs（pnpm selfcheck 會跑）
 import assert from 'node:assert/strict'
-import { PROFILE_AXES_TEXT, SIX_DIMENSIONS, percentileLabel, percentileText, radarGeometry, radarSlot, sixDimensionAxes, sixDimensionChartAxes, sixDimensionMissingLabel, sixDimensionNullText, sixDimensionScopeNote, sixDimensionScopeText, sixDimensionsAnswer, sixDimensionsAriaLabel, profileTotal, profileTotalNullText, axisUsingPage } from '../app/utils/six-dimensions.ts'
+import { PROFILE_AXES_TEXT, SIX_DIMENSIONS, percentileLabel, percentileText, radarGeometry, radarSlot, sixDimensionAxes, sixDimensionChartAxes, sixDimensionMissingLabel, sixDimensionNullText, sixDimensionScopeNote, sixDimensionScopeText, sixDimensionsAnswer, sixDimensionsAriaLabel, profileTotal, profileTotalNullText, profileTotalText, axisUsingPage } from '../app/utils/six-dimensions.ts'
 
 const axis = (metricCode, value, nullReason = null) => ({ metricCode, value, nullReason, components: [] })
 // 上游的順序亂掉、多給（舊快取裡的 valuePercentile、不認得的）、少給一支：照固定的六個軸排，多的不畫，沒有的當沒有值
@@ -137,6 +137,9 @@ assert.deepEqual(profileTotal(total(72.35)), { value: 72.35, nullReason: null })
 assert.deepEqual(profileTotal(total(null, 'not_applicable_industry')), { value: null, nullReason: 'not_applicable_industry' })
 assert.deepEqual(profileTotal({}), { value: null, nullReason: null })
 assert.deepEqual(profileTotal(null), { value: null, nullReason: null })
+assert.equal(profileTotalText(total(72.5)), '百分位 73')
+assert.equal(profileTotalText(total(null, 'missing_input')), '')
+assert.equal(profileTotalText({}), '')
 assert.equal(profileTotalNullText('not_applicable_industry'), '依產業或財報格式')
 assert.equal(profileTotalNullText('insufficient_history'), '有面向算不出來')
 
