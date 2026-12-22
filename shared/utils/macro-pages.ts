@@ -39,7 +39,7 @@ export interface MacroPageDefinition {
   quarterly?: true
   // 定義段的幾句：數字是什麼、哪裡容易讀錯（落後多久、有沒有季節調整、會不會修正），不寫解讀
   guide?: string[]
-  // 頁尾的出處
+  // 頁尾的出處：提供機關（年份）data.gov.tw 登記的資料集名稱，由 SharedOpenDataSource 接上授權條款
   source: string
 }
 
@@ -53,7 +53,7 @@ export const MACRO_PAGES: MacroPageDefinition[] = [
     series: [{ key: 'yieldPct', name: '10 年期公債殖利率', lineType: 'solid', symbol: 'circle' }],
     unit: '%',
     overlay: true,
-    source: '中央銀行（10 年期公債次級市場殖利率、商業本票 31～90 天次級市場利率）、臺灣證券交易所（加權股價指數）'
+    source: '加權股價指數取自臺灣證券交易所；中央銀行（2026）資本市場利率、貨幣市場利率'
   },
   // 重貼現率是央行公告調整的日期（伺服器換成每月月底那天適用的利率），隔夜拆款利率是每月平均（數據中台 /macro/money-market-rates）
   {
@@ -70,7 +70,7 @@ export const MACRO_PAGES: MacroPageDefinition[] = [
       '重貼現率是中央銀行對銀行融通資金的利率，央行理監事會決定調整，是台灣的政策利率；圖上每個月取月底那天適用的利率。',
       '金融業隔夜拆款利率是銀行之間互相借一天的利率，每月平均。央行調整政策利率之後，拆款利率通常跟著動，但兩者不會相等。'
     ],
-    source: '中央銀行（重貼現率、金融業隔夜拆款加權平均利率）'
+    source: '中央銀行（2026）中央銀行利率、貨幣市場利率'
   },
   {
     slug: 'money-supply',
@@ -86,7 +86,7 @@ export const MACRO_PAGES: MacroPageDefinition[] = [
       'M1B 是通貨淨額加上支票存款、活期存款與活期儲蓄存款；M2 是 M1B 再加上準貨幣（定期存款、外匯存款、郵政儲金等）。年增率是跟去年同月相比，由中央銀行以日平均餘額計算。',
       '1987 年的前 12 個月沒有去年同月可比，沒有年增率。'
     ],
-    source: '中央銀行（貨幣總計數）'
+    source: '中央銀行（2026）貨幣總計數'
   },
   // interval=monthly：每日匯率最多 2000 筆只到 2018 年左右，月資料 2000 筆涵蓋全部
   {
@@ -100,7 +100,7 @@ export const MACRO_PAGES: MacroPageDefinition[] = [
       '數字是 1 美元可以換多少新台幣，所以數字越小代表新台幣越強。每月取最後一個營業日的銀行間收盤匯率。',
       '這份資料由中央銀行隨月報補登，約落後一個月，不是即時匯率。'
     ],
-    source: '中央銀行（新台幣對美元銀行間收盤匯率）'
+    source: '中央銀行（2026）美元即期匯率及遠期信用狀美金利率'
   },
   {
     slug: 'inflation',
@@ -113,7 +113,7 @@ export const MACRO_PAGES: MacroPageDefinition[] = [
       '消費者物價指數（CPI）衡量一般家庭買的商品與服務的價格，年增率是跟去年同月相比。總指數下分食物、衣著、居住、交通及通訊、醫藥保健、教養娛樂、雜項七大類，各類再往下分項。',
       '主計總處每月上旬公布上個月的數字；這裡是未經季節調整的年增率。'
     ],
-    source: '行政院主計總處（消費者物價指數）'
+    source: '行政院主計總處（2026）消費者物價基本分類指數'
   },
   // 一季一點：GDP 那一類的實質年增率（數據中台 /macro/gdp-expenditures 的 realYoyChangePct）
   {
@@ -128,7 +128,7 @@ export const MACRO_PAGES: MacroPageDefinition[] = [
       '經濟成長率是實質國內生產毛額（GDP）跟去年同季相比的成長率，已經扣掉物價變動。各需求項目（民間消費、政府消費、資本形成、輸出、輸入）的實質年增率也是跟去年同季相比。',
       '主計總處每一季先發布概估，之後會修正，所以最近幾季的數字可能還會變。'
     ],
-    source: '行政院主計總處（國民所得統計：按支出分）'
+    source: '行政院主計總處（2026）國民所得統計-國內生產毛額及平減指數依支出分-季(1981以後)'
   },
   {
     slug: 'unemployment',
@@ -141,7 +141,7 @@ export const MACRO_PAGES: MacroPageDefinition[] = [
       '失業率是失業人口占勞動力（15 歲以上、有工作或正在找工作的人）的比率，每月一點。',
       '這裡是未經季節調整的數字：每年畢業季（6 到 8 月）通常會升高，跟前後月份比之前先看去年同月。'
     ],
-    source: '行政院主計總處（人力資源調查）'
+    source: '行政院主計總處（2026）人力資源調查失業率'
   }
 ]
 

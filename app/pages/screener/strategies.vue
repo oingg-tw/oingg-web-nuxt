@@ -49,8 +49,8 @@ onMounted(() => {
 onBeforeUnmount(() => window.removeEventListener('hashchange', syncHash))
 
 const { breadcrumbs } = useHubPageSeo({
-  title: '選股策略：每組篩選條件的出處與符合檔數',
-  description: () => clampDescription(`${lead.value ?? ''}${groups.value.flatMap(group => group.items.map(item => item.name)).join('、')}，每組列出條件、出處與今天符合的檔數。`),
+  title: '選股策略：每組篩選條件、說明與符合檔數',
+  description: () => clampDescription(`${lead.value ?? ''}${groups.value.flatMap(group => group.items.map(item => item.name)).join('、')}，每組列出條件、說明與今天符合的檔數。`),
   path: STRATEGIES_PATH,
   breadcrumbs: [
     { label: '首頁', to: '/' },
@@ -61,7 +61,7 @@ const { breadcrumbs } = useHubPageSeo({
 
 const GUIDE = [
   '「符合」是最近一次計算的檔數，套用之後看得到是哪幾檔。',
-  '每一組都寫明出處，點名稱展開。跟原研究或原作者不一樣的地方寫在說明裡，例如成長突破沒有納入原法的法人持股。',
+  '參考研究或著作的寫明出處，點名稱展開。跟原研究或原作者不一樣的地方寫在說明裡，例如成長突破沒有納入原法的法人持股。',
   '條件只是把公開的財報與股價數字做區間過濾，不含任何評等；指標的定義與資料來源在各指標的頁面。',
   '套用之後可以再改條件、改區間或限定類股；登入後能存成自己的篩選。'
 ]

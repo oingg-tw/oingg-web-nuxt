@@ -85,6 +85,7 @@ const breadcrumbs = [
       </SharedTable>
     </section>
 
-    <StockMetricGuide id-prefix="macro" :topic="page.topic" :definition-question="`${page.topic}是什麼？`" :definition="[...(page.guide ?? []), `資料來源：${page.source}。`]" />
+    <StockMetricGuide id-prefix="macro" :topic="page.topic" :definition-question="`${page.topic}是什麼？`" :definition="page.guide ?? []" />
+    <SharedOpenDataSource :source="page.source" />
   </div>
 </template>

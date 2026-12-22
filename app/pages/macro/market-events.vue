@@ -433,7 +433,7 @@ useHead({ htmlAttrs: { class: 'smooth-anchors' } })
         <p class="macro-phases-page__line">
           <strong>跟大事件那一頁的分別：</strong>那一頁收錄「世界上發生了什麼」，以有正式宣告日期為準；這一頁列出「指數本身做了什麼」，以跌幅為準。兩頁都不對「什麼造成了什麼」做推論。
         </p>
-        <p class="macro-phases-page__line">資料來源：中央銀行金融統計月報（加權股價指數月平均，原始指數由臺灣證券交易所編製）。</p>
+        <SharedOpenDataSource source="中央銀行（2026）股票市場統計-股票交易與股價指數">月平均的原始指數由臺灣證券交易所編製。</SharedOpenDataSource>
       </el-card>
     </StockQuestionSection>
   </div>

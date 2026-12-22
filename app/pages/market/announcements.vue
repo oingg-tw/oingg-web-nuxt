@@ -47,9 +47,7 @@ const GUIDE = [
       <h2 id="market-announcements-heading" class="stock-page-section__title">上市櫃與興櫃公司最近發布了哪些重大訊息？</h2>
       <p class="hub-answer">{{ answer }}</p>
       <SharedAnnouncementList v-if="data" :groups="groups" :title="`最新重大訊息・${count} 則`" empty-text="最近沒有重大訊息" />
-      <p class="hub-answer hub-sources">
-        資料來源：公開資訊觀測站；最新幾則取自臺灣證券交易所、證券櫃檯買賣中心的開放資料（<a href="https://data.gov.tw/license" target="_blank" rel="noopener noreferrer" class="hub-inline-link">政府資料開放授權條款第 1 版（另開新視窗）</a>）。
-      </p>
+      <SharedOpenDataSource source="公開資訊觀測站；最新幾則取自金融監督管理委員會證券期貨局（2026）上市公司每日重大訊息、上櫃公司每日重大訊息" />
     </section>
 
     <StockMetricGuide id-prefix="market-announcements" topic="最新重大訊息" definition-question="這些重大訊息怎麼來的？" :definition="GUIDE" />

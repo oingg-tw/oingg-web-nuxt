@@ -231,7 +231,7 @@ const chartOption = computed(() => {
           </tr>
         </tbody>
       </SharedTable>
-      <p class="hub-answer hub-sources macro-page__sources">資料來源：{{ page.source }}。</p>
+      <SharedOpenDataSource :source="page.source" />
     </section>
   </div>
 </template>

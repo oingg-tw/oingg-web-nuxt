@@ -274,7 +274,7 @@ const { breadcrumbs } = useHubPageSeo({
             <td class="seo-table__num">{{ countOrPending(cycle.contractionMonths) }}{{ supplemented(cycle, 'contractionMonths') }}</td>
             <td class="seo-table__num">{{ countOrPending(cycle.totalMonths) }}{{ supplemented(cycle, 'totalMonths') }}</td>
             <td>
-              <NuxtLink v-if="drawable(cycle)" :to="{ query: { cycle: cycle.cycleNo }, hash: '#macro-clock-chart' }" :aria-label="`在景氣時鐘上看第 ${cycle.cycleNo} 次循環`">看軌跡</NuxtLink>
+              <NuxtLink v-if="drawable(cycle)" :to="{ query: { cycle: cycle.cycleNo }, hash: '#macro-clock-chart' }" :aria-label="`看軌跡：景氣時鐘上的第 ${cycle.cycleNo} 次循環`">看軌跡</NuxtLink>
               <template v-else>－</template>
             </td>
           </tr>
@@ -293,7 +293,7 @@ const { breadcrumbs } = useHubPageSeo({
         <li>領先指標的構成項目含股價指數，股價指數未還原除權息，每年除權息季會讓它機械性地下降一些。</li>
         <li>景氣時鐘是描述景氣的一種方式，不是買賣時點的訊號；依景氣燈號進出的實證結果，報酬不如長期持有。</li>
       </ul>
-      <p class="hub-answer hub-sources">資料來源：國家發展委員會景氣指標。本頁僅提供公開客觀數據與一般性資訊，不涉及任何個別有價證券之投資推介或買賣建議。</p>
+      <SharedOpenDataSource source="國家發展委員會（2026）景氣指標及燈號、台灣歷次景氣循環峰谷日期">本頁僅提供公開客觀數據與一般性資訊，不涉及任何個別有價證券之投資推介或買賣建議。</SharedOpenDataSource>
     </section>
   </div>
 </template>

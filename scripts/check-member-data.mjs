@@ -63,7 +63,7 @@ const firstPoint = performance.series.find(point => point.cumulative !== null)
 const rate = performance.riskFree.rates.at(-1)
 const PAGES = [
   ['/holdings/performance', '逐月報酬的月份（yearMonth）、走勢起點（tradeDate）', [{ cell: monthly.yearMonth }, firstPoint.tradeDate]],
-  ['/holdings/statistics', '無風險利率的月份（sourceYearMonth）', [`無風險利率：五大銀行一年期定存 ${rate.ratePct.toFixed(2)}%（${rate.sourceYearMonth}）`]],
+  ['/holdings/statistics', '無風險利率的月份（sourceYearMonth）', [`無風險利率：中央銀行公布的五大銀行一年期定存平均利率 ${rate.ratePct.toFixed(2)}%（${rate.sourceYearMonth}）`]],
   ['/holdings/analysis', '持股特色的大盤（benchmark）', ['17.84', '2.9%']],
   // 方案 A（2026-12-03）：除權息日只寫日期，拿到什麼寫在「配發」那一格
   ['/holdings/dividends', '配息的除權息日（exDividendDate → exDate，頁面寫成斜線）與配發（cashDividend）', [{ cell: '2026/09/16' }, { cell: '現金 5 元' }]],

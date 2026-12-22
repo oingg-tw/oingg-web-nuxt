@@ -34,11 +34,11 @@ export function firstReason(...reasons: (string | null | false | undefined)[]): 
   return reasons.find((reason): reason is string => !!reason) ?? '－'
 }
 
-// 「無風險利率：五大銀行一年期定存 1.70%（2026-08）」。用最後一個月實際套用的那一筆，日期寫它的 sourceYearMonth
+// 「無風險利率：中央銀行公布的五大銀行一年期定存平均利率 1.70%（2026-08）」（央行網站的資料開放宣告要註明出處）。用最後一個月實際套用的那一筆，日期寫它的 sourceYearMonth
 // 而不是 yearMonth——央行月報落後一到兩個月，寫 period 會讓人以為是即時利率（業務中台 的要求）。
 export function riskFreeLine(riskFree: { rates: { yearMonth: string; ratePct: number; sourceYearMonth: string }[] } | null): string | null {
   const last = riskFree?.rates.at(-1)
-  return last ? `無風險利率：五大銀行一年期定存 ${last.ratePct.toFixed(2)}%（${last.sourceYearMonth}）` : null
+  return last ? `無風險利率：中央銀行公布的五大銀行一年期定存平均利率 ${last.ratePct.toFixed(2)}%（${last.sourceYearMonth}）` : null
 }
 
 // 風險頁的那一行：「東聯互動 7738 2025-10-16 起、仁大 7767 無股價」——期間中才有股價（partial）或整段沒有股價（none）的持股
