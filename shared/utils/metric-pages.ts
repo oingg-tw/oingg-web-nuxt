@@ -478,6 +478,9 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   revenueHighGrowth4q: 'revenue-growth',
   // 企業價值對營業現金流比在最高 1/5 連續 6 個月看的是企業價值對營業現金流比
   evToOcfTopFifth6m: 'ev-to-ocf',
+  // Beneish 正常連續季數（2026-12-22，使用者：「組成輪廓的有些還沒有自己的指標頁面」）：數的是 M-Score 連續幾季在界線以下，連到照型錄自動開的
+  // Beneish M-Score 頁，歷年分數與計算依據都在那裡
+  beneishNormalStreak: 'beneish-mscore',
   // 個股輪廓的月營收三支（同日）：月營收年增率頁的三段（METRIC_SECTIONS 帶到那一段）；股價的兩支在距 52 週高點那一頁（交易）
   sus: 'monthly-revenue-growth', revenueYoy3m: 'monthly-revenue-growth', revenueYoy3mChange3m: 'monthly-revenue-growth',
   distanceFrom52wHigh: '52-week-high', priceReturn52w: '52-week-high'

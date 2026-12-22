@@ -6,7 +6,8 @@ import { MERGED_METRIC_SLUGS, METRIC_PAGES, METRIC_PAGE_ALIASES, autoMetricPath,
 
 const registry = new Set(METRIC_PAGES.map(page => page.slug))
 for (const [code, slug] of Object.entries(METRIC_PAGE_ALIASES)) {
-  assert.ok(registry.has(slug) || existsSync(new URL(`../app/pages/stock/[code]/${slug}.vue`, import.meta.url)), `${code} → /${slug} 沒有這一頁`)
+  // beneish-mscore 是照型錄自動開的頁（findAutoMetric），不在登記表
+  assert.ok(registry.has(slug) || slug === autoMetricSlug('beneishMScore') || existsSync(new URL(`../app/pages/stock/[code]/${slug}.vue`, import.meta.url)), `${code} → /${slug} 沒有這一頁`)
 }
 assert.equal(metricPageSlug('eps'), 'eps')
 assert.equal(metricPageSlug('grossMargin'), 'gross-margin')
