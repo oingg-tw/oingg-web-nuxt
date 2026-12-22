@@ -162,9 +162,9 @@ useHead({
     <section class="landing-page__top">
       <div class="landing-page__intro">
         <span class="landing-page__eyebrow">財報 + 金流分析工具</span>
-        <!-- 2026-12-22 使用者：「這實在是一個很爛的slogan 請改一個」（當天剛從「找出值得長期持有的好公司」換成「把每家公司的數字攤開來看」，
-             投顧法檢查：不寫哪家公司好）。兩句各五個字，320 寬也是兩行 -->
-        <h1 class="landing-page__title">財報看得懂，<br>選股自己來</h1>
+        <!-- 只在 <wbr> 斷行（keep-all）：手機第二句放不下時斷在「長期｜持有」，不會剩一個「公司」掉到第三行。2026-12-22 投顧法檢查時換過兩句，
+             使用者同日要換回這一句（「首頁文字也還原吧」），別再提案改 -->
+        <h1 class="landing-page__title">用工具協助<wbr>解讀財報<br>找出值得長期<wbr>持有的好公司</h1>
         <p class="landing-page__lead">
           安盈選股整理公開的財報與交易所資料，陪你看懂每一檔上市櫃公司的數字。
         </p>
