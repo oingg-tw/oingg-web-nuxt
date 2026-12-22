@@ -39,14 +39,17 @@ export interface Delisting {
   // 'announced' 已公告、還沒到；'effective' 已生效；其他值不顯示
   status: string
   date: string
+  // sii 上市、otc 上櫃、rotc 興櫃（2026-12-23，數據中台加的欄位）：興櫃沒有「下市」，是終止興櫃買賣
+  market?: string | null
 }
 
 // 日期只寫 M/D：公告到下市通常一兩個月，不會讀錯年
 export function delistingText(delisting: Delisting | null | undefined): string | null {
   if (!delisting) return null
   const day = `${Number(delisting.date.slice(5, 7))}/${Number(delisting.date.slice(8, 10))}`
-  if (delisting.status === 'announced') return `已公告 ${day} 下市`
-  if (delisting.status === 'effective') return `已於 ${day} 下市`
+  const what = delisting.market === 'rotc' ? '終止興櫃買賣' : '下市'
+  if (delisting.status === 'announced') return `已公告 ${day} ${what}`
+  if (delisting.status === 'effective') return `已於 ${day} ${what}`
   return null
 }
 

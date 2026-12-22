@@ -21,6 +21,8 @@ assert.equal(tradingHaltText(undefined), null)
 // 1589 永冠-KY：已公告下市；生效後的 90 天內寫「已於」；沒見過的狀態不顯示
 assert.equal(delistingText({ status: 'announced', date: '2026-11-18' }), '已公告 11/18 下市')
 assert.equal(delistingText({ status: 'effective', date: '2026-11-18' }), '已於 11/18 下市')
+assert.equal(delistingText({ status: 'effective', date: '2026-12-22', market: 'rotc' }), '已於 12/22 終止興櫃買賣')
+assert.equal(delistingText({ status: 'effective', date: '2026-11-18', market: 'otc' }), '已於 11/18 下市')
 assert.equal(delistingText({ status: 'cancelled', date: '2026-11-18' }), null)
 assert.equal(delistingText(null), null)
 
