@@ -2,7 +2,7 @@ import type { FilterCriterion } from '~/composables/screener/useFilterSearch'
 import type { ScreenerPreset, StatelessScreenerRunResult } from '~/composables/screener/useScreenerPresets'
 import type { TabFilterSlot, ScreenerTab } from '~/composables/screener/screener-tab-model'
 import type { PresetSelectItem } from '~/components/screener/ScreenerPresetSelect.vue'
-import type { HubSector } from '#shared/types/hub'
+import type { ScreenerSector } from '#shared/types/hub'
 const AUTO_SEARCH_DELAY_MS = 600
 // 不屬於哪一組欄位組合的欄位在選單上的代表：總覽，或自己帶的（見 ownColumnsItem）
 const OWN_COLUMNS_ID = 'own-columns'
@@ -14,7 +14,7 @@ const REMEMBERED_TAB_KEY = 'oingg-screener-common-preset'
 // add-column picker dialog. 2026-10-15 起回傳的就是 ScreenerWorkspace 的形狀（ScreenerPageShell 直接畫，
 // 跟特別股、ETF 的 useUniverseScreener 同一份畫面），外加普通股自己的訪客與深層連結入口。
 // `sectors`：證交所類股的型錄（頁面已經為了 SEO 區塊讀了 /api/hub/sectors），變成挑選面板裡的「類股」分類。
-export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
+export function useScreenerTabs(sectors: Readonly<Ref<ScreenerSector[]>>) {
   const { data: schema } = useFilterSchema()
   const currentUser = useCurrentUser()
   const authResolved = useAuthResolved()

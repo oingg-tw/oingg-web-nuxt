@@ -3,6 +3,7 @@
 //     （2026-11-02 排序／大到小、2026-11-08 管理／欄位設定與「取消／儲存」原本都是 12px）
 //   - 手機上疊起來的控制項上下也是 8px：我的篩選、存成我的篩選、篩選條件 N 個；顯示欄位、欄位 N 個、排序
 //   - 面板（條件清單、選指標、設定範圍、管理、欄位設定）的內容跟標題、頁尾的按鈕對齊，離面板邊 16px（原本內容內縮到 20px）
+//   - 選項不多的勾選清單不折行（2026-12-23，使用者：「ETF篩選 主動或被動 選項看起來跑版 莫名被折行」）
 //   - ETF 手機卡片的欄名不在月份中間折行（原本「近1年報酬率 2026-」換行「09」）
 // 訪客、不寫資料（只點開再 Esc）。開發伺服器要開著：`node scripts/check-screener-spacing.mjs`；環境變數 BASE（預設 http://localhost:3000）
 import { chromium } from 'playwright'
@@ -10,8 +11,8 @@ import { chromium } from 'playwright'
 const base = process.env.BASE ?? 'http://localhost:3000'
 const GAP = 8
 const INSET = 16
-// 數字條件三個（網址帶入、未儲存，所以「存成我的篩選」也在）；類別條件（ETF 市場別）；沒有條件
-const ROUTES = ['/screener/common?f=roe.TTM:15~&f=debtRatio.Q:~60&f=liveCashDividendYield.EOD:4~', '/screener/etf?f=market:sii', '/screener/preferred']
+// 數字條件三個（網址帶入、未儲存，所以「存成我的篩選」也在）；類別條件（ETF 主動或被動，選項有長有短）；沒有條件
+const ROUTES = ['/screener/common?f=roe.TTM:15~&f=debtRatio.Q:~60&f=liveCashDividendYield.EOD:4~', '/screener/etf?f=isActive:true', '/screener/preferred']
 const DEVICES = [
   { name: '1440', phone: false, options: { viewport: { width: 1440, height: 900 } } },
   { name: '390 觸控', phone: true, options: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } }
@@ -66,6 +67,7 @@ const openPanel = page => page.evaluate(() => {
     contentRight: d.right - (b.right - parseFloat(style.paddingRight)),
     footerRight: buttons.length ? d.right - Math.max(...buttons.map(button => button.right)) : null,
     buttons,
+    options: [...dialog.querySelectorAll('.range-editor__option .el-checkbox__label')].map(el => ({ name: el.textContent.trim(), lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)) })),
     // 期別 2026-11-29 改成分段切換（方案 A），晶片只剩常用範圍
     chips: [...dialog.querySelectorAll('.range-editor__preset-list > button')].map(rect)
   }
@@ -89,6 +91,7 @@ async function checkPanel(page, key, label, open) {
   if (!near(panel.contentLeft, panel.titleLeft)) fail(key, `${where}：內容離左邊 ${panel.contentLeft.toFixed(1)}px，標題是 ${panel.titleLeft.toFixed(1)}px`)
   if (!near(panel.contentRight, INSET)) fail(key, `${where}：內容離右邊 ${panel.contentRight.toFixed(1)}px，應為 ${INSET}px`)
   if (panel.footerRight !== null && !near(panel.footerRight, panel.contentRight)) fail(key, `${where}：頁尾按鈕離右邊 ${panel.footerRight.toFixed(1)}px，內容是 ${panel.contentRight.toFixed(1)}px`)
+  if (panel.options.length <= 20) for (const { name, lines } of panel.options) if (lines > 1) fail(key, `${where}：選項「${name}」折成 ${lines} 行`)
   checkSpacing(key, `${where}的頁尾`, panel.buttons)
   checkSpacing(key, `${where}的常用範圍`, panel.chips, { vertical: false })
   await page.keyboard.press('Escape')

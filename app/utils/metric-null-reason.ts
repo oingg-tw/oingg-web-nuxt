@@ -8,7 +8,8 @@ export const NULL_REASON_LABELS: Record<string, string> = {
   missing_input: '計算所需的原始申報欄位缺值',
   zero_or_negative_denominator: '分母為零或負值，比率無意義',
   // 不只模型：合約負債占股本比這種比率也用它（2026-11-25），原本的「模型前提」放在比率上不對
-  not_applicable_industry: '依產業別，這個指標不適用於本公司',
+  // 「或財報格式」（2026-12-23，詞彙表的寫法）：和泰車、新纖、中纖、三商用異業合併的格式申報，不是產業的關係；原本的毛利率頁寫「和泰車的毛利率不適用於此產業」
+  not_applicable_industry: '依產業或財報格式，這個指標不適用於本公司',
   insufficient_history: '可比較的歷史資料深度不足',
   // 營收年增率的兩支衍生指標（業務中台 2026-10-20 formulaVersion 2）：年增率主要來自去年同期異常低的月份不採用
   low_base: '去年同期基數異常低，這個月的年增率主要反映去年的低點，不採用',
@@ -85,7 +86,7 @@ export const NULL_REASON_LABELS: Record<string, string> = {
 
 // 指標值是 null 時的短措辭（2026-10-08 從已刪的財報亮點與風險卡搬來）：每句都是對資料的描述不是判斷
 export const NULL_REASON_SHORT_LABELS: Record<string, string> = {
-  not_applicable_industry: '不適用於此產業',
+  not_applicable_industry: '依產業或財報格式不適用',
   missing_input: '缺少計算所需資料',
   insufficient_history: '歷史資料期數不足',
   zero_or_negative_denominator: '分母為零或負值',

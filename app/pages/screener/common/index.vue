@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { HubSector } from '#shared/types/hub'
+import type { ScreenerSector } from '#shared/types/hub'
 import type { GuestSelection } from '~/composables/screener/useGuestScreener'
 import type { ScreenerTemplate } from '~/composables/screener/useScreenerTemplates'
 
@@ -32,7 +32,7 @@ useHead({ link: [{ rel: 'canonical', href: `${requestUrl.origin}${SCREENER_PATHS
 // 兩者同時抓（2026-10-16）：互不相依，快取冷的時候原本要等型錄回來才開始問類股
 const [, { data: sectors }] = await Promise.all([
   useFilterSchema(),
-  useFetch<HubSector[]>('/api/hub/sectors', { key: 'hub-sectors', default: () => [] })
+  useFetch<ScreenerSector[]>('/api/hub/sectors', { key: 'hub-sectors', default: () => [] })
 ])
 const linkedSectors = computed(() => sectors.value.filter(sector => sectorPath(sector.code)))
 

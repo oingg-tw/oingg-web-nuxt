@@ -58,6 +58,13 @@ const SEARCH_OPTION_THRESHOLD = 20
 const searchable = computed(() => (props.options?.length ?? 0) > SEARCH_OPTION_THRESHOLD)
 const optionQuery = ref('')
 const matchedOptions = computed(() => searchStocks((props.options ?? []).map(option => ({ code: String(option.value), name: option.label, option })), optionQuery.value).map(entry => entry.option))
+// 選項不多時，欄寬至少放得下最長的那一個（2026-12-23，使用者：「ETF篩選 主動或被動 選項看起來跑版 莫名被折行」：兩個選項照三欄排，
+// 第三欄空著，「被動式（追蹤指數）」卻折成兩行）。全形字算 1rem、半形 0.6rem，加方框與間隔 1.5rem；很多選項的清單照舊固定欄數、在格子裡折行
+const optionWidth = computed(() => {
+  if (searchable.value) return undefined
+  const widths = (props.options ?? []).map(option => [...`${option.label}${option.count ?? ''}`].reduce((width, char) => width + (char > '\u00ff' ? 1 : 0.6), 1.5))
+  return { '--option-width': `${Math.max(0, ...widths).toFixed(1)}rem` }
+})
 const shownOptions = computed(() => (searchable.value && optionQuery.value.trim() ? matchedOptions.value : props.options ?? []))
 const optionStatus = computed(() => {
   const query = optionQuery.value.trim()
@@ -228,8 +235,8 @@ defineExpose({ reset })
           <el-input v-model="optionQuery" :prefix-icon="Search" clearable placeholder="輸入名稱或代號" aria-label="找項目，輸入名稱或代號" class="range-editor__search" @keydown.enter="onOptionSearchEnter" />
           <p role="status" class="range-editor__hint range-editor__search-status">{{ optionStatus }}</p>
         </template>
-        <el-checkbox-group v-model="checkedValues" class="range-editor__option-list" :aria-label="exclude ? '排除這些項目' : '只要這些項目'">
-          <el-checkbox v-for="option in shownOptions" :key="option.value" :value="option.value" class="range-editor__option">{{ option.label }}<template v-if="option.count != null">（{{ option.count }}）</template></el-checkbox>
+        <el-checkbox-group v-model="checkedValues" class="range-editor__option-list" :style="optionWidth" :aria-label="exclude ? '排除這些項目' : '只要這些項目'">
+          <el-checkbox v-for="option in shownOptions" :key="option.value" :value="option.value" class="range-editor__option">{{ option.label }}<span v-if="option.count != null" class="range-editor__count">{{ option.count }}<span class="visually-hidden"> 家</span></span></el-checkbox>
         </el-checkbox-group>
         <p v-if="currentFieldId === LATEST_QUARTER_FIELD" class="range-editor__hint">最新一季在季度結束時就換新，這時多數公司還沒公布財報，只勾這一季家數會很少。要看多數公司，請連前一季一起勾。</p>
       </fieldset>
@@ -415,7 +422,7 @@ defineExpose({ reset })
   gap: 8px;
 }
 
-/* 類別型的勾選清單。勾選項目每一列 ≥44px 高，觸控好按 */
+/* 類別型的勾選清單。勾選項目每一列跟控制項一樣高（觸控 44px） */
 .range-editor__options {
   container-type: inline-size;
   margin: 0;
@@ -429,25 +436,27 @@ defineExpose({ reset })
 }
 
 /* 對齊的欄（2026-10-23，使用者先要 flex 自然換行，看過兩版對照後選 grid）：手機兩欄、內容區夠寬自動三欄以上，長名稱在自己的格子裡
-   折行。原本的 grid 每欄至少 180px，手機只排得下一欄。欄寬用 rem：el-checkbox-group 的 font-size 是 0，em 會變成 0 */
+   折行。原本的 grid 每欄至少 180px，手機只排得下一欄。欄寬用 rem：el-checkbox-group 的 font-size 是 0，em 會變成 0。
+   選項少的清單不折行（--option-width）：半欄放不下最長的那一個就排一欄；用 auto-fit，兩個選項就分兩欄，不留空的第三欄 */
 .range-editor__option-list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(var(--option-width, 0rem), 50% - 9px)), 1fr));
   gap: 0 16px;
 }
 
 @container (min-width: 440px) {
   .range-editor__option-list {
-    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(var(--option-width, 0rem), 9rem)), 1fr));
   }
 }
 
 .range-editor__option {
   align-items: flex-start;
   height: auto;
-  min-height: 44px;
+  min-height: var(--app-control-height);
   margin-right: 0;
-  padding: 10px 0;
+  /* 第一行字跟左邊的標籤在同一條中線（標籤的行高是控制項高度） */
+  padding: calc((var(--app-control-height) - 1.4rem) / 2) 0;
   white-space: normal;
 }
 
@@ -460,6 +469,13 @@ defineExpose({ reset })
   font-size: 1rem;
   line-height: 1.4;
   white-space: normal;
+}
+
+/* 家數：灰色小字接在名稱後面。原本寫「（41）」，手機兩欄時 34 個類股有 28 個把括號擠到下一行（2026-12-23） */
+.range-editor__count {
+  margin-left: 6px;
+  font-size: 0.875rem;
+  color: var(--el-text-color-secondary);
 }
 </style>
 

@@ -25,7 +25,10 @@ const SHARE_LABELS: Record<ShareKey, string> = { bank: '銀行', insurance: '保
 const FORMAT_KINDS: Record<ReportingFormat, string> = { financial_holding: '金控', bank: '銀行', securities_firm: '證券商', insurance: '保險公司', other: '金融公司' }
 
 // 問句裡怎麼叫這一類（「兆豐金（2886）這類金控，先看哪幾個數字？」）
-export const financialKindText = (profile: FinancialProfile): string => FORMAT_KINDS[profile.reportingFormat ?? 'other'] ?? '金融公司'
+// 票券公司用銀行的格式申報、但不是銀行；沒有併進金控的上市票券公司只有華票
+const BILLS_FINANCE_SYMBOLS = new Set(['2820'])
+export const financialKindText = (profile: Pick<FinancialProfile, 'symbol' | 'reportingFormat'>): string =>
+  BILLS_FINANCE_SYMBOLS.has(profile.symbol) ? '票券公司' : FORMAT_KINDS[profile.reportingFormat ?? 'other'] ?? '金融公司'
 
 // 標題列的標籤：金控寫類型；不是金控寫申報格式（銀行、保險…）
 export function financialTag(profile: FinancialProfile): string {

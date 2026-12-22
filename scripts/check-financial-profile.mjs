@@ -23,6 +23,8 @@ const p6005 = { symbol: '6005', reportingFormat: 'securities_firm', financialHol
 assert.deepEqual([p2882, p2886, p2889, p2834, p6005].map(hasFinancialCard), [true, true, true, true, false])
 assert.deepEqual([p2882, p2886, p2889, p2883, p2834].map(financialTag), ['壽險型', '銀行型', '票券型', '綜合型', '銀行'])
 assert.deepEqual([p2882, p2834, p6005].map(financialKindText), ['金控', '銀行', '證券商'])
+// 華票用銀行的格式申報，它是票券公司（2026-12-23）
+assert.equal(financialKindText({ symbol: '2820', reportingFormat: 'bank' }), '票券公司')
 
 // 組成：銀行沒有保險那一項；有負的一項就不畫比例條；期間
 assert.deepEqual(compositionParts(p2834).map(item => item.label), ['利息', '手續費', '投資、交易與其他'])

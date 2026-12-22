@@ -1,4 +1,4 @@
-import type { BusinessCycleIndicatorPoint, BusinessCycleSensitivity, BusinessCyclePeriod, BusinessCycleReferenceCycle, DirectoryCompany, DirectorySector, ExDividendKind, ExDividendMonthCell, ExDividendRow, HubSector, MarketDirectory, RankingPageData, RankingRow, ScreenerTemplateSummary, SectorCompanies, SectorCompanyRow, SectorCycleRow, SectorCycleSummary, SectorGrowthSummary, SectorMetricHistory, SectorMonthlyRevenue, SectorStat, SectorStats, SectorDividendSummaryPageData } from '#shared/types/hub'
+import type { BusinessCycleIndicatorPoint, BusinessCycleSensitivity, BusinessCyclePeriod, BusinessCycleReferenceCycle, DirectoryCompany, DirectorySector, ExDividendKind, ExDividendMonthCell, ExDividendRow, MarketDirectory, RankingPageData, RankingRow, ScreenerSector, ScreenerTemplateSummary, SectorCompanies, SectorCompanyRow, SectorCycleRow, SectorCycleSummary, SectorGrowthSummary, SectorMetricHistory, SectorMonthlyRevenue, SectorStat, SectorStats, SectorDividendSummaryPageData } from '#shared/types/hub'
 
 // Market-wide datasets behind the hub pages（/stock 個股總表, /industry/…, /rank/…, /screener/…）— 2026-09-19, the SEO build. 總經特區的資料在 macro-data.ts（2026-10-08 拆出）。 Same defineCachedFunction rules as stock-data.ts:
 // businessFetch throws → nothing cached; explicit names; stale-while-revalidate. These are the
@@ -23,7 +23,7 @@ const TTL_CATALOG = 1 * HOUR
 // So the count is no longer trusted on its own — a sector ships only if somebody is actually
 // listed under it.
 export const getSectors = defineCachedFunction(
-  async (): Promise<HubSector[]> => {
+  async (): Promise<ScreenerSector[]> => {
     const [response, directory] = await Promise.all([
       businessFetch<{ sectors: { sectorCode: string; sectorName: string; companyCount: number }[] }>('/industries/securities-sectors'),
       getMarketDirectory()
@@ -42,16 +42,18 @@ export const getSectors = defineCachedFunction(
     const listedCounts = new Map(
       directory.sectors.map(sector => [sector.code, sector.companies.filter(company => !company.isEmerging).length])
     )
-    const sectors: HubSector[] = []
+    // 篩選查得到興櫃，類股條件的選項寫含興櫃的家數（2026-12-23：金融保險業寫 40、查出來 45）
+    const screenerCounts = new Map(directory.sectors.map(sector => [sector.code, sector.companyCount]))
+    const sectors: ScreenerSector[] = []
     for (const sector of response.sectors) {
       const known = SECTORS[sector.sectorCode]
       const companyCount = listedCounts.get(sector.sectorCode) ?? 0
       if (!known || companyCount <= 0) continue
-      sectors.push({ code: sector.sectorCode, name: known.name, slug: known.slug, companyCount })
+      sectors.push({ code: sector.sectorCode, name: known.name, slug: known.slug, companyCount, screenerCount: screenerCounts.get(sector.sectorCode) ?? companyCount })
     }
     return sectors.sort((a, b) => a.code.localeCompare(b.code))
   },
-  { name: 'hub-sectors', ...swrCache(TTL_STATIC, TTL_STATIC) }
+  { name: 'hub-sectors-v2', ...swrCache(TTL_STATIC, TTL_STATIC) }
 )
 
 interface StocksCollectionResponse {
