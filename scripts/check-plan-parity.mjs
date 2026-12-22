@@ -18,7 +18,9 @@ const PAGES = [
   '/stock/2330/six-dimensions', '/stock/2881/six-dimensions', '/stock/2330/pe-ratio', '/stock/2330/pb-ratio', '/stock/2330/psr', '/stock/2330/news', '/stock/2330/announcements',
   ...['roe', 'eps', 'margins', 'dupont', 'dividend', 'debt-ratio', 'cyclicality', 'ulcer-index', '52-week-high', 'monthly-revenue-growth', 'holders', 'insider-transfers', 'audit-and-funds', 'financial-statements', 'metrics', 'profile'].map(slug => `/stock/2330/${slug}`),
   '/etf/0050', '/etf/0050/distributions', '/preferred/2881a', '/reit/01001t',
-  SCREEN, '/screener/strategies', '/screener/reits', '/rank', '/rank/dividend-yield', '/calendar/months', '/market/alerts', '/market/announcements', '/business-groups', '/macro', '/macro/market-events', '/learn', '/learn/lessons/valuation/real/2330'
+  SCREEN, '/screener/strategies', '/screener/reits', '/rank', '/rank/dividend-yield', '/calendar/months', '/market/alerts', '/market/announcements', '/business-groups', '/macro', '/macro/market-events', '/learn', '/learn/lessons/valuation/real/2330',
+  // 上櫃公司才有的外資持股那一段、資料來源與授權（2026-12-23，管理站台點名）
+  '/stock/6488/holders', '/data-sources'
 ]
 // 因人而異的端點：額度、帳號、自己存的東西
 const PERSONAL = /\/(billing|users|watchlists?|portfolios|holdings|screener\/(presets|column-presets)|auth)(\/|$|\?)/
