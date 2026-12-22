@@ -332,22 +332,6 @@ watch(() => (holdingsScope.value && !pending.value && holdings.value.length ? Nu
 const defaultAccountId = () => selectedPortfolio.value?.id ?? portfolios.value[0]?.id ?? null
 const importAccountId = ref<string | null>(null)
 watch(importVisible, (open) => { if (open) importAccountId.value = defaultAccountId() })
-// ---- 分享（2026-10-19 第二階段，SharedShareButton）----
-// 分享的是側欄目前選的帳戶，「全部帳戶」是 null（業務中台 合併各帳戶）。可以勾的欄跟明細表一樣，加上占比（業務中台 算好送來，
-// 不必露出股數就看得出分配）；會透露部位大小的四欄預設不勾（同下載）。占比與報酬率只送比例，股數任一欄勾了才會送
-// 持股特色（2026-10-19）：加權的本益比、Beta、ROE…加大盤對照與標籤（持股分析頁那一段），整體數字、不露出各檔占比，預設勾
-const SHARE_COLUMNS = [
-  { key: 'traits', label: '持股特色' },
-  { key: 'weight', label: '占比' },
-  { key: 'returnPct', label: '報酬率', revealsCost: true },
-  { key: 'dayChange', label: '今日漲跌' },
-  { key: 'quantity', label: '股數', sensitive: true },
-  { key: 'marketValue', label: '市值', sensitive: true },
-  { key: 'unrealizedPnl', label: '未實現損益', sensitive: true, revealsCost: true },
-  { key: 'annualDividend', label: '預估年股利', sensitive: true }
-]
-const shareName = computed(() => (portfolios.value.length > 1 ? `${selectedPortfolio.value?.name ?? '全部帳戶'}的持股` : '我的持股'))
-
 // ---- 匯出 CSV（2026-12-08，使用者：「持股明細 可以匯出為csv檔案嗎」，選「畫面是哪個就匯哪個」、免費版也能用）----
 // 損益：畫面的排序與欄，數字是原始值（市值不寫萬、億），表頭帶單位，加上平均成本；指標：每一類一段（同畫面），多類時段落前一列寫類別、段落之間空一列。
 // 全部帳戶的持股是跨帳戶加總、沒有帳戶這一欄，帳戶寫在檔名。檔案在瀏覽器裡產生（toCsv），不經過伺服器
@@ -592,28 +576,20 @@ async function submit() {
         </section>
 
         <section aria-labelledby="holdings-list-title">
-          <!-- 標題、檢視切換、分享同一行（設計圖方案 A）：分享的是整份持股（側欄選的帳戶），兩種檢視都看得到 -->
+          <!-- 標題、檢視切換、傳給朋友同一行（設計圖方案 A）：傳的是整份持股（側欄選的帳戶），兩種檢視都看得到 -->
           <div class="holdings-page__list-head">
             <h2 id="holdings-list-title" class="holdings-page__section-title">
               持股明細<span v-if="loading" class="app-skeleton app-skeleton--flow" aria-hidden="true">（{{ holdingsCountHint }} 檔）</span><template v-else>（{{ holdings.length }} 檔）</template>
             </h2>
-            <!-- 切換與分享一組：放得下就跟標題同一行（手機設計圖方案 B），放不下整組換到下一行、分享靠右 -->
+            <!-- 切換與傳給朋友一組：放得下就跟標題同一行，放不下整組換到下一行、傳給朋友靠右 -->
             <div class="holdings-page__list-tools">
               <el-radio-group :model-value="view" class="holdings-page__view" aria-label="持股明細的檢視" @update:model-value="value => switchView(value as 'pnl' | 'metrics')">
                 <el-radio-button value="pnl">損益</el-radio-button>
                 <el-radio-button value="metrics">指標</el-radio-button>
               </el-radio-group>
-              <!-- 手機不放（2026-12-08）：標題、切換、分享在 375 寬剛好一行（設計圖方案 B，再寬 2px 就換行），放不下第四個 -->
+              <!-- 手機不放（2026-12-08）：放不下第四個 -->
               <el-button class="holdings-page__export app-wide-only" :icon="Download" :disabled="loading || !holdings.length" @click="exportCsv">匯出 CSV</el-button>
-              <SharedShareButton
-                class="holdings-page__share"
-                kind="holdings"
-                :target-id="selectedPortfolio?.id ?? null"
-                :name="shareName"
-                :columns="SHARE_COLUMNS"
-                sensitive-heading="部位大小，預設不分享"
-                :accounts="portfolios"
-              />
+              <SharedFriendList class="holdings-page__share" title="我的持股" :items="baseRows.map(row => ({ code: row.symbol, name: row.name }))" :disabled="loading || !namesReady" />
             </div>
           </div>
           <HoldingsSymbolTable
@@ -975,8 +951,7 @@ async function submit() {
   }
 }
 
-/* 持股明細的標題、檢視切換、分享同一行，分享靠右（2026-11-14 設計圖方案 A；分享原本在表格的工具列，指標檢視沒有那張表）。
-   分享鈕讀到連結狀態之前畫自己的骨架，同樣大小，這一行不會長高 */
+/* 持股明細的標題、檢視切換、分享同一行，分享靠右（2026-11-14 設計圖方案 A） */
 .holdings-page__list-head {
   display: flex;
   flex-wrap: wrap;
@@ -1019,10 +994,8 @@ async function submit() {
   }
 }
 
-/* 手機照設計圖方案 B（2026-11-14，使用者：「持股明細除了卡片以外的UI比照B方案」）：標題、切換、分享之間 8px；切換左右內距 7px、
-   分享 4px，375 寬不到 10 檔、390 寬兩位數檔數都排得進一行（量過：375 寬還有 4px，390 寬 12 檔還有 9px）。內距原本 10px，
-   2026-12-15 分段鈕改成淡底軌道、兩格內縮 3px，整組寬 6px 就換行了。分享是一行主色字、沒有框，寬度固定成放得下
-  「已分享」、字靠右——讀到連結狀態之前的骨架同寬，分享前後這一行不會因此換行或不換行 */
+/* 手機照設計圖方案 B（2026-11-14，使用者：「持股明細除了卡片以外的UI比照B方案」）：標題、切換、傳給朋友之間 8px；切換左右內距 7px、傳給朋友 4px，
+   375 寬不到 10 檔、390 寬兩位數檔數都排得進一行（量過：375 寬還有 4px）。傳給朋友是一行主色字，沒有框、也不放圖示：多一個圖示就換行 */
 @media not all and (min-width: 768px) {
   .holdings-page__list-head,
   .holdings-page__list-tools {
@@ -1033,7 +1006,7 @@ async function submit() {
     padding-inline: 7px;
   }
 
-  .holdings-page__share :deep(.shared-share__button) {
+  .holdings-page__share {
     --el-button-bg-color: transparent;
     --el-button-border-color: transparent;
     --el-button-hover-bg-color: transparent;
@@ -1048,8 +1021,12 @@ async function submit() {
     justify-content: flex-end;
   }
 
-  .holdings-page__share.shared-share__skeleton {
-    width: 5rem;
+  .holdings-page__share :deep(.el-icon) {
+    display: none;
+  }
+
+  .holdings-page__share :deep(.el-icon + span) {
+    margin-left: 0;
   }
 }
 

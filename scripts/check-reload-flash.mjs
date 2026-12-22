@@ -59,7 +59,7 @@ const STUBS = {
   '/api/core/holdings': { holdings: HOLDINGS },
   '/api/core/holdings/traits': TRAITS,
   '/api/core/holdings/risk': RISK,
-  '/api/core/watchlists': { watchlists: [{ id: 'w-a', name: '存股名單', sourceShareToken: null }, { id: 'w-b', name: '成長股', sourceShareToken: null }] },
+  '/api/core/watchlists': { watchlists: [{ id: 'w-a', name: '存股名單' }, { id: 'w-b', name: '成長股' }] },
   '/api/core/watchlist': { entries: SYMBOLS.map((symbol, index) => ({ id: `i${index}`, watchlistId: 'w-a', symbol, note: null })) }
 }
 const blocked = []
@@ -147,7 +147,7 @@ await page.goto(`${base}/holdings/analysis`, { waitUntil: 'networkidle', timeout
 await page.locator('.holdings-traits__panel').waitFor({ timeout: 30000 })
 await page.locator('a[href="/holdings"]:visible').first().click()
 await page.locator('.holdings-page__overview').waitFor({ timeout: 30000 })
-// 持股總覽自己也要讀完（分享鈕的骨架等 GET /shares），才開始數切回持股分析的那幾個畫面
+// 持股總覽自己也要讀完，才開始數切回持股分析的那幾個畫面
 await page.waitForFunction(() => !document.querySelector('.app-loading-placeholder, .app-skeleton'), null, { timeout: 30000 })
 await page.evaluate(() => {
   window.__spinnerFrames = 0

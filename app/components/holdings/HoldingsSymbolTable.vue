@@ -45,7 +45,7 @@ import type { ColumnMenuAction } from '~/components/shared/SharedColumnMenu.vue'
 // 見下面的 sort。
 //
 // 展開的狀態放在頁面（v-model:expanded）：登出、清空時頁面要能一次收起；第一次展開某檔時 emit open，頁面去載交易紀錄。
-// 沒給 #detail（分享出去的持股，2026-10-19）就沒有展開：沒有「明細」欄、展開列、卡片上的按鈕。
+// 沒給 #detail 就沒有展開：沒有「明細」欄、展開列、卡片上的按鈕。
 // 寬螢幕的名稱欄兩行、「明細」是無框的文字鈕（2026-11-14 持股明細設計圖方案 A，使用者：「A很好，請這樣做」）：代號與類別在名稱下面一行
 //（不再是標籤，長名稱的 ETF 也不會把代號擠到第二行、每列一樣高），每列一顆框線按鈕太搶眼
 const props = withDefaults(defineProps<{

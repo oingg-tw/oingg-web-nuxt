@@ -3,12 +3,12 @@
 //   - 只有一種類別時沒有分段標題；ETF 只問清單上的 ETF，一次 200 檔；不再碰 /users/me/watchlist-columns
 //   - 顯示欄位：選一組＝那一類的 isDefault，選基本欄位＝清掉；欄位設定：有組合就改那一組，基本欄位就新增一組並設成預設，額度滿了開額度彈窗
 //   - ETF 讀不到時只有 ETF 那一段空著，普通股照常顯示
-//   - 訪客沒有選單，欄位設定是登入；手機是對齊的四欄表、沒有橫向捲動；分享頁同樣分段、不送已經持有
+//   - 訪客沒有選單，欄位設定是登入；手機是對齊的四欄表、沒有橫向捲動；傳給朋友只有代號與名稱
 // 2026-11-07 改版（使用者看過方案頁選 A，再加 B 的「今天」）：每一類的工具收成一顆「欄位」選單（2026-11-14 換成篩選的顯示欄位：下拉＋新增＋管理），
 // 備註與移除收進「編輯」（「今天」那一塊 2026-11-08 拿掉：使用者「觀察清單移除summary」）。
 // 2026-11-11 表格換成篩選的結果表（SharedMetricTable，使用者：「以篩選那邊的表格為主」，電腦版「拿掉，跟篩選一樣」、手機「改成篩選的
 // 卡片」）：欄位設定是表格自己的按鈕，窄的時候是卡片與排序列；河道位置有七格軌道（使用者的例子：淨值比河流圖原本是原始文字），格子連到指標頁
-// 清單、欄位組合、方案、分享是攔截的假資料（寫入記下來比對），報價、ETF、特別股讀真的本機業務中台。
+// 清單、欄位組合、方案是攔截的假資料（寫入記下來比對），報價、ETF、特別股讀真的本機業務中台。
 //
 // Run: 本機 dev（:3000）與業務中台開著，node --env-file=.env scripts/check-watchlist-sections.mjs（要 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD；
 // BASE= 換伺服器；DIR=資料夾 存截圖）
@@ -22,23 +22,8 @@ let failures = 0
 const check = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
 
 const MIXED = ['2330', '0050', '2881A']
-const TOKEN = 'Zq3x9VbN1mKp7RtY2wLc8A'
 // 2026-12-08 拿掉的固定欄：不該再出現（除息／發放等數據中台的型錄欄位）
 const GONE_FIXED = ['漲跌', '除息／發放']
-const SHARE = {
-  kind: 'watchlist',
-  name: '朋友的清單',
-  columns: [
-    { key: 'stock.price', label: '收盤價' },
-    { key: 'watchlist.change', label: '漲跌' },
-    { key: 'exchangePeRatio.EOD', label: '普通股・本益比' },
-    { key: 'aum.snapshot', label: 'ETF・規模' },
-    { key: 'holding.portfolioNames.snapshot', label: 'ETF・持有帳戶' },
-    { key: 'nominalDividendRatePct.snapshot', label: '特別股・票面利率' }
-  ],
-  watchlistItems: MIXED.map(symbol => ({ symbol, note: null }))
-}
-
 const preset = (id, name, isDefault, fields) => ({ id, name, isDefault, columns: fields.map(field => ({ field })), createdAt: 'x', updatedAt: 'y' })
 const newState = (items = MIXED) => ({
   items,
@@ -55,8 +40,7 @@ const mock = (ctx, state) => ctx.route('**/*', async (route) => {
   const body = () => JSON.parse(req.postData() ?? '{}')
   if (p === '/api/core/billing/entitlement' && m === 'GET') return route.fulfill({ json: { tier: 'FREE', source: 'none', status: null, currentPeriodEndsAt: null, trialEndsAt: null, renewalMode: null, quotas: { watchlistItemCount: 10, customHoldingColumnCount: 10, screenerPresetCount: 3, columnPresetCount: 3 }, usage: {} } })
   if (p === '/api/core/billing/plans' && m === 'GET') return route.fulfill({ json: { plans: [] } })
-  if (p === '/api/core/shares' && m === 'GET') return route.fulfill({ json: { shares: [] } })
-  if (p === '/api/core/watchlists' && m === 'GET') return route.fulfill({ json: { watchlists: [{ id: 'w-1', name: '存股名單', position: 0, sourceShareToken: null, createdAt: '2026-10-01T00:00:00Z' }] } })
+  if (p === '/api/core/watchlists' && m === 'GET') return route.fulfill({ json: { watchlists: [{ id: 'w-1', name: '存股名單', position: 0, createdAt: '2026-10-01T00:00:00Z' }] } })
   if (p === '/api/core/watchlist' && m === 'GET') return route.fulfill({ json: { entries: state.items.map(symbol => ({ id: `i-${symbol}`, watchlistId: 'w-1', symbol, note: null, createdAt: 'x', updatedAt: 'y' })) } })
   if (p === '/api/core/users/me/watchlist-columns') {
     state.oldApi++
@@ -96,7 +80,6 @@ const mock = (ctx, state) => ctx.route('**/*', async (route) => {
     state.etfBodies.push(body())
     return route.continue()
   }
-  if (p === `/api/core/public/shares/${TOKEN}`) return route.fulfill({ json: SHARE })
   if (m === 'GET' || p === '/api/core/screener/values' || /identitytoolkit|securetoken/.test(url.host + p)) return route.continue()
   state.blocked.push(`${m} ${p}`)
   return route.abort()
@@ -250,7 +233,7 @@ console.log('混合清單（1440）')
 
   // ＋新增同篩選：「空白開始」建一組空的並設成預設（欄位之後在欄位設定加）
   state.quotaFull = false
-  await page.locator('.quota-dialog').getByRole('button', { name: '先不用' }).click()
+  await page.locator('.quota-dialog').getByRole('button', { name: '知道了' }).click()
   await common.getByRole('button', { name: '新增欄位組合' }).click()
   const add = page.getByRole('dialog', { name: '新增欄位組合' })
   await add.waitFor({ state: 'visible' })
@@ -344,26 +327,20 @@ console.log('訪客')
   await ctx.close()
 }
 
-console.log('分享頁')
+console.log('傳給朋友（2026-12-22 取代分享連結）')
 {
   const state = newState()
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState, permissions: ['clipboard-read', 'clipboard-write'] })
   await mock(ctx, state)
-  // 站內換頁：假資料只攔得到瀏覽器的請求，直接打開是伺服器去問（同 check-share-links）
   const page = await ctx.newPage()
-  await page.goto(`${base}/calendar`, { waitUntil: 'networkidle', timeout: 180000 })
-  await page.evaluate(token => window.useNuxtApp().$router.push(`/share/${token}`), TOKEN)
-  await page.waitForURL(`**/share/${TOKEN}`)
-  await page.waitForLoadState('networkidle')
-  await page.waitForTimeout(2500)
-  const sections = page.locator('.share-page__sections section')
-  check(await sections.count() === 3, `三段（${await sections.count()}）`)
-  const etf = sections.filter({ hasText: '元大台灣50' })
-  const headers = await headersOf(etf)
-  check(headers.some(text => sameHeader(text, '規模')) && !headers.some(text => text.startsWith('交易所 本益比')) && !headers.includes('票面利率'), `ETF 段只有 ETF 的欄（${headers.join('、')}）`)
-  check(!headers.some(header => header.includes('・')), '表頭沒有分享對話框用的類別前綴')
-  const sent = (state.etfBodies.at(-1)?.columns ?? []).map(column => column.field)
-  check(!sent.some(field => field.startsWith('holding.')), `已經持有不送（訪客會 401）（${sent.join('、')}）`)
+  await page.goto(`${base}/watchlist`, { waitUntil: 'networkidle', timeout: 180000 })
+  await page.getByRole('button', { name: '傳給朋友' }).click()
+  await page.waitForTimeout(500)
+  const lines = (await page.evaluate(() => navigator.clipboard.readText())).split(/\r?\n/)
+  check(/^我的觀察清單（\d{4}\/\d\d\/\d\d）$/.test(lines[0]), `第一行是名稱與日期（${lines[0]}）`)
+  const codes = lines.slice(1).map(line => line.split(' ')[0])
+  check(codes.length === state.items.length && codes.join() === [...state.items].sort().join() && lines.slice(1).every(line => /^\S+ \S+$/.test(line)), `每一檔只有代號與名稱，照代號排（${lines.slice(1).join('、')}）`)
+  check(!state.blocked.length && !state.writes.length, '不經過伺服器')
   await ctx.close()
 }
 

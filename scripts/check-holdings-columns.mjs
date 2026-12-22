@@ -1,5 +1,5 @@
 // 持股明細的兩種檢視（2026-11-14，使用者：「持股管理 也要有地方可以切換顯示的欄位，共用欄位設定」，看過設計圖選方案 A：「A很好，請這樣做」）：
-//   - 標題列有「損益／指標」切換與分享；選了哪一個記在 cookie，重新整理還是那一個
+//   - 標題列有「損益／指標」切換與傳給朋友；選了哪一個記在 cookie，重新整理還是那一個
 //   - 損益：一張持股表、全部類別一起；寬螢幕名稱下面一行是代號與類別（00878・ETF），「明細」是無框文字鈕；市值下面是股數
 //     （2026-11-14「合併成兩行的格子」），損益與報酬率各一欄（2026-11-19）、報酬率下面是今日漲跌（2026-11-26）；這個檢視不問指標（不呼叫 /etf-screener）
 //   - 損益與指標同一條斷點（使用者：「「損益」和「指標」我認為可以用同樣斷點」）：持股明細這一塊 722 起兩個都是表格、721 兩個都是卡片（表格本身在卡片框線裡滿 720，2026-12-06）；
@@ -155,7 +155,7 @@ console.log('損益（1440，預設）')
   const ctx = await newContext(1440, state)
   const page = await open(ctx)
   check(await page.getByRole('radio', { name: '損益' }).isChecked(), '標題列的切換在「損益」')
-  check(await page.locator('.holdings-page__list-head .shared-share__button').count() === 1, '分享在標題列')
+  check(await page.locator('.holdings-page__list-head .holdings-page__share').count() === 1, '傳給朋友在標題列')
   check(await page.locator('.holdings-kind').count() === 0 && await page.locator('.view-table').count() === 1, '一張表，不分段')
   const headers = await pnlHeaders(page)
   check(HOLDING_HEADERS.every((header, i) => headers[i] === header), `持股的欄：${headers.join(',')}`)
@@ -367,7 +367,7 @@ console.log('手機（375）')
     const buttons = [...document.querySelectorAll('.holdings-page__actions .el-button')].map(box)
     const excluded = [...document.querySelectorAll('.holdings-page__excluded')].find(el => el.offsetParent !== null)
     const head = document.querySelector('.holdings-page__list-head')
-    const share = head.querySelector('.shared-share__button')
+    const share = head.querySelector('.holdings-page__share')
     const mid = el => Math.round(box(el).top + box(el).height / 2)
     const sort = document.querySelector('.symbol-table__toolbar')
     const select = sort.querySelector('.sort-control__select')
@@ -392,7 +392,7 @@ console.log('手機（375）')
   check(phone.excluded === 'DETAILS 未計入：4 檔無股利資料 false', `未計入收成一行（${phone.excluded}）`)
   await page.locator('.holdings-page__excluded summary:visible').click()
   check(/2330/.test(await page.locator('.holdings-page__excluded:visible p').innerText()), '打開未計入：列出是哪幾檔')
-  check(phone.oneRow && phone.shareRight === 0 && phone.shareFrame === 'rgba(0, 0, 0, 0)', `標題、切換、分享同一行，分享靠右、沒有框（${phone.oneRow}／${phone.shareRight}px／${phone.shareFrame}）`)
+  check(phone.oneRow && phone.shareRight === 0 && phone.shareFrame === 'rgba(0, 0, 0, 0)', `標題、切換、傳給朋友同一行，傳給朋友靠右、沒有框（${phone.oneRow}／${phone.shareRight}px／${phone.shareFrame}）`)
   // C 方案（2026-11-15「比照現行篩選」）：有框的排序下拉加方向鈕（SharedSortControl，同篩選），離標題列 8px
   check(phone.sortText === '排序 市值' && phone.direction === '大到小' && phone.sortGap === 8 && /inset/.test(phone.sortFrame) && !phone.sortFrame.startsWith('rgba(0, 0, 0, 0)'), `排序是有框的下拉加方向鈕（${phone.sortText}・${phone.direction}，離標題列 ${phone.sortGap}px，框 ${phone.sortFrame}）`)
   // 換排序是原生選單；換欄時方向回到那一欄的預設（代號小到大），方向鍵再反過來

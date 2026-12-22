@@ -153,15 +153,8 @@ const watchlistLimit = computed(() => quotaOf('watchlistItems'))
 // 檔數算所有清單的總列數（同一檔在兩組算 2）
 const watchlistFull = computed(() => typeof watchlistLimit.value === 'number' && watchlistItems.value.length >= watchlistLimit.value)
 
-// 表格怎麼畫在 WatchlistTable（篩選的結果表，分享頁 /share/[token] 也用）；這一頁留資料、欄位組合、備註與移除。
+// 表格怎麼畫在 WatchlistTable（篩選的結果表）；這一頁留資料、欄位組合、備註與移除。
 // 操作欄（備註、移除）登入後按「編輯」才有
-
-// 分享連結（2026-10-19，SharedShareButton）：可以一起分享的是表格上現在的欄位；備註原本「只有你自己看得到」，預設不分享。
-// 多段時欄名前面寫類別：普通股與特別股都有「殖利率」，勾選時要分得開（分享頁的表頭照型錄，看不到這個前綴）
-const shareColumns = computed(() => [
-  ...sections.value.flatMap(({ kind, label }) => columnsOf(kind).map(column => ({ key: column.field, label: sections.value.length > 1 ? `${label}・${column.label}` : column.label }))),
-  { key: 'note', label: '備註', sensitive: true }
-])
 
 // ---- 備註 ----
 const noteTarget = ref<WatchlistRow | null>(null)
@@ -188,7 +181,7 @@ async function submitNote() {
 
 <template>
   <div class="watchlist-page">
-    <!-- 頁首：標題在左，整份清單的動作（分享、編輯）在右（2026-11-07 方案 A：分享原本在第一段的工具列裡） -->
+    <!-- 頁首：標題在左，整份清單的動作（傳給朋友、編輯）在右 -->
     <div class="watchlist-page__head">
       <h1 class="app-page__title watchlist-page__title">
         <span class="watchlist-page__name">觀察清單</span>
@@ -199,16 +192,8 @@ async function submitNote() {
           <template v-else>共 {{ listCodes.length }} 檔</template>
         </span>
       </h1>
-      <!-- 分享鈕讀到連結狀態後才出現，放在左邊：靠右的編輯不會被推動 -->
       <div v-if="member && (firstPaintPending ? rowCountHint : listCodes.length)" class="watchlist-page__actions">
-        <SharedShareButton
-          v-if="firstPaintPending || activeWatchlist"
-          kind="watchlist"
-          :target-id="activeWatchlist?.id ?? ''"
-          :name="activeWatchlist?.name ?? ''"
-          :columns="shareColumns"
-          sensitive-heading="只有你看得到的，預設不分享"
-        />
+        <SharedFriendList title="我的觀察清單" :items="rows" :disabled="firstPaintPending" />
         <el-button class="watchlist-page__edit" :type="editing ? 'primary' : undefined" :disabled="firstPaintPending" @click="editing = !editing">{{ editing ? '完成' : '編輯' }}</el-button>
       </div>
     </div>
@@ -231,7 +216,7 @@ async function submitNote() {
     </el-autocomplete>
 
     <p v-if="watchlistFull" class="watchlist-page__quota" role="status">
-      目前方案最多 {{ watchlistLimit }} 檔，已經滿了。可以移除不需要的，或之後升級專業版。<NuxtLink to="/account/plan">看方案</NuxtLink>
+      目前方案最多 {{ watchlistLimit }} 檔，已經滿了。移除不需要的，就能再加新的。<NuxtLink to="/account/plan">看方案</NuxtLink>
     </p>
 
     <!-- 讀的時候表頭、卡片的欄名照畫，列是骨架、列數照上次（2026-10-20）；上次是空的就直接是空狀態 -->

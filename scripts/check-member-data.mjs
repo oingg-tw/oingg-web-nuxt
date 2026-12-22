@@ -1,7 +1,7 @@
 // 會員頁讀業務中台的資料（2026-10-30，使用者：「你不先驗完嗎」——拿掉 Go／TS 並存後，會員頁要用業務中台現在的格式驗過才推）。
 // 登入測試帳號，把會員端點換成業務中台現在格式的假資料，逐頁確認那個數字真的畫出來（不是空白或「－」）：持股績效（逐月的 yearMonth、
 // 走勢的 tradeDate）、績效統計的無風險利率（sourceYearMonth）、持股特色的大盤（benchmark）、配息（除息日 exDividendDate）、
-// 持股分享頁的報酬率（returnPct 百分比）、已實現損益的成本率（costPct 已經是 %，2026-11-16 起取代 0～1 的 costRatio）、風險頁的
+// 已實現損益的成本率（costPct 已經是 %，2026-11-16 起取代 0～1 的 costRatio）、風險頁的
 // 期間中才有股價（priceHistoryAvailability）。持股績效與風險用 scripts/fixtures/holdings 的合成資料。check-reload-flash 驗閃動，這支驗內容。
 // 寫入一律擋下。Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-member-data.mjs（BASE= 換伺服器）
 import { readFileSync } from 'node:fs'
@@ -15,8 +15,6 @@ const fixture = name => JSON.parse(readFileSync(new URL(`./fixtures/holdings/${n
 const performance = fixture('a-normal-1y.performance')
 const trait = value => ({ value, coverage: 1.000000 })
 const TRAITS = { asOf: '2026-10-16', portfolio: { exchangePeRatio: trait(14.2), dividendYield: trait(5.1) }, benchmark: { exchangePeRatio: trait(17.84), dividendYield: trait(2.9) } }
-const SHARE_TOKEN = 'check-member-data-0001'
-const holdingsShare = key => ({ kind: 'holdings', displayName: '檢查用分享', columns: [{ key, label: '報酬率' }], asOf: '2026-10-29', holdings: [{ symbol: '2330', returnPct: 12.3456 }], traits: TRAITS })
 const STUBS = {
   '/api/core/portfolios': { portfolios: [{ id: 'p-a', name: '元大', brokerCode: null, position: 0, createdAt: '2026-10-01T00:00:00Z' }] },
   '/api/core/holdings': { holdings: ['2330', '2317', '0056'].map(symbol => ({ symbol, quantity: 1000, costUnknownQuantity: 0, averageCost: 50, totalCost: 50000, realizedProfitLoss: 0, close: 100, tradeDate: '2026-10-16', dayClose: 100, dayCloseTradeDate: '2026-10-16', priceChange: 2 })) },
@@ -26,10 +24,7 @@ const STUBS = {
   '/api/core/holdings/dividends': {
     from: '2025-10-30', to: '2027-01-30', asOf: '2026-10-30',
     dividends: [{ symbol: '2330', exDividendDate: '2026-09-16', exRightsDate: null, paymentDate: '2026-10-09', payoutStatus: 'paid', cashDividend: 5, stockDividendRatio: null, sharesHeld: 1000, sharesHeldIsEstimate: false, cashAmount: 5000, stockShares: null, fractionalShares: null }]
-  },
-  [`/api/core/public/shares/${SHARE_TOKEN}`]: holdingsShare('returnPct'),
-  // 擁有者的分享設定（全部帳戶與那一個帳戶各一條，不管頁面選哪個都對得到）：打開分享視窗時，存著的報酬率要是勾著的
-  '/api/core/shares': { shares: [null, 'p-a'].map(portfolioId => ({ token: SHARE_TOKEN, kind: 'holdings', watchlistId: null, portfolioId, columns: [{ key: 'weight', label: '占比' }, { key: 'returnPct', label: '報酬率' }], displayName: null, createdAt: '2026-10-30T00:00:00Z', updatedAt: '2026-10-30T00:00:00Z' })) }
+  }
 }
 
 const blocked = []
@@ -79,34 +74,6 @@ for (const [route, label, texts] of PAGES) {
   await page.goto(`${base}${route}`, { waitUntil: 'networkidle', timeout: 180000 })
   await expectTexts(page, label, texts)
   await context.close()
-}
-
-// 分享設定：打開持股頁的分享視窗，已存的報酬率要勾著
-console.log('/holdings 分享設定')
-const settingsContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState })
-await stub(settingsContext)
-const settings = await settingsContext.newPage()
-await settings.goto(`${base}/holdings`, { waitUntil: 'networkidle', timeout: 180000 })
-await settings.getByRole('button', { name: '已分享' }).click({ timeout: 30000 })
-// 欄位在第二頁（方案 C，2026-11-09）：先按「連結設定」
-await settings.getByRole('dialog').locator('.share-dialog__settings').click({ timeout: 15000 })
-const returnBox = settings.getByRole('dialog').getByRole('checkbox', { name: '報酬率' })
-const checked = await returnBox.isChecked({ timeout: 15000 }).catch(() => false)
-console.log(`  ${checked ? 'PASS' : 'FAIL'}  分享視窗：已存的報酬率（returnPct）是勾著的`)
-if (!checked) failures++
-await settingsContext.close()
-
-// 分享頁伺服器端取資料攔不到：先開別頁，再在瀏覽器裡換頁過去，這時才從瀏覽器抓
-for (const [token, label] of [[SHARE_TOKEN, 'returnPct']]) {
-  console.log(`/share/${token}`)
-  const shareContext = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-  await stub(shareContext)
-  const share = await shareContext.newPage()
-  await share.goto(`${base}/calendar`, { waitUntil: 'networkidle', timeout: 180000 })
-  await share.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 60000 }).catch(() => {})
-  await share.evaluate(path => window.useNuxtApp().$router.push(path), `/share/${token}`)
-  await expectTexts(share, `分享頁的報酬率欄（${label}；12.3456 → +12.35%）、持股特色的大盤`, ['+12.35%', '17.84'])
-  await shareContext.close()
 }
 
 await browser.close()

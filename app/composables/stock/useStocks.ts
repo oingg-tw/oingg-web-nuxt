@@ -205,14 +205,10 @@ export function useStocks() {
     return null
   }
 
-  // 把一份分享整份存成一組新的觀察清單（2026-10-20，使用者：「分享的持股開放一個誘導註冊的按鈕，這個按鈕功能是把這個分享加到觀察清單」）。
-  // 一次複製、之後不跟著分享變（使用者選的；跟著變就接近跟單）。清單名稱跟現有的撞了就加編號（名稱上限 20 字）。整批一次 POST
-  // （業務中台 670db40，使用者：「加入觀察清單的 API 不對吧，沒有一次送整批的機制嗎」）：同一個交易、照分享的順序，不會留下半份；
-  // 同一條分享存過而且那組還在，回那一組（created false），不會存兩份。額度整批算，放不下就什麼都不建。沒登入回 'signed-out'
-  // （等登入狀態確定才判斷，呼叫端去開登入）；其他失敗已經提示過，回 null。
-  // ponytail: 超過 200 檔的分享會被 業務中台 擋下（400，提示「清單沒有建立」）；真的有人分享那麼多再分批送
-  // 從檔案匯入（2026-12-09，WatchlistImportDialog）也走這裡，不帶 sourceShareToken
-  async function importToWatchlist(name: string, symbols: string[], sourceShareToken?: string): Promise<{ list: Watchlist; added: number; skipped: string[]; created: boolean } | 'signed-out' | null> {
+  // 把一整批代號存成一組新的觀察清單（從檔案匯入，2026-12-09，WatchlistImportDialog）。清單名稱跟現有的撞了就加編號（名稱上限 20 字）。整批一次 POST：
+  // 同一個交易、照給的順序，不會留下半份。額度整批算，放不下就什麼都不建。沒登入回 'signed-out'（等登入狀態確定才判斷，呼叫端去開登入）；
+  // 其他失敗已經提示過，回 null。一次最多 200 檔（業務中台的上限），呼叫端先截
+  async function importToWatchlist(name: string, symbols: string[]): Promise<{ list: Watchlist; added: number; skipped: string[] } | 'signed-out' | null> {
     await whenAuthResolved()
     if (!currentUser.value) return 'signed-out'
     await commitUndoToasts('watchlist')
@@ -223,19 +219,16 @@ export function useStocks() {
     const taken = new Set(watchlists.value.map(list => list.name))
     let listName = name.slice(0, 20)
     for (let n = 2; taken.has(listName); n++) listName = `${name.slice(0, 19 - String(n).length)} ${n}`
-    const result = await createWatchlistWithItems(listName, symbols, sourceShareToken)
+    const result = await createWatchlistWithItems(listName, symbols)
     if (!result.ok) {
       if (result.reason === 'items') showQuotaReached('watchlistItems', `觀察清單只剩 ${result.room} 檔空位，放不下這一份`)
       else if (result.reason === 'lists') showQuotaReached('watchlists')
       else showErrorMessage(result.reason === 'duplicate' ? `已經有一組叫「${listName}」` : '清單沒有建立，請稍後再試')
       return null
     }
-    // 已經存過的那一組剛剛已經隨 applyServerWatchlist 讀進來了
-    if (result.created) {
-      watchlists.value = [...watchlists.value, result.watchlist]
-      watchlistItems.value = [...watchlistItems.value, ...result.items]
-    }
-    return { list: result.watchlist, added: result.items.length, skipped: result.skipped, created: result.created }
+    watchlists.value = [...watchlists.value, result.watchlist]
+    watchlistItems.value = [...watchlistItems.value, ...result.items]
+    return { list: result.watchlist, added: result.items.length, skipped: result.skipped }
   }
 
   async function renameWatchlist(id: string, name: string) {

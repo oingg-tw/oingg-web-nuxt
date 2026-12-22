@@ -5,7 +5,7 @@ import type { MetricCategory } from '~/composables/screener/useFilterSchema'
 import type { WatchlistRow } from '~/composables/watchlist/useWatchlistStocks'
 import type { SheetCopyValue } from '~/utils/sheet-grid'
 
-// 觀察清單的一段（一類），/watchlist 與分享頁 /share/[token] 共用。表格是篩選的結果表 SharedMetricTable（2026-11-11，使用者：「以篩選
+// 觀察清單的一段（一類），/watchlist 與持股的指標檢視共用。表格是篩選的結果表 SharedMetricTable（2026-11-11，使用者：「以篩選
 // 那邊的表格為主」，電腦版「拿掉，跟篩選一樣」、手機「改成篩選的卡片」）：河道位置的軌道、年增率的漲跌色、格子連到指標頁、表頭選單、
 // 窄的時候是卡片，都跟篩選一樣。這裡只管觀察清單自己的：名稱下面的備註、骨架（2026-12-08 起沒有漲跌、除息／發放這兩個固定欄，收盤價、漲跌是型錄的一般欄位）。2026-10-17 到這天電腦版是
 // SharedSheetGrid（試算表），11-07 起 1279px 以下是對齊的四欄表。資料（rows）由呼叫端用 useWatchlistStocks 抓。
@@ -17,13 +17,13 @@ const props = withDefaults(defineProps<{
   categories: MetricCategory[]
   // 名稱與格子連去哪裡，同那一類的篩選（linksOf）
   links: { rowLink: (symbol: string) => string, cellLink: (symbol: string, field: string) => string | null }
-  // 骨架的名稱欄寬與表頭高記在 cookie 的鍵；分享頁另用一個，不跟自己的清單混
+  // 骨架的名稱欄寬與表頭高記在 cookie 的鍵
   layoutKey: string
   // 表格的可及名稱（分段時每張表要分得開）
   label: string
   // 代號 → 備註
   notes?: Record<string, string>
-  // false：分享頁、訪客，表頭選單只能排序
+  // false：訪客，表頭選單只能排序
   editable?: boolean
   // rows 是骨架列（列數照上次）
   skeleton?: boolean

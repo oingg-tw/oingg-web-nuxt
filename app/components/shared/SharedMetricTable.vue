@@ -6,7 +6,7 @@ import type { MetricCategory } from '~/composables/screener/useFilterSchema'
 import type { SheetCopyValue } from '~/utils/sheet-grid'
 import type { ColumnDraft } from './SharedColumnSettings.vue'
 import type { ColumnMenuAction, ColumnMenuPeriod } from './SharedColumnMenu.vue'
-// 結果表：普通股、特別股、ETF 三組篩選，加上觀察清單與它的分享頁（2026-11-11，使用者：「以篩選那邊的表格為主…請把結果表格抽出為
+// 結果表：普通股、特別股、ETF 三組篩選，加上觀察清單與持股的指標檢視（2026-11-11，使用者：「以篩選那邊的表格為主…請把結果表格抽出為
 // 共用元件」，桌機「拿掉，跟篩選一樣」、手機「改成篩選的卡片」：觀察清單原本是 SharedSheetGrid 與對齊的四欄表）。
 export interface ScreenerResultTableColumn {
   field: string
@@ -79,7 +79,7 @@ const props = withDefaults(defineProps<{
   // ---- 2026-11-11 觀察清單共用 ----
   // 名稱下面一行字（觀察清單的備註）
   noteOf?: (symbol: string) => string | null | undefined
-  // false：沒有欄位設定與「欄位 N 個」，表頭選單只能排序、不能拖曳（分享頁、訪客）
+  // false：沒有欄位設定與「欄位 N 個」，表頭選單只能排序、不能拖曳（訪客）
   editable?: boolean
   // 欄位設定按「儲存」、表頭選單的移除與復原（saveFromSettings、removeFromMenu）：整份欄位。寫成 prop、不是事件（父層照樣寫
   // @save-columns）：要拿到父層回的 Promise，多了欄位時讀取遮罩蓋到它結束（saveColumns）

@@ -26,7 +26,6 @@ const mock = async (ctx) => {
     if (p === '/api/core/billing/entitlement' && m === 'GET') return route.fulfill({ json: { tier: 'FREE', source: 'none', status: null, currentPeriodEndsAt: null, trialEndsAt: null, renewalMode: null, quotas: { watchlistItemCount: 10, customHoldingColumnCount: 10, screenerPresetCount: 3, columnPresetCount: 3 }, usage: {} } })
     if (p === '/api/core/portfolios' && m === 'GET') return route.fulfill({ json: { portfolios: [{ id: 'p-a', name: '元大', brokerCode: null, position: 0, createdAt: '2026-10-01T00:00:00Z' }] } })
     if (p === '/api/core/holdings' && m === 'GET') return route.fulfill({ json: { holdings: [{ symbol: '2330', quantity: 1000, costUnknownQuantity: 0, averageCost: '580.0000', totalCost: '580000', realizedProfitLoss: '0', close: '100', tradeDate: '2026-10-16', dayClose: '100', dayCloseTradeDate: '2026-10-16', priceChange: '2' }, { symbol: '0056', quantity: 2000, costUnknownQuantity: 0, averageCost: '36.5100', totalCost: '73020', realizedProfitLoss: '0', close: '100', tradeDate: '2026-10-16', dayClose: '100', dayCloseTradeDate: '2026-10-16', priceChange: '2' }] } })
-    if (p === '/api/core/shares' && m === 'GET') return route.fulfill({ json: { shares: [] } })
     if (p === '/api/core/screener/column-presets' && m === 'GET') return route.fulfill({ json: { columnPresets: [] } })
     if (p === '/api/core/screener/column-presets' && m === 'POST') {
       const body = JSON.parse(req.postData() ?? '{}')
@@ -34,7 +33,7 @@ const mock = async (ctx) => {
       return route.fulfill({ json: { columnPreset: { id: 'set-1', name: body.name, isDefault: false, columns: body.columns } } })
     }
     if (p.startsWith('/api/core/screener/column-presets/') && m === 'PATCH') return route.fulfill({ json: { columnPreset: { id: 'set-1', name: '觀察清單欄位', isDefault: true, columns: puts.at(-1)?.columns ?? [] } } })
-    if (p === '/api/core/watchlists' && m === 'GET') return route.fulfill({ json: { watchlists: [{ id: 'w-1', name: '存股名單', position: 0, sourceShareToken: null, createdAt: '2026-10-01T00:00:00Z' }] } })
+    if (p === '/api/core/watchlists' && m === 'GET') return route.fulfill({ json: { watchlists: [{ id: 'w-1', name: '存股名單', position: 0, createdAt: '2026-10-01T00:00:00Z' }] } })
     if (p === '/api/core/watchlist' && m === 'GET') return route.fulfill({ json: { entries: ['2330', '0056'].map(symbol => ({ id: `i-${symbol}`, watchlistId: 'w-1', symbol, note: null, createdAt: 'x', updatedAt: 'y' })) } })
     // 公開的讀取 POST：ROE 2330 是 15.2（%）、0056（ETF）沒有；報價一律 100
     if (p === '/api/core/screener/values' && m === 'POST') {

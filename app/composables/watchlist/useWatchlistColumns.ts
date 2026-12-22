@@ -26,7 +26,7 @@ const withoutHeld = (categories: MetricCategory[]) => categories
   .map(category => ({ ...category, metrics: category.metrics.filter(metric => metric.key !== HELD_FIELD_ID) }))
   .filter(category => category.metrics.length)
 
-// 型錄這一層：/watchlist 與分享頁共用
+// 型錄這一層：/watchlist 與持股的指標檢視共用
 export function useWatchlistColumnCatalog() {
   const { data: schema } = useFilterSchema()
   const sources: WatchlistSources = { etf: useEtfSource(), preferred: usePreferredSource() }
@@ -40,7 +40,7 @@ export function useWatchlistColumnCatalog() {
   }
 
   // 這個欄位是不是這一類的：ETF、特別股的 id 帶 .snapshot，普通股的不帶。上游拿掉的欄位不畫（同篩選），
-  // 已經持有是私人資料，也讀不到別人的，不放進清單與分享
+  // 已經持有是私人資料，不放進清單
   function belongsTo(kind: WatchlistKind, field: string): boolean {
     if (snapshotField(field) === HELD_FIELD_ID) return false
     const snapshot = snapshotField(field) !== field

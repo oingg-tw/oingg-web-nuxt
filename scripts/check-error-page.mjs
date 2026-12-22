@@ -24,8 +24,11 @@ const errorText = async () => (await page.locator('.error-page').innerText()).re
 // 站內換頁，不重新載入
 const goInside = path => page.evaluate(target => window.useNuxtApp().$router.push(target), path)
 
-await page.goto(`${base}/share/${'a'.repeat(43)}`, { waitUntil: 'networkidle', timeout: 180000 })
-check((await errorText()).includes('這個分享連結已經關閉、過期，或網址不完整'), '失效的分享連結寫出中文的原因')
+// 分享連結 2026-12-22 停用：舊連結說清楚是停用，不是一般的錯誤
+const shared = await page.goto(`${base}/share/${'a'.repeat(43)}`, { waitUntil: 'networkidle', timeout: 180000 })
+check(shared.status() === 410 && (await page.locator('h1').innerText()) === '分享連結已經停用', '舊的分享連結寫「分享連結已經停用」')
+await page.goto(`${base}/learn/lessons/valuation/real/0001`, { waitUntil: 'networkidle', timeout: 180000 })
+check((await errorText()).includes('找不到這家公司'), '錯誤的原因是中文就寫出來')
 for (const path of ['/stock/2330/nope', '/this-page-does-not-exist']) {
   await page.goto(`${base}${path}`, { waitUntil: 'networkidle', timeout: 180000 })
   const text = await errorText()

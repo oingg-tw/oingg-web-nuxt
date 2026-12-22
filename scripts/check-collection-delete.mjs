@@ -14,7 +14,7 @@ const base = process.env.BASE ?? 'http://localhost:3000'
 const STUBS = {
   '/api/core/portfolios': { portfolios: [{ id: 'p-a', name: '元大', brokerCode: null, position: 0, createdAt: '2026-10-01T00:00:00Z' }, { id: 'p-b', name: '國泰', brokerCode: null, position: 1, createdAt: '2026-10-02T00:00:00Z' }] },
   '/api/core/holdings': { holdings: [] },
-  '/api/core/watchlists': { watchlists: [{ id: 'w-a', name: '存股名單', sourceShareToken: null }, { id: 'w-b', name: '成長股', sourceShareToken: null }] },
+  '/api/core/watchlists': { watchlists: [{ id: 'w-a', name: '存股名單' }, { id: 'w-b', name: '成長股' }] },
   '/api/core/billing/entitlement': { tier: 'FREE', source: 'none', status: null, currentPeriodEndsAt: null, trialEndsAt: null, renewalMode: null, quotas: { watchlistItemCount: 10, watchlistCount: 3, portfolioCount: 3, customHoldingColumnCount: 10, screenerPresetCount: 3, columnPresetCount: 3 }, usage: {} }
 }
 const ITEM_LIMIT = 10
@@ -51,7 +51,7 @@ const stub = context => context.route('**/*', (route) => {
   if (method === 'POST' && (path === '/api/core/watchlists' || path === '/api/core/portfolios')) {
     writes.push(`POST ${path}`)
     const { name } = JSON.parse(request.postData() ?? '{}')
-    return route.fulfill({ status: 201, json: path.endsWith('watchlists') ? { watchlist: { id: 'w-new', name, sourceShareToken: null } } : { portfolio: { id: 'p-new', name, brokerCode: null } } })
+    return route.fulfill({ status: 201, json: path.endsWith('watchlists') ? { watchlist: { id: 'w-new', name } } : { portfolio: { id: 'p-new', name, brokerCode: null } } })
   }
   if (method === 'GET' || path === '/api/core/screener/values' || path === '/api/core/etf-screener' || /identitytoolkit|securetoken/.test(request.url())) return route.continue()
   return route.abort()

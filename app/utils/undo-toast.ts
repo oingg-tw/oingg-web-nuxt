@@ -17,7 +17,7 @@ export const UNDO_WINDOW_MS = 10_000
 //
 // scope（'watchlist'、'holdings'）：同一個範圍要寫入之前，commitUndoToasts 先把還開著的提示收掉、送出、等完。復原期間業務中台還算著
 // 那些還沒刪的東西：額度、同名，還有刪一整檔時連剛記的那筆一起刪（2026-11-11，使用者：「我把觀察清單都清空了 可是想要新增觀察清單
-// 的個股時 跳出了 觀察清單已達免費版的上限」）。分享連結的「關閉後又按建立」是同一件事，在 SharedShareButton 自己處理
+// 的個股時 跳出了 觀察清單已達免費版的上限」）
 const pendingByScope = new Map<string, Set<() => Promise<void>>>()
 
 export async function commitUndoToasts(scope: string): Promise<void> {

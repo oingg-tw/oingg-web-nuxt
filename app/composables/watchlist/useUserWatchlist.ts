@@ -15,18 +15,16 @@ export interface UserWatchlistItem {
 }
 
 // 一組清單（GET／POST／PATCH／DELETE /watchlists）。沒有任何一組時業務中台回 []、不自動建，第一次加入時前端先建「我的觀察清單」。
-// sourceShareToken：從哪一條分享連結存下來的（業務中台 670db40，2026-10-20），自己建的是 null；分享頁拿它判斷「已經存過」
 export interface Watchlist {
   id: string
   name: string
-  sourceShareToken: string | null
 }
 
-const toWatchlist = ({ id, name, sourceShareToken }: Watchlist): Watchlist => ({ id, name, sourceShareToken: sourceShareToken ?? null })
+const toWatchlist = ({ id, name }: Watchlist): Watchlist => ({ id, name })
 
 // 整批建立的結果（POST /watchlists 帶 symbols）：lists＝組數額度；items＝檔數額度，room＝還能加幾檔
 export type CreateWithItemsResult =
-  | { ok: true; watchlist: Watchlist; items: UserWatchlistItem[]; skipped: string[]; created: boolean }
+  | { ok: true; watchlist: Watchlist; items: UserWatchlistItem[]; skipped: string[] }
   | { ok: false; reason: 'duplicate' | 'lists' | 'failed' }
   | { ok: false; reason: 'items'; room: number }
 
@@ -117,19 +115,17 @@ export function useUserWatchlist() {
     }
   }
 
-  // 一次建好整批（POST /watchlists 帶 symbols 與 sourceShareToken，業務中台 670db40，2026-10-20）：清單與項目同一個交易、照 symbols
-  // 的順序，不在總表的跳過（skipped）；同一條分享已經存過而且那組還在，回那一組（created false）。額度整批算：放不下就 403、什麼都
-  // 不建，resource／limit／used 在 problem+json 的頂層
-  // sourceShareToken 選填：從分享存的才帶（同一條分享存過回那一組）；從檔案匯入的（2026-12-09）不帶
-  async function createWatchlistWithItems(name: string, symbols: string[], sourceShareToken?: string): Promise<CreateWithItemsResult> {
+  // 一次建好整批（POST /watchlists 帶 symbols，業務中台 670db40；從檔案匯入用）：清單與項目同一個交易、照 symbols 的順序，不在總表的跳過（skipped）。
+  // 額度整批算：放不下就 403、什麼都不建，resource／limit／used 在 problem+json 的頂層
+  async function createWatchlistWithItems(name: string, symbols: string[]): Promise<CreateWithItemsResult> {
     if (!currentUser.value) return { ok: false, reason: 'failed' }
     try {
       // watchlistItems：業務中台詞彙統一改的名（2026-11-24；舊名 items 同日 13:37 拿掉）
-      const response = await authedFetch<{ watchlist: Watchlist; watchlistItems: UserWatchlistItem[]; skipped: string[]; created: boolean }>('/watchlists', {
+      const response = await authedFetch<{ watchlist: Watchlist; watchlistItems: UserWatchlistItem[]; skipped: string[] }>('/watchlists', {
         method: 'POST',
-        body: { name, symbols, ...(sourceShareToken ? { sourceShareToken } : {}) }
+        body: { name, symbols }
       })
-      return { ok: true, watchlist: toWatchlist(response.watchlist), items: response.watchlistItems ?? [], skipped: response.skipped ?? [], created: response.created }
+      return { ok: true, watchlist: toWatchlist(response.watchlist), items: response.watchlistItems ?? [], skipped: response.skipped ?? [] }
     } catch (error) {
       if (businessErrorStatus(error) === 409) return { ok: false, reason: 'duplicate' }
       if (businessErrorCode(error) === 'quota_exceeded') {
