@@ -34,7 +34,8 @@ const all = await page('/blog')
 const items = itemsOf(all.html)
 const chips = chipsOf(all.html)
 expect(all.status === 200, `/blog 回 ${all.status}`)
-expect(items.length > 0, '/blog 沒有文章')
+// 一篇都沒有時寫一句、不收錄（2026-12-23 四篇舊文下架改寫）
+if (!items.length) expect(all.html.includes('目前沒有文章。') && /<meta[^>]*name="robots"[^>]*noindex/.test(all.html), '/blog 沒有文章，卻沒寫「目前沒有文章。」或沒有 noindex')
 expect(items.every(item => item.slug && item.label), `有文章沒標主題：${items.filter(item => !item.label).map(item => item.slug).join('、')}`)
 const labels = new Set(items.map(item => item.label))
 // 有文章的主題不到兩類就不放這一排
@@ -63,7 +64,7 @@ for (const item of items) {
   const anchor = post.html.match(/<a[^>]*blog-post__category[^>]*>[^<]*<\/a>/)?.[0] ?? ''
   const label = anchor.match(/>([^<]*)<\/a>$/)?.[1]
   const category = anchor.match(/href="\/blog\?category=([a-z_]+)"/)?.[1]
-  expect(post.status === 200 && label === item.label && chips.some(chip => chip.category === category && chip.label === label),
+  expect(post.status === 200 && label === item.label && (!chips.length || chips.some(chip => chip.category === category && chip.label === label)),
     `/blog/${item.slug} 的主題連結是 ${label ?? '沒有'}（${category ?? '沒有網址'}）`)
   expect(post.html.includes(`"articleSection":"${item.label}"`), `/blog/${item.slug} 的 articleSection 不是 ${item.label}`)
   // 頁面自己有標題的 h1，內文不能再寫一次（2026-11-19 特別股兩篇的內文第一行就是 `# 標題`）

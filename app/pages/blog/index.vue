@@ -30,6 +30,8 @@ const filters = computed(() => [
 useSeoMeta({
   // Brand suffix now comes from nuxt.config.ts's global `titleTemplate` (2026-09-19).
   title: '文章列表',
+  // 一篇都沒有的時候不收錄（2026-12-23 四篇舊文下架改寫）
+  robots: () => (posts.value.length ? undefined : 'noindex'),
   description: '財報指標、殖利率觀念等存股族實用知識，用真實案例與計算方式說明，不做個股推薦。'
 })
 
@@ -71,7 +73,8 @@ useHead({
       </nav>
     </header>
 
-    <ul class="blog-index__list">
+    <SharedEmptyState v-if="!shown.length" description="目前沒有文章。" />
+    <ul v-else class="blog-index__list">
       <li v-for="post in shown" :key="post.slug" class="blog-index__item">
         <NuxtLink :to="`/blog/${post.slug}`" class="blog-index__link">
           <span class="blog-index__date">

@@ -117,7 +117,6 @@ function fromElOrder(order: 'ascending' | 'descending' | null): 'asc' | 'desc' |
   <div class="app-page app-page--compact screener-shell">
     <h1 class="app-page__title app-page__title--app screener-shell__title">
       {{ zone.label }}
-      <slot name="title-extra" />
     </h1>
     <!-- 標題下面的說明文字 2026-10-22 拿掉（使用者：「screener-shell__intro 文字說明拿掉」） -->
     <ScreenerNav />

@@ -32,8 +32,7 @@ useHubPageSeo({
 const footer = {
   sources: ['公開資訊觀測站（發行條件，以公司正式公告為準）', '證交所、櫃買中心（收盤價、除權息）'],
   links: [
-    { to: SCREENER_PATHS.preferred, label: '特別股篩選' },
-    { to: '/blog/what-is-preferred-stock', label: '特別股入門' }
+    { to: SCREENER_PATHS.preferred, label: '特別股篩選' }
   ]
 }
 </script>
