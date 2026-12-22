@@ -28,7 +28,7 @@ await page.route('**/api/hub/filter-schema*', async (route) => {
 })
 
 await page.goto(`${base}/sitemap`, { waitUntil: 'networkidle', timeout: 180000 })
-await page.evaluate(() => document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$router.push('/screener/common?template=low-pb-financial-strength'))
+await page.evaluate(() => document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$router.push('/screener/common?f=livePbRatio.EOD:~1&f=piotroskiFScore.Q:7~&f=market.EOD:sii,otc'))
 await page.waitForLoadState('networkidle')
 await page.waitForTimeout(3000)
 

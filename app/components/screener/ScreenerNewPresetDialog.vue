@@ -92,11 +92,12 @@ const activeTemplates = computed(() => {
         :key="category"
         type="button"
         class="app-card app-tile"
-        @click="openCategory(category)"
+        @click="items.length > 1 ? openCategory(category) : chooseTemplate(items[0]!)"
       >
+        <!-- 一類只有一組的（普通股的五組，2026-12-22）格子就是那一組，不用再點一層 -->
         <el-icon class="app-tile__icon"><component :is="filterTemplateCategoryIcon(category)" /></el-icon>
-        <span class="app-tile__label">{{ category }}</span>
-        <span class="app-tile__count">{{ items.length }}<span class="visually-hidden"> 組</span></span>
+        <span class="app-tile__label">{{ items.length > 1 ? category : items[0]!.name }}</span>
+        <span v-if="items.length > 1" class="app-tile__count">{{ items.length }}<span class="visually-hidden"> 組</span></span>
       </button>
 
       <!-- Last tile, not first — the template categories above are the "browse options
@@ -137,8 +138,7 @@ const activeTemplates = computed(() => {
                  還沒開放的用 aria-disabled 而不是 disabled：仍可聚焦、仍會朗讀名稱與「即將推出」，chooseTemplate 自己擋 -->
             <el-tag v-if="template.status !== 'AVAILABLE'" type="info" effect="plain">即將推出</el-tag>
           </div>
-          <!-- 只寫條件那一句，出處在選股策略頁（格子那一步底下有連結），2026-11-27 -->
-          <p class="new-preset-dialog__template-desc">{{ strategyLead(template.description) }}</p>
+          <p class="new-preset-dialog__template-desc">{{ template.description }}</p>
           <p v-if="template.pendingReason" class="new-preset-dialog__template-pending">{{ template.pendingReason }}</p>
         </button>
       </div>

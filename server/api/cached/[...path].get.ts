@@ -84,6 +84,8 @@ const ALLOW_LIST: { pattern: RegExp; ttl: 'minute' | 'quote' | 'hourly' | 'daily
   // 限流每 60 秒 300 次，所有訪客共用我們伺服器的出口）。特別股清單同 screener-data 的 cachedPreferredStocks 一小時
   { pattern: /^etf-screener\/filters$/, ttl: 'hourly' },
   { pattern: /^screener\/templates$/, ttl: 'hourly' },
+  // 一個欄位在全部上市櫃公司的分布（2026-12-22，範本填數字時寫的最低兩成、中位數、最高兩成）：每天收盤後重算
+  { pattern: /^screener\/distribution$/, ttl: 'daily', query: { field: /^[A-Za-z0-9]{1,60}\.[A-Za-z0-9_]{1,12}$/, market: /^sii,otc$/ } },
   { pattern: /^screener\/column-preset-templates$/, ttl: 'hourly' },
   { pattern: /^stocks\/preferred-stocks$/, ttl: 'hourly' },
   { pattern: /^securities$/, ttl: 'hourly', query: { limit: COUNT, offset: COUNT } },

@@ -380,7 +380,7 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
   }
 
   async function handleSearch(tab: ScreenerTab, page?: number, append = false) {
-    if (goneSlot(tab.slots)) return
+    if (goneSlot(tab.slots) || blankSlots(tab.slots).length) return
     const filters = filtersOfTab(tab)
 
     // 業務中台 要至少一個條件：數字條件、類股或已經持有的範圍都算（2026-10-19 起只有類股也能查，業務中台 5c3f36b；使用者要「只看某產業」）。

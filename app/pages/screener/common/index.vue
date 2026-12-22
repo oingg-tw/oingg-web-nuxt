@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { HubSector } from '#shared/types/hub'
 import type { GuestSelection } from '~/composables/screener/useGuestScreener'
+import type { ScreenerTemplate } from '~/composables/screener/useScreenerTemplates'
 
 // 普通股篩選（2026-10-15 三組篩選重新設計）：整頁交給 ScreenerPageShell，跟特別股、ETF 同一份畫面。這一頁只剩普通股自己的：
 // 訪客先選一組範本（使用者決定普通股維持「先選範本才出結果」）、條件頁與產業頁的深層連結。
@@ -68,9 +69,9 @@ async function urlSelection(): Promise<DeepLinkSelection | null> {
   // 排序的欄位在不在欄位裡由 addLocalTab 看（那時才知道這一組真正的欄位）
   const sortField = urlState.sort ? replacedField(urlState.sort.field) : null
   const sort = urlState.sort && sortField ? { ...urlState.sort, field: sortField } : null
-  // 條件跟哪個範本一樣就用它的名字：範本開的那一組重新整理之後，名字不會變成「網址帶入的篩選」
+  // 指標跟哪個範本一樣就用它的名字（數字是讀者填的）：範本開的那一組重新整理之後，名字不會變成「網址帶入的篩選」
   await templatesReady
-  const template = guest.templates.value.find(item => sameFilters(item.filters, urlState.filters))
+  const template = guest.templates.value.find(item => item.filters.map(filter => filter.field).join() === filters.map(filter => filter.field).join())
   const selection = await guest.filtersSelection(filters, template?.name ?? '網址帶入的篩選')
   return { ...selection, fieldKeys: columns.length ? columns : selection.fieldKeys, options: { ownColumns: columns.length > 0, sort } }
 }
@@ -127,7 +128,8 @@ watch(
 
 useScreenerUrlSync(() => {
   const tab = screener.activeTab
-  if (!urlSyncReady.value || !tab) return null
+  // 還有條件沒填數字：網址不動（?template 留著，重新整理還是這一組），只寫填好的會變成「市場別」一個條件的網址，打開就列出全部公司
+  if (!urlSyncReady.value || !tab || blankSlots(tab.slots).length) return null
   return { filters: urlFiltersOf(tab.slots), columns: tab.columns.map(column => column.field), sort: tab.sortField && tab.sortOrder ? { field: tab.sortField, order: tab.sortOrder } : null }
 })
 
@@ -152,9 +154,9 @@ async function startBlank() {
   creating.value = false
 }
 
-async function confirmGuestOnboarding() {
-  const selection = await guest.resolveSelection()
-  if (selection) await screener.addLocalTab(selection.filters, selection.fieldKeys, selection.name)
+async function openTemplate(template: ScreenerTemplate) {
+  const selection = await guest.selectionOf(template)
+  await screener.addLocalTab(selection.filters, selection.fieldKeys, selection.name)
 }
 </script>
 
@@ -165,10 +167,9 @@ async function confirmGuestOnboarding() {
       <ScreenerGuestStrategyPicker
         :templates="guest.templates.value"
         :templates-loading="guest.templatesLoading.value"
-        v-model:selected-template-id="guest.selectedTemplateId.value"
         :member="!!currentUser"
         :creating="creating"
-        @confirm="confirmGuestOnboarding"
+        @pick="openTemplate"
         @blank="startBlank"
         @register="openLogin()"
       />

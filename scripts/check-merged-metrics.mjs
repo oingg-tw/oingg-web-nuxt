@@ -22,7 +22,7 @@ const open = async (path) => {
   await page.waitForTimeout(3000)
 }
 
-await open('/screener/common?template=low-pb-financial-strength')
+await open('/screener/common?f=livePbRatio.EOD:~1&f=piotroskiFScore.Q:7~&f=market.EOD:sii,otc')
 await page.locator('.screener-shell__setup .screener-filters__add-slot:visible').first().click()
 await page.waitForTimeout(600)
 await page.getByRole('textbox', { name: '搜尋指標名稱' }).fill('營收')

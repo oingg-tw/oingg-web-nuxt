@@ -362,48 +362,24 @@ export function dividendPath(code: string): string {
   return `${securityPath(code)}${{ etf: '/distributions', reit: '/distributions', preferred: '/dividends', stock: '/dividend' }[kind]}`
 }
 
-// /screener/common/{slug} 條件說明頁（2026-10-15 前是 /screener/{slug}） — keyed by the template's NAME because GET /screener/templates ids
-// are seeded UUIDs (not URL material). A template whose name isn't listed here has no page.
-export const SCREENER_TEMPLATE_SLUGS: Record<string, string> = {
-  // 鍵是範本的名稱，上游改名會靜默少一個連結（股利穩健→股利連續性 2026-09-20、財務韌性→安全韌性 2026-09-21 都是
-  // check-hub-pages 抓到 /screener 少一個範本連結才發現的）；slug 刻意不跟著改——那是已上線、在 sitemap 裡的網址，頁面主題沒變。
-  // 價值型、低波動、股利連續性 2026-11-24 拿掉（使用者：「上次景氣循環沒賺錢的篩選策略preset請幫我拿掉」，數據中台第三輪回測對母體等權
-  // 的年化超額 +0.9%、−0.2%、−0.1%，都不顯著）：說明頁的網址在 nuxt.config 的 routeRules 301 到 /screener/common
-  // 2026-11-24 新範本（使用者在業務中台「採用新範本組，並開放分數型指標給新範本用」，照數據中台回測第三輪；名稱與 slug 業務中台給，「＋」是全形）。
-  // 先放進來：範本上架前這幾個網址是 404，上架後頁面與 sitemap 自己出現。第一批 11-25 晚上，第二批約 11-27 後、看定版結果
-  成長突破: 'growth-breakout',
-  '低淨值比＋財務體質': 'low-pb-financial-strength',
-  // 預設範本（2026-11-25，使用者：「請數據中台研究出現金股利/現金殖利率為核心的選股策略，選擇含息報酬率賺最多的或是虧損最少的作為預設」；
-  // 數據中台回測第四輪）。第六輪（2026-11-26 21:13 上）多一條股價淨值比 0～1.5、從「高殖利率＋財務體質」改名，使用者選「換新的」網址代稱，
-  // 舊代稱 high-yield-financial-strength 在 nuxt.config 301 過來。同批新增後面三組（數據中台第六、九、十輪）
-  '高殖利率＋財務體質＋低淨值比': 'high-yield-financial-strength-low-pb',
-  '財務體質＋接近高點': 'financial-strength-near-high',
-  '低企業價值營收比＋近一年上漲': 'low-ev-sales-uptrend',
-  // 上架當晚改名（原本叫「合理本益比＋獲利成長＋接近高點」、reasonable-pe-growth-near-high：「合理」是 compliance-words 的禁用詞，使用者在業務中台
-  // 選了改名並換代稱，業務中台 0037）。舊代稱只在 DEV 存在過幾個小時，不留轉址
-  '本益成長比＋接近高點': 'peg-near-high',
-  // 投資風格的代表範本（數據中台第十一輪，2026-11-26 21:13 上，業務中台 0035）：價值、成長、股利、品質、趨勢、防禦各一組。「規模」那一類
-  //（大型權值股、小型股）同日拿掉，使用者：「希望規模拿掉 他呈現效果比我想像中更不明所以 是我的一個錯誤決策」
-  '低本益比＋低淨值比': 'low-pe-low-pb',
-  營收與獲利雙成長: 'revenue-eps-growth',
-  '高殖利率＋連續配息＋配得起': 'high-yield-consistent-dividend',
-  '財務體質好＋賺錢': 'financial-strength-profitable',
-  '接近 52 週高點': 'close-to-52w-high',
-  '低波動＋有配息': 'low-beta-dividend',
-  // 第二批（約 11-27 後）
-  '營收意外＋成長': 'revenue-surprise-growth',
-  強勢創高: 'near-52w-high',
-  營收加速: 'revenue-acceleration'
-  // 安全韌性、獲利品質、轉機股、成長動能 2026-11-10 拿掉（使用者：「普查類似這種分數決定的 都從篩選指標中移除」，四個範本都是用分數篩的，
-  // 請業務中台拿掉範本）：說明頁的網址在 nuxt.config 的 routeRules 301 到 /screener/common
+// 官方篩選範本（2026-12-22 投顧法檢查，使用者經管理站台：「範本只帶指標不帶數字」、留 5 組）。清單、名稱與代稱是業務中台給的，這裡管三件事，
+// 業務中台換之前與之後都成立：
+//   - 帶方向的四個舊代稱（low、high）換成只寫指標的，新舊都認，舊網址轉得到
+//   - 照回測挑的那幾組不列（業務中台會刪），舊網址轉到選股策略頁最上面
+//   - 數字條件只留指標：上下限由讀者自己填（ScreenerFillConditions）。市場別這類勾選的照舊
+const TEMPLATE_SLUG_RENAMES: Record<string, string> = {
+  'low-pe-low-pb': 'pe-pb',
+  'high-yield-consistent-dividend': 'yield-streak-payout',
+  'financial-strength-profitable': 'f-score-roe',
+  'low-beta-dividend': 'beta-yield'
 }
+export const currentTemplateSlug = (slug: string): string => TEMPLATE_SLUG_RENAMES[slug] ?? slug
+export const RETIRED_TEMPLATE_SLUGS = ['growth-breakout', 'low-pb-financial-strength', 'high-yield-financial-strength-low-pb', 'financial-strength-near-high', 'low-ev-sales-uptrend', 'peg-near-high', 'close-to-52w-high', 'revenue-surprise-growth', 'near-52w-high', 'revenue-acceleration']
 
-export function screenerTemplateSlug(name: string): string | null {
-  return SCREENER_TEMPLATE_SLUGS[name] ?? null
-}
-
-export function screenerTemplateNameBySlug(slug: string): string | null {
-  return Object.entries(SCREENER_TEMPLATE_SLUGS).find(([, candidate]) => candidate === slug)?.[0] ?? null
+export function officialTemplates<T extends { slug: string, filters: { min: number | null, max: number | null }[] }>(templates: T[]): T[] {
+  return templates
+    .filter(template => !RETIRED_TEMPLATE_SLUGS.includes(template.slug))
+    .map(template => ({ ...template, slug: currentTemplateSlug(template.slug), filters: template.filters.map(filter => ({ ...filter, min: null, max: null })) }))
 }
 
 // 選股策略（2026-11-26）：官方範本的介紹一頁看完。原本每組一頁的條件說明 /screener/common/{代稱} 收進這一頁（使用者「蓋成方案C」），

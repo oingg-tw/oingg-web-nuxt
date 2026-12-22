@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ScreenerWorkspace } from '~/composables/screener/screener-tab-model'
+import type { ScreenerWorkspace, TabFilterSlot } from '~/composables/screener/screener-tab-model'
 import type { ScreenerUniverse } from '~/utils/screener-zone'
 import type { PresetChanges } from '~/utils/preset-changes'
 // 三組篩選（普通股、特別股、ETF）共用的整頁（2026-10-15 三組篩選重新設計）。使用者：「三組最後使用UIUX要接近，降低用戶負擔」。
@@ -37,6 +37,13 @@ const contentReady = computed(() => !props.pending && (resolving.value ? !member
 const tab = computed(() => props.screener.activeTab)
 const hasConditions = computed(() => !!tab.value?.slots.some(slot => slot.fieldId !== null))
 const goneCondition = computed(() => goneSlot(tab.value?.slots ?? []))
+// 還沒填數字的條件（官方範本只帶指標，2026-12-22）：結果區換成一次填完的表單，填好才查、才有「存成我的篩選」
+const blankConditions = computed(() => (goneCondition.value ? [] : blankSlots(tab.value?.slots ?? [])))
+function fillConditions(filled: TabFilterSlot[]) {
+  // 同一輪一起寫回：自動查詢只跑一次。表單跟著消失，焦點先移到結果標題
+  resultsHeading.value?.focus()
+  for (const slot of filled) Object.assign(tab.value!.slots.find(item => item.id === slot.id)!, { min: slot.min, max: slot.max, exclude: slot.exclude })
+}
 
 // 「全部」還是「符合上述條件」看的是這個數字查到的時候有沒有條件，不是現在：改條件到查詢回來之間，數字還是上一次的，
 // 跟著現在的條件換字首會讓 live region 先念一個錯的數字（2026-10-15 量到「符合上述條件 339 檔」接著才「322 檔」）
@@ -50,6 +57,7 @@ watch(() => [tab.value?.id, tab.value?.loading] as const, () => {
 const countParts = computed(() => {
   const current = tab.value
   if (goneCondition.value) return { prefix: '', main: '有已下架的條件', note: '' }
+  if (blankConditions.value.length) return { prefix: '', main: `還有 ${blankConditions.value.length} 個條件沒填數字`, note: '' }
   if (!current?.searched) return null
   if (current.loading) return { prefix: '', main: '搜尋中…', note: '' }
   const main = `${groupThousands(current.total)} 檔`
@@ -130,7 +138,7 @@ function fromElOrder(order: 'ascending' | 'descending' | null): 'asc' | 'desc' |
             label="我的篩選"
             compact-label="篩選"
             add-label="新增篩選"
-            save-label="存成我的篩選"
+            :save-label="blankConditions.length ? undefined : '存成我的篩選'"
             :items="screener.presetItems"
             :active-id="screener.activeTabId"
             @update:active-id="screener.selectTab"
@@ -164,7 +172,7 @@ function fromElOrder(order: 'ascending' | 'descending' | null): 'asc' | 'desc' |
             <p v-if="countParts?.note" class="screener-shell__count-note" aria-hidden="true">{{ countParts.note }}</p>
             <p v-if="screener.dataDate" class="screener-shell__date">資料日期 {{ screener.dataDate }}</p>
             <!-- 普通股的期別（TTM、單季…）與每格各自的資料日期；ETF 是基金月報的月份（2026-12-22 比照普通股） -->
-            <div v-if="screener.periodToggle" class="screener-shell__result-meta">
+            <div v-if="screener.periodToggle && !blankConditions.length" class="screener-shell__result-meta">
               <label class="screener-shell__period-toggle">
                 <el-switch v-model="showPeriod" />
                 <!-- 手機上只畫「期別」（操作區方案 A，跟檔數擠同一行），名稱照樣是「顯示期別」。2026-11-16 從「資料時間」改名（詞彙檢核 D3）：開關管的是欄名的期別與每格的期別（26Q2、年度、月份），沒有期別的才寫交易日，同速覽表的「期別」欄 -->
@@ -184,6 +192,7 @@ function fromElOrder(order: 'ascending' | 'descending' | null): 'asc' | 'desc' |
               <el-button v-if="lastSlotId !== null" class="screener-shell__empty-button" @click="removeFromEmpty(lastSlotId)">移除最後一個條件</el-button>
             </template>
           </div>
+          <ScreenerFillConditions v-else-if="blankConditions.length" :key="tab.id" :slots="blankConditions" :categories="screener.categories" class="screener-shell__fill" @fill="fillConditions" />
           <SharedMetricTable
             v-else
             :loading="tab.loading"
@@ -397,6 +406,10 @@ function fromElOrder(order: 'ascending' | 'descending' | null): 'asc' | 'desc' |
 
   .screener-shell__results-card > .screener-shell__empty {
     margin: 0 16px 16px;
+  }
+
+  .screener-shell__results-card > .screener-shell__fill {
+    padding-inline: 16px;
   }
 }
 

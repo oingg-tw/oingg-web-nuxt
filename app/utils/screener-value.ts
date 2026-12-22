@@ -97,3 +97,14 @@ export function compareFieldValues(x: string | number, y: string | number, optio
   }
   return typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))
 }
+
+// 一個欄位在全部上市櫃公司的分布（GET /screener/distribution 的 quantiles）：只說位置，不說高低好壞。缺哪一個就少寫那一段；都沒有回 null。
+// text：數字的寫法（單位由呼叫端接）
+export function conditionSpreadText(spread: { p20: number | null, p50?: number | null, p80: number | null }, text: (value: number) => string): string | null {
+  const parts = [
+    spread.p20 === null ? null : `最低的兩成在 ${text(spread.p20)}以下`,
+    spread.p50 == null ? null : `中位數 ${text(spread.p50)}`,
+    spread.p80 === null ? null : `最高的兩成在 ${text(spread.p80)}以上`
+  ].filter(part => part !== null)
+  return parts.length ? `全部上市櫃公司：${parts.join('，')}。` : null
+}

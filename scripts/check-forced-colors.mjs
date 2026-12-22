@@ -45,7 +45,7 @@ const canvas = page => page.evaluate(() => getComputedStyle(document.body).backg
   await page.close()
 }
 {
-  const page = await open('/screener/common?template=low-pb-financial-strength', 1440)
+  const page = await open('/screener/common?f=livePbRatio.EOD:~1&f=piotroskiFScore.Q:7~&f=market.EOD:sii,otc', 1440)
   const toggle = page.locator('.el-switch:visible').first()
   const read = async () => ({ checked: await toggle.evaluate(el => el.classList.contains('is-checked')), core: await bg(toggle.locator('.el-switch__core')), knob: await bg(toggle.locator('.el-switch__action')) })
   const first = await read()

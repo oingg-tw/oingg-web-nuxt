@@ -4,9 +4,8 @@ import { homeMonths, upcomingDays } from '#shared/utils/home-agenda'
 // GET /api/hub/home — 首頁（2026-11-02 改版 B-3「接下來的除權息與發放」）：從今天起有除權息、有發放的前四天，今年每月的除權息
 // 檔數，三個篩選範本的符合檔數，資料涵蓋。全是已經快取的讀取組起來的，這裡不另外快取；每一塊讀不到就是 null，首頁不畫那一塊，
 // 不讓整頁 500。「今天」以台北時間為準，由這裡決定：瀏覽器自己算的話，伺服器與瀏覽器的日期不同就 hydration 不一致
-// 價值型、低波動、股利連續性 2026-11-24 拿掉（上一輪景氣循環沒有超額），換成新範本；預設範本「高殖利率＋財務體質＋低淨值比」排第一。
-// 還沒上架的範本會被略過（下面照 slug 找），所以可以先列
-const HOME_TEMPLATES = ['high-yield-financial-strength-low-pb', 'low-pb-financial-strength', 'growth-breakout']
+// 五組官方範本裡的三組（2026-12-22）：只給名稱，打開篩選頁自己填數字；不寫符合幾檔
+const HOME_TEMPLATES = ['pe-pb', 'yield-streak-payout', 'revenue-eps-growth']
 const UPCOMING_DAYS = 4
 
 async function upcoming(today: string) {
@@ -14,16 +13,9 @@ async function upcoming(today: string) {
   return { ex: upcomingDays(rows, today, 'exDate', UPCOMING_DAYS), pay: upcomingDays(rows, today, 'paymentDate', UPCOMING_DAYS) }
 }
 
-// 範本的說明是業務中台的原文，首頁只取第一句（「——」或「：」之前），括號裡的算法細節也拿掉（低波動的「（beta，2 年週資料，
-// 業界常見的標準計算慣例）」在手機上把這一列撐成三、四行，2026-11-10）
 async function homeTemplates() {
   const templates = await getScreenerTemplates()
-  return HOME_TEMPLATES.flatMap(slug => templates.filter(template => template.slug === slug)).map(template => ({
-    slug: template.slug!,
-    name: template.name,
-    rule: (template.description ?? '').split(/——|：/)[0]!.replace(/（[^）]*）\s*/g, ' ').trim(),
-    count: template.matchCount ?? null
-  }))
+  return HOME_TEMPLATES.flatMap(slug => templates.filter(template => template.slug === slug)).map(({ slug, name }) => ({ slug, name }))
 }
 
 async function coverage() {

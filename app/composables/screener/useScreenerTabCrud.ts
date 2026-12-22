@@ -54,7 +54,6 @@ export function useScreenerTabCrud(ctx: {
   const currentUser = useCurrentUser()
   const { open: openLogin } = useLoginDialog()
   const { create, update, remove, reorder: reorderTabsApi, lastErrorMessage, lastErrorCode } = useScreenerPresets()
-  const { apply: applyTemplate, lastErrorMessage: templateLastErrorMessage, lastErrorCode: templateLastErrorCode } = useScreenerTemplates()
 
   // Shared tail of both addTab and addTemplateTab below: turns an already-created (or
   // already-applied) ScreenerPreset into an on-screen tab. Reassigns tabs.value rather than
@@ -269,29 +268,11 @@ export function useScreenerTabCrud(ctx: {
     loadTemplatesIfNeeded()
   }
 
+  // 選範本：打開一組未儲存的、只有指標（2026-12-22）。讀者自己填好數字、覺得要留再按「存成我的篩選」；原本 POST /screener/templates/{id}/apply
+  // 直接存進帳號（連數字）、吃一組額度
   async function addTemplateTab(templateId: string) {
-    if (!currentUser.value) {
-      openLogin()
-      return
-    }
-
-    const preset = await applyTemplate(templateId)
-    if (!preset) {
-      // 套用範本會新增一個篩選分頁，吃的是同一個額度
-      if (templateLastErrorCode.value === 'quota_exceeded') showQuotaReached('screenerPresets')
-      else showErrorMessage(templateLastErrorMessage.value ?? '套用策略失敗')
-      return
-    }
-
-    try {
-      // Unlike addTab, no follow-up rename PATCH — the applied copy already carries the
-      // template's own name (e.g. "巴菲特護城河"), which is exactly what should show here.
-      const tab = registerTab(ctx.presetToTab(preset))
-      await ctx.runSearch(tab)
-    } catch (error) {
-      if (import.meta.dev) console.error('[screener] failed to add the template tab to the page', error)
-      showErrorMessage('策略已套用，但畫面顯示失敗，請重新整理')
-    }
+    const template = templates.value.find(item => item.id === templateId)
+    if (template) await addLocalTab(template.filters, COMMON_BASIC_FIELDS, template.name)
   }
 
   async function renameTab(tab: ScreenerTab, name: string) {

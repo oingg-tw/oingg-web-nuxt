@@ -118,10 +118,11 @@ const STATUS_CASES = [
   // { path: '/industry/abc', status: 404 },
   { path: '/rank/nope', status: 404 },
   { path: '/screener/common/nope', status: 404 },
-  // 條件說明頁 2026-11-26 收進選股策略頁：舊網址 301 到那一組的段落
-  { path: '/screener/common/low-pb-financial-strength', status: 301, location: '/screener/strategies#low-pb-financial-strength' },
-  // 預設範本 2026-11-26 換了代稱：舊的轉到新的那一組
-  { path: '/screener/common/high-yield-financial-strength', status: 301, location: '/screener/strategies#high-yield-financial-strength-low-pb' },
+  // 條件說明頁 2026-11-26 收進選股策略頁：舊網址 301 到那一組的段落，換過的代稱轉到新的；2026-12-22 拿掉的那幾組轉到頁首
+  { path: '/screener/common/pe-pb', status: 301, location: '/screener/strategies#pe-pb' },
+  { path: '/screener/common/low-pe-low-pb', status: 301, location: '/screener/strategies#pe-pb' },
+  { path: '/screener/common/low-pb-financial-strength', status: 301, location: '/screener/strategies' },
+  { path: '/screener/common/high-yield-financial-strength', status: 301, location: '/screener/strategies' },
   // 用分數篩的四個範本 2026-11-10 拿掉，說明頁接回篩選頁
   ...['financial-resilience', 'earnings-quality', 'turnaround', 'growth-momentum'].map(slug => ({ path: `/screener/common/${slug}`, status: 301, location: '/screener/common' })),
   { path: '/screener/nope', status: 404 },
@@ -225,177 +226,69 @@ for (const { path, status, location } of STATUS_CASES) {
 }
 
 const browser = await chromium.launch()
-// ⚠️ **這兩個 screener 子測試會偶發失敗，而且 2026-10-01 一整天沒有找出可預測的規律。**
-// 它們自己會重試一次（見下面那一段），但重試沒有讓偶發失敗歸零。
-//
-// 當天試過四種假設，每一個都先成立再被推翻——**包括兩個我已經寫進這個檔案又拿掉的**：
-//
-//     移到 ROUTES 迴圈之前    有幫助，但不是每次
-//     重啟開發伺服器          沒幫助
-//     暖機後等 45 秒          先 PASS，下一輪 FAIL
-//     完全不暖機              連過 3 次，之後仍然失敗 1 次
-//     加上重試之後再暖機       先 FAIL，緊接著同一台伺服器又 PASS
-//
-// 最後那一行是關鍵：**同樣的條件連續兩次得到相反結果**，所以它不是任何一個條件造成的。
-// 它依賴的是「開發伺服器編譯完 screener 的 client bundle」加上「業務中台 當下不忙」，兩件都不是這支
-// 腳本控制得了的。**所以不要再找規律，也不要照某個協定安排呼叫順序**——那是我那天花掉最多輪
-// 而且產出兩條錯規則的地方。
-//
-// **FAIL 的時候這樣確認**：單獨開那一頁，用這支腳本自己的選擇器
-// （`.el-table__body .el-table__row`）數列數。穩定是 20 列、第一列約 6.0 秒。確認完不要改頁面。
-//
-// **兩個 screener 子測試故意跑在 ROUTES 迴圈之前**（2026-10-01）。它們會在瀏覽器裡觸發一次真的
-// screener 查詢（實測直打 業務中台 要 2.6~5.3 秒），而開發伺服器在跑完上面那 22 條 hub 路由之後會慢到
-// 讓第一列 60 秒都出不來——2026-09-28 的註解就記過同一個現象，當時的結論是「單獨跑這一支再確認」。
-//
-// 今天第三次踩到之後改成從源頭避開：重啟開發伺服器沒用，因為拖慢它的 22 條路由就在這支腳本自己
-// 裡面。把這兩個區塊移到最前面，它們拿到的是最乾淨的伺服器狀態。實測單獨跑時用這支腳本自己的
-// 選擇器（.el-table__body .el-table__row）數得到 20 列，所以失敗從來不是頁面的問題。
-//
-// 這不是把斷言放寬——逾時仍然是 FAIL、仍然印出等了多久。改的只是執行順序。
-// Deep link from a condition page: a guest landing on /screener/common?template=low-pb-financial-strength gets that
-// template's tab（no onboarding dialog）, real result rows, the unsaved screen's 存成我的篩選, and a URL that then
-// carries the screen itself (?f=…) instead of ?template.
+// 這兩段排在 ROUTES 之前：真的查業務中台，跑過幾十條路由之後同一台機器上的查詢會慢好幾倍（2026-10-02 量過）。check-stock-pages 也別接在前面跑
+// 官方範本只帶指標、不帶數字（2026-12-22）：?template 與挑選畫面打開的都是填數字的表單。沒填完不送查詢、不列名單、不能存；填完才查，網址換成
+// 篩選本身（?f=…）。第一列等到出現為止（業務中台忙的時候要好幾秒），逾時就 FAIL
+async function fillTemplate(name, page, calls) {
+  const form = page.locator('.fill-conditions')
+  await form.waitFor({ state: 'visible', timeout: 60000 }).catch(() => {})
+  await page.waitForTimeout(2000)
+  const before = await page.evaluate(() => ({
+    rows: document.querySelectorAll('.el-table__body .el-table__row, .smt-card').length,
+    save: [...document.querySelectorAll('.screener-preset-select button')].some(button => button.textContent.trim() === '存成我的篩選'),
+    dialogOpen: !!document.querySelector('.el-dialog[aria-modal="true"]')
+  }))
+  expect(name, 'no list before the numbers are filled', await form.isVisible() && before.rows === 0 && !before.save && !before.dialogOpen && calls.length === 0, `${JSON.stringify(before)} ${screenerCallText(calls)}`)
+  await form.getByRole('button', { name: '查符合的公司' }).click()
+  expect(name, 'says which numbers are missing', (await page.locator('.fill-conditions__missing').innerText()).startsWith('還沒填：'))
+  for (const box of await form.getByRole('spinbutton', { name: '上限' }).all()) await box.fill('20')
+  await form.getByRole('button', { name: '查符合的公司' }).click()
+  const start = Date.now()
+  const appeared = await page.locator('.el-table__body tbody tr:visible, .smt-card:visible').first().waitFor({ state: 'visible', timeout: 60000 }).then(() => true).catch(() => false)
+  expect(name, 'result rows once filled', appeared, `${Date.now() - start}ms ${screenerCallText(calls)}`)
+  await page.getByRole('button', { name: '存成我的篩選' }).waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
+  expect(name, 'can be saved once filled', await page.getByRole('button', { name: '存成我的篩選' }).isVisible())
+  const search = new URL(page.url()).search
+  expect(name, 'the URL carries the screen itself (?f=)', !search.includes('template=') && search.includes('f='), search)
+}
 {
+  const name = '/screener/common?template=pe-pb'
   const context = await browser.newContext({ viewport: { width, height: 900 } })
   const page = await context.newPage()
   const pageErrors = []
   page.on('pageerror', error => pageErrors.push(String(error).slice(0, 160)))
-  const screenerCalls = watchScreenerCalls(page)
-  await page.goto(`${baseUrl}/screener/common?template=low-pb-financial-strength`, { waitUntil: 'load', timeout: 180000 })
-  // 訪客那一組是「未儲存」的（2026-10-15 起取代訪客橫幅）：選單旁出現「存成我的篩選」
-  await page.getByRole('button', { name: '存成我的篩選' }).waitFor({ state: 'visible', timeout: 60000 }).catch(() => {})
-  // Was a flat 8s until 2026-09-22, when this check started failing intermittently on「result
-  // rows (0)」while the page itself was fine — verified by loading it twice by hand and getting 20
-  // rows both times. The screener runs a LIVE query against 業務中台 on mount, and 業務中台 spent that
-  // day recomputing（DuPont four-decimal rerun, three market-wide backfills）, so 8s stopped being
-  // enough. Waiting for the rows to exist rather than for a fixed duration removes the guess: it
-  // returns as soon as they render and only spends the full budget when something is genuinely
-  // wrong.
-  // 逾時不要吞掉（2026-09-28）。原本是 `.catch(() => {})`，於是「第一列 60 秒沒出現」跟「頁面真的是空的」
-  // 印出來一模一樣，都是 result rows (0)。實際踩到：這一支單獨跑 PASS、接在兩輪 check-stock-pages 後面跑
-  // FAIL，而同一時間用瀏覽器手動開是穩定 20 列（第一列約 5.7 秒出現，之後 8 秒內不變）。差別是開發伺服器
-  // 跑過 22 條 hub 路由之後變慢，不是頁面壞掉。記下等了多久，讓下一個人一眼看得出是哪一種。
-  // 逾時重載一次再等（2026-10-01）。這不是把斷言放寬：真的壞掉的頁面兩次都會失敗，而**一次**
-  // 逾時已經被證明不代表頁面壞掉——同一天用這支腳本自己的選擇器單獨量，穩定 20 列、第一列 6.0 秒。
-  //
-  // 為什麼是重試而不是放寬：這個子測試依賴「業務中台 當下回得出來」，而那不是這支腳本控制得了的。
-  //
-  // **條件 2026-10-02 查出來了，而且很具體：先跑過 check-stock-pages 就會失敗。**
-  // 計次：單獨跑 2 次全 PASS；跑在 check-stock-pages（69 條路由）之後 4 次全 FAIL，而且四次都是
-  // `業務中台 回 502`。中間隔多久、是不是串在同一條指令裡都沒有影響——隔了好幾分鐘再單獨跑 hub
-  // 仍然失敗，所以關鍵是 業務中台 被那 69 條路由打完之後的狀態，不是這支腳本自己的時序。
-  //
-  // 所以操作上**兩支檢查要分開跑、而且 hub 先跑**。先前那條「移到最前面沒用、不要找規律」的結論
-  // 是我在失敗訊息只有 `rows: 0` 的時候下的——看不見上游狀態，就只能猜時序，方向從頭就錯了
-  // （見上面 watchScreenerCalls 的註解）。
-  //
-  // 逾時的數字是確定的：業務中台 的 `ANALYSIS_SERVICE_TIMEOUT_MS = 10_000`（他們 2026-10-02 回報）。
-  // 而且因為我們的 columns 含 `stock.price`，一個請求會觸發**兩次循序的上游呼叫、各自 10 秒上限**
-  // （screener 查詢，再加一次 getLatestClosePrices 把股價併進每一列），所以最壞接近 20 秒才失敗，
-  // 而 502 不會告訴你是哪一次越界的。
-  //
-  // **我原本寫「這條查詢特別慢（6～9 秒）所以貼著上限」是錯的，那是負載造成的假象。**
-  // 我分別量了慢查詢與對照組——量前者時系統載著、量後者時閒著——於是得到 12～18 倍的落差。
-  // 業務中台 指出我的對照組同時換了篩選欄位與有無 stock.price，兩個變數沒隔離。改成四種組合在
-  // 同一輪內交錯打、比較配對差值（14 輪、56 次呼叫、零 502）：
-  //
-  //   grahamNumber 相對 peRatio   配對中位 +262ms（含 price）／+241ms（無 price）
-  //   stock.price 的代價           配對中位 +237ms（graham）／+244ms（peRatio）
-  //   A/D 中位數比值               1.30，不是 12～18
-  //
-  // 基線是**每一種組合都約 1.9～2.4 秒**。所以沒有哪一條查詢特別貼著上限；真正的機制是這台機器上
-  // 三個服務共用同一個本機上游，負載可以把約 2 秒乘上四、五倍越過 10 秒——業務中台 在重載時量到
-  // 連那條「0.5 秒」的對照組都要 8.18 秒。
-  //
-  // 於是這個子測試的失敗條件也有了正確的解釋：**拖垮它的負載是我們自己的 check-stock-pages**
-  // （69 條路由打同一個本機上游），不是 業務中台 的隨機故障，也不在部署環境會發生。
-  // 已排除：request body、headers、viewport、瀏覽器 vs curl、單純的持續併發。
-  // 2026-10-08：結果區塊寬 < 720px 時 SharedMetricTable 是卡片、el-table 的列在 DOM 裡但 0×0（container query），所以等「可見的
-  // 表格列或卡片（.smt-card，不是卡片區本身：空狀態的 <p> 也是它的可見子元素）」其中一種；重試時要回到帶 ?template= 的網址——頁面消費掉 query 之後 reload 會落在沒選策略的空狀態。
-  const waitForFirstRow = () => page.locator('.el-table__body tbody tr:visible, .smt-card:visible').first()
-    .waitFor({ state: 'visible', timeout: 60000 }).then(() => true).catch(() => false)
-  const rowWaitStart = Date.now()
-  let rowWaitTimedOut = false
-  let rowWaitRetried = false
-  if (!await waitForFirstRow()) {
-    rowWaitRetried = true
-    await page.goto(`${baseUrl}/screener/common?template=low-pb-financial-strength`, { waitUntil: 'load', timeout: 180000 })
-    rowWaitTimedOut = !await waitForFirstRow()
-  }
-  const rowWaitMs = Date.now() - rowWaitStart
-  await page.waitForTimeout(2000)
-  const state = await page.evaluate(() => ({
-    unsaved: [...document.querySelectorAll('.screener-preset-select button')].some(button => button.textContent.trim() === '存成我的篩選'),
-    dialogOpen: !!document.querySelector('.el-dialog[aria-modal="true"]'),
-    rows: document.querySelectorAll('.el-table__body .el-table__row').length,
-    search: location.search
-  }))
-  expect('/screener/common?template=low-pb-financial-strength', 'guest tab from template', state.unsaved && !state.dialogOpen, `${JSON.stringify(state)} ${screenerCallText(screenerCalls)}`)
-  expect('/screener/common?template=low-pb-financial-strength', 'result rows', state.rows > 0, rowWaitTimedOut ? `${state.rows}；重載一次後等第一列共 ${rowWaitMs}ms 仍逾時，${screenerCallText(screenerCalls)}` : `${state.rows}（第一列 ${rowWaitMs}ms${rowWaitRetried ? '，重載過一次' : ''}）`)
-  // 2026-10-22 起網址帶著篩選本身（?f=…&c=…，書籤與分享用）：?template 用過就換成那組範本的條件
-  expect('/screener/common?template=low-pb-financial-strength', 'template param replaced by the screen (?f=)', !state.search.includes('template=') && state.search.includes('f='), state.search)
-  expect('/screener/common?template=low-pb-financial-strength', 'no page errors', pageErrors.length === 0, pageErrors.join(' | '))
-  console.log(`/screener/common?template=low-pb-financial-strength: ${failures.some(failure => failure.startsWith('/screener/common?template=low-pb-financial-strength ')) ? 'FAIL' : 'ok'}`)
+  const calls = watchScreenerCalls(page)
+  await page.goto(`${baseUrl}${name}`, { waitUntil: 'load', timeout: 180000 })
+  await fillTemplate(name, page, calls)
+  expect(name, 'no page errors', pageErrors.length === 0, pageErrors.join(' | '))
+  console.log(`${name}: ${failures.some(failure => failure.startsWith(`${name} `)) ? 'FAIL' : 'ok'}`)
   await context.close()
 }
-// Guest strategy picker (2026-09-19, replacing the old onboarding dialog — interface-complexity
-// review): no dialog opens on load, the picker's own tiles are in the page, and picking one +
-// confirming produces the same unsaved screen + result rows the deep-link case above gets.
+// 挑選畫面（2026-09-19 取代一進站就彈出的對話框）：進站沒有彈窗，格子在頁面上，點一格就打開那一組
 {
+  const name = '/screener/common (guest picker)'
   const context = await browser.newContext({ viewport: { width, height: 900 } })
   const page = await context.newPage()
   const pageErrors = []
   page.on('pageerror', error => pageErrors.push(String(error).slice(0, 160)))
-  const pickerCalls = watchScreenerCalls(page)
-  // 格子在伺服器的 HTML 裡就有（2026-11-13，ScreenerPageShell 的 guestReady）：hydration 之前點了沒反應
-  const hydrated = () => page.waitForFunction(() => document.getElementById('__nuxt')?.__vue_app__?.config.globalProperties.$nuxt?.isHydrating === false, null, { timeout: 60000 })
-  // 手機 PageSpeed 的 LCP 就是這片格子：要在伺服器的 HTML 裡，不等 hydration 與 Firebase
+  const calls = watchScreenerCalls(page)
+  // 手機 PageSpeed 的 LCP 就是這片格子：要在伺服器的 HTML 裡（2026-11-13，ScreenerPageShell 的 guestReady），不等 hydration 與 Firebase
   const serverHtml = await (await fetch(`${baseUrl}/screener/common`)).text()
-  expect('/screener/common (guest picker)', 'tiles in the server HTML', serverHtml.includes('guest-picker__tile'))
+  expect(name, 'tiles in the server HTML', serverHtml.includes('guest-picker__tile'))
   await page.goto(`${baseUrl}/screener/common`, { waitUntil: 'load', timeout: 180000 })
   await page.locator('.guest-picker__tile').first().waitFor({ state: 'visible', timeout: 60000 })
-  await hydrated()
-  const noDialogOnLoad = await page.evaluate(() => document.querySelector('.el-dialog[aria-modal="true"]') === null)
-  expect('/screener/common (guest picker)', 'no dialog on load', noDialogOnLoad)
-  const tileCount = await page.locator('.guest-picker__tile').count()
-  // 價值型、低波動、股利連續性 2026-11-24 拿掉，剩成長突破、低淨值比＋財務體質（現金股利類的預設與營收類第二批之後再加）
-  expect('/screener/common (guest picker)', 'tiles ≥ 2', tileCount >= 2, `${tileCount}`)
-  // 格子只有名稱（2026-11-27，使用者：「把選擇範本與範本詳細說明拆開」）：說明在選股策略頁，格子下面一行連過去。名稱裡沒有句讀，
-  // 有的話就是說明又被寫進格子了
+  // hydration 之前點了沒反應
+  await page.waitForFunction(() => document.getElementById('__nuxt')?.__vue_app__?.config.globalProperties.$nuxt?.isHydrating === false, null, { timeout: 60000 })
+  expect(name, 'no dialog on load', await page.evaluate(() => document.querySelector('.el-dialog[aria-modal="true"]') === null))
+  // 留五組（2026-12-22，使用者經管理站台）。格子只有名稱（2026-11-27）：說明在選股策略頁，格子下面一行連過去；有句讀就是說明又被寫進格子了
   const tileTexts = await page.locator('.guest-picker__tile').allTextContents()
-  expect('/screener/common (guest picker)', 'tiles carry the name only', tileTexts.every(text => !/[，。；—]/.test(text)), tileTexts.find(text => /[，。；—]/.test(text))?.trim().slice(0, 40))
-  expect('/screener/common (guest picker)', 'one link to the strategies page', await page.locator('.guest-picker a[href="/screener/strategies"]').count() === 1)
-  // 點低淨值比＋財務體質那一塊（目前約 70 檔）：成長突破條件嚴格，有些月份一檔都沒有，結果會是空的
-  // 名稱開頭要整個對：2026-11-26 範本換成 12 組，名稱裡有「低淨值比」的有三組
-  const pickerTile = page.locator('.guest-picker__tile', { hasText: /^\s*低淨值比＋財務體質/ })
-  await pickerTile.click()
-  await page.locator('.guest-picker__confirm').click()
-  await page.getByRole('button', { name: '存成我的篩選' }).waitFor({ state: 'visible', timeout: 60000 })
-  // 2026-10-01：原本是固定等 8 秒再數列數——而那正是上面那個子測試 2026-09-22 就放棄的做法，
-  // 當時的結論是「等到列出現，而不是等一個猜的秒數」。這一個一直沒跟著改，所以它每次失敗印出的
-  // 是光禿禿的 `result rows after confirm (0)`，看不出是沒等夠還是真的空。
-  // 現在跟上面同一套：等到第一列出現，逾時就重載一次再等，而且把等了多久印出來。
-  const pickerWait = () => page.locator('.el-table__body .el-table__row:visible, .smt-card:visible').first()
-    .waitFor({ state: 'visible', timeout: 60000 }).then(() => true).catch(() => false)
-  const pickerStart = Date.now()
-  let pickerRetried = false
-  let pickerTimedOut = false
-  if (!await pickerWait()) {
-    pickerRetried = true
-    // 重載會回到還沒選策略的狀態，所以要重走一次「選那一塊 → 確認」。
-    await page.reload({ waitUntil: 'load', timeout: 180000 })
-    await pickerTile.waitFor({ state: 'visible', timeout: 60000 }).catch(() => {})
-    await hydrated().catch(() => {})
-    await pickerTile.click().catch(() => {})
-    await page.locator('.guest-picker__confirm').click().catch(() => {})
-    pickerTimedOut = !await pickerWait()
-  }
-  const pickerMs = Date.now() - pickerStart
-  const rows = await page.locator('.el-table__body .el-table__row').count()
-  expect('/screener/common (guest picker)', 'result rows after confirm', rows > 0, pickerTimedOut ? `${rows}；重載一次後共等 ${pickerMs}ms 仍沒有列，${screenerCallText(pickerCalls)}` : `${rows}（第一列 ${pickerMs}ms${pickerRetried ? '，重載過一次' : ''}）`)
-  expect('/screener/common (guest picker)', 'no page errors', pageErrors.length === 0, pageErrors.join(' | '))
-  console.log(`/screener/common (guest picker): ${failures.some(failure => failure.startsWith('/screener/common (guest picker) ')) ? 'FAIL' : 'ok'}`)
+  expect(name, 'five groups', tileTexts.length === 5, tileTexts.join('、'))
+  expect(name, 'tiles carry the name only', tileTexts.every(text => !/[，。；—]/.test(text)), tileTexts.find(text => /[，。；—]/.test(text))?.trim().slice(0, 40))
+  expect(name, 'one link to the strategies page', await page.locator('.guest-picker a[href="/screener/strategies"]').count() === 1)
+  await page.locator('.guest-picker__tile').first().click()
+  await fillTemplate(name, page, calls)
+  expect(name, 'no page errors', pageErrors.length === 0, pageErrors.join(' | '))
+  console.log(`${name}: ${failures.some(failure => failure.startsWith(`${name} `)) ? 'FAIL' : 'ok'}`)
   await context.close()
 }
 

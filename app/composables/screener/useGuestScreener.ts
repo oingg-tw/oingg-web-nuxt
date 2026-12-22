@@ -28,8 +28,6 @@ export function guestSelectableTemplates(templates: ScreenerTemplate[]): Screene
 export function useGuestScreener() {
   const { listTemplates: listColumnTemplatesApi } = useScreenerColumnPresets()
 
-  const selectedTemplateId = useState<string | null>('guest-screener-template-id', () => null)
-
   // 範本清單與它的載入器跟登入後的「新增篩選」彈窗共用（useScreenerTemplateList）
   const { templates, templatesLoading, loadTemplatesIfNeeded } = useScreenerTemplateList()
 
@@ -49,7 +47,7 @@ export function useGuestScreener() {
   function loadTemplates(): Promise<void> {
     const loading = loadTemplatesIfNeeded()
     // Kicked off in parallel with the templates fetch above (not awaited here) so 總覽's field
-    // keys are usually already resolved by the time the visitor hits 套用這組條件. 只在瀏覽器：套用時才用得到
+    // keys are usually already resolved by the time the visitor picks a group. 只在瀏覽器：選了才用得到
     if (import.meta.client) resolveOverviewFieldKeys()
     return loading
   }
@@ -59,23 +57,12 @@ export function useGuestScreener() {
     return { filters: template.filters, fieldKeys, name: template.name }
   }
 
-  // Returns null if the picker's own selection isn't actually resolvable (shouldn't happen —
-  // the confirm button is disabled until a template is picked) rather than ever handing the
-  // caller a half-formed selection.
-  async function resolveSelection(): Promise<GuestSelection | null> {
-    const template = templates.value.find(item => item.id === selectedTemplateId.value)
-    if (!template) return null
-    return selectionOf(template)
-  }
-
   // 條件頁的 ?template：登入的人也用（打開一組未儲存的），所以不改訪客的狀態
   async function templateBySlug(slug: string): Promise<GuestSelection | null> {
-    const name = screenerTemplateNameBySlug(slug)
-    if (!name) return null
     // 欄位範本跟範本清單一起打（2026-10-16）：原本要等範本清單回來才開始問欄位，這段時間畫面是骨架，少等一趟
     resolveOverviewFieldKeys()
     await loadTemplatesIfNeeded()
-    const template = guestSelectableTemplates(templates.value).find(item => item.name === name)
+    const template = guestSelectableTemplates(templates.value).find(item => item.slug === currentTemplateSlug(slug))
     return template ? selectionOf(template) : null
   }
 
@@ -84,17 +71,11 @@ export function useGuestScreener() {
     return { filters, fieldKeys: await resolveOverviewFieldKeys(), name }
   }
 
-  // Deep link from a /screener/{slug} condition page's「套用至篩選器」(2026-09-19, the SEO build):
-  // the visitor already picked a strategy on that page, so the in-page picker is skipped and
-  // the same resolveSelection() path runs with the template found by name（the slug table is
-  // shared/utils/hub-slugs.ts）. Null when the slug names no runnable FREE template — the caller
-  // then falls back to showing the picker as on any other visit.
   return {
-    selectedTemplateId,
     templates,
     templatesLoading,
     loadTemplates,
-    resolveSelection,
+    selectionOf,
     templateBySlug,
     filtersSelection
   }

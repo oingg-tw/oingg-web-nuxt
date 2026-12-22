@@ -18,6 +18,12 @@ const FILTER_TEMPLATE_CATEGORY_ICONS: Record<string, Component> = {
   品質型: CircleCheck,
   趨勢型: Odometer,
   防禦型: Umbrella,
+  // 2026-12-23 起改寫看的是哪一類數字（業務中台），上面六個拿掉之後刪
+  估值: Money,
+  成長: TrendCharts,
+  股利: Coin,
+  財務: CircleCheck,
+  波動: Umbrella,
   基金類型: PieChart,
   主動或被動: DataAnalysis,
   股息: Coin,

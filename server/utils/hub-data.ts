@@ -1,4 +1,4 @@
-import type { BusinessCycleIndicatorPoint, BusinessCycleSensitivity, BusinessCyclePeriod, BusinessCycleReferenceCycle, DirectoryCompany, DirectorySector, ExDividendKind, ExDividendMonthCell, ExDividendRow, HubSector, MarketDirectory, RankingPageData, RankingRow, ScreenerTemplateSummary, ScreenerTemplateWithSlug, SectorCompanies, SectorCompanyRow, SectorCycleRow, SectorCycleSummary, SectorGrowthSummary, SectorMetricHistory, SectorMonthlyRevenue, SectorStat, SectorStats, SectorDividendSummaryPageData } from '#shared/types/hub'
+import type { BusinessCycleIndicatorPoint, BusinessCycleSensitivity, BusinessCyclePeriod, BusinessCycleReferenceCycle, DirectoryCompany, DirectorySector, ExDividendKind, ExDividendMonthCell, ExDividendRow, HubSector, MarketDirectory, RankingPageData, RankingRow, ScreenerTemplateSummary, SectorCompanies, SectorCompanyRow, SectorCycleRow, SectorCycleSummary, SectorGrowthSummary, SectorMetricHistory, SectorMonthlyRevenue, SectorStat, SectorStats, SectorDividendSummaryPageData } from '#shared/types/hub'
 
 // Market-wide datasets behind the hub pages（/stock 個股總表, /industry/…, /rank/…, /screener/…）— 2026-09-19, the SEO build. 總經特區的資料在 macro-data.ts（2026-10-08 拆出）。 Same defineCachedFunction rules as stock-data.ts:
 // businessFetch throws → nothing cached; explicit names; stale-while-revalidate. These are the
@@ -729,15 +729,14 @@ export async function getCatalogMetrics(codes: string[]) {
     .map(metric => pickKeys(metric, ['key', 'name', 'nameSuffix', 'nameEn', 'unit', 'sources', 'description', 'limitations', 'misreadings']))
 }
 
-// GET /screener/templates（public）with this app's URL slug attached by template NAME.
+// GET /screener/templates（public）：代稱、哪幾組與「不帶數字」照 officialTemplates（shared/utils/hub-slugs.ts）
 export const getScreenerTemplates = defineCachedFunction(
-  async (): Promise<ScreenerTemplateWithSlug[]> => {
+  async (): Promise<ScreenerTemplateSummary[]> => {
     const response = await businessFetch<{ templates: ScreenerTemplateSummary[] }>('/screener/templates')
     // 列舉值：業務中台 2026-11-24 起輸出小寫（詞彙統一），網站裡一律用大寫（佈景的 cookie、比對都是大寫），在這裡換；送出照舊大寫，上游兩種都收（status；瀏覽器那份在 useScreenerTemplates）
-    return response.templates.map(template => ({ ...template, status: template.status.toUpperCase() as ScreenerTemplateSummary['status'], slug: screenerTemplateSlug(template.name) }))
+    return officialTemplates(response.templates.map(template => ({ ...template, status: template.status.toUpperCase() as ScreenerTemplateSummary['status'] })))
   },
-  // 一小時（2026-12-03，原本 24 小時）：每組帶業務中台 08:00、19:00 重算的 matchCount，網站原本自己每 6 小時數一次（作法 3 起拿掉）
-  { name: 'hub-screener-templates', ...swrCache(TTL_CATALOG, TTL_STATIC) }
+  { name: 'hub-screener-templates-v2', ...swrCache(TTL_CATALOG, TTL_STATIC) }
 )
 
 // /industries 的類股股利統計（2026-09-30）。一次呼叫、34 個類股，不需要扇出。

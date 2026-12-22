@@ -278,6 +278,7 @@ export interface ScreenerTemplateFilter {
 // the subset the hub pages render).
 export interface ScreenerTemplateSummary {
   id: string
+  slug: string
   name: string
   category: string
   description: string
@@ -285,14 +286,6 @@ export interface ScreenerTemplateSummary {
   status: 'AVAILABLE' | 'PENDING'
   pendingReason: string | null
   filters: ScreenerTemplateFilter[]
-  // 今天符合幾檔（業務中台 a726184，2026-12-03 作法 3）：只帶 filters 跑 POST /screener，每週一到週六 08:00、19:00 資料有變才重算，所有人
-  // 讀同一份。null ＝ 還沒算過、pending、或算失敗又沒有上一次的值，畫面不寫檔數
-  matchCount?: number | null
-}
-
-export interface ScreenerTemplateWithSlug extends ScreenerTemplateSummary {
-  // null when the template's name has no entry in SCREENER_TEMPLATE_SLUGS (no page for it).
-  slug: string | null
 }
 
 export interface TaiexPoint {
@@ -443,7 +436,7 @@ export interface HomePageData {
   // 從今天起有除權息、有發放的前四天
   upcoming: { ex: HomeAgendaDay[]; pay: HomeAgendaDay[] } | null
   cells: ExDividendMonthCell[] | null
-  templates: { slug: string; name: string; rule: string; count: number | null }[] | null
+  templates: { slug: string; name: string }[] | null
   coverage: { common: number; etf: number; preferred: number; metrics: number } | null
 }
 

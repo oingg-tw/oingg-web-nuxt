@@ -41,6 +41,10 @@ export interface TabFilterSlot {
 // 名字、不查，結果區說明並給移除的按鈕。只擋查詢、不動帳號裡的存檔：型錄暫時沒有也可能是上游部署的時間差（market.EOD，2026-10-21 被誤刪過）
 export const GONE_FIELD_LABEL = '已下架的條件'
 export const goneSlot = (slots: TabFilterSlot[]) => slots.find(slot => slot.fieldLabel === GONE_FIELD_LABEL)
+// 還沒填數字的條件（2026-12-22，官方範本只帶指標、不帶數字）：有一個沒填就不查——業務中台把沒有上下限的條件當成「有值就算」，會列出一千多家。
+// 結果區換成 ScreenerFillConditions。類別型沒勾的（values 是空陣列）不算條件，照舊略過
+export const blankSlots = (slots: TabFilterSlot[]) =>
+  slots.filter(slot => slot.fieldId !== null && slot.values === undefined && slot.min === null && slot.max === null && slot.fieldLabel !== GONE_FIELD_LABEL)
 
 // 查詢被擋下來（4xx）：上游的理由是寫給工程師的（英文、欄位 id、API 路徑），不給用戶看
 export const SEARCH_REJECTED_TEXT = '查不出結果，請調整條件或欄位後再試'
