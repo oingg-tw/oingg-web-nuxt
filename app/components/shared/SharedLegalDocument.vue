@@ -15,7 +15,12 @@ defineProps<{
 }>()
 const CONTACT_EMAIL = 'ian.chu@oingg.com'
 const { legalName, taxId } = useCompanyInfo()
-const split = (item: string) => { const at = item.indexOf('：'); return [item.slice(0, at + 1), item.slice(at + 1)] }
+const split = (item: string) => { const at = item.indexOf('：'); return [item.slice(0, at + 1), item.slice(at + 1)] as const }
+// 條文裡的網址畫成連結（授權條款、Google 的說明頁）
+const Linked = ({ text }: { text: string }) => text.split(/(https:\/\/[^\s）。]+)/).map((part, index) => index % 2
+  ? h('a', { href: part, target: '_blank', rel: 'noopener noreferrer', class: 'hub-inline-link' }, [part, h('span', { class: 'visually-hidden' }, '（另開新視窗）')])
+  : part)
+Linked.props = ['text']
 </script>
 
 <template>
@@ -27,9 +32,9 @@ const split = (item: string) => { const at = item.indexOf('：'); return [item.s
     <section v-for="(section, index) in sections" :key="section.title" class="app-document__section" :aria-labelledby="`section-${index + 1}`">
       <h2 :id="`section-${index + 1}`" class="app-page__h2">{{ section.title }}</h2>
       <template v-for="(block, blockIndex) in section.blocks" :key="blockIndex">
-        <p v-if="typeof block === 'string'">{{ block }}</p>
+        <p v-if="typeof block === 'string'"><Linked :text="block" /></p>
         <ul v-else>
-          <li v-for="item in block.items" :key="item"><template v-if="block.labelled"><strong>{{ split(item)[0] }}</strong>{{ split(item)[1] }}</template><template v-else>{{ item }}</template></li>
+          <li v-for="item in block.items" :key="item"><template v-if="block.labelled"><strong>{{ split(item)[0] }}</strong><Linked :text="split(item)[1]" /></template><template v-else>{{ item }}</template></li>
         </ul>
       </template>
     </section>

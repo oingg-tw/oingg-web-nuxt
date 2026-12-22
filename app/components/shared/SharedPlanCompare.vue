@@ -29,7 +29,7 @@ const limitOf = (tier: PlanQuotas['tier'], row: (typeof QUOTA_ROWS)[number]) =>
     <tbody>
       <!-- 法規底線（投信投顧法）：付費只能差在能追蹤、儲存多少，分析與資料兩邊一樣——寫在最前面 -->
       <tr>
-        <th scope="row">個股分析、篩選結果、資料來源</th>
+        <th scope="row">個股資料、篩選結果、資料來源</th>
         <td colspan="2">兩個方案完全相同</td>
       </tr>
       <!-- 2026-11-22 投信投顧法自檢（使用者交下的研究報告建議付費賣點旁註明，使用者選「現在就加」） -->
