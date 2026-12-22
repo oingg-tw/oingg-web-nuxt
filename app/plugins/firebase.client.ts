@@ -12,19 +12,30 @@ export default defineNuxtPlugin(() => {
   // 2026-10-18 起還要使用者按過「接受」（useAnalyticsConsent，橫幅在 AppConsentBanner）；當下才按的，按了就載
   // 撤回（拒絕，或頁尾「Cookie 設定」清掉選擇）時已經載入的 GA 要停（setAnalyticsCollectionEnabled 設 ga-disable-<ID>）：只清 cookie 的話，
   // 同一個分頁裡 GA 下一次送出又會放回去（2026-11-09）。setCollection 同步指定，接受後馬上撤回也照順序生效
+  // 網址本身就是鑰匙的頁一律不送（2026-12-22，管理站台校閱隱私權政策時發現，DEV 上量到 page_view 帶著）：分享連結的代碼、信件標頭退訂的 ?t=、
+  // LINE 回呼的 code。GA 記的是整個網址；離開這幾頁之後才載或恢復。新的這種頁要加進 SECRET_URL
+  const SECRET_URL = /^\/(share|newsletter|auth)\//
   const { consent, asks } = useAnalyticsConsent()
   if (asks) {
+    const router = useRouter()
+    let path = ''
     let setCollection: Promise<((enabled: boolean) => void) | null> | null = null
-    const follow = (value: typeof consent.value) => {
-      if (value !== 'granted' && !setCollection) return
+    const follow = () => {
+      const allowed = consent.value === 'granted' && !SECRET_URL.test(path)
+      if (!allowed && !setCollection) return
       setCollection ??= import('firebase/analytics').then(async ({ getAnalytics, isSupported, setAnalyticsCollectionEnabled }) => {
         if (!(await isSupported())) return null
         const analytics = getAnalytics(app)
         return (enabled: boolean) => setAnalyticsCollectionEnabled(analytics, enabled)
       })
-      void setCollection.then(set => set?.(value === 'granted'))
+      void setCollection.then(set => set?.(allowed))
     }
-    onNuxtReady(() => watch(consent, follow, { immediate: true }))
+    onNuxtReady(() => {
+      path = router.currentRoute.value.path
+      watch(consent, follow, { immediate: true })
+      // 在網址換掉之前就先停
+      router.beforeResolve((to) => { path = to.path; follow() })
+    })
   }
 
   // 登入狀態的來源是 modular 的 Auth（2026-10-16 起）。FirebaseUI 只會用 compat API，但 compat 只在打開登入視窗時才載入
