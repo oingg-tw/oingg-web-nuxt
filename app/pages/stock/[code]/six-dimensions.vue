@@ -6,8 +6,7 @@ import type { RadarBreakdown } from '~/utils/six-dimensions'
 // 價值比率、12-10 加估值倍數），各排在上市櫃公司的哪個位置。第一段是雷達圖加六列的表，第二段把每個面向的組成指標攤開（這家公司的數字與它的百分位），
 // 讀者看得出數字怎麼來。
 // 合規（使用者同日）：畫這個不算評等，「因為我沒給買進賣出持有與價位建議」。所以文字只寫位置，不寫強弱好壞、不寫回測報酬；
-// 面向合成的一個數（總分，後來叫整體百分位）2026-12-01 起有過，2026-12-22 投顧法檢查後全站拿掉（使用者：「先拿掉整體，再做自訂」，經管理站台轉達）：
-// 權重是網站定的，合成一個數等於替個股打分數。之後做的是讀者自己挑指標、自己定權重的版本。
+// 總分 2026-12-01 起有（使用者要的，見 six-dimensions.ts 的 profileTotal；之前「不出總分」是使用者在數據中台的決定），12-05 中午拿掉、同日晚上放回。
 // 數字全部是數據中台算好的（radar-breakdown），算法見 app/utils/six-dimensions.ts 開頭
 const route = useRoute()
 const code = computed(() => String(route.params.code))
@@ -31,6 +30,9 @@ const axes = computed(() => sixDimensionAxes(data.value))
 const hasAny = computed(() => axes.value.some(axis => axis.value !== null))
 const asOf = computed(() => data.value?.asOf ?? null)
 const emerging = computed(() => profile.value?.market === 'rotc')
+const total = computed(() => profileTotal(data.value))
+// 上游還沒帶總分那一格的快照（舊的）不畫總分那一列，不寫成「有面向算不出來」
+const hasTotal = computed(() => !!data.value?.total)
 
 const answer = computed(() => {
   if (emerging.value) return '個股輪廓只算上市櫃公司，興櫃公司不在比較範圍裡。'
@@ -104,7 +106,9 @@ const guide = computed(() => [
   // 估值倍數的方向跟名稱相反（2026-12-10，使用者選這個名稱時知道），句子照數據中台型錄說明的第一句。企業價值 ≤ 0 時（2026-12-21 新組成起，數據中台）：
   // 企業價值營收比照舊改讀股價營收比（明細帶 substituteFieldId）；營業現金流那一項換成「在最高 1/5 連續 6 個月」，改用股價營業現金流比排是在指標裡面做的，明細不帶
   '估值倍數是倍數越低、百分位越高（百分位高代表倍數低，跟名稱的方向相反）。企業價值是 0 或負數的公司，企業價值營收比改用股價營收比；「企業價值對營業現金流比在最高 1/5 連續 6 個月」那一項，改用股價營業現金流比來排。',
-  '百分位是位置：0 是最低、100 是最高，同分的公司排在同一個位置。',
+  // 各面向等權（2026-12-08，使用者：「個股輪廓已經可以按照個別指標去篩選了 所以可以把 個股輪廓總分改回為每軸權重鈞等了」；數據中台
+  // formulaVersion 3。12-04～12-07 是迴歸係數）；12-10 加估值倍數後六個各占 1/6（formulaVersion 6）
+  `百分位是位置：0 是最低、100 是最高，同分的公司排在同一個位置。整體百分位是${PROFILE_AXES_TEXT}平均（各占 1/${SIX_DIMENSIONS.length}）之後，再換成在全體裡的百分位；${PROFILE_AXES_TEXT}都有值才算，所以金融保險業與用異業合併格式申報的公司沒有這一格。`,
   '一個面向的組成指標不到一半有值（剛掛牌、歷史資料還不夠長的也算）時，這個面向算不出來，圖上那一個軸不連線。金融保險業，以及用異業合併格式申報財報的公司，只看其中幾個面向：圖上只畫這幾個，其餘在表格寫「不適用」。興櫃公司不在比較範圍裡。',
   '百分位只跟同一天的上市櫃公司相比，不代表股價之後的漲跌。'
 ])
@@ -144,6 +148,15 @@ const guide = computed(() => [
                 <td class="stock-six-dimensions-page__position">
                   <span v-if="axis.value !== null" class="stock-six-dimensions-page__track app-data-mark" aria-hidden="true"><span :style="{ width: `${axis.value}%` }" /></span>
                   <template v-else>{{ sixDimensionNullText(axis.nullReason) }}</template>
+                </td>
+              </tr>
+              <!-- 整體（2026-12-01 起，12-08 前叫總分）：各面向平均後再排一次的百分位。放在最後一列、字加粗，同全站表格的合計列 -->
+              <tr v-if="hasTotal" class="stock-six-dimensions-page__total">
+                <th scope="row">整體</th>
+                <td class="seo-table__num">{{ percentileLabel(total.value, total.nullReason) }}</td>
+                <td class="stock-six-dimensions-page__position">
+                  <span v-if="total.value !== null" class="stock-six-dimensions-page__track app-data-mark" aria-hidden="true"><span :style="{ width: `${total.value}%` }" /></span>
+                  <template v-else>{{ profileTotalNullText(total.nullReason) }}</template>
                 </td>
               </tr>
             </tbody>
@@ -259,6 +272,10 @@ const guide = computed(() => [
   top: -4px;
   bottom: -4px;
   border-left: 2px dashed var(--el-text-color-secondary);
+}
+
+.stock-six-dimensions-page__total > * {
+  font-weight: 600;
 }
 
 /* 算不出來的原因寫在位置那一欄與分組列，句子可以折行（表格的格子預設不折）；這一欄吃掉剩下的寬度，面向與百分位照內容寬 */

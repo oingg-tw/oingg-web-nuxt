@@ -2,7 +2,6 @@
 // 上游改名（例如等著要改名的那 9 支）時這支會先紅。Run: 本機 dev（:3000）開著，node scripts/check-replaced-metrics.mjs
 import assert from 'node:assert/strict'
 import { PICKER_REMOVED_METRICS, PICKER_UNLISTED_METRICS, REPLACED_METRICS, SCORE_METRICS, SIX_DIMENSION_METRICS, pickerHides, replacedField, replacedFields } from '../app/utils/replaced-metrics.ts'
-import { RETIRED_METRICS } from '../shared/utils/metric-pages.ts'
 
 // 挑選器：分數照單位判斷，有常用範圍才列（2026-12-21：新的 0／1 分數不在 SCORE_METRICS 那張表也要藏）
 assert.equal(pickerHides({ key: 'weeklyMacdDifPositive', unit: '分' }), true)
@@ -35,8 +34,8 @@ for (const { key, fields } of templates) assert.deepEqual(replacedFields(fields)
 // 只藏不換的指標也不留在官方範本裡（2026-11-10，使用者選「請業務中台拿掉這些範本」）：挑選器加不回來的條件與欄位，範本也不該帶。紅了要請業務中台改
 const unlisted = field => PICKER_UNLISTED_METRICS.includes(field.split('.')[0])
 for (const { key, fields } of templates) assert.ok(!fields.some(unlisted), `官方欄位範本 ${key} 用到藏起來的指標：${fields.filter(unlisted).join('、')}`)
-// 個股輪廓的六個面向能自己挑，但不當任何預設（2026-12-05 使用者：「不要讓它是任何情況的預設值」）；整體 2026-12-22 起網站停讀，範本也不能帶
-const profileMetric = field => [...RETIRED_METRICS, ...SIX_DIMENSION_METRICS].includes(field.split('.')[0])
+// 個股輪廓的總分與五個面向能自己挑，但不當任何預設（總分 2026-12-05 使用者：「不要讓它是任何情況的預設值」；五個面向 12-07 放回挑選器時同一條）
+const profileMetric = field => ['profileTotalPercentile', ...SIX_DIMENSION_METRICS].includes(field.split('.')[0])
 // 觀察清單與持股指標檢視的普通股「基本欄位」＝篩選的總覽，一模一樣（2026-12-08 起收盤價也在，觀察清單沒有固定欄）：範本改了這裡跟著改
 const { COMMON_BASIC_FIELDS } = await import('../app/composables/watchlist/useWatchlistColumns.ts')
 const overview = templates.find(template => template.key === 'overview')

@@ -1,7 +1,7 @@
 // 個股輪廓（app/utils/six-dimensions.ts）：固定的軸序、雷達圖的座標（缺值的軸不連線）、答句。
 // Run: node scripts/check-six-dimensions.mjs（pnpm selfcheck 會跑）
 import assert from 'node:assert/strict'
-import { PROFILE_AXES_TEXT, SIX_DIMENSIONS, percentileLabel, percentileText, radarGeometry, radarSlot, sixDimensionAxes, sixDimensionChartAxes, sixDimensionMissingLabel, sixDimensionNullText, sixDimensionScopeNote, sixDimensionScopeText, sixDimensionsAnswer, sixDimensionsAriaLabel, axisUsingPage } from '../app/utils/six-dimensions.ts'
+import { PROFILE_AXES_TEXT, SIX_DIMENSIONS, percentileLabel, percentileText, radarGeometry, radarSlot, sixDimensionAxes, sixDimensionChartAxes, sixDimensionMissingLabel, sixDimensionNullText, sixDimensionScopeNote, sixDimensionScopeText, sixDimensionsAnswer, sixDimensionsAriaLabel, profileTotal, profileTotalNullText, axisUsingPage } from '../app/utils/six-dimensions.ts'
 
 const axis = (metricCode, value, nullReason = null) => ({ metricCode, value, nullReason, components: [] })
 // 上游的順序亂掉、多給（舊快取裡的 valuePercentile、不認得的）、少給一支：照固定的六個軸排，多的不畫，沒有的當沒有值
@@ -130,6 +130,15 @@ assert.equal(sixDimensionsAnswer(sample.map(item => ({ ...item, value: 50 })), n
 assert.equal(sixDimensionsAnswer(sample.map(item => ({ ...item, value: null })), '2026-11-26'), null)
 // 同分時最高取前面的軸、最低也取前面的，不會同一個
 assert.equal(sixDimensionsAnswer([{ label: '成長動能', value: 80 }, { label: '價格趨勢', value: 80 }, { label: '財務安全', value: 20 }, { label: '股東回饋', value: 20 }], null), '六個面向裡，成長動能的百分位 80，最高；財務安全的百分位 20，最低。')
+
+// 總分（2026-12-01；2026-12-08 起各面向等權，12-10 起六個）：數據中台的 total，每個面向都有值才有；上游沒帶這一格是 null
+const total = (value, nullReason = null) => ({ total: { metricCode: 'profileTotalPercentile', value, nullReason } })
+assert.deepEqual(profileTotal(total(72.35)), { value: 72.35, nullReason: null })
+assert.deepEqual(profileTotal(total(null, 'not_applicable_industry')), { value: null, nullReason: 'not_applicable_industry' })
+assert.deepEqual(profileTotal({}), { value: null, nullReason: null })
+assert.deepEqual(profileTotal(null), { value: null, nullReason: null })
+assert.equal(profileTotalNullText('not_applicable_industry'), '依產業或財報格式')
+assert.equal(profileTotalNullText('insufficient_history'), '有面向算不出來')
 
 assert.equal(sixDimensionsAriaLabel('範例', financial), '範例個股輪廓雷達圖：成長動能 82、價格趨勢 91、體質改善 不適用、財務安全 不適用、股東回饋 38、估值倍數 不適用')
 assert.equal(sixDimensionsAriaLabel('範例', sample.map(item => (item.label === '體質改善' ? { ...item, value: null, nullReason: 'missing_input' } : item))), '範例個股輪廓雷達圖：成長動能 82、價格趨勢 91、體質改善 無法計算、財務安全 23、股東回饋 38、估值倍數 55')

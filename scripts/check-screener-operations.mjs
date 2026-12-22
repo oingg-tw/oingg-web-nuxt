@@ -183,7 +183,7 @@ for (const [label, group, addName] of [['我的篩選', savedGroup, '新增篩�
     await page.locator('.indicator-dialog__search input').fill('個股輪廓')
     await page.waitForTimeout(400)
     const profileFound = await page.locator('.indicator-dialog__item:visible', { hasText: '個股輪廓' }).count()
-    expect('條件', '搜「個股輪廓」找得到六個面向', profileFound === 6, `${profileFound} 支`)
+    expect('條件', '搜「個股輪廓」找得到面向與整體', profileFound >= 7, `${profileFound} 支`)
     await page.locator('.indicator-dialog__search input').fill('')
     await page.waitForTimeout(300)
     await page.locator('.indicator-dialog__category').first().click()

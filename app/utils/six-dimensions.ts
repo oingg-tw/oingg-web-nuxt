@@ -31,6 +31,8 @@ export interface RadarBreakdown {
   symbol: string
   asOf: string | null
   axes: RadarAxis[]
+  // 總分（2026-12-01，見 profileTotal）。上游還沒帶這一格的快照沒有它
+  total?: { metricCode: string; value: number | null; nullReason: string | null } | null
 }
 
 // 軸的順序與名稱固定（詞彙表「個股輪廓」那一列）：每家公司的形狀才比得起來。上游多給的不畫、少給的當沒有值。
@@ -127,6 +129,21 @@ const NULL_TEXTS = new Map([
   ['missing_input', '組成指標不到一半有值']
 ])
 export const sixDimensionNullText = (nullReason: string | null | undefined): string => NULL_TEXTS.get(nullReason ?? '') ?? ''
+
+// 總分（2026-12-01，使用者：「希望六面向可以合成數字，放在篩選，也放在個股輪廓卡片標題右邊當作總分」；12-05 中午拿掉，同日晚上放回：「還是把
+// 個股輪廓的加權總分放回來。但是不要讓它是任何情況的預設值就好」，選了四個地方全部放回，個股輪廓卡片拿出指標速覽的預設）：數據中台把各個面向平均，再換成
+// 上市櫃全體的百分位（radar-breakdown 的 total；篩選欄位 profileTotalPercentile.EOD）。所以它也是百分位、同分取中間，畫面寫「總分 N」、取整數。
+// 權重：2026-12-10 起六個面向各占 1/6（加估值倍數，數據中台 formulaVersion 6）；2026-12-08 起五個面向各占 1/5（使用者：「個股輪廓已經可以按照個別指標去篩選了 所以可以把 個股輪廓總分改回為每軸權重鈞等了」，數據中台 formulaVersion 3）；
+// 12-04～12-07 是迴歸係數（a0cb752d），更早是六個面向等權。頁面的定義寫這一句。
+// 每個面向都有值才有：金融保險業與異業合併格式的公司是 not_applicable_industry（三個面向的平均跟六個的不是同一把尺）；
+// 其餘是缺了哪個面向，原因上面那幾列已經寫了，這一格只說有面向算不出來
+// 2026-12-22 投顧法檢查時拿掉過，使用者當天：「輪廓總分拿掉就變難用了，不能只是把它藏在某個地方嗎？」只留兩個要自己去找的地方：篩選打字搜尋才出現
+//（PICKER_SEARCH_ONLY_METRICS），個股輪廓頁表格最後一列「整體」。速覽卡片標題、答句與 description 不寫
+export function profileTotal(breakdown: Pick<RadarBreakdown, 'total'> | null | undefined): { value: number | null; nullReason: string | null } {
+  const value = breakdown?.total?.value
+  return typeof value === 'number' && Number.isFinite(value) ? { value, nullReason: null } : { value: null, nullReason: breakdown?.total?.nullReason ?? null }
+}
+export const profileTotalNullText = (nullReason: string | null | undefined): string => (nullReason === NOT_APPLICABLE ? sixDimensionNullText(NOT_APPLICABLE) : '有面向算不出來')
 
 // 第 k 個軸在半徑 r 的座標：第一個軸在正上方，順時針；原點是圖的中心
 function radarPoint(k: number, r: number, count: number): [number, number] {
