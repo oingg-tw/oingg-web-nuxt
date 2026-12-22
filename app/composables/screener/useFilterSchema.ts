@@ -109,6 +109,8 @@ export interface Metric {
   rangePresets?: RangePreset[]
   // 一格的值可能是好幾個選項用「、」串起來（已經持有的帳戶名稱）：欄寬照全部選項串起來估
   joinedOptions?: boolean
+  // 在分類底下屬於哪個小標（MetricCategory.sections 其中一個）；沒分段的分類沒有
+  section?: string
 }
 
 export interface MetricCategory {
@@ -117,6 +119,8 @@ export interface MetricCategory {
   metrics: Metric[]
   // Same semantics as MetricField.sort, scoped to sibling categories (top-level).
   sort: number
+  // 小標的名稱，照要畫的順序（2026-12-22，數據中台的 section）；只有指標多的分類才有
+  sections?: string[]
 }
 
 export interface MetricCatalog {

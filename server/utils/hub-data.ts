@@ -633,15 +633,26 @@ type LooseRecord = Record<string, unknown>
 const pickKeys = (source: LooseRecord, keys: readonly string[]) =>
   Object.fromEntries(keys.filter(key => source[key] != null).map(key => [key, source[key]]))
 
+// 分類底下的小標（2026-12-22，數據中台每支指標的 section）：順序寫在分類上一次，指標只帶名稱。每支各帶一份 { key, displayName, order }
+// 的話，每一頁的 payload 都多兩百個物件
+interface CatalogSection { key: string, displayName: string, order: number }
+function catalogSections(metrics: LooseRecord[]): { sections?: string[] } {
+  const sections = metrics.flatMap(metric => (metric.section as CatalogSection | null | undefined) ?? []).sort((a, b) => a.order - b.order)
+  return sections.length ? { sections: [...new Set(sections.map(section => section.displayName))] } : {}
+}
+
 export const getFilterSchemaCatalog = defineCachedFunction(
   async () => {
     const catalog = await getMetricsCatalog()
     return {
       categories: (catalog.categories as LooseRecord[]).map(category => ({
         ...pickKeys(category, ['key', 'name', 'sort']),
+        ...catalogSections(category.metrics as LooseRecord[]),
         metrics: (category.metrics as LooseRecord[]).map((metric) => {
           const badge = metric.badge as LooseRecord | null | undefined
+          const section = (metric.section as CatalogSection | null | undefined)?.displayName
           return {
+            ...(section ? { section } : {}),
             // 長文字不帶（2026-11-13，PageSpeed 第二階段）：英文名、搜尋別名、說明、參考網址、期別的說明與別名占這份的 70 KB，每一頁的
             // payload 都有，卻只有挑指標的面板（打開時）和幾頁的定義段在讀——它們改讀 getMetricTexts（/api/hub/metric-texts）
             ...pickKeys(metric, ['key', 'name', 'nameSuffix', 'unit', 'sort', 'sources', 'kind', 'options']),
@@ -663,7 +674,8 @@ export const getFilterSchemaCatalog = defineCachedFunction(
   // -v6：2026-11-27 徽章門檻多帶 warning.description；-v8：2026-12-07 跟著 hub-metrics-catalog-v4 換（常用範圍的新出處與 F 分數的選項）；
   // -v9：同日常用範圍的出處拿掉本站回測（網站暫時處理）；-v10：12-08 數據中台改好上游（1f213caf），暫時處理刪掉，跟著 hub-metrics-catalog-v5 換
   // -v11：2026-12-09 多帶 replacedBy（只差年數的 21 支合成 6 支，挑選器藏舊的；12-10 舊的 21 支與 replacedBy 都從型錄拿掉，不再帶）
-  { name: 'hub-filter-schema-v11', ...swrCache(TTL_CATALOG, TTL_STATIC) }
+  // -v12：2026-12-22 多帶分類的小標（sections 與每支的 section）
+  { name: 'hub-filter-schema-v12', ...swrCache(TTL_CATALOG, TTL_STATIC) }
 )
 
 // 精簡目錄拿掉的長文字，以指標代號為鍵（2026-11-13，/api/hub/metric-texts）：挑指標的面板在頁面閒下來時抓整份（搜尋英文名、別名，

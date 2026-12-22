@@ -423,8 +423,9 @@ function displayLabel(column: ScreenerResultTableColumn) {
   return showPeriod.value || LOOKBACK_FIELD.test(column.field) ? column.label : column.label.replace(props.periodSuffix ?? /（[^（）]*）$/, '')
 }
 // 畫面上的欄名：尾巴的月份（ETF 的「規模 2026-11」）不從連字號斷成兩行，數字也不跟後面的單位分開（2026-12-22，使用者：「股價淨值比河流圖（5年）」
-// 斷成「…（5」換行「年）」；「（」不能放行尾，所以整段「（5年）」換到下一行）。用看不見的 U+2060 黏住，只放在表頭與卡片上，匯出與選單照原樣
-const shownLabel = (column: ScreenerResultTableColumn) => displayLabel(column).replace(/-(?=\d\d$)/, '\u2060-\u2060').replace(/(\d)(?=[\u3400-\u9fff])/g, '$1\u2060')
+// 斷成「…（5」換行「年）」；「（」不能放行尾，所以整段「（5年）」換到下一行）。用看不見的 U+2060 黏住，中間本來有空白的
+// （「RSI（14 日）」）換成不斷行的空白。只放在表頭與卡片上，匯出與選單照原樣
+const shownLabel = (column: ScreenerResultTableColumn) => displayLabel(column).replace(/-(?=\d\d$)/, '\u2060-\u2060').replace(/(\d)( ?)(?=[\u3400-\u9fff])/g, (_, digit: string, space: string) => `${digit}${space && '\u00a0'}\u2060`)
 // 表頭在「：」處換行、畫面上不寫冒號（讀屏器照念）（2026-12-22，使用者選乙：「個股輪廓：成長動能」原本斷成「個股輪／廓：成長／動能」。
 // 數字欄一行只放得下 4 個字，「個股輪廓：」連冒號 5 個字，冒號又不能放行首）。只有表頭，卡片與選單照原樣
 const headBreak = (column: ScreenerResultTableColumn): [string, string] | null => {

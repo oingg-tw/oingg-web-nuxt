@@ -163,6 +163,19 @@ for (const [label, group, addName] of [['我的篩選', savedGroup, '新增篩�
     const metrics = await page.locator('.indicator-dialog__metric').count()
     expect('條件', '挑選器有指標', metrics > 0, `${metrics} 支`)
 
+    // 分類底下的小標（2026-12-22，數據中台的 section）：名稱與順序照型錄，換分類清單回到第一支
+    const catalog = await (await fetch(`${baseUrl}/api/hub/filter-schema`)).json()
+    const sectioned = catalog.categories.filter(category => category.sections)
+    expect('條件', '型錄有帶小標的分類', sectioned.length > 0, sectioned.map(category => category.name).join('、'))
+    for (const category of sectioned) {
+      await page.locator('.indicator-dialog__metrics').evaluate((list) => { list.scrollTop = 600 })
+      await page.locator('.indicator-dialog__category', { hasText: category.name }).click()
+      await page.waitForTimeout(200)
+      const shown = await page.locator('.indicator-dialog__section').allTextContents()
+      const top = await page.locator('.indicator-dialog__metrics').evaluate(list => list.scrollTop)
+      expect('條件', `「${category.name}」的小標照型錄的順序`, shown.length > 1 && shown.join() === category.sections.filter(name => shown.includes(name)).join() && top === 0, `${shown.join('、')}；捲動 ${top}`)
+    }
+
     // 個股輪廓只在打字搜尋時出現（2026-12-22，使用者：「從型錄中隱藏，讓它只有打字搜尋時會顯示」）：瀏覽基本資料沒有，搜得到
     await page.locator('.indicator-dialog__category', { hasText: '基本資料' }).click()
     const profileRows = await page.locator('.indicator-dialog__metric-label', { hasText: '個股輪廓' }).count()

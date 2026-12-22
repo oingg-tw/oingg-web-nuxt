@@ -77,11 +77,20 @@ const browseCategories = computed(() => sortedCategories.value
   .map(category => ({ ...category, metrics: category.metrics.filter(metric => !PICKER_SEARCH_ONLY_METRICS.includes(metric.key)) }))
   .filter(category => category.metrics.length))
 
+// 指標多的分類分成幾段，每段一個小標（2026-12-22，使用者：「新增欄位 的型錄 打散重組會比較有利用戶找到他想要的指標或是因子嗎?」，
+// 「型錄案照建議」；小標與順序是數據中台的 section）。只是清單裡的標題，不多一層點擊。沒有小標的排在最後，不會不見
+const sectionsOf = (category?: MetricCategory) => [...(category?.sections ?? []), undefined]
+  .map(name => ({ name, metrics: bySort(category?.metrics.filter(metric => metric.section === name) ?? []) }))
+  .filter(section => section.metrics.length)
+const firstMetricOf = (category?: MetricCategory) => sectionsOf(category)[0]?.metrics[0]
+
 const activeCategoryKey = ref<string | undefined>(browseCategories.value[0]?.key)
-const activeMetricKey = ref<string | undefined>(bySort(browseCategories.value[0]?.metrics ?? [])[0]?.key)
+const activeMetricKey = ref<string | undefined>(firstMetricOf(browseCategories.value[0])?.key)
 
 const activeCategory = computed(() => browseCategories.value.find(category => category.key === activeCategoryKey.value))
-const activeMetrics = computed(() => bySort(activeCategory.value?.metrics ?? []))
+const activeSections = computed(() => sectionsOf(activeCategory.value))
+const activeMetrics = computed(() => activeSections.value.flatMap(section => section.metrics))
+const sectionId = useId()
 const activeMetric = computed(() => activeMetrics.value.find(metric => metric.key === activeMetricKey.value))
 
 watch(
@@ -156,7 +165,7 @@ watch(
     const searchOnly = location && PICKER_SEARCH_ONLY_METRICS.includes(location.metricKey) ? sortedCategories.value.flatMap(category => category.metrics).find(metric => metric.key === location.metricKey) : undefined
     searchQuery.value = searchOnly ? metricDisplayName(searchOnly) : ''
     activeCategoryKey.value = (searchOnly ? undefined : location?.categoryKey) ?? browseCategories.value[0]?.key
-    activeMetricKey.value = (searchOnly ? undefined : location?.metricKey) ?? bySort(browseCategories.value[0]?.metrics ?? [])[0]?.key
+    activeMetricKey.value = (searchOnly ? undefined : location?.metricKey) ?? firstMetricOf(browseCategories.value[0])?.key
     await revealActive()
   },
   { immediate: true }
@@ -394,6 +403,8 @@ function hasSubItems(metric: Metric): boolean {
 // 分類與指標兩個清單只在沒有搜尋時出現，點的一定是目前這個分類底下的指標
 function selectCategory(key: string) {
   activeCategoryKey.value = key
+  // 換分類時清單回到最上面（第一支），不留在上一個分類捲到的位置
+  revealActive()
 }
 
 function selectMetric(key: string) {
@@ -454,25 +465,33 @@ function selectIndicator(entry: IndicatorEntry) {
 
       <div v-show="!searching" class="indicator-dialog__metrics" :class="{ 'indicator-dialog__metrics--expanded': !showItemsColumn }">
         <div
-          v-for="metric in activeMetrics"
-          :key="metric.key"
-          class="indicator-dialog__metric"
-          :class="{ 'is-active': !searchQuery && activeMetricKey === metric.key }"
-          :aria-current="!searchQuery && activeMetricKey === metric.key ? 'true' : undefined"
-          role="button"
-          tabindex="0"
-          @click="selectMetric(metric.key)"
-          @keydown.enter.prevent="selectMetric(metric.key)"
-          @keydown.space.prevent="selectMetric(metric.key)"
+          v-for="(section, index) in activeSections"
+          :key="section.name ?? ''"
+          :role="section.name ? 'group' : undefined"
+          :aria-labelledby="section.name ? `${sectionId}-${index}` : undefined"
         >
-          <span class="indicator-dialog__metric-label">{{ metricDisplayName(metric) }}</span>
-          <!-- 2026-10-06 同一天兩次精簡：先拿掉公式（𝑓），再拿掉說明（ⓘ）（「我希望把 info icon 拿掉。有子分類的
-               改用一個 icon 標示，這樣 UIUX 比較順」）。公式與說明都在 /metrics/{code} 指標說明頁上。
-               箭頭只在有下一層時出現；螢幕閱讀器另外念「有子項目」。 -->
-          <template v-if="hasSubItems(metric)">
-            <el-icon class="indicator-dialog__metric-more" aria-hidden="true"><ArrowRight /></el-icon>
-            <span class="visually-hidden">，有子項目</span>
-          </template>
+          <p v-if="section.name" :id="`${sectionId}-${index}`" class="indicator-dialog__section">{{ section.name }}</p>
+          <div
+            v-for="metric in section.metrics"
+            :key="metric.key"
+            class="indicator-dialog__metric"
+            :class="{ 'is-active': !searchQuery && activeMetricKey === metric.key }"
+            :aria-current="!searchQuery && activeMetricKey === metric.key ? 'true' : undefined"
+            role="button"
+            tabindex="0"
+            @click="selectMetric(metric.key)"
+            @keydown.enter.prevent="selectMetric(metric.key)"
+            @keydown.space.prevent="selectMetric(metric.key)"
+          >
+            <span class="indicator-dialog__metric-label">{{ metricDisplayName(metric) }}</span>
+            <!-- 2026-10-06 同一天兩次精簡：先拿掉公式（𝑓），再拿掉說明（ⓘ）（「我希望把 info icon 拿掉。有子分類的
+                 改用一個 icon 標示，這樣 UIUX 比較順」）。公式與說明都在 /metrics/{code} 指標說明頁上。
+                 箭頭只在有下一層時出現；螢幕閱讀器另外念「有子項目」。 -->
+            <template v-if="hasSubItems(metric)">
+              <el-icon class="indicator-dialog__metric-more" aria-hidden="true"><ArrowRight /></el-icon>
+              <span class="visually-hidden">，有子項目</span>
+            </template>
+          </div>
         </div>
       </div>
 
@@ -587,6 +606,24 @@ function selectIndicator(entry: IndicatorEntry) {
   border-radius: 8px;
   font-size: 1rem;
   cursor: pointer;
+}
+
+/* 小標黏在清單上緣：一段常常比清單長（資產負債結構 24 支、清單只看得到 3 列半），捲到中間仍看得到在哪一段。
+   scroll-padding 讓鍵盤移到的那一列不會躲在小標底下 */
+.indicator-dialog__section {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 8px 10px 4px;
+  background: var(--el-dialog-bg-color);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--el-text-color-secondary);
+}
+
+.indicator-dialog__metrics {
+  scroll-padding-top: 2rem;
 }
 
 /* 只有大分類有前置 icon（使用者指定）；有子項目的指標帶一個 ›。標籤可以換行（2026-10-08，原本 nowrap＋省略號：被截掉的
