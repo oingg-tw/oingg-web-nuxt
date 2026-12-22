@@ -653,6 +653,8 @@ export const getFilterSchemaCatalog = defineCachedFunction(
           const section = (metric.section as CatalogSection | null | undefined)?.displayName
           return {
             ...(section ? { section } : {}),
+            // 沒有計算依據的才寫（少數）：格子要知道這一支有沒有照型錄自動開的頁（autoMetricTimeframe）
+            ...(metric.hasProvenance === false ? { hasProvenance: false } : {}),
             // 長文字不帶（2026-11-13，PageSpeed 第二階段）：英文名、搜尋別名、說明、參考網址、期別的說明與別名占這份的 70 KB，每一頁的
             // payload 都有，卻只有挑指標的面板（打開時）和幾頁的定義段在讀——它們改讀 getMetricTexts（/api/hub/metric-texts）
             ...pickKeys(metric, ['key', 'name', 'nameSuffix', 'unit', 'sort', 'sources', 'kind', 'options']),
@@ -674,8 +676,8 @@ export const getFilterSchemaCatalog = defineCachedFunction(
   // -v6：2026-11-27 徽章門檻多帶 warning.description；-v8：2026-12-07 跟著 hub-metrics-catalog-v4 換（常用範圍的新出處與 F 分數的選項）；
   // -v9：同日常用範圍的出處拿掉本站回測（網站暫時處理）；-v10：12-08 數據中台改好上游（1f213caf），暫時處理刪掉，跟著 hub-metrics-catalog-v5 換
   // -v11：2026-12-09 多帶 replacedBy（只差年數的 21 支合成 6 支，挑選器藏舊的；12-10 舊的 21 支與 replacedBy 都從型錄拿掉，不再帶）
-  // -v12：2026-12-22 多帶分類的小標（sections 與每支的 section）
-  { name: 'hub-filter-schema-v12', ...swrCache(TTL_CATALOG, TTL_STATIC) }
+  // -v12：2026-12-22 多帶分類的小標（sections 與每支的 section）；-v13：同日多帶 hasProvenance: false
+  { name: 'hub-filter-schema-v13', ...swrCache(TTL_CATALOG, TTL_STATIC) }
 )
 
 // 精簡目錄拿掉的長文字，以指標代號為鍵（2026-11-13，/api/hub/metric-texts）：挑指標的面板在頁面閒下來時抓整份（搜尋英文名、別名，
@@ -690,13 +692,20 @@ export const getMetricTexts = defineCachedFunction(
           const text = pickKeys(field, ['description', 'aliases'])
           return Object.keys(text).length ? [[field.key as string, text]] : []
         }))
-        texts[metric.key as string] = { ...pickKeys(metric, ['nameEn', 'searchAliases', 'description', 'referenceUrl']), ...(Object.keys(fields).length ? { fields } : {}) }
+        const auto = autoMetricTimeframe({ key: metric.key as string, timeframes: (metric.fields as LooseRecord[]).map(field => field.period as string), provenance: metric.hasProvenance !== false })
+        texts[metric.key as string] = {
+          ...pickKeys(metric, ['nameEn', 'searchAliases', 'description', 'referenceUrl']),
+          ...(Object.keys(fields).length ? { fields } : {}),
+          // 照型錄自動開頁的（不在指標總覽的目錄裡）：指標總覽搜尋時要名稱才列得出來
+          ...(auto ? { autoPage: [metric.nameSuffix, metric.name].filter(Boolean).join(' ') } : {})
+        }
       }
     }
     return texts
   },
   // -v2：2026-12-09 跟著 hub-metrics-catalog-v6 換（合成的 6 支要有說明與別名）
-  { name: 'hub-metric-texts-v2', ...swrCache(TTL_CATALOG, TTL_STATIC) }
+  // -v3：2026-12-22 多帶 autoPage
+  { name: 'hub-metric-texts-v3', ...swrCache(TTL_CATALOG, TTL_STATIC) }
 )
 
 // 每支指標有哪些期別、有沒有計算依據（2026-12-20 只有單季那一半，12-22 補齊）：指標頁先看這份再讀，沒有的不打（上游回 400，管理站記成一筆

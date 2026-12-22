@@ -145,7 +145,9 @@ function provenanceProblem(ssr, route) {
   const value = row.match(/<td[^>]*>([\s\S]*?)<\/td>/)?.[1].replace(/<[^>]+>/g, '').trim() ?? ''
   if (['無法計算', '不適用', '尚無資料', '－'].includes(value)) return `result without a value: ${value}`
   const timeframe = METRIC_PAGES.find(page => `/${page.slug}` === route)?.timeframe
-  const fits = timeframe === 'FY' ? /^\d{4} 年（年度）$/.test(period) : !/^\d{4} 年（/.test(period)
+  // 照型錄自動開的頁（不在登記表）：結果列的期別就是答句寫的資料期間
+  const answered = visibleText(ssr).match(/資料期間\s*(\d{4}(?: Q\d| 年))/)?.[1]
+  const fits = !timeframe ? !answered || period.startsWith(answered) : timeframe === 'FY' ? /^\d{4} 年（年度）$/.test(period) : !/^\d{4} 年（/.test(period)
   return fits ? null : `result period ${period} on a ${timeframe} page`
 }
 

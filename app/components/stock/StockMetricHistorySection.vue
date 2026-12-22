@@ -29,7 +29,7 @@ const props = defineProps<{
 // 兩種都有：興櫃時只有半年報，近四季湊不滿）都不可能有值。同日先試過寫「上市櫃前沒有股價」，使用者：「連 上市櫃前沒有股價 這個都
 // 別顯示 直接隱藏多餘的row」。這些列都在最舊的那一端，拿掉不會在中間留缺口（中間的缺期照留，2026-10-13）
 // 列最新一期往回 5 年（historyTableRows 照日曆算，2026-11-24：伺服器給 20 期，半年報的公司 20 期是六、七年）
-const points = computed(() => metricHistoryPoints(historyTableRows(props.entries).reverse(), props.metricCode).filter(entry =>
+const points = computed(() => metricHistoryPoints(historyTableRows(props.entries).reverse(), props.metricCode, props.timeframe).filter(entry =>
   !(props.listedOn && entry.point?.value === null && (entry.point.knowledgeDate ?? '') < props.listedOn)))
 const text = computed(() => {
   const list = points.value
@@ -72,7 +72,8 @@ const rows = computed(() => {
       <thead>
         <tr>
           <th scope="col">期別</th>
-          <th scope="col" class="seo-table__num">{{ topic }}{{ unit ? `（${unit}）` : '' }}</th>
+          <!-- 名稱長的（企業價值對息稅折舊攤銷前盈餘比）在欄裡折行：表頭預設只在標點斷，320 寬時一欄就超出畫面 -->
+          <th scope="col" class="seo-table__num" :class="{ 'seo-table__text': topic.length > 10 }">{{ topic }}{{ unit ? `（${unit}）` : '' }}</th>
           <th v-for="i in partColumns" :key="partCodes![i]" scope="col" class="seo-table__num">{{ partNames?.[i] ?? partCodes![i] }}{{ unit ? `（${unit}）` : '' }}</th>
           <th scope="col">財報公告日</th>
         </tr>

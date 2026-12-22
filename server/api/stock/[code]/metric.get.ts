@@ -23,7 +23,8 @@ export default defineEventHandler(async (event): Promise<StockMetricPageResponse
   const code = requireListedSymbol(event)
 
   const slug = getQuery(event).slug
-  const metricPage = typeof slug === 'string' ? findMetricPage(slug) : null
+  if (typeof slug !== 'string') throw createError({ statusCode: 404, statusMessage: 'unknown metric page' })
+  const metricPage: MetricPageDefinition | null = findMetricPage(slug) ?? await autoMetricPage(slug, getQuery(event).period)
   if (!metricPage) throw createError({ statusCode: 404, statusMessage: 'unknown metric page' })
 
   // The Q fetch is now UNCONDITIONAL (2026-09-21,「文案上單季優先」) — it used to run only for a
@@ -45,7 +46,8 @@ export default defineEventHandler(async (event): Promise<StockMetricPageResponse
     const metrics = await support
     return metrics ? codes.filter(metricCode => metrics[metricCode]?.timeframes.includes(timeframe)) : codes
   }
-  const quarterlyRequest = [metricPage.metricCode, ...holdingCodes, ...(metricPage.quarterlyGrowthMetricCode ? [metricPage.quarterlyGrowthMetricCode] : []), ...(metricPage.partsOnPage ? metricPage.partMetricCodes ?? [] : [])]
+  // 照型錄自動開的頁點的是年度、N 年期時不讀單季：答句與歷年表講的就是點進來的那個期別
+  const quarterlyRequest = metricPage.auto && metricPage.timeframe !== 'TTM' && metricPage.timeframe !== 'Q' ? [] : [metricPage.metricCode, ...holdingCodes, ...(metricPage.quarterlyGrowthMetricCode ? [metricPage.quarterlyGrowthMetricCode] : []), ...(metricPage.partsOnPage ? metricPage.partMetricCodes ?? [] : [])]
   const provenanceOf = async (metricCode: string) => {
     const metrics = await support
     return metrics && !metrics[metricCode]?.provenance ? null : cachedMetricProvenance(code, metricCode, metricPage.timeframe)
@@ -92,3 +94,9 @@ export default defineEventHandler(async (event): Promise<StockMetricPageResponse
   // 描述的不是這一頁的期別就不用（上游給不了要的期別時會回別的期別）：表格只能描述頁面講的那個數字
   return { symbol: code, slug: metricPage.slug, series, quarterly, provenance: drawnProvenance?.timeframe === metricPage.timeframe ? drawnProvenance : null, riverLatest }
 })
+
+// 不在登記表的：照型錄自動開的頁（findAutoMetric）。型錄讀不到就往上丟（5xx），不回 404：不知道有沒有這一頁
+async function autoMetricPage(slug: string, period: unknown): Promise<MetricPageDefinition | null> {
+  const auto = findAutoMetric(slug, Object.entries(await getMetricSupport()).map(([key, support]) => ({ key, ...support })), period)
+  return auto && { slug, topic: slug, titleKeywords: slug, auto: true, ...auto }
+}

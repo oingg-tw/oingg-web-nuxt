@@ -63,6 +63,8 @@ export function useMetricHistoryChartOption(
       yAxis: {
         type: 'value',
         name: unit.value,
+        // 上百萬的刻度寫 萬／億／兆（市值、銀行的資產總額），不寫一長串零
+        ...(values.value.some(value => Math.abs(value) >= 1e6) ? { axisLabel: { formatter: (value: number) => formatSignificantDigits(value, 4) } } : {}),
         ...logAxis.value,
         ...bounds.value
       },

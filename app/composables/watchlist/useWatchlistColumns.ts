@@ -52,8 +52,9 @@ export function useWatchlistColumnCatalog() {
   const categoriesOf = (kind: WatchlistKind) => withoutHeld(kind === 'common' ? withSectorCondition(schema.value.categories, []) : sources[kind].categories.value)
   const basicColumns = (kind: WatchlistKind) => (kind === 'common' ? COMMON_BASIC_FIELDS.map(field => columnOf(kind, field)) : sources[kind].defaultColumns.filter(field => belongsTo(kind, field)).map(field => columnOf(kind, field)))
   // 名稱與格子連去哪裡，同那一類的篩選（2026-11-11 改用篩選的結果表）
+  const cellLink = useMetricCellPath(() => schema.value.categories)
   const linksOf = (kind: WatchlistKind) => (kind === 'common'
-    ? { rowLink: (symbol: string) => `/stock/${symbol}`, cellLink: stockMetricPath }
+    ? { rowLink: (symbol: string) => `/stock/${symbol}`, cellLink }
     : { rowLink: sources[kind].rowLink, cellLink: sources[kind].cellLink })
 
   return { sources, columnOf, belongsTo, categoriesOf, basicColumns, linksOf }

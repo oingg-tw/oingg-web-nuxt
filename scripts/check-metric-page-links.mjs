@@ -2,7 +2,7 @@
 // 專頁的 metricCode 要直接對到自己的 slug。Run: node scripts/check-metric-page-links.mjs
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { MERGED_METRIC_SLUGS, METRIC_PAGES, METRIC_PAGE_ALIASES, drawnMetricCode, metricPageSlug, quickViewChartOf, stockMetricPath } from '../shared/utils/metric-pages.ts'
+import { MERGED_METRIC_SLUGS, METRIC_PAGES, METRIC_PAGE_ALIASES, autoMetricPath, autoMetricSlug, autoMetricTimeframe, drawnMetricCode, findAutoMetric, metricPageSlug, quickViewChartOf, stockMetricPath } from '../shared/utils/metric-pages.ts'
 
 const registry = new Set(METRIC_PAGES.map(page => page.slug))
 for (const [code, slug] of Object.entries(METRIC_PAGE_ALIASES)) {
@@ -32,4 +32,20 @@ assert.equal(drawnMetricCode('bankCarRatio', 'groupCapitalAdequacyRatio', []), '
 assert.equal(drawnMetricCode('bankCarRatio', undefined, fhc), 'bankCarRatio')
 // 指標速覽的卡片也帶著它，圖才會自己判斷
 assert.equal(quickViewChartOf('capital-adequacy').holdingMetricCode, 'groupCapitalAdequacyRatio')
+// 照型錄自動開的頁（findAutoMetric，2026-12-22）：有計算依據、讀得了歷史、沒登記過的才開；期別先近四季再單季、年度、N 年期
+const support = (key, timeframes, provenance = true) => ({ key, timeframes, provenance })
+assert.equal(autoMetricSlug('evEbitda'), 'ev-ebitda')
+assert.equal(autoMetricTimeframe(support('debtToFcf', ['Q', 'TTM'])), 'TTM')
+assert.equal(autoMetricTimeframe(support('revenueCagr', ['3Y_FY', '5Y_FY'])), '3Y_FY')
+assert.equal(autoMetricTimeframe(support('grossMarginMedian8q', ['Q'], false)), null)
+assert.equal(autoMetricTimeframe(support('beta', ['1Y_1D', '3Y_1W'])), null)
+for (const code of ['eps', 'groupCapitalAdequacyRatio']) assert.equal(autoMetricTimeframe(support(code, ['TTM', 'Q'])), null)
+assert.deepEqual(findAutoMetric('debt-to-fcf', [support('eps', ['TTM']), support('debtToFcf', ['TTM'])]), { metricCode: 'debtToFcf', timeframe: 'TTM' })
+// 期別跟著格子走：5 年那一欄點進去是 5 年的算法；不認得的期別照預設
+const cagr = support('revenueCagr', ['3Y_FY', '5Y_FY'])
+assert.equal(autoMetricPath('2330', cagr, '3Y_FY'), '/stock/2330/revenue-cagr')
+assert.equal(autoMetricPath('2330', cagr, '5Y_FY'), '/stock/2330/revenue-cagr?period=5Y_FY')
+assert.equal(findAutoMetric('revenue-cagr', [cagr], '5Y_FY').timeframe, '5Y_FY')
+assert.equal(findAutoMetric('revenue-cagr', [cagr], '7Y_FY').timeframe, '3Y_FY')
+assert.equal(findAutoMetric('no-such-metric', [support('debtToFcf', ['TTM'])]), null)
 console.log('PASS: metric page links')

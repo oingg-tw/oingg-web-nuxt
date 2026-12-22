@@ -152,7 +152,10 @@ const footer = computed(() => ({
     ...(regulatoryText.value ? [`金融監督管理委員會證券期貨局（2026）${regulatoryDatasets('上市')}${regulatoryDatasets('上櫃')}`] : [])
   ],
   freshness: detail.value?.generatedDate ? `出表日 ${detail.value.generatedDate}` : null,
-  links: regulatoryText.value ? [{ to: 'https://data.gov.tw/license', label: '政府資料開放授權條款第 1 版', external: true }] : []
+  links: [
+    ...(keyManagementText.value ? [{ to: `/stock/${code.value}/key-management-compensation-to-net-income`, label: '主要管理階層薪酬占稅後淨利比怎麼算的' }] : []),
+    ...(regulatoryText.value ? [{ to: 'https://data.gov.tw/license', label: '政府資料開放授權條款第 1 版', external: true }] : [])
+  ]
 }))
 </script>
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RiverLatest, StockMetricPageResponse } from '#shared/types/stock-metric-page'
 import type { MetricsHistoryTimeframe } from '#shared/types/metrics-history'
-import type { RiverTimeframe } from '#shared/utils/metric-pages'
+import type { MetricPageDefinition, RiverTimeframe } from '#shared/utils/metric-pages'
 // Explicit, not auto-imported: a newly added file under shared/ isn't picked up until the dev
 // server restarts, which showed up here as a live「findMetricCopy is not defined」500. The rest of
 // this component's own helpers are imported explicitly too.
@@ -16,25 +16,24 @@ import type { RiverTimeframe } from '#shared/utils/metric-pages'
 // short number-led answer → one table): 目前值 → 逐期數據 → 怎麼看 → 是什麼. The 逐期數據 table is
 // this page's required SSR table (check-stock-pages.mjs wants ≥1 on every sub-page).
 //
-// This component reads the route itself rather than taking props — the dispatcher ([slug].vue)
-// only decides whether the slug is a page at all.
 const route = useRoute()
 const code = computed(() => String(route.params.code))
 const slug = computed(() => String(route.params.slug))
 
-const metricPage = findMetricPage(slug.value)
-if (!metricPage) throw createError({ statusCode: 404, statusMessage: 'unknown stock sub-page', fatal: true })
+// 登記表的一筆，或照型錄自動開的頁（auto）：由分派的 [slug].vue 決定。換到別的 slug 會整頁重掛，所以這裡取一次就好
+const props = defineProps<{ metricPage: MetricPageDefinition }>()
+const metricPage = props.metricPage
 
 const { stock, profile, stockShortName, stockPending, summary } = useStockDetailSummary(code)
 // 型錄與這一頁的資料同時抓（2026-10-16）：互不相依，快取冷的時候原本要等型錄回來才開始問這一頁。
 // lazy（2026-10-23，使用者：「手機…點按頁面以後，仍是呈現上一個頁面，經過一段時間以後才切換」）：瀏覽器裡換頁不等這一頁的資料，
 // 先換上結構與骨架；伺服器照樣等資料再輸出（Nuxt 的 lazy 只影響瀏覽器，asyncData.js 的 onServerPrefetch）
-const [{ data: filterSchema }, { data: metricData, error: metricError, status: metricStatus, pending: metricPending, refresh: refreshMetricData }, { data: pageText }, holdingText] = await Promise.all([
+const [{ data: filterSchema }, { data: fetchedMetric, error: metricError, status: metricStatus, pending: metricPending, refresh: refreshMetricData }, { data: pageText }, holdingText] = await Promise.all([
   useFilterSchema(),
   useAsyncData<StockMetricPageResponse | null>(
-    () => `stock-metric-${code.value}-${slug.value}`,
+    () => `stock-metric-${code.value}-${slug.value}${metricPage.auto ? `-${metricPage.timeframe}` : ''}`,
     async () => {
-      return readOrNull($fetch<StockMetricPageResponse>(`/api/stock/${code.value}/metric`, { query: { slug: slug.value }, retry: 0, timeout: BUSINESS_REQUEST_TIMEOUT_MS }), 'stock-metric')
+      return readOrNull($fetch<StockMetricPageResponse>(`/api/stock/${code.value}/metric`, { query: { slug: slug.value, ...(metricPage.auto ? { period: metricPage.timeframe } : {}) }, retry: 0, timeout: BUSINESS_REQUEST_TIMEOUT_MS }), 'stock-metric')
     },
     { watch: [code, slug], default: () => null, lazy: true }
   ),
@@ -45,7 +44,7 @@ const [{ data: filterSchema }, { data: metricData, error: metricError, status: m
 ])
 
 // 金控的資本適足率頁畫金控集團資本適足率（MetricPageDefinition.holdingMetricCode）：跟伺服器同一份資料、同一支 drawnMetricCode
-const metricCode = computed(() => drawnMetricCode(metricPage.metricCode, metricPage.holdingMetricCode, metricData.value?.series?.entries ?? []))
+const metricCode = computed(() => drawnMetricCode(metricPage.metricCode, metricPage.holdingMetricCode, fetchedMetric.value?.series?.entries ?? []))
 const drawsHolding = computed(() => metricCode.value !== metricPage.metricCode)
 const metricText = computed(() => (drawsHolding.value ? holdingText?.data.value : pageText.value) ?? {})
 
@@ -55,7 +54,14 @@ const metricText = computed(() => (drawsHolding.value ? holdingText?.data.value 
 // with description/limitations/misreadings all null (2026-09-20, requested from analysis-ts) is
 // exactly why every one of those sections below is conditional rather than assumed present.
 const metricEntry = computed(() => findMetricInSchema(filterSchema.value?.categories ?? [], metricCode.value)?.metric ?? null)
-const unit = computed(() => metricEntry.value?.unit ?? '')
+const scale = computed(() => metricScale(metricEntry.value?.unit))
+const unit = computed(() => (scale.value === 1 ? metricEntry.value?.unit ?? '' : '元'))
+const metricData = computed(() => {
+  const data = fetchedMetric.value
+  if (!data || scale.value === 1) return data
+  const { series, quarterly, provenance } = data
+  return { ...data, series: scaleHistory(series, scale.value), quarterly: scaleHistory(quarterly, scale.value), provenance: provenance && { ...provenance, value: provenance.value === null ? null : provenance.value * scale.value } }
+})
 // 改畫的那一支的名字讀型錄（金控集團資本適足率）。圖表自己也判斷畫哪一支（指標速覽沒有這一頁的資料），所以給它的是名字本身
 const holdingTopic = computed(() => {
   const metric = metricPage.holdingMetricCode ? findMetricInSchema(filterSchema.value?.categories ?? [], metricPage.holdingMetricCode)?.metric : undefined
@@ -159,7 +165,7 @@ watchLoadFailure(() => `stock-metric:${code.value}:${slug.value}`, () => metricE
 // points／期別標籤／儲存格文字／歷年變化那一句都搬到 ~/utils/metric-history-points.ts
 // （2026-10-01）：徽章頁也要那張歷年變化表，而這一頁除了表格之外還要用同一組數字算 <title>、
 // meta description 與開頭那句，所以共用的是函式，不只是元件。
-const points = computed(() => metricHistoryPoints(metricData.value?.series?.entries ?? [], metricCode.value))
+const points = computed(() => metricHistoryPoints(metricData.value?.series?.entries ?? [], metricCode.value, metricPage.timeframe))
 
 const latest = computed(() => points.value[0] ?? null)
 // 只有銀行有的指標（metricPage.bankOnly）在沒有任何一期有值的公司：寫誰才有，不畫空圖、不列一整排「無法計算」、不收錄
@@ -177,7 +183,7 @@ const latestValueText = computed(() => cellTextOf(latest.value?.point ?? null))
 // 型錄名稱後綴寫的回看期間（近 1 年、近 8 季；2026-12-22 個股輪廓的組成指標）：期別是 Q，數字卻不是單季，答句、歷年表與計算依據都寫期間。
 // 後綴還有「即時」「交易所」這類，只認「近」開頭的
 const windowLabel = computed(() => (metricEntry.value?.nameSuffix?.startsWith('近') ? metricEntry.value.nameSuffix : null))
-const timeframeLabel = computed(() => windowLabel.value ?? TIMEFRAME_LABELS[metricPage.timeframe])
+const timeframeLabel = computed(() => windowLabel.value ?? formatPeriodLabel(metricPage.timeframe) ?? '')
 
 // 河流圖頁（本益比、股價淨值比）的答句、title、meta description 用圖的最後一點（2026-11-01，使用者選「摘要用圖的最新一點」：原本寫的是
 // 財報公告日那天的數字，5314 股價淨值比答句 10.89、圖上 10/30 是 17.26）。期別跟圖的切換同一個（v-model:timeframe）；圖自己的資料
@@ -372,7 +378,8 @@ const description = computed(() => {
 // uses: no value at all, or a catalog entry so bare that the「是什麼」section can only show a
 // formula and a link. Both degrade the page rather than erroring it — a visitor who followed a
 // link here still gets whatever there is.
-const noindex = computed(() => !latest.value || bankless.value || !definition.value)
+// 照型錄自動開的頁一律不收錄（shared/utils/metric-pages.ts 的 findAutoMetric）
+const noindex = computed(() => !!metricPage.auto || !latest.value || bankless.value || !definition.value)
 
 const { breadcrumbs } = useStockPageSeo({
   code,
@@ -423,6 +430,7 @@ const { breadcrumbs } = useStockPageSeo({
           :holding-topic="holdingTopic"
           :topic="valueTopic"
           :unit="unit"
+          :scale="scale"
           :default-timeframe="metricPage.timeframe"
           :available-timeframes="availableTimeframes"
           :compare-metric-code="metricPage.compareMetricCode"
@@ -439,7 +447,7 @@ const { breadcrumbs } = useStockPageSeo({
       </template>
       <!-- 讀不到：彈窗會說明並自動重讀；這裡留空，免得落到下一行「目前沒有資料」 -->
       <template v-else-if="readFailed" />
-      <p v-else class="stock-metric-page__line">{{ metricPage.bankOnly ? `${stockShortName}沒有${valueTopic}：${metricPage.bankOnly}。` : `目前沒有這檔股票的${valueTopic}資料。` }}</p>
+      <p v-else class="stock-metric-page__line">{{ metricPage.bankOnly && metricPage.auto ? `${valueTopic}${metricPage.bankOnly}，${stockShortName}不適用。` : metricPage.bankOnly ? `${stockShortName}沒有${valueTopic}：${metricPage.bankOnly}。` : `目前沒有這檔股票的${valueTopic}資料。` }}</p>
     </StockQuestionSection>
 
     <!-- 段落統一（2026-10-14，指標頁一致性盤點，使用者：「每個單獨頁面，就是一張圖 一張表，通常表就是歷史的資料」「審計功能要保留」）：
@@ -468,7 +476,7 @@ const { breadcrumbs } = useStockPageSeo({
     <!-- 計算依據（2026-10-01 補上）。徽章頁從 2026-09-20 就有這張表，46 個指標頁一直沒有——
          同一個端點、同一個元件。14 支損益表逐行的每股指標上游還不支援（見 metric.get.ts 的註解），
          那些頁面的 provenance 是 null，這一段不渲染。 -->
-    <StockMetricProvenanceSection :symbol="code" :short-name="stockShortName" :topic="valueTopic" :provenance="bankless ? null : metricData?.provenance ?? null" :expected-value="latest?.point?.value ?? null" :result="latest ? { value: latestValueText, basis: timeframeLabel } : null" :answer="provenanceAnswer" />
+    <StockMetricProvenanceSection :symbol="code" :short-name="stockShortName" :topic="valueTopic" :provenance="bankless ? null : metricData?.provenance ?? null" :expected-value="latest?.point?.value ?? null" :result="latest ? { value: latestValueText, basis: timeframeLabel, period: periodLabel(latest, metricPage.timeframe) } : null" :answer="provenanceAnswer" />
 
     <!-- 段落分三區（2026-09-30 重排，順序 2026-10-01 調整）：前面是**這家公司自己的數字**
          （是多少／組成／歷年變化／怎麼算出來的），

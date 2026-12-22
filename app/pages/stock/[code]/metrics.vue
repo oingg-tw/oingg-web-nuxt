@@ -128,7 +128,18 @@ const matches = computed(() => {
       else if (groupHit) byGroup.push({ link, group: group.label })
     }
   }
-  return [...direct, ...byGroup]
+  // 名稱跟查詢字一樣的排最前面：搜「市值」先列市值，不是別名帶到的股價營收比
+  const isExact = ({ link }: { link: StockNavNode }) => searchKey(link.label) === q
+  return [...direct, ...byGroup, ...autoMatches.value].sort((a, b) => Number(isExact(b)) - Number(isExact(a)))
+})
+// 目錄沒列、照型錄自動開的頁（shared/utils/metric-pages.ts 的 findAutoMetric，2026-12-22）：搜尋才列，排在目錄的後面，不能釘。
+// 銀行專屬的（代碼 bank 開頭）只給銀行與金控：資本適足率那一頁不適用的公司就沒有
+const autoMatches = computed(() => {
+  const q = normalizedQuery.value
+  const bankless = hidden.value.has('capital-adequacy')
+  return Object.entries(metricTexts.value ?? {})
+    .filter(([metricCode, { autoPage, searchAliases }]) => autoPage && !(bankless && metricCode.startsWith('bank')) && (searchKey(autoPage).includes(q) || aliasMatches(searchAliases ?? [], q)))
+    .map(([metricCode, { autoPage, description }]) => ({ link: { label: autoPage!, hook: (description && firstSentence(description)) || undefined, to: (symbol: string) => `/stock/${symbol}/${autoMetricSlug(metricCode)}` }, group: '怎麼算出來的' }))
 })
 function linkMatches(link: StockNavNode, q: string): boolean {
   return searchKey(link.label).includes(q)

@@ -9,6 +9,8 @@ const props = defineProps<{
   code: string
   // 公司簡稱：手機清單打開時的標題「台積電的頁面」；還沒讀到就寫代號
   name?: string
+  // 這一頁的名字：照型錄自動開的指標頁不在指標總覽裡，底部條照樣要寫出目前在哪一頁
+  topic?: string
 }>()
 
 const route = useRoute()
@@ -45,7 +47,7 @@ function reorderPinned(oldIndex: number, newIndex: number) {
 </script>
 
 <template>
-  <AppBottomNav :title="`${name || code}的頁面`" :current="sequence.current?.label" :note="note" :steps="steps">
+  <AppBottomNav :title="`${name || code}的頁面`" :current="sequence.current?.label ?? topic" :note="note" :steps="steps">
     <StockPageNavList :code="code" :sortable-items="pinnedNodes" @reorder="reorderPinned" />
   </AppBottomNav>
 

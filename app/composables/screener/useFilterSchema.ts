@@ -109,6 +109,8 @@ export interface Metric {
   rangePresets?: RangePreset[]
   // 一格的值可能是好幾個選項用「、」串起來（已經持有的帳戶名稱）：欄寬照全部選項串起來估
   joinedOptions?: boolean
+  // 只有 false：這一支沒有計算依據（沒寫就是有）
+  hasProvenance?: false
   // 在分類底下屬於哪個小標（MetricCategory.sections 其中一個）；沒分段的分類沒有
   section?: string
 }
@@ -246,6 +248,19 @@ export function metricDisplayName(metric: Metric): string {
   return metric.nameSuffix ? `${metric.nameSuffix} ${metric.name}` : metric.name
 }
 
+// 照型錄自動開的指標頁（shared/utils/metric-pages.ts 的 autoMetricTimeframe）要的三項
+export const metricSupportOf = (metric: Metric) => ({ key: metric.key, timeframes: metric.fields.map(field => field.period), provenance: metric.hasProvenance !== false })
+
+// 普通股結果表的一格連去哪裡：登記過的頁（stockMetricPath），沒有的是照型錄自動開的頁。篩選、觀察清單、持股指標與個股輪廓的組成表共用
+export function useMetricCellPath(categories: MaybeRefOrGetter<MetricCategory[]>) {
+  const supports = computed(() => new Map(toValue(categories).flatMap(category => category.metrics).map(metric => [metric.key, metricSupportOf(metric)])))
+  return (symbol: string, field: string): string | null => {
+    const [metricCode = '', period = ''] = field.split('.')
+    const support = supports.value.get(metricCode)
+    return stockMetricPath(symbol, field) ?? (support ? autoMetricPath(symbol, support, period) : null)
+  }
+}
+
 // 欄位 id：「指標.期別」，欄位自己帶了 id 就用它（見 MetricField.id）
 export function fieldIdOf(metricKey: string, field: { key: string, id?: string }): string {
   return field.id ?? `${metricKey}.${field.key}`
@@ -351,6 +366,8 @@ export function useFilterSchema() {
 // 精簡目錄拿掉的長文字（2026-11-13，PageSpeed 第二階段；server/utils/hub-data.ts 的 getMetricTexts）。每一頁的 payload 都帶它們
 // 有 70 KB，讀的卻只有挑指標的面板與幾頁的定義段、參考連結
 export interface MetricText {
+  // 照型錄自動開頁的指標的名稱（指標總覽的搜尋列得出來）；目錄裡有的、沒有頁的都沒有
+  autoPage?: string
   nameEn?: string
   searchAliases?: string[]
   description?: string | null

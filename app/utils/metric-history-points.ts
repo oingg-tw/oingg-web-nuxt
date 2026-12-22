@@ -24,9 +24,9 @@ export function pickQuarterlyHistory(
 // 業務中台 回傳由舊到新；表格與開頭那一句要的都是由新到舊。
 // 值為 null 但**帶理由**的那一期要留著（不是沒資料，是算不出來，見 metricCellText 的註解），
 // 所以濾掉的只有「這一期根本沒有這支指標的紀錄」。
-export function metricHistoryPoints(entries: MetricsHistoryEntry[], metricCode: string): MetricHistoryEntryPoint[] {
+export function metricHistoryPoints(entries: MetricsHistoryEntry[], metricCode: string, timeframe?: MetricsHistoryTimeframe): MetricHistoryEntryPoint[] {
   return entries
-    .filter(entry => !undisclosedQuarter(metricCode, entry))
+    .filter(entry => !undisclosedQuarter(metricCode, entry, timeframe))
     .map(entry => ({ ...entry, point: entry.values[metricCode] ?? null }))
     .filter(entry => entry.point !== null)
     .reverse()
@@ -35,9 +35,20 @@ export function metricHistoryPoints(entries: MetricsHistoryEntry[], metricCode: 
 // 只在半年報、年報揭露的指標（2026-11-22，銀行資本適足率；彰銀等 5 家實測只有 Q2、Q4 有值）：Q1、Q3 沒有值是因為不揭露，不是缺資料，
 // 照「中間的缺口留空」畫會變成一顆顆斷開的點。那兩季沒有值時整期拿掉，圖、表、開頭那一句都只剩 Q2、Q4；真的有值就照畫。
 // 數據中台同日起不再寫這兩季的列（v3），這裡還擋得到的是跟別的指標一起抓時別人的 Q1、Q3，與 absentPeriods 補進來的未申報列
+// 年度、N 年期（timeframe）只留第四季那一列（2026-12-22）：連續獲利年數、營收複合成長率這幾支，上游每一季重複最近一個完整年度的數字，
+// 期別只寫年，表上會變成四列「2025 年」，還沒過完的那一年也會出現
 const HALF_YEARLY_METRICS = new Set(['bankCarRatio', 'groupCapitalAdequacyRatio'])
-export function undisclosedQuarter(metricCode: string, entry: Pick<MetricsHistoryEntry, 'fiscalQuarter' | 'values'>): boolean {
+export function undisclosedQuarter(metricCode: string, entry: Pick<MetricsHistoryEntry, 'fiscalQuarter' | 'values'>, timeframe?: MetricsHistoryTimeframe): boolean {
+  if (timeframe && isAnnualTimeframe(timeframe)) return entry.fiscalQuarter !== null && entry.fiscalQuarter !== 4
   return HALF_YEARLY_METRICS.has(metricCode) && (entry.fiscalQuarter === 1 || entry.fiscalQuarter === 3) && entry.values[metricCode]?.value == null
+}
+
+// 型錄單位是千元的（銀行的資產負債、主要管理階層薪酬）換成元：畫面照 億／兆 寫，不寫成「922.4萬千元」（2026-12-22）
+export const metricScale = (unit: string | null | undefined) => (unit === '千元' ? 1000 : 1)
+export function scaleHistory<T extends { entries: MetricsHistoryEntry[] } | null>(series: T, scale: number): T {
+  if (!series || scale === 1) return series
+  const scaled = (point: MetricsHistoryPoint | null | undefined) => (point?.value == null ? point : { ...point, value: point.value * scale })
+  return { ...series, entries: series.entries.map(entry => ({ ...entry, values: Object.fromEntries(Object.entries(entry.values).map(([code, point]) => [code, scaled(point)])) })) } as T
 }
 
 // A null with a REASON is not the same thing as no data, and this table was printing both as

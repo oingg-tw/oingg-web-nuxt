@@ -83,6 +83,8 @@ const footerLinks = computed(() => [
   { to: `/stock/${code.value}/debt-ratio`, label: '負債比率' },
   { to: `/stock/${code.value}/interest-bearing-debt-to-equity`, label: '有息負債權益比' },
   { to: `/stock/${code.value}/interest-coverage`, label: '利息保障倍數' },
+  { to: `/stock/${code.value}/cash-ratio`, label: '現金比率怎麼算的' },
+  { to: `/stock/${code.value}/equity-ratio`, label: '股東權益比率怎麼算的' },
   { to: `/stock/${code.value}/balance-sheet`, label: '資產負債表' }
 ])
 

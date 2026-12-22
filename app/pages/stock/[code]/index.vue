@@ -240,7 +240,7 @@ function bodyVars(item: { slug: string, spec: QuickViewChart }) {
   // 有好幾種期別的指標圖：窄卡片上期別切換折到控制列的第二列（多一個控制項高度加間距 8）
   const twoControlRows = item.spec.kind === 'metric' && timeframesOf(item.spec.metricCode).length > 1
   // 指標圖畫成折線的：單支折線（line：ROE、資產報酬率、投入資本報酬率），右軸是柱子的（股本變化年增率），或比較的那一支也有這個期別的（毛利率的中位數只有單季，近四季仍是長條）
-  const lines = item.spec.kind === 'metric' && (item.spec.line || item.spec.rightMetricBar || !!item.spec.compareMetricCode && timeframesOf(item.spec.compareMetricCode).includes(item.spec.timeframe))
+  const lines = item.spec.kind === 'metric' && (item.spec.line || item.spec.rightMetricBar || !!item.spec.compareMetricCode && (timeframesOf(item.spec.compareMetricCode) as string[]).includes(item.spec.timeframe))
   const [narrow, wide] = BODY_DEFAULTS[item.spec.kind] ?? [`calc(${twoControlRows ? 2 : 1} * var(--app-control-height) + ${(twoControlRows ? 364 : 356) + (lines ? 80 : 0)}px)`, CHART_BODY]
   return { '--qv-body-narrow': heightHint('n', item.slug) ?? narrow, '--qv-body-wide': heightHint('w', item.slug) ?? wide }
 }

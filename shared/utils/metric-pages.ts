@@ -15,6 +15,9 @@ export const RIVER_TIMEFRAMES: Record<RiverKind, readonly RiverTimeframe[]> = { 
 
 // 指標專頁（2026-09-20「stock/2330/eps 這樣的，除了看到 2330 EPS 多少，也可以知道甚麼是 EPS」「月營收等等也比照這個模板」）：
 // 數值、歷史、計算依據與定義。
+// 一頁讀得了歷史的期別（同 shared/types/metrics-history.ts 的 MetricsHistoryTimeframe；這個檔案不 import）
+export type MetricPageTimeframe = 'TTM' | 'Q' | 'FY' | `${number}Y_FY`
+
 export interface MetricPageDefinition {
   // 手寫 slug，不能撞到具名的兄弟路由（dividend、balance-sheet…）：Nuxt 先解析靜態檔，撞到會被靜默遮蔽
   slug: string
@@ -25,7 +28,7 @@ export interface MetricPageDefinition {
   // 對 GET /metrics 的 fields 量（2026-10-08）：有 Q 也有 TTM 的 33 個指標頁與 5 個徽章頁由 Q 改成 TTM；仍是 Q 的 9 頁型錄只有 Q
   // 或 Q+FY（流動／速動比率、負債比、每股淨值、每股現金…季末存量，以及淨值成長年增率）。要是指標真的提供的期別：沒資料的
   // 期別回空序列不是錯誤（dividendPayoutRatio／dividendCoverageRatio／shareholderYield 當時沒有 Q，實測）。
-  timeframe: 'TTM' | 'Q' | 'FY'
+  timeframe: MetricPageTimeframe
   // <h1> 第三段與麵包屑最後一層
   topic: string
   // <title> 的長尾片語：`{短名} {代碼} {titleKeywords}`＋品牌後綴要 ≤ 32 個 CJK 等效字（check-stock-pages 的 cjkLength），逐筆驗
@@ -86,6 +89,8 @@ export interface MetricPageDefinition {
   // 「折舊攤銷」兩個科目——不是沒標，是欄位不存在，重爬無效。tifrs-notes:ShortTermEmployeeBenefits 看起來像員工福利，實際是
   // 主要管理階層薪酬（2330 115Q2 50.8 億）。之後真的拿到成分，就把這一欄換成 partMetricCodes。
   compositionNote?: string
+  // 照型錄自動開的頁（findAutoMetric）：不收錄
+  auto?: boolean
   // 組成頁（StockMetricCompositionPage）定義段接在定義後面的一句：組成裡會出現、讀者容易看反的東西
   partsNote?: string
   // 同一支指標開第二頁時用（2026-10-09「總負債比率與負債組成拆開成兩個頁面」）。valueTopic：數值句裡的名字（「負債比率為 30.94%」），
@@ -302,10 +307,34 @@ export function findMetricPage(slug: string): MetricPageDefinition | null {
   return METRIC_PAGES.find(page => page.slug === slug) ?? null
 }
 
+// 照型錄自動開的指標頁（2026-12-22，使用者：「甚至如果不知道溯源去哪裡，新開發頁面都要把溯源機制做給用戶」）：型錄 318 支裡 248 支有計算依據，
+// 登記表的頁只放得下 68 支。沒有登記、但有計算依據也有歷史的，用同一個版型（是多少＋圖 → 歷年表 → 怎麼算出來的 → 定義），網址是指標代碼
+// 換成連字號；型錄多一支就多一頁。不收錄、不進 sitemap 與指標總覽的目錄：從篩選結果的格子、指標總覽的搜尋、相關頁的頁尾進來。
+// 要排進目錄、要收錄的，照舊寫進登記表。伺服器（metric.get.ts）與畫面用同一支判斷
+export interface CatalogMetricSupport { key: string, timeframes: string[], provenance: boolean }
+const HISTORY_TIMEFRAME = /^(TTM|Q|FY|\d+Y_FY)$/
+export const autoMetricSlug = (metricCode: string) => metricCode.replace(/([a-z\d])([A-Z])/g, '$1-$2').toLowerCase()
+export function autoMetricTimeframe({ key, timeframes, provenance }: CatalogMetricSupport): MetricPageTimeframe | null {
+  if (!provenance || METRIC_PAGES.some(page => page.metricCode === key || page.holdingMetricCode === key)) return null
+  return (['TTM', 'Q', 'FY'].find(timeframe => timeframes.includes(timeframe)) ?? timeframes.find(timeframe => HISTORY_TIMEFRAME.test(timeframe)) ?? null) as MetricPageTimeframe | null
+}
+// period：網址的 ?period=。從篩選結果「5 年」那一欄點進來，是多少、圖與計算依據都要是 5 年的；不認得的、沒有歷史的照預設
+export function findAutoMetric(slug: string, metrics: CatalogMetricSupport[], period?: unknown): { metricCode: string, timeframe: MetricPageTimeframe } | null {
+  const metric = metrics.find(item => autoMetricSlug(item.key) === slug)
+  const timeframe = metric && autoMetricTimeframe(metric)
+  if (!timeframe) return null
+  const picked = metric.timeframes.find(item => item === period && HISTORY_TIMEFRAME.test(item))
+  return { metricCode: metric.key, timeframe: (picked ?? timeframe) as MetricPageTimeframe }
+}
+export function autoMetricPath(symbol: string, metric: CatalogMetricSupport, period: string): string | null {
+  const timeframe = autoMetricTimeframe(metric)
+  return timeframe && `/stock/${symbol}/${autoMetricSlug(metric.key)}${period !== timeframe && HISTORY_TIMEFRAME.test(period) ? `?period=${period}` : ''}`
+}
+
 // 指標速覽畫哪張圖。river／metric 由指標頁的欄位推出來；其餘是有自己路由檔的頁，各自在 RELATIONSHIP_PAGES 宣告
 export type QuickViewChart =
   | { kind: 'river'; river: 'pe' | 'pb' | 'ps' }
-  | { kind: 'metric'; metricCode: string; holdingMetricCode?: string; bankOnly?: string; topic: string; timeframe: 'TTM' | 'Q' | 'FY'; partCodes?: string[]; negatedPartCodes?: string[]; partOthers?: Record<string, string>; partTotals?: Record<string, string>; compareMetricCode?: string; rightMetricCode?: string; rightMetricBar?: boolean; line?: boolean }
+  | { kind: 'metric'; metricCode: string; holdingMetricCode?: string; bankOnly?: string; topic: string; timeframe: MetricPageTimeframe; partCodes?: string[]; negatedPartCodes?: string[]; partOthers?: Record<string, string>; partTotals?: Record<string, string>; compareMetricCode?: string; rightMetricCode?: string; rightMetricBar?: boolean; line?: boolean }
   | { kind: 'balance'; part: 'current' | 'noncurrent' | 'debt' | 'bankAssets' | 'equity' | 'intangible' }
   | { kind: 'dividend' | 'monthly-revenue' | 'monthly-revenue-growth' | 'dupont' | 'book-value-flow' | 'margins' | 'solvency' | 'cash-cycle' | 'cash-flow' | 'profile' | 'holders' | 'news' | 'announcements' | 'six-dimensions' | 'cyclicality' | 'ulcer-index' | 'cash-dividend' }
 
@@ -491,7 +520,7 @@ export function stockMetricPath(symbol: string, field: string): string | null {
 // 群益證 15 支，台積電與建商華固 0 支）。銀行專屬的（bankOnly 或代碼 bank 開頭）對別的公司一期都沒有、也不帶原因，最近幾期都沒有也算。
 // 關係頁沒有自己的指標，借最核心的那一支（指標頁的 slug；它們對兆豐金都是 noindex 的一句話）；背書保證沒有指標頁，直接給代碼。
 // 讀的是 server/utils/stock-data.ts 的 cachedNotApplicable
-export interface ApplicabilityProbe { slug: string; codes: string[]; timeframe: 'TTM' | 'Q' | 'FY'; bankOnly: boolean }
+export interface ApplicabilityProbe { slug: string; codes: string[]; timeframe: MetricPageTimeframe; bankOnly: boolean }
 
 const APPLICABILITY_PROXIES: Record<string, string> = {
   'cash-cycle': 'operating-cycle',

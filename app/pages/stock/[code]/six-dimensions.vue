@@ -46,6 +46,7 @@ const answer = computed(() => {
 // 型錄還不認得的指標不畫那一列（明細比型錄早到的那段時間會這樣，2026-11-27 本機就是）：畫面不印欄位代號。
 // 改讀別支的（估值倍數，企業價值 ≤ 0 時，2026-12-10）數字是那一支的，名稱、單位與連結也照它
 const categories = computed(() => filterSchema.value?.categories ?? [])
+const cellPath = useMetricCellPath(categories)
 const groups = computed(() => axes.value.map(axis => ({
   axis,
   scope: sixDimensionScopeText(axis),
@@ -57,7 +58,7 @@ const groups = computed(() => axes.value.map(axis => ({
       key: component.fieldId,
       name: metricDisplayName(found.metric),
       period: found.metric.fields.length > 1 ? formatPeriodLabel(found.field.period) : null,
-      to: stockMetricPath(code.value, fieldId),
+      to: cellPath(code.value, fieldId),
       value: component.value === null ? nullReasonShortText(component.nullReason) : formatScreenerValue(component.value, found.metric.unit, fieldId, found.metric.options),
       // 整數，跟圖、答句、上面面向那張表一樣（2026-11-29 電腦版方案 1）。null 是沒用在排名
       percentile: component.percentile === null ? '－' : percentileLabel(component.percentile),

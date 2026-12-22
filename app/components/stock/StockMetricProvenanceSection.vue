@@ -19,7 +19,8 @@ const props = defineProps<{
   expectedValue?: number | null
   // 表的最後一列「這些數字算出來的結果」：頁面上講的那個數字與它的期別（單季／近四季…），跟 expectedValue 同時給（2026-10-23，使用者：
   //「要標清楚 到底是單季還是近四季 數字 與 稽核 要真實可靠」）。對帳不過整段不渲染，所以這一列不會跟上面的數字矛盾
-  result?: { value: string; basis: string } | null
+  // period：頁面講的那一期（2025 年、2026 Q3）。N 年期的溯源掛在最新一季，照它寫會變成「2026 年」，跟答句的 2025 年對不上（2026-12-22）
+  result?: { value: string; basis: string; period: string } | null
   // 表格上面的那一句，只有頁面上方的數字跟這張表算的不是同一個時才需要（河流圖三頁，StockMetricDetailPage）。原本是在來源裡找「收盤價」、
   // 把那一格再念一次，沒有說兩個數字為什麼不同（2026-12-16）
   answer?: string | null
@@ -85,7 +86,7 @@ const periodUnder = (item: MetricProvenanceEntry) => (item.fiscalYear === null |
         </template>
         <tr v-if="result" class="seo-table__result">
           <th scope="row" class="seo-table__text">
-            {{ topic }}<span class="seo-table__sub">{{ provenance.fiscalYear === null ? result.basis : `${formatProvenancePeriod(provenance.fiscalYear, quarterOf(provenance.fiscalQuarter))}（${result.basis}）` }}</span>
+            {{ topic }}<span class="seo-table__sub">{{ result.period }}（{{ result.basis }}）</span>
           </th>
           <td class="seo-table__num">{{ result.value }}</td>
           <td class="seo-table__text">由以上數字計算</td>

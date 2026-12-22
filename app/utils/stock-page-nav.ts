@@ -390,11 +390,12 @@ export function matchesStockNavKeyword(node: StockNavNode, query: string, aliase
   const aliases = (page && aliasesOf?.(page.metricCode)) || []
   const words = [
     ...(slug.includes('-') ? [] : [slug]),
-    ...(page?.titleKeywords.match(/[A-Za-z][A-Za-z0-9]*/g) ?? []),
-    ...aliases.filter(alias => /^[A-Z][A-Z0-9]+$/.test(alias))
+    ...(page?.titleKeywords.match(/[A-Za-z][A-Za-z0-9]*/g) ?? [])
   ]
-  return words.some(word => word.toLowerCase().startsWith(query)) || aliases.some(alias => /\p{Script=Han}/u.test(alias) && searchKey(alias).includes(query))
+  return words.some(word => word.toLowerCase().startsWith(query)) || aliasMatches(aliases, query)
 }
+export const aliasMatches = (aliases: string[], query: string) =>
+  aliases.some(alias => (/^[A-Z][A-Z0-9]+$/.test(alias) ? alias.toLowerCase().startsWith(query) : /\p{Script=Han}/u.test(alias) && searchKey(alias).includes(query)))
 
 // slug 從節點自己的 `to` 推出來而不是在資料裡再寫一次：`to` 已經是那一頁位址的唯一來源，多存一份 slug
 // 就是多一個會跟它對不上的地方。用一個不可能出現在真實路徑裡的代號當參數，取最後一段。

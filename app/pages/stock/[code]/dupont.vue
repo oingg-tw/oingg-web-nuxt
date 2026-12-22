@@ -76,6 +76,13 @@ const footerLinks = computed(() => [
   ...(learnStepForTerm(TOPIC_GUIDE.topic) ? [{ to: learnStepForTerm(TOPIC_GUIDE.topic)!, label: `${TOPIC_GUIDE.topic}怎麼看（新手專區）` }] : []),
   { to: `/stock/${code.value}/roe`, label: 'ROE' },
   { to: `/stock/${code.value}/net-profit-margin`, label: '稅後淨利率' },
+  { to: `/stock/${code.value}/equity-multiplier`, label: '權益乘數怎麼算的' },
+  ...(financial.value ? [] : [
+    { to: `/stock/${code.value}/asset-turnover`, label: '資產週轉率怎麼算的' },
+    { to: `/stock/${code.value}/dupont-ebit-margin`, label: 'EBIT 利潤率怎麼算的' },
+    { to: `/stock/${code.value}/dupont-interest-burden`, label: '利息負擔怎麼算的' },
+    { to: `/stock/${code.value}/dupont-tax-burden`, label: '稅務負擔怎麼算的' }
+  ]),
   { to: `/stock/${code.value}/margins`, label: '財報三率' },
   { to: `/stock/${code.value}/solvency`, label: '償債能力比率' },
   { to: `/stock/${code.value}/income-statement`, label: '損益表' },

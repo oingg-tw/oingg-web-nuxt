@@ -225,6 +225,7 @@ const footerLinks = computed(() => netRevenue.value ? [
   { to: `/stock/${code.value}/gross-margin`, label: '毛利率' },
   { to: `/stock/${code.value}/operating-margin`, label: '營業利益率' },
   { to: `/stock/${code.value}/net-profit-margin`, label: '稅後淨利率' },
+  { to: `/stock/${code.value}/three-margins-rising`, label: '三率三升怎麼算的' },
   { to: `/stock/${code.value}/income-statement`, label: '損益表' }
 ])
 

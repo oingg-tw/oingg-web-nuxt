@@ -16,6 +16,8 @@ const props = defineProps<{
   metricCode: string
   topic: string
   unit: string
+  // 型錄單位是千元的換成元（metricScale）：unit 給「元」、scale 給 1000
+  scale?: number
   defaultTimeframe: MetricsHistoryTimeframe
   availableTimeframes: MetricsHistoryTimeframe[]
   // 有成分就把這張圖畫成堆疊柱（2026-09-28「operating-expense 是不是把第一個圖表的柱狀圖直接替換成
@@ -125,7 +127,7 @@ const drawnTopic = computed(() => (metricCode.value === props.metricCode ? props
 // 不到兩個年度就不推算、維持季頻假設：剛上市的公司只有 Q1、Q2 兩期時，期別數是 2 但它其實是季頻，
 // 推算會把半年當成一年。兩個年度之後才看得出真正的申報頻率。
 // 只在半年報揭露的指標（銀行資本適足率），Q1、Q3 沒有值就整期拿掉（undisclosedQuarter），推算出來就是一年 2 期
-const disclosed = computed(() => (data.value ?? []).filter(entry => !undisclosedQuarter(metricCode.value, entry)))
+const disclosed = computed(() => (data.value ?? []).filter(entry => !undisclosedQuarter(metricCode.value, entry, timeframe.value)))
 const periodsPerYear = computed(() => {
   const entries = disclosed.value
   if (new Set(entries.map(entry => entry.fiscalYear)).size < 2) return 4
@@ -155,7 +157,7 @@ const allPoints = computed(() => {
       return {
         fiscalYear: entry.fiscalYear,
         fiscalQuarter: entry.fiscalQuarter,
-        value: point?.value ?? null,
+        value: point?.value == null ? null : point.value * (props.scale ?? 1),
         nullReason: point?.nullReason ?? null,
         // 這一期的說明（2026-11-21）：柱狀圖與堆疊圖的提示框接在數字下面
         remark: periodNotesText([point, ...(unsplit ? partCodes.map(code => entry.values[code]) : [])], unsplit)

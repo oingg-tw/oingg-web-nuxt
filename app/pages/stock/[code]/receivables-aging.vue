@@ -105,6 +105,7 @@ const { breadcrumbs } = useStockPageSeo({
 const footer = computed(() => ({
   sources: ['公開資訊觀測站：財務報告附註（應收帳款帳齡）'],
   links: [
+    { to: `/stock/${code.value}/receivables-overdue-ratio`, label: '逾期占比怎麼算的' },
     { to: `/stock/${code.value}/receivables-days`, label: '應收帳款收現天數' },
     { to: `/stock/${code.value}/cash-cycle`, label: '現金循環的組成' },
     { to: `/stock/${code.value}/balance-sheet`, label: `${stockShortName.value} ${code.value} 最新一期的資產負債表` }
