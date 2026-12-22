@@ -23,8 +23,6 @@ const props = defineProps<{
   labelOf: (column: C) => string
   // 新增欄位那一頁可以挑的指標
   categories: MetricCategory[]
-  // 最多幾欄（方案額度），到了就不能再加；what 是額度那句話的主詞（「觀察清單欄位」）
-  limit?: { max: number, what: string } | null
   // 貼底面板（見上）；不給就是置中的彈窗，手機滿版
   sheet?: boolean
 }>()
@@ -39,7 +37,7 @@ const uid = useId()
 const step = ref<'list' | 'pick'>('list')
 const rows = ref<Row[]>([])
 // 看得到的說明（重複、額度）；status 是唸給螢幕閱讀器的
-const notice = ref<{ text: string, plan: boolean } | null>(null)
+const notice = ref<string | null>(null)
 const status = ref('')
 const listRef = ref<HTMLElement | null>(null)
 const pickerRef = ref<ComponentPublicInstance>()
@@ -66,9 +64,9 @@ async function focusRow(field: string | null, ...actions: string[]) {
   document.getElementById(`${uid}-add`)?.focus()
 }
 
-function say(text: string, visible = false, plan = false) {
+function say(text: string, visible = false) {
   status.value = text
-  notice.value = visible ? { text, plan } : null
+  notice.value = visible ? text : null
 }
 
 // to 是搬完之後的位置（同 reorder() 的 finishIndex）
@@ -109,10 +107,6 @@ function remove(index: number) {
 }
 
 async function startAdd() {
-  if (props.limit && rows.value.length >= props.limit.max) {
-    say(quotaReachedText(props.limit.what), true, true)
-    return
-  }
   say('')
   step.value = 'pick'
   // 換到挑指標那一頁：「新增欄位」按鈕拆掉了，焦點直接進搜尋框，不掉到 body（2026-12-09，使用者：「欄位設定 切到新增欄位時請focus在搜尋框」）。
@@ -174,7 +168,7 @@ function save() {
         </li>
       </ol>
       <p v-if="notice" class="column-settings__notice">
-        {{ notice.text }}<NuxtLink v-if="notice.plan" to="/account/plan" class="column-settings__plan">看方案<span aria-hidden="true"> →</span></NuxtLink>
+        {{ notice }}
       </p>
     </div>
     <ScreenerIndicatorPickerBody v-if="step === 'pick'" ref="pickerRef" :categories="categories" :active="open && step === 'pick'" :hide-period="false" @select="pick" />
@@ -275,12 +269,6 @@ function save() {
 .column-settings__notice {
   margin: 12px 0 0;
   color: var(--el-text-color-regular);
-}
-
-.column-settings__plan {
-  margin-left: 4px;
-  font-weight: 600;
-  color: var(--el-color-primary-dark-2);
 }
 </style>
 

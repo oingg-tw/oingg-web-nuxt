@@ -6,6 +6,3 @@ export const useQuotaNotice = () => useState<{ resource: QuotaResource; detail?:
 export function showQuotaReached(resource: QuotaResource, detail?: string) {
   useQuotaNotice().value = { resource, detail }
 }
-
-// 已經在彈窗裡的地方（不能再疊一層彈窗）照抄同一句、自己接「看方案」（欄位設定的新增欄位）
-export const quotaReachedText = (what: string) => `${what}已達目前方案的上限。可以刪掉不需要的，或之後升級專業版。`

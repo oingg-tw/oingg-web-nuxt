@@ -12,13 +12,17 @@ export type QuotaResource = 'watchlistItems' | 'watchlists' | 'portfolios' | 'sc
 // 觀察清單組數與持股帳戶 2026-10-24 補上（業務中台 的 plans／entitlement／usage 早就有這兩項，這裡漏了）。
 // 篩選與欄位組合是三組篩選合計（業務中台 84112d8），名稱要說清楚，不然在 ETF 這邊被擋的人會以為自己只建了一組。
 // 持股欄位（customHoldingColumnCount）2026-12-21 跟 /holdings/columns 一起拿掉：業務中台照樣會回，網站不列
-export const QUOTA_ROWS: readonly { resource: QuotaResource; label: string; unit: string }[] = [
+// same：每個帳號都一樣多，不分方案（業務中台 2026-12-23）
+export const QUOTA_ROWS: readonly { resource: QuotaResource; label: string; unit: string; same?: boolean }[] = [
   { resource: 'watchlistItems', label: '觀察清單', unit: '檔' },
   { resource: 'watchlists', label: '觀察清單組數', unit: '組' },
   { resource: 'portfolios', label: '持股帳戶', unit: '個' },
-  { resource: 'screenerPresets', label: '我的篩選（普通股、特別股、ETF 合計）', unit: '個' },
-  { resource: 'columnPresets', label: '欄位組合（普通股、特別股、ETF 合計）', unit: '個' }
+  { resource: 'screenerPresets', label: '我的篩選（普通股、特別股、ETF 合計）', unit: '組', same: true },
+  { resource: 'columnPresets', label: '欄位組合（普通股、特別股、ETF 合計）', unit: '組', same: true }
 ]
+
+// 付費方案的名稱（2026-12-22，原本叫專業版；投顧法檢查：付費只差能存多少，名字要讓人一看就知道買的是空間，不是更好的分析）
+export const PAID_PLAN_NAME = '大容量版'
 
 // 業務中台 quotas 與 usage 的鍵（2026-11-16 詞彙檢核：數量用 Count 結尾）。額度 403 不帶這個名字，網站自己知道擋的是哪一種，所以只在讀這兩個物件時換
 export const QUOTA_COUNT_KEY = {

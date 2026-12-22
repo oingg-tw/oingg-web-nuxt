@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 免費版與專業版能存多少（2026-10-06「完善付費方案」；2026-10-24 從個人資料頁抽出來，額度彈窗 AppQuotaDialog 也用）。數字來自
+// 免費版與付費方案能存多少（2026-10-06「完善付費方案」；2026-10-24 從個人資料頁抽出來，額度彈窗 AppQuotaDialog 也用）。數字來自
 // 業務中台 GET /billing/plans，不在前端寫死。表格一開始就畫：讀到之前數字是同大小的骨架，讀不到寫「－」，數字到的時候表格不長高也不消失。
 // highlight：額度彈窗把卡住的那一列標出來
 defineProps<{ highlight?: QuotaResource }>()
@@ -15,15 +15,17 @@ onMounted(async () => {
 })
 const limitOf = (tier: PlanQuotas['tier'], row: (typeof QUOTA_ROWS)[number]) =>
   quotaLimitText(plans.value?.find(plan => plan.tier === tier)?.quotas[QUOTA_COUNT_KEY[row.resource]], row.unit)
+// 兩個方案一樣多的（我的篩選、欄位組合，業務中台 2026-12-23 起都是 50）合成一格：賣的不是更多組條件
+const same = (row: (typeof QUOTA_ROWS)[number]) => !!plans.value && limitOf('FREE', row) === limitOf('PRO', row)
 </script>
 
 <template>
-  <SharedTable label="免費版與專業版的差別" :ssr="false" table-class="plan-compare">
+  <SharedTable :label="`免費版與${PAID_PLAN_NAME}的差別`" :ssr="false" table-class="plan-compare">
     <thead>
       <tr>
         <th scope="col">項目</th>
         <th scope="col">免費版</th>
-        <th scope="col">專業版</th>
+        <th scope="col">{{ PAID_PLAN_NAME }}</th>
       </tr>
     </thead>
     <tbody>
@@ -39,7 +41,8 @@ const limitOf = (tier: PlanQuotas['tier'], row: (typeof QUOTA_ROWS)[number]) =>
       </tr>
       <tr v-for="row in QUOTA_ROWS" :key="row.resource" :class="{ 'plan-compare__hit': row.resource === highlight }">
         <th scope="row">{{ row.label }}</th>
-        <td v-for="tier in TIERS" :key="tier">
+        <td v-if="same(row)" colspan="2">{{ limitOf('FREE', row) }}，兩個方案一樣</td>
+        <td v-for="tier in TIERS" v-else :key="tier">
           <!-- --flow：範例字透明，只借它的寬度（原本 --inline 會把「10 次」這種假額度露出來，2026-11-08） -->
           <span v-if="plans === undefined" class="app-skeleton app-skeleton--flow" aria-hidden="true">10 {{ row.unit }}</span>
           <template v-else>{{ limitOf(tier, row) }}</template>

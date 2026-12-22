@@ -1,16 +1,24 @@
 <script setup lang="ts">
-// 額度用完的彈窗（2026-10-24，使用者：「這個直接改成彈窗，這樣有比較多的篇幅說服用戶買單」；原本是右下角一行提示）。全站一個，
-// showQuotaReached（quota-notice.ts）打開。說服只用真的差別：兩個方案能存多少（SharedPlanCompare，數字來自 業務中台），卡住的那一列
-// 標出來。不寫價格（還沒定）、不倒數；專業版還沒開放購買，所以主按鈕是「看專業版方案」（/account/plan，2026-11-16 前是 /profile#plan），不是「立即升級」。
-// 觸發的地方都不在別的彈窗裡（篩選的新增對話框、指標挑選器都先關掉自己才送出），不會疊兩層；本來就在彈窗裡的額度說明照舊寫在那個
-// 彈窗裡（SharedColumnSettings）
+// 額度用完的彈窗（2026-10-24 從右下角一行提示改來）。全站一個，showQuotaReached（quota-notice.ts）打開。兩種（2026-12-22）：
+//   - 我的篩選、欄位組合：每個帳號都一樣多，付費也不會變多，只說刪掉用不到的再存，不提方案
+//   - 觀察清單、持股帳戶：付費方案只差這幾項能存多少，放比較表（數字來自業務中台）。現在不收費、也還不能買，不催升級、不寫價格
+// 觸發的地方都不在別的彈窗裡（篩選的新增對話框、指標挑選器都先關掉自己才送出），不會疊兩層
 const notice = useQuotaNotice()
 // 關的時候 notice 先清掉，標題留著這一則，淡出時字才不會變
 const shown = ref(notice.value)
 watch(notice, (value) => {
   if (value) shown.value = value
 })
-const label = computed(() => QUOTA_ROWS.find(row => row.resource === shown.value?.resource)?.label ?? '')
+const row = computed(() => QUOTA_ROWS.find(item => item.resource === shown.value?.resource) ?? null)
+const paid = computed(() => !!row.value && !row.value.same)
+const { quotaOf } = useEntitlement()
+// 「我的篩選（普通股、特別股、ETF 合計）」：標題只寫括號前，合計哪幾種寫在內文
+const name = computed(() => row.value?.label.split('（')[0] ?? '')
+const limitText = computed(() => {
+  const limit = row.value ? quotaOf(row.value.resource) : null
+  const scope = row.value?.label.match(/（(.+)）/)?.[1]
+  return typeof limit === 'number' ? `${scope ? `${scope}，` : ''}最多 ${limit} ${row.value!.unit}。` : ''
+})
 const open = computed({
   get: () => notice.value !== null,
   set: (value: boolean) => {
@@ -30,14 +38,16 @@ function seePlans() {
     <el-dialog v-model="open" class="quota-dialog" width="min(520px, calc(100vw - 32px))" append-to-body aria-describedby="quota-dialog-lead">
       <!-- titleId：el-dialog 的 aria-labelledby 指向它 -->
       <template #header="{ titleId }">
-        <h2 :id="titleId" class="quota-dialog__title">{{ shown?.detail ?? `${label}已達免費版的上限` }}</h2>
+        <h2 :id="titleId" class="quota-dialog__title">{{ shown?.detail ?? (paid ? `${name}已達免費版的上限` : `${name}存滿了`) }}</h2>
       </template>
-      <p id="quota-dialog-lead" class="quota-dialog__lead">升級專業版就不用挑著刪，下面每一項都能存得更多。</p>
-      <SharedPlanCompare :highlight="shown?.resource" />
-      <p class="quota-dialog__note">專業版即將開放。現在也可以先刪掉不需要的，空出位置。</p>
+      <p id="quota-dialog-lead" class="quota-dialog__lead">{{ limitText }}刪掉用不到的，就能再加新的。</p>
+      <template v-if="paid">
+        <SharedPlanCompare :highlight="shown?.resource" />
+        <p class="quota-dialog__note">目前不收費，{{ PAID_PLAN_NAME }}還沒有開放。</p>
+      </template>
       <template #footer>
-        <el-button @click="open = false">先不用</el-button>
-        <el-button type="primary" @click="seePlans">看專業版方案</el-button>
+        <el-button v-if="paid" @click="seePlans">看方案</el-button>
+        <el-button type="primary" @click="open = false">知道了</el-button>
       </template>
     </el-dialog>
   </ClientOnly>

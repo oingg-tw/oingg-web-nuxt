@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 方案與用量（2026-11-16 從 /profile 的 #plan 拆出來，見 AccountPageShell；額度彈窗的「看專業版方案」連到這裡）。設定頁：不給搜尋引擎收錄
+// 方案與用量（2026-11-16 從 /profile 的 #plan 拆出來，見 AccountPageShell；額度彈窗的「看方案」連到這裡）。設定頁：不給搜尋引擎收錄
 useSeoMeta({ title: '方案與用量', robots: 'noindex, nofollow' })
 
 // 2026-10-06「完善付費方案」，使用者決定：只有免費＋專業版、價格等定價研究、這一輪不收款。所以這裡誠實地呈現「現在是什麼方案、額度
@@ -15,7 +15,7 @@ const planName = computed(() => {
   const current = entitlement.value
   if (!current) return null
   if (current.tier === 'FREE') return '免費版'
-  return isTrial.value ? '專業版（試用中）' : '專業版'
+  return isTrial.value ? `${PAID_PLAN_NAME}（試用中）` : PAID_PLAN_NAME
 })
 </script>
 
@@ -61,11 +61,11 @@ const planName = computed(() => {
         </SharedTable>
       </AccountSection>
 
-      <!-- 「專業版即將開放」是一句說明，不是停用的按鈕（朗讀器會念成「按鈕，已停用」卻沒有任何可做的事） -->
-      <AccountSection title="免費版與專業版">
-        <template #description>專業版即將開放。</template>
+      <!-- 先公開、不收費（2026-12-22，使用者經管理站台）：不寫「即將開放」，也沒有停用的按鈕 -->
+      <AccountSection :title="`免費版與${PAID_PLAN_NAME}`">
+        <template #description>目前不收費。兩個方案看到的內容完全一樣，只差能存多少。</template>
         <SharedPlanCompare />
-        <p class="plan-page__footnote">新註冊的帳號有 14 天專業版試用，不需要信用卡；到期自動轉為免費版。</p>
+        <p class="plan-page__footnote">新註冊的帳號前 14 天是{{ PAID_PLAN_NAME }}，不需要信用卡；到期自動轉為免費版，存好的資料都會留著。</p>
       </AccountSection>
     </div>
   </AccountPageShell>
