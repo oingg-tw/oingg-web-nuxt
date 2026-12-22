@@ -51,7 +51,10 @@ const { period: pledgePeriod, shown: pledgeShown } = useChartPeriod({ all: pledg
 const PLEDGE_SERIES: LineSeriesSpec[] = [{ code: 'pledge', name: '董監質押比例', lineType: 'solid', symbol: 'circle' }]
 
 // 哪一類股東持有最多（股權分散表，2026-11-22）：答句寫最大的兩組，圖是一條比例條（一期、七組，用不到圖表套件），表格照 MOPS 列 11 類
-const foreignAnswer = computed(() => foreignHoldingAnswer(data.value?.foreignHoldingChange))
+const foreignAnswer = computed(() => foreignHoldingAnswer(data.value?.foreignHolding))
+const foreignMonths = computed(() => (data.value?.foreignHolding?.months ?? []).map(({ month, pct }) => ({ label: month, values: { pct: { value: pct } } })))
+const { period: foreignPeriod, shown: foreignShown } = useChartPeriod({ all: foreignMonths, keyOf: month => month.label, perYear: 12 })
+const FOREIGN_SERIES: LineSeriesSpec[] = [{ code: 'pct', name: '外資及陸資持股比率', lineType: 'solid', symbol: 'circle' }]
 const typeAnswer = computed(() => holderTypeAnswer(distribution.value))
 const { resolvedMode, color: accentColorName } = useAppTheme()
 const typeGroups = computed(() => {
@@ -127,7 +130,11 @@ const footer = computed(() => ({
         </tbody>
       </SharedTable>
     </StockQuestionSection>
-    <StockQuestionSection v-if="foreignAnswer" id="stock-foreign-holding" :question="`外資這三個月增加還是減少${stockShortName}的持股？`" :answer="foreignAnswer" />
+    <StockQuestionSection v-if="foreignAnswer" id="stock-foreign-holding" :question="`外資這三個月增加還是減少${stockShortName}的持股？`" :answer="foreignAnswer">
+      <SharedChartCard v-if="foreignMonths.length > 1" :period="foreignPeriod">
+        <StockMultiSeriesLineChart :entries="foreignShown" :series="FOREIGN_SERIES" palette="accent" unit="%" :format="fixedRateText" />
+      </SharedChartCard>
+    </StockQuestionSection>
     <StockQuestionSection v-if="pledgeText" id="stock-pledge" :question="`${stockShortName}的董監事把多少持股拿去質押？`" :answer="pledgeText">
       <SharedChartCard v-if="everPledged" :period="pledgePeriod">
         <StockMultiSeriesLineChart :entries="pledgeShown" :series="PLEDGE_SERIES" palette="accent" unit="%" :format="fixedRateText" :top-at-least="1" />

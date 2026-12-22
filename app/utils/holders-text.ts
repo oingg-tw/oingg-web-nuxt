@@ -117,9 +117,11 @@ export function pledgeAnswer(months: PledgeMonth[]): string | null {
   return `董監質押比例 ${text(latest.pct)}（${month(latest.label)}）${points.length > 1 ? `，${since}${past}` : ''}。`
 }
 
-// 外資及陸資的持股比率跟三個月前比（2026-12-23）：只寫變化與日期，上游沒有給比率本身
-export function foreignHoldingAnswer(change: { value: number; date: string } | null | undefined): string | null {
-  if (!change) return null
-  const points = Math.abs(change.value).toFixed(2)
-  return `外資及陸資的持股比率，${points === '0.00' ? '跟三個月前一樣' : `比三個月前${change.value > 0 ? '增加' : '減少'} ${points} 個百分點`}（資料日期 ${change.date}）。`
+// 外資及陸資持有多少、比三個月前增減多少（2026-12-23）
+export function foreignHoldingAnswer(holding: { date: string; pct: number; change: number | null } | null | undefined): string | null {
+  if (!holding) return null
+  const { date, pct, change } = holding
+  const points = Math.abs(change ?? 0).toFixed(2)
+  const compared = change === null ? '' : points === '0.00' ? '，跟三個月前一樣' : `，比三個月前${change > 0 ? '增加' : '減少'} ${points} 個百分點`
+  return `外資及陸資持有 ${pct.toFixed(2)}%${compared}（資料日期 ${date}）。`
 }

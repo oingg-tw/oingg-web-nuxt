@@ -1,4 +1,4 @@
-import type { EtfDetail, EtfDistributions, EtfMonthlyPoint, EtfPremiumMonth, ForeignHoldingChange, LatestClose, PreferredStockEntry, ShareholdingDistribution } from '#shared/types/screener-detail'
+import type { EtfDetail, EtfDistributions, EtfMonthlyPoint, EtfPremiumMonth, ForeignHolding, LatestClose, PreferredStockEntry, ShareholdingDistribution } from '#shared/types/screener-detail'
 import type { DividendYieldPoint } from '#shared/types/stock-dividend-yield-history'
 
 // 篩選區兩種個別頁（ETF、特別股）與它們的 sitemap 的伺服器端讀取（2026-10-15 三組篩選重新設計）。同 stock-data.ts 的規則：
@@ -54,15 +54,18 @@ export const cachedEtfPremiumMonths = defineCachedFunction(
   { name: 'etf-premium-months', getKey: symbol => symbol, ...swrCache(6 * HOUR, TTL_STATIC) }
 )
 
-// 外資及陸資持股比率的三個月變化（型錄的 foreignHoldingChange3m，櫃買每天公布）：只有上櫃公司有值，上市與興櫃是 null
-export const cachedForeignHoldingChange = defineCachedFunction(
-  async (symbol: string): Promise<ForeignHoldingChange | null> => {
+// 個股持有人結構頁的外資那一段：每日的持股比率（最多 1,500 天，約 6 年）併成每月最後一天，加上型錄算好的三個月變化
+// shortcut: 上游這支沒有起始日、一次最多 1,500 筆，近 10 年選不到；上游能給每月一筆或滿 10 年時改讀那個
+export const cachedForeignHolding = defineCachedFunction(
+  async (symbol: string): Promise<ForeignHolding | null> => {
     const field = 'foreignHoldingChange3m.EOD'
-    const { results } = await businessFetch<{ results: { values: Record<string, { value: number | null; knowledgeDate: string | null } | undefined> }[] }>('/screener/values', { method: 'POST', body: { symbols: [symbol], columns: [{ field }] } })
-    const cell = results[0]?.values[field]
-    return typeof cell?.value === 'number' && cell.knowledgeDate ? { value: cell.value, date: cell.knowledgeDate } : null
+    const [{ entries }, values] = await Promise.all([
+      businessFetch<{ entries: { tradeDate: string; sharesHeldPct: number | null }[] }>(`/stocks/${symbol}/foreign-shareholding-history`, { query: { limit: 1500 } }),
+      businessFetch<{ results: { values: Record<string, { value: number | null; knowledgeDate: string | null } | undefined> }[] }>('/screener/values', { method: 'POST', body: { symbols: [symbol], columns: [{ field }] } })
+    ])
+    return foreignHoldingOf(entries, values.results[0]?.values[field])
   },
-  { name: 'stock-foreign-holding-change', getKey: symbol => symbol, ...swrCache(HOUR, TTL_DAILY) }
+  { name: 'stock-foreign-holding', getKey: symbol => symbol, ...swrCache(HOUR, TTL_DAILY) }
 )
 
 // 集保股權分散（每週，2026-09-18 起）：15 個級距併成 5 組畫圖（用每級的股數上限分，不寫死級數），最新一週的 15 級原樣給表格。

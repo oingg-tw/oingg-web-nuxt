@@ -7,6 +7,7 @@ import { holdingChangeText, insiderTransferAnswer, insiderTransferGroups, lotsTe
 
 // holders-text.ts 用 Nuxt 自動匯入的 foldSmallLayers、periodIndex（同 check-http-error.mjs 頂替 Nitro 的自動匯入）
 Object.assign(globalThis, { foldSmallLayers, periodIndex })
+const { foreignHoldingOf } = await import('../shared/utils/foreign-holding.ts')
 const { foreignHoldingAnswer, holderTypeAnswer, holderTypeGroups, pledgeAnswer, pledgeMonths } = await import('../app/utils/holders-text.ts')
 
 // 2330 2026-04-06 的 11 類（DEV 實測）：圖合成 7 組，外國自然人 0.6%、庫藏股 0% 併進其他（不到 2%）
@@ -31,8 +32,13 @@ assert.equal(holderTypeAnswer({ ...tsmc, dataDate: null, categories: [] }), null
 const pledge = (...entries) => pledgeMonths({ entries: entries.map(([yearMonth, pledgePct]) => ({ yearMonth, pledgePct })) })
 assert.deepEqual(pledge(['2017-02', 5], ['2016-11', 3]).map(month => [month.label, month.values.pledge.value]), [['2016-11', 3], ['2016-12', null], ['2017-01', null], ['2017-02', 5]])
 assert.equal(pledgeAnswer(pledge(['2026-10', 22.87], ['2016-03', 65.76], ['2015-11', 60])), '董監質押比例 22.87%（2026 年 10 月），2015 年以來最高 65.76%（2016 年 3 月）。')
-assert.equal(foreignHoldingAnswer({ value: 3.53, date: '2026-12-21' }), '外資及陸資的持股比率，比三個月前增加 3.53 個百分點（資料日期 2026-12-21）。')
-assert.equal(foreignHoldingAnswer({ value: -0.004, date: '2026-12-21' }), '外資及陸資的持股比率，跟三個月前一樣（資料日期 2026-12-21）。')
+const foreignDays = [{ tradeDate: '2026-12-22', sharesHeldPct: 30.17 }, { tradeDate: '2026-12-21', sharesHeldPct: 30.02 }, { tradeDate: '2026-11-30', sharesHeldPct: 29 }, { tradeDate: '2026-11-27', sharesHeldPct: null }]
+const foreign = foreignHoldingOf(foreignDays, { value: 3.53, knowledgeDate: '2026-12-21' })
+assert.deepEqual(foreign, { date: '2026-12-21', pct: 30.02, change: 3.53, months: [{ month: '2026-11', pct: 29 }, { month: '2026-12', pct: 30.17 }] })
+assert.equal(foreignHoldingAnswer(foreign), '外資及陸資持有 30.02%，比三個月前增加 3.53 個百分點（資料日期 2026-12-21）。')
+assert.equal(foreignHoldingAnswer({ ...foreign, change: -0.004 }), '外資及陸資持有 30.02%，跟三個月前一樣（資料日期 2026-12-21）。')
+assert.equal(foreignHoldingAnswer(foreignHoldingOf(foreignDays, { value: null, knowledgeDate: null })), '外資及陸資持有 30.17%（資料日期 2026-12-22）。')
+assert.equal(foreignHoldingOf([]), null)
 assert.equal(foreignHoldingAnswer(null), null)
 assert.equal(pledgeAnswer(pledge(['2026-10', 0.09], ['2022-10', 0.09], ['2015-11', 0])), '董監質押比例 0.09%（2026 年 10 月），2015 年以來最高也是 0.09%。')
 assert.equal(pledgeAnswer(pledge(['2026-10', 0], ['2026-09', 0])), '董監質押比例 0.00%（2026 年 10 月），2026 年以來最高也是 0.00%。')
