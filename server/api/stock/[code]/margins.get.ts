@@ -29,18 +29,11 @@ export default defineEventHandler(async (event): Promise<StockMarginsPageRespons
 
   // Two independent reads, neither allowed to take the page down with it — settle() rather than a
   // bare Promise.all, same rule metric.get.ts states: a backend hiccup degrades this page, it
-  // never 500s it.
-  const [series, ttmSeries, badges] = await Promise.all([
-    settle(cachedMetricsHistory(code, 'Q', MARGIN_METRIC_CODES, STOCK_CHART_HISTORY_LIMIT)),
-    settle(cachedMetricsHistory(code, 'TTM', MARGIN_METRIC_CODES, STOCK_CHART_HISTORY_LIMIT)),
-    settle(cachedBadges(code))
+  // never 500s it. 三率三升（0～3，只有單季）跟著單季那一支讀（2026-12-23，徽章整套拿掉後不再另外打 /badges）
+  const [series, ttmSeries] = await Promise.all([
+    settle(cachedMetricsHistory(code, 'Q', [...MARGIN_METRIC_CODES, THREE_MARGINS_RISING_CODE], STOCK_CHART_HISTORY_LIMIT)),
+    settle(cachedMetricsHistory(code, 'TTM', MARGIN_METRIC_CODES, STOCK_CHART_HISTORY_LIMIT))
   ])
 
-  // The badges response groups by category, and 三率三升 sits under 成長動能 rather than 獲利能力
-  // where its three inputs live — so this searches every category instead of assuming one.
-  const threeMarginsRising = badges?.categories
-    .flatMap(category => category.badges)
-    .find(badge => badge.metricCode === THREE_MARGINS_RISING_CODE) ?? null
-
-  return { symbol: code, series, ttmSeries, threeMarginsRising }
+  return { symbol: code, series, ttmSeries }
 })

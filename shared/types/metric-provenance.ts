@@ -2,8 +2,8 @@ import type { StatementType } from './financial-statement'
 
 // GET /stocks/:symbol/metric-provenance (業務中台 proxy of analysis-ts's own
 // GET /companies/:symbol/metric-provenance). Lives in shared/ so server/utils/stock-data.ts's Nitro
-// cache layer and the browser share one wire shape (same reason financial-statement.ts and
-// stock-badges.ts live here).
+// cache layer and the browser share one wire shape (same reason financial-statement.ts
+// lives here).
 export interface MetricProvenanceEntry {
   role: string
   // null：沒有期別的列，例如「上列各季末值的平均」、收盤價、月營收（2026-11-27 才照實寫成可以是 null：原本畫面印出一個孤零零的「Q」）

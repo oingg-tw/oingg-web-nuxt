@@ -5,7 +5,7 @@
 // The split that decision draws:
 //
 //   後端（analysis-ts, GET /metrics）  formulaLatex、unit、期別、sources、referenceUrl、
-//                                      academicSourceUrl、badge.threshold 與其出處
+//                                      academicSourceUrl
 //   前端（this file）                  定義
 //
 // 2026-12-13 起只剩定義（使用者選刪掉）：「變大或變小代表什麼」「什麼時候不適用」「容易看錯的地方」與 seeAlso 個股頁 10-12 起不放

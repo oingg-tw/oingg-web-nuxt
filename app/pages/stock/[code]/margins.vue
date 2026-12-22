@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WaterfallStep } from '~/components/stock/StockWaterfallChart.vue'
-import { MARGIN_METRIC_CODES, MARGIN_RATE_CODES, NET_REVENUE_MARGIN_CODE, usesNetRevenueMargin, type StockMarginsPageResponse } from '#shared/types/stock-margins-page'
+import { MARGIN_METRIC_CODES, MARGIN_RATE_CODES, NET_REVENUE_MARGIN_CODE, THREE_MARGINS_RISING_CODE, usesNetRevenueMargin, type StockMarginsPageResponse } from '#shared/types/stock-margins-page'
 import type { MetricsHistoryEntry } from '#shared/types/metrics-history'
 // /stock/:code/margins — 財報三率, the first child of the nav's own 財報三率 group. Built from the
 // direct request「希望有頁面同時解釋 三率 的 關係」, which the three per-rate pages structurally
@@ -20,14 +20,9 @@ import type { MetricsHistoryEntry } from '#shared/types/metrics-history'
 // all. The history table carries all three rates in one grid so the gaps are readable down a
 // column, which three separate single-column tables can't show.
 //
-// None of THIS APP'S OWN sentences here are evaluative. 三率三升 is the idiom this page's subject
-// is usually taught with, and as a claim（"all three rising is good"）it is a judgement about a
-// company, not an arithmetic fact — so the page was built without it, and every sentence written
-// here describes the decomposition and nothing else, the same line this app holds on the rank and
-// screener pages. The 三率三升 SECTION added later the same day（「三率三升的徽章可以加上去了」）does
-// not cross that line: it is 數據中台's published badge, with its own citation, its own strict
-// definition and its own misreadings text, rendered verbatim — the same standing as every other
-// guru badge on this site. See that section's own comment.
+// None of the sentences here are evaluative: they describe the decomposition and nothing else, the same
+// line this app holds on the rank and screener pages. The 三率三升 section at the end says how many of the
+// three beat both the previous quarter and the same quarter last year, never a verdict（投顧法檢查，2026-12-22）.
 
 const route = useRoute()
 const code = computed(() => String(route.params.code))
@@ -39,8 +34,9 @@ const TOPIC = '財報三率'
 const { stock, profile, stockShortName, stockPending, summary } = useStockDetailSummary(code)
 // 型錄與這一頁的資料同時抓（2026-10-26，冷啟動，同 StockMetricDetailPage）：互不相依，原本一個等一個是兩波上游呼叫。
 // 瀏覽器裡換頁不等資料（lazy，2026-10-23）：讀取中（pending）放答句與圖的骨架，不落到「目前沒有資料」
-const [{ data: filterSchema }, { data: marginsData, error: marginsError, status: marginsDataStatus, pending: marginsPending, refresh: refreshMarginsData }] = await Promise.all([
+const [{ data: filterSchema }, { data: risingText }, { data: marginsData, error: marginsError, status: marginsDataStatus, pending: marginsPending, refresh: refreshMarginsData }] = await Promise.all([
   useFilterSchema(),
+  useMetricText(THREE_MARGINS_RISING_CODE),
   useAsyncData<StockMarginsPageResponse | null>(
     () => `stock-margins-${code.value}`,
     async () => {
@@ -201,16 +197,6 @@ const historyAnswer = computed(() => (periods.value.length < 2 ? null : history.
 // 拆解表的表名（caption 藏起來，同 SharedTable 的 label；2026-10-13 統一）
 const breakdownLabel = (topic: string) => `${stockShortName.value} ${code.value} ${latestPeriodText.value} 的${topic}拆解（${basisLabel.value}）`
 
-// 三率三升（2026-09-21,「三率三升的徽章可以加上去了」）. Everything a reader sees here comes from
-// the BACKEND — the badge's own summary, its threshold note, and the metric's own limitations and
-// misreadings — with no sentence of this app's own beyond the question and the value line. That is
-// the standing rule for metric prose, and it matters more than usual on this one: 三率三升 is an
-// evaluative idiom, and the framing this page deliberately avoided when it was built（see this
-// file's own top comment）is safe to show now precisely BECAUSE 數據中台 publishes it as a
-// stated rule with a citation, a strict definition（雙重驗證: each rate must beat both the previous
-// quarter and the same quarter last year）and its own misreadings warning that 3 分 says nothing
-// about the SIZE of the profit. Writing that framing here instead would have been this app
-// judging a company.
 // Where this page's numbers come from, per metric, from the catalog — never a frontend copy.
 // Added 2026-09-21 on finding this page cited no source at all; see collectMetricSources' own note.
 const dataSources = computed(() => collectMetricSources(filterSchema.value?.categories ?? [], MARGIN_METRIC_CODES))
@@ -229,22 +215,17 @@ const footerLinks = computed(() => netRevenue.value ? [
   { to: `/stock/${code.value}/income-statement`, label: '損益表' }
 ])
 
-const threeMarginsRising = computed(() => marginsData.value?.threeMarginsRising ?? null)
-const risingBadge = computed(() =>
-  findMetricInSchema(filterSchema.value?.categories ?? [], 'threeMarginsRising')?.metric ?? null
-)
+// 三率三升（2026-09-21）：單季序列裡最新一季的那一格（沒申報的期別 withPeriodFacts 補的列沒有公告日，不算）
+const threeMarginsRising = computed(() => (marginsData.value?.series?.entries ?? []).map(entry => entry.values[THREE_MARGINS_RISING_CODE]).filter(point => point?.knowledgeDate).at(-1) ?? null)
 
 // Rendered even with NO reading, by direct instruction（「如果因為 歷史資料不夠 一樣要顯示徽章，
 // 我們有區塊在做這件事情。這樣我看到了才有回補的機會」）— this REPLACES the first version, which
 // hid the whole section unless the symbol had a score. Hiding it was the wrong call for exactly
 // the reason given: threeMarginsRising is backfilled on 2330 and almost nowhere else（1 of 20
 // large symbols, measured), and a section that disappears makes that gap invisible to the person
-// who could go get it filled. Same treatment the badge TABLE on /stock/{code} already gives every
-// other badge — 尚無資料 is a state worth showing, not an error to swallow.
+// who could go get it filled. 尚無資料 is a state worth showing, not an error to swallow.
 //
-// The educational half（summary / 判定方式 / 限制 / 常見誤讀）comes from the CATALOG, not from this
-// symbol's reading, so it renders in full either way: a reader on a symbol with no score still
-// learns what 三率三升 means and why this site defines it strictly.
+// The definition（#guide）comes from the CATALOG, not from this symbol's reading, so it renders either way.
 const risingAnswer = computed(() => {
   const entry = threeMarginsRising.value
   if (!entry || entry.value === null) {
@@ -423,7 +404,7 @@ const { breadcrumbs } = useStockPageSeo({
     <!-- 三率三升一句定義（2026-10-12 起判定方式、限制、常見誤讀與出處在新手專區 /learn/three-margins-rising，頁尾第一個連結）。
          同樣只在有三率的公司出現。 -->
     <template #guide>
-      <StockMetricGuide v-if="hasRates" id-prefix="stock-margins-rising" topic="三率三升" :definition="risingBadge?.badge?.summary ? [firstSentence(risingBadge.badge.summary)!] : []" />
+      <StockMetricGuide v-if="hasRates" id-prefix="stock-margins-rising" topic="三率三升" :definition="risingText.description ? [firstSentence(risingText.description)!] : []" />
     </template>
   </StockPageShell>
 </template>

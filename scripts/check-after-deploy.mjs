@@ -36,9 +36,9 @@ for (const path of paths) {
   if (status !== 200) failures.push(path)
 }
 // 開機測試的頁面在業務中台連不到時照樣回 200（設計如此），所以另外打一支要經過業務中台的 API，確認伺服器層連得到、金鑰有效
-const upstream = await get('/api/core/stocks/2330/badges')
-const reached = upstream.status === 200 && Array.isArray((await upstream.json().catch(() => null))?.categories)
-console.log(`${reached ? 'ok  ' : 'FAIL'} ${upstream.status} /api/core/stocks/2330/badges（經過業務中台）`)
+const upstream = await get('/api/core/stocks/2330/profile')
+const reached = upstream.status === 200 && (await upstream.json().catch(() => null))?.symbol === '2330'
+console.log(`${reached ? 'ok  ' : 'FAIL'} ${upstream.status} /api/core/stocks/2330/profile（經過業務中台）`)
 if (!reached) failures.push('業務中台')
 
 if (failures.length) {

@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto'
 import type { AbsentPeriod, MetricsHistoryEntry, MetricsHistorySeries, MetricsHistoryTimeframe } from '#shared/types/metrics-history'
-import type { StockBadges } from '#shared/types/stock-badges'
 import type { FinancialStatementHistoryResponse, FinancialStatementResponse, StatementType } from '#shared/types/financial-statement'
 import type { StockBookValueBreakdownResponse } from '#shared/types/stock-equity-composition'
 import type { DividendFillEvent, DividendHistoryResponse } from '#shared/types/dividend-history'
@@ -178,11 +177,6 @@ export async function riverLatestOf(symbol: string, kind: RiverKind | undefined,
   const pairs = await Promise.all(RIVER_TIMEFRAMES[kind].map(async timeframe => [timeframe, await settle(cachedRiverLatest(symbol, kind, timeframe))] as const))
   return Object.fromEntries(pairs.filter(([, latest]) => latest && (withReasons || 'ratio' in latest)))
 }
-
-export const cachedBadges = defineCachedFunction(
-  (symbol: string) => businessFetch<StockBadges>(`/stocks/${symbol}/badges`),
-  { name: 'stock-badges', getKey: symbol => symbol, ...swrCache(TTL_FUNDAMENTALS, TTL_STATIC) }
-)
 
 export const cachedDividendHistory = defineCachedFunction(
   (symbol: string) => businessFetch<DividendHistoryResponse>(`/stocks/${symbol}/dividend-history`),

@@ -649,7 +649,6 @@ export const getFilterSchemaCatalog = defineCachedFunction(
         ...pickKeys(category, ['key', 'name', 'sort']),
         ...catalogSections(category.metrics as LooseRecord[]),
         metrics: (category.metrics as LooseRecord[]).map((metric) => {
-          const badge = metric.badge as LooseRecord | null | undefined
           const section = (metric.section as CatalogSection | null | undefined)?.displayName
           return {
             ...(section ? { section } : {}),
@@ -663,9 +662,7 @@ export const getFilterSchemaCatalog = defineCachedFunction(
             ...((metric.rangePresets as LooseRecord[] | undefined)?.length
               ? { rangePresets: (metric.rangePresets as LooseRecord[]).map(({ label, min, max, timeframes }) => ({ label, min, max, timeframes })) }
               : {}),
-            fields: (metric.fields as LooseRecord[]).map(field => pickKeys(field, ['key', 'name', 'period', 'unit', 'sort'])),
-            // 徽章只帶三率三升那一段（/stock/{code}/margins）讀的兩欄；逐一列徽章的大師徽章頁 2026-12-05 拿掉了
-            ...(badge ? { badge: { ...pickKeys(badge, ['summary']), threshold: pickKeys(badge.threshold as LooseRecord, ['denominator']) } } : {})
+            fields: (metric.fields as LooseRecord[]).map(field => pickKeys(field, ['key', 'name', 'period', 'unit', 'sort']))
           }
         })
       }))

@@ -1,13 +1,10 @@
 import type { MetricsHistoryEntry, MetricsHistorySeries } from './metrics-history'
-import type { StockBadgeEntry } from './stock-badges'
 
 // server/api/stock/[code]/margins.get.ts — everything /stock/:code/margins（財報三率, 2026-09-21）
 // needs in one same-origin round trip.
 //
 // Its own page shape alongside StockMetricPageResponse, not a variant of it: a metric page
-// answers 現在多少/以前多少 about ONE metric (badge pages, which answered 符合/未符合 against one
-// threshold, went on 2026-11-26), and this page
-// answers neither — it answers how three rates RELATE to each other down one income statement.
+// answers 現在多少/以前多少 about ONE metric, and this page answers neither — it answers how three rates RELATE to each other down one income statement.
 // That relationship is the page's whole content, and it needs five metricCodes read together per
 // period, which neither of the other two responses can carry. Built as its own route file rather
 // than a METRIC_PAGES entry for the same reason（its registry entry has a single `metricCode`）.
@@ -21,17 +18,6 @@ export interface StockMarginsPageResponse {
   series: MetricsHistorySeries | null
   // 近四季（2026-11-01，使用者：「可以讓財報三率也有近四季選項嗎」）：同上、TTM 口徑。頁面預設照舊單季，切換是換資料不重抓（同杜邦頁）
   ttmSeries: MetricsHistorySeries | null
-  // The 三率三升 badge for this symbol（2026-09-21,「三率三升的徽章可以加上去了」）— null when the
-  // symbol has no reading, which as of this date is almost all of them: measured across 20 large
-  // symbols, only 2330 carries any threeMarginsRising data at all（20 Q periods; the other 19
-  // return no badge and an empty series）.
-  //
-  // That coverage is why this rides on the EXISTING 財報三率 page as one extra section instead of
-  // becoming a page of its own: a registry entry would put ~2,600 URLs into the sitemap
-  // of which one has content, the same reason 月營收 is still held out of the nav. Here the
-  // section simply doesn't render for a symbol with no reading, and lights up by itself as
-  // analysis-ts's coverage grows — no code change waiting on it.
-  threeMarginsRising: StockBadgeEntry | null
 }
 
 // The three rates themselves, in income-statement order (top to bottom) — this array's ORDER is
@@ -61,7 +47,5 @@ export const usesNetRevenueMargin = (entries: MetricsHistoryEntry[]): boolean =>
 
 export const MARGIN_METRIC_CODES: string[] = [...MARGIN_RATE_CODES, ...MARGIN_EXPENSE_CODES, NET_REVENUE_MARGIN_CODE]
 
-// GET /metrics' key for the 三率三升 badge. Deliberately not in MARGIN_METRIC_CODES above: that
-// array is the history fetch's metricCode list, and this one is read from the BADGES endpoint
-// instead (it carries the passed/threshold evaluation, which a raw series does not).
+// 三率三升（0～3：幾個比率同時高過上一季與去年同季）。不放進 MARGIN_METRIC_CODES：它只有單季，近四季那一支帶了會被上游回 400
 export const THREE_MARGINS_RISING_CODE = 'threeMarginsRising'

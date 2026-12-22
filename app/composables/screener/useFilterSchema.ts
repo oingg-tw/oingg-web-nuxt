@@ -71,8 +71,6 @@ export interface Metric {
   // few practitioner sources like Seeking Alpha for chowderNumber) on 2026-09-10 (154 of 295 on 2026-12-06). Replaces
   // the former guru-badges.ts's hardcoded `sourceUrl` field (git history; the file went with the 大師徽章 page on 2026-12-05).
   referenceUrl?: string | null
-  // 官方徽章（GET /metrics 的 badge）：只有三率三升那一段（/stock/{code}/margins）在讀，精簡版只帶它要的兩欄
-  badge?: { summary: string, threshold: { denominator: number } } | null
   // Data-provenance category labels (資產負債表/損益表/現金流量表/股本變動申報/證交所每日收盤價/
   // etc. — a fixed 9-label vocabulary), wired in by 業務中台 2026-09-10 (commit a1876eb), same
   // day it was requested — confirmed live, all 86 metrics carry a real, non-empty array now
@@ -88,7 +86,7 @@ export interface Metric {
   // Plain-language explanation trio added by analysis-ts 2026-09-19 (commit cf2d409a) on this
   // app's request for the /metrics/{code} explanation pages: one-sentence definition, the
   // metric's applicability limits / industry differences, and its common misreadings. Present
-  // together or not at all; the first batch covers the 35 badge metrics. Optional here until
+  // together or not at all. Optional here until
   // 業務中台 re-syncs its catalog cache（it only syncs at startup）— read with `?.`.
   description?: string | null
   limitations?: string | null
