@@ -3,6 +3,8 @@ const onCloudflare = process.env.NITRO_PRESET === 'cloudflare_module'
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
+  // 部署的建置代號就是提交（2026-12-22）：/_nuxt/builds/latest.json 看得到網站跑的是哪一版，check-plan-parity 的結果檔寫它。本機沒有這個變數，照 Nuxt 隨機產生
+  buildId: process.env.WORKERS_CI_COMMIT_SHA,
   // 部落格文章 2026-11-20 起在業務中台（管理站寫、人按發布），經 /api/cached 讀；@nuxt/content、content/blog 與 D1 都拿掉了
   modules: ['@element-plus/nuxt', '@nuxtjs/robots', '@nuxtjs/sitemap'],
   // 正式網域。現在還是 Squarespace 的「Coming Soon」，網站只有 DEV（見 CLAUDE.md 的 Facts the code doesn't show）。@nuxtjs/robots 與

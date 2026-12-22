@@ -22,6 +22,10 @@ const PAGES = [
 ]
 // 因人而異的端點：額度、帳號、自己存的東西
 const PERSONAL = /\/(billing|users|watchlists?|portfolios|holdings|screener\/(presets|column-presets)|auth)(\/|$|\?)/
+// 網站跑的是哪一個提交：Workers Builds 用提交當建置代號（nuxt.config 的 buildId），網站自己回報，不拿本機的 git 猜
+const local = /localhost/.test(base)
+const commit = local ? execSync('git rev-parse HEAD').toString().trim() : await fetch(`${base}/_nuxt/builds/latest.json`, { cache: 'no-store' }).then(response => response.json()).then(json => json.id)
+if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error(`網站沒有回報是哪一個提交（${commit}）`)
 const sha = text => createHash('sha256').update(text).digest('hex').slice(0, 12)
 
 // 公開的 Firebase 設定從頁面拿（跟瀏覽器一樣），金鑰限定網站的來源，所以帶 Referer
@@ -127,7 +131,9 @@ try {
       const sameText = others.every(other => other.text === guest.text)
       const shared = [...guest.data.keys()].filter(key => others.every(other => other.data.has(key)))
       const differing = shared.filter(key => others.some(other => other.data.get(key) !== guest.data.get(key)))
-      row = { path, ok: sameText && !differing.length && guest.text.length > 100, sameText, length: guest.text.length, hash: sha(guest.text), shared: shared.length, differing, reads }
+      // 只有某個身分讀到的資料也算不同（管理站台指出的漏洞）：付費多讀一支、畫在圖上，文字與共同的資料都看不出來
+      const only = names.flatMap(name => [...reads[name].data.keys()].filter(key => !shared.includes(key)).map(key => `${name}：${key}`))
+      row = { path, ok: sameText && !differing.length && !only.length && guest.text.length > 100, sameText, length: guest.text.length, hash: sha(guest.text), shared: shared.length, differing, only, reads }
       if (row.ok) break
     }
     rows.push(row)
@@ -138,31 +144,30 @@ try {
       console.log(`     訪客：…${a.slice(Math.max(0, at - 20), at + 60)}\n     登入：…${b.slice(Math.max(0, at - 20), at + 60)}`)
     }
     for (const key of row.differing) console.log(`     資料不同：${key.slice(0, 160)}`)
+    for (const key of row.only) console.log(`     不是三種身分都讀：${key.slice(0, 160)}`)
   }
   failed = rows.some(row => !row.ok)
 
   const now = new Date()
   const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei', dateStyle: 'short', timeStyle: 'short' }).format(now)
-  const build = await fetch(`${base}/_nuxt/builds/latest.json`).then(response => response.json()).then(json => json.id).catch(() => '讀不到')
-  const commit = execSync('git rev-parse --short=8 HEAD').toString().trim()
   const body = `# 訪客、免費、付費看到的內容比對
 
 - 時間：${date}（台北）
-- 版本：${commit}（網站建置代號 ${build}）
-- 環境：${/localhost/.test(base) ? '本機' : '測試站'}
+- 版本：${commit}（${local ? '本機的 git' : '網站自己回報的提交'}）
+- 環境：${local ? '本機' : '測試站'}
 - 免費身分：測試帳號，方案 ${plans.free.tier}（${plans.free.source}）
 - 付費身分：臨時註冊的帳號，方案 ${plans.paid.tier}（${plans.paid.source}），跑完已刪除
-- 做法：同一頁三種身分各開一次，捲到底，比畫面上的全部文字（歷史表格每一列、圖的刻度都在內，所以歷史長度也比到），以及瀏覽器讀到的每一支資料（圖表的數字）。scripts/check-plan-parity.mjs
+- 做法：同一頁三種身分各開一次，捲到底，比畫面上的全部文字（歷史表格每一列、圖的刻度都在內，所以歷史長度也比到），以及瀏覽器讀到的每一支資料（圖表的數字）；只有某個身分讀到的資料也算不同。scripts/check-plan-parity.mjs
 - 結果：**${rows.length} 頁，${rows.filter(row => row.ok).length} 頁完全一樣${failed ? `，${rows.filter(row => !row.ok).length} 頁不同` : ''}**
 - 不比的頁：方案頁、帳號頁、自己的觀察清單與持股（本來就因人而異）
 
-| 頁面 | 結果 | 文字字數 | 文字指紋 | 共同讀到的資料 |
+| 頁面 | 結果 | 文字字數 | 文字指紋 | 讀到的資料（三種身分同一份） |
 | --- | --- | ---: | --- | ---: |
-${rows.map(row => `| \`${row.path.replaceAll('|', '\\|')}\` | ${row.ok ? '一樣' : `**不同**（${row.sameText ? '' : '文字'}${row.differing.length ? `${row.sameText ? '' : '、'}資料 ${row.differing.length} 支` : ''}）`} | ${row.length} | ${row.hash} | ${row.shared} |`).join('\n')}
+${rows.map(row => `| \`${row.path.replaceAll('|', '\\|')}\` | ${row.ok ? '一樣' : `**不同**（${row.sameText ? '' : '文字'}${row.differing.length ? `${row.sameText ? '' : '、'}資料 ${row.differing.length} 支` : ''}${row.only.length ? ` 只有某個身分讀到 ${row.only.length} 支` : ''}）`} | ${row.length} | ${row.hash} | ${row.shared} |`).join('\n')}
 `
   const dir = new URL('../docs/plan-parity/', import.meta.url)
   mkdirSync(dir, { recursive: true })
-  const file = `${date.slice(0, 10)}_${commit}.md`
+  const file = `${date.slice(0, 10)}_${commit.slice(0, 8)}.md`
   writeFileSync(new URL(file, dir), body)
   console.log(`${failed ? 'FAIL' : 'PASS'}：結果寫在 docs/plan-parity/${file}`)
 } finally {
