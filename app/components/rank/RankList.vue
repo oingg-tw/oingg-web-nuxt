@@ -2,7 +2,7 @@
 import type { RankingRow } from '#shared/types/hub'
 
 // 排行的名次清單：/rank/[slug] 的手機清單（2026-11-02，使用者從三個方案選了 C）與 /rank 首頁的分類卡片（2026-11-03 方案 B）共用。
-// 名次、名稱與代號、數值；下面一條長條＝數值 ÷ 這份清單的最大值，負數不畫。每一列日期都一樣就交給 #head 寫一次，各家不同才寫在數值下面
+// 名次、名稱與代號、數值；下面一條長條＝數值 ÷ 這份清單的最大值，負數不畫。每一列日期都一樣就交給 #head 寫一次，各家不同才寫在數值下面（不另外寫一句「各家財報公告日不同」，使用者 2026-12-22 要拿掉）
 const props = defineProps<{ rows: RankingRow[]; page: RankPageDefinition }>()
 
 const maxValue = computed(() => Math.max(0, ...props.rows.map(row => row.value ?? 0)))
@@ -11,12 +11,10 @@ const sharedDate = computed(() => {
   const dates = new Set(props.rows.map(row => row.knowledgeDate))
   return dates.size === 1 ? [...dates][0] ?? null : null
 })
-// 上游的 ETF 篩選結果多半不帶逐列日期（資料月份寫在標題），沒有就不寫
-const hasRowDates = computed(() => props.rows.some(row => row.knowledgeDate))
 </script>
 
 <template>
-  <slot name="head" :shared-date="sharedDate" :has-row-dates="hasRowDates" />
+  <slot name="head" :shared-date="sharedDate" />
   <ol class="rank-list__rows">
     <li v-for="row in rows" :key="row.symbol" class="rank-list__row" :style="{ '--share': shareOf(row.value) }">
       <span class="rank-list__rank">{{ row.rank }}</span>

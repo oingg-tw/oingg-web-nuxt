@@ -131,7 +131,6 @@ const { breadcrumbs } = useHubPageSeo({
             <p class="rank-list__head">
               <span class="rank-list__head-title">{{ label }}<template v-if="unit">（{{ unit }}）</template>{{ orderWord }}</span>
               <span v-if="sharedDate">{{ dateLabel }} {{ sharedDate }}</span>
-              <span v-else-if="hasRowDates">各家{{ dateLabel }}不同</span>
             </p>
           </template>
         </RankList>

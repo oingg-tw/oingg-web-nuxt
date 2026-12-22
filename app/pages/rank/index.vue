@@ -55,12 +55,11 @@ const picked = reactive<Record<string, string>>(Object.fromEntries(RANK_CATEGORI
         </div>
         <div v-for="item in card.items" v-show="picked[card.key] === item.page.slug" :key="item.page.slug" class="rank-card__panel">
           <RankList v-if="item.rows.length" :rows="item.rows" :page="item.page">
-            <template #head="{ sharedDate, hasRowDates }">
+            <template #head="{ sharedDate }">
               <p class="rank-card__caption">
                 <strong>{{ item.page.label }}<template v-if="item.unit">（{{ item.unit }}）</template></strong>
                 <span>{{ orderWord(item.page) }}</span>
                 <span v-if="sharedDate">{{ rankDateLabel(item.page) }} {{ sharedDate }}</span>
-                <span v-else-if="hasRowDates">各家{{ rankDateLabel(item.page) }}不同</span>
                 <span v-else-if="item.period">{{ item.period }}</span>
               </p>
             </template>
