@@ -165,7 +165,8 @@ export const RANK_CATEGORIES = [
   { key: 'profit', title: '獲利' },
   { key: 'growth', title: '成長' },
   { key: 'size', title: '規模與股價' },
-  { key: 'holders', title: '持有人結構' },
+  // 籌碼面（2026-12-22，使用者：「rank 沒 卷資比排行?」：券資比收在「持有人結構」底下，看類名找不到）：同篩選型錄的分類名
+  { key: 'holders', title: '籌碼面' },
   { key: 'etf-size', title: '規模與資金' },
   { key: 'etf-return', title: '報酬與成本' }
 ] as const
