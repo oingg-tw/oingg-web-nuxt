@@ -34,7 +34,7 @@ export function tradingHaltText(halt: TradingHalt | null | undefined): string | 
   return `${halt.status === 'active' ? '停止買賣中' : '將停止買賣'}（${reason ? `${reason}，` : ''}${span}）${resume}`
 }
 
-// 下市：上游只給還沒生效的公告，加上 90 天內剛生效的（證交所會重複使用代號）
+// 下市：名單上的公司只有還沒生效的公告與 90 天內剛生效的（證交所會重複使用代號）；已經不在名單上的，離開那一次一直給
 export interface Delisting {
   // 'announced' 已公告、還沒到；'effective' 已生效；其他值不顯示
   status: string
@@ -43,13 +43,12 @@ export interface Delisting {
   market?: string | null
 }
 
-// 日期只寫 M/D：公告到下市通常一兩個月，不會讀錯年
+// 公告的只寫 M/D：到下市通常一兩個月，不會讀錯年。已經生效的帶年份：2026-12-23 起上游不限 90 天，可能是好幾年前的（凱基人壽 2021/12/30）
 export function delistingText(delisting: Delisting | null | undefined): string | null {
   if (!delisting) return null
-  const day = `${Number(delisting.date.slice(5, 7))}/${Number(delisting.date.slice(8, 10))}`
   const what = delisting.market === 'rotc' ? '終止興櫃買賣' : '下市'
-  if (delisting.status === 'announced') return `已公告 ${day} ${what}`
-  if (delisting.status === 'effective') return `已於 ${day} ${what}`
+  if (delisting.status === 'announced') return `已公告 ${monthDay(delisting.date, false)} ${what}`
+  if (delisting.status === 'effective') return `已於 ${monthDay(delisting.date, true)} ${what}`
   return null
 }
 
