@@ -67,7 +67,7 @@ const picked = reactive<Record<string, string>>(Object.fromEntries(RANK_CATEGORI
           </RankList>
           <p v-else class="rank-card__caption">{{ item.page.label }}的排行暫時無法取得。</p>
           <NuxtLink :to="rankPath(item.page.slug)" class="rank-card__more">
-            看{{ subjectOf(item.page).replace(/^(?=\w)|(?<=\w)$/g, ' ') }}前 {{ item.count || 50 }} 檔<span aria-hidden="true">›</span>
+            看{{ subjectOf(item.page).replace(/^\w/, ' $&').replace(/\w$/, '$& ') }}前 {{ item.count || 50 }} 檔<span aria-hidden="true">›</span>
           </NuxtLink>
         </div>
       </section>

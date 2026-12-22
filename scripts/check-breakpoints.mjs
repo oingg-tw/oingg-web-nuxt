@@ -5,9 +5,11 @@
 //      整個不見
 //   3. 寬度只寫 min-width，「以下」寫它的反面：@media not all and (min-width: 768px)、@container not (min-width: 720px)。一個斷點只有
 //      一個數字，兩邊剛好互補：max-width: 767px 跟 min-width: 768px 中間有縫，縮放後視窗寬可以是 767.5px，兩條都不成立
+//   4. 正規表示式不用回頭看的寫法（lookbehind，?<= 與 ?<!）：同樣要 Safari 16.4，舊手機讀到那個檔就整頁打不開（2026-12-22 差點上線）
 // JS 的 matchMedia 照同樣的規則。不開瀏覽器，跑在 pnpm selfcheck。
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
+// shared/ 也會進瀏覽器，跟 app/ 一起看第 4 條
 
 const ROOT = new URL('../app/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
 const SHELL = '(min-width: 1280px), (min-width: 1024px) and (orientation: landscape)'
@@ -28,6 +30,11 @@ function walk(dir) {
 }
 
 const problems = []
+for (const file of [ROOT, ROOT.replace(/app\/$/, 'shared/')].flatMap(walk).filter(path => /\.(vue|ts)$/.test(path))) {
+  readFileSync(file, 'utf8').split('\n').forEach((line, index) => {
+    if (!/^\s*\/\//.test(line) && /\(\?<[=!]/.test(line)) problems.push(`${relative(ROOT, file).replaceAll('\\', '/')}:${index + 1}：lookbehind 舊 Safari 讀不懂，整頁會打不開`)
+  })
+}
 for (const file of walk(ROOT).filter(path => /\.(vue|css|ts)$/.test(path))) {
   const rel = relative(ROOT, file).replaceAll('\\', '/')
   const source = readFileSync(file, 'utf8')
