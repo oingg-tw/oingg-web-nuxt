@@ -333,7 +333,7 @@ const dateText = (iso: string | null | undefined) => (iso ? new Date(iso).toLoca
         </ul>
         <!-- 業務中台刪完帳號會記下 email 與 LINE 帳號的 HMAC 雜湊 365 天（2026-11-09 資安盤點 L8，只用來防止重複試用）：按下去之前要說
              （2026-11-09，使用者：「加」） -->
-        <p class="account-page__text">刪除後還有幾樣會留一段時間：用你的 email 和 LINE 帳號算出的代碼一年（無法反推回原本的內容，只用來讓同一個人重新註冊時，不再有 14 天專業版試用）、系統備份 7 天、伺服器日誌最長 365 天。詳細寫在<NuxtLink to="/privacy" class="hub-inline-link">隱私權政策</NuxtLink>。</p>
+        <p class="account-page__text">刪除後還有幾樣會留一段時間：用你的 email 和 LINE 帳號算出的代碼一年（無法反推回原本的內容，只用來讓同一個人重新註冊時，不再有 14 天專業版試用）、系統備份 7 天、伺服器日誌最長 365 天、管理人員查閱你資料的紀錄五年。詳細寫在<NuxtLink to="/privacy" class="hub-inline-link">隱私權政策</NuxtLink>。</p>
         <template v-if="needsReauth">
           <p class="account-page__text">為了安全，刪除前請再驗證一次身分。</p>
           <el-button v-if="lineSession" @click="startLineLogin('/account?line=delete')">用 LINE 重新登入</el-button>
