@@ -224,6 +224,7 @@ const BODY_DEFAULTS: Partial<Record<QuickViewChart['kind'], [string, string]>> =
   'dividend': ['calc(var(--app-control-height) + 432px)', 'calc(var(--app-control-height) + 352px)'],
   'margins': LINES_BODY,
   'solvency': LINES_BODY,
+  'audit-and-funds': LINES_BODY,
   'monthly-revenue': LINES_BODY,
   'monthly-revenue-growth': LINES_BODY,
   // 杜邦（2026-12-19 加「ROE 三項／淨利率三項」切換）：窄卡片多一列切換鈕（控制項高度加間距 8）；沒有切換的公司（金融業等）圖補上那一列的高度（StockDupontChart），一樣高
@@ -368,6 +369,7 @@ const PAGE_DATA: Record<Exclude<QuickViewChart['kind'], 'river' | 'metric' | 'pr
   'margins': 'margins',
   'solvency': 'solvency',
   'cash-cycle': 'series?page=cash-cycle',
+  'audit-and-funds': 'series?page=audit-and-funds',
   'holders': 'holders',
   'news': 'news',
   'announcements': 'announcements',
@@ -423,6 +425,14 @@ const bookValueFlow = usePageData<StockBookValueBreakdownResponse>('book-value-f
 const marginsData = usePageData<StockMarginsPageResponse>('margins')
 const solvencyData = usePageData<StockSolvencyPageResponse>('solvency')
 const cashCycleSeries = usePageData<StockSeriesResponse>('cash-cycle')
+// 查核與資金（2026-12-22）：那一頁的第一張圖；標題後面接最近一期的會計師意見（跟摘要卡同一份，useStockSummary）
+const fundsSeries = usePageData<StockSeriesResponse>('audit-and-funds')
+const fundsEntries = computed(() => withFundShares(fundsSeries.value?.groups.Q_FUNDS_40?.entries ?? []))
+const auditHead = computed(() => {
+  const entry = summary.value?.auditOpinions?.entries.find(item => item.opinion)
+  // 「無保留（加註）（2026 Q3）」兩個括號連在一起，這裡寫成「無保留加註」
+  return entry ? `${shortOpinion(entry).replace('（加註）', '加註')}（${entry.fiscalYear} Q${entry.fiscalQuarter ?? 4}）` : ''
+})
 const holdersData = usePageData<ShareholdingDistribution>('holders')
 const newsData = usePageData<StockNewsResponse>('news')
 const announcementsData = usePageData<MaterialAnnouncementsResponse>('announcements')
@@ -577,6 +587,9 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
         </StockRatioLinesChart>
         <StockRatioLinesChart v-else-if="item.spec.kind === 'solvency' && solvencyData?.series" page="solvency" :entries="solvencyData.series.entries">
           <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="valueText(item.field, item.slug)" @remove="removeRow(item.slug, item.label)" /></template>
+        </StockRatioLinesChart>
+        <StockRatioLinesChart v-else-if="item.spec.kind === 'audit-and-funds' && fundsSeries?.groups.Q_FUNDS_40" page="audit-and-funds" :entries="fundsEntries">
+          <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="auditHead" @remove="removeRow(item.slug, item.label)" /></template>
         </StockRatioLinesChart>
         <StockCashCycleTimeline v-else-if="item.spec.kind === 'cash-cycle' && cashCycleEntry" :entry="cashCycleEntry">
           <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="valueText(item.field, item.slug)" @remove="removeRow(item.slug, item.label)" /></template>

@@ -9,7 +9,7 @@ import type { DividendFillEvent, DividendHistoryResponse } from './dividend-hist
 // useStockPageDigest can key the app's useState caches exactly the way the card composables will
 // look them up.
 
-export type StockSeriesPage = 'index' | 'dividend' | 'financial-statements' | 'cash-cycle' | 'profile' | 'guarantees' | 'investments'
+export type StockSeriesPage = 'index' | 'dividend' | 'financial-statements' | 'cash-cycle' | 'profile' | 'guarantees' | 'investments' | 'audit-and-funds'
 
 export interface StockSeriesResponse {
   symbol: string

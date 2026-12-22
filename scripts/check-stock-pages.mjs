@@ -56,7 +56,7 @@ const BANK_ONLY_ROUTES = new Set(['/net-revenue', '/net-revenue-composition', '/
 const BANK_SYMBOLS = new Set(['2801', '2834', '2881', '2882', '2891'])
 const ALL_ROUTES = [...FIXED_ROUTES, '/net-revenue-composition', '/asset-composition', ...registrySlugs].filter(route => !BANK_ONLY_ROUTES.has(route) || BANK_SYMBOLS.has(symbol))
 // 掛 StockMetricGuide 的路由：四個關係頁加上所有指標／徽章頁（2026-10-12）
-const GUIDE_ROUTES = new Set(['/dupont', '/cash-cycle', '/margins', '/dividend-fill', '/guarantees', '/investments', '/six-dimensions', '/cyclicality', '/ulcer-index', '/52-week-high', ...registrySlugs])
+const GUIDE_ROUTES = new Set(['/audit-and-funds', '/dupont', '/cash-cycle', '/margins', '/dividend-fill', '/guarantees', '/investments', '/six-dimensions', '/cyclicality', '/ulcer-index', '/52-week-high', ...registrySlugs])
 const routeFilter = (process.env.STOCK_PAGES_ROUTES ?? '')
   .split(',')
   .map(entry => entry.trim())

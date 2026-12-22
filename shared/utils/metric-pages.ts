@@ -336,7 +336,7 @@ export type QuickViewChart =
   | { kind: 'river'; river: 'pe' | 'pb' | 'ps' }
   | { kind: 'metric'; metricCode: string; holdingMetricCode?: string; bankOnly?: string; topic: string; timeframe: MetricPageTimeframe; partCodes?: string[]; negatedPartCodes?: string[]; partOthers?: Record<string, string>; partTotals?: Record<string, string>; compareMetricCode?: string; rightMetricCode?: string; rightMetricBar?: boolean; line?: boolean }
   | { kind: 'balance'; part: 'current' | 'noncurrent' | 'debt' | 'bankAssets' | 'equity' | 'intangible' }
-  | { kind: 'dividend' | 'monthly-revenue' | 'monthly-revenue-growth' | 'dupont' | 'book-value-flow' | 'margins' | 'solvency' | 'cash-cycle' | 'cash-flow' | 'profile' | 'holders' | 'news' | 'announcements' | 'six-dimensions' | 'cyclicality' | 'ulcer-index' | 'cash-dividend' }
+  | { kind: 'dividend' | 'monthly-revenue' | 'monthly-revenue-growth' | 'dupont' | 'book-value-flow' | 'margins' | 'solvency' | 'cash-cycle' | 'cash-flow' | 'profile' | 'holders' | 'news' | 'announcements' | 'six-dimensions' | 'cyclicality' | 'ulcer-index' | 'cash-dividend' | 'audit-and-funds' }
 
 // 組成頁的圖＝母項的互動卡片加上成分，StockMetricCompositionPage 畫的就是這張
 function compositionChart(parentSlug: string): QuickViewChart {
@@ -349,6 +349,8 @@ function compositionChart(parentSlug: string): QuickViewChart {
 const RELATIONSHIP_PAGES: Record<string, { topic: string; chart?: QuickViewChart }> = {
   // 基本資料（2026-11-08，使用者：「這個卡片要跟指標一樣 可以自選」）：不是圖，是一張表格卡片，但跟指標一樣能釘
   profile: { topic: '基本資料', chart: { kind: 'profile' } },
+  // 查核與資金（2026-12-22）：卡片是那一頁的第一張圖（現金與有息負債），標題後面接最近一期的會計師意見；能釘，不在預設裡
+  'audit-and-funds': { topic: '查核與資金', chart: { kind: 'audit-and-funds' } },
   // 六面向（2026-11-27，使用者：「指標速覽 會是雷達圖」「雷達圖放進預設」）：卡片就是那一頁的雷達圖（StockSixDimensionsRadar）
   'six-dimensions': { topic: '個股輪廓', chart: { kind: 'six-dimensions' } },
   // 景氣循環度（2026-11-28）：位置條、四項特徵的百分位、年度營業利益率與趨勢線（StockCyclicalityCard）；能釘，不在預設裡

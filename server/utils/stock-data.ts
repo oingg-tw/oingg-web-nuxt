@@ -395,6 +395,10 @@ const SERIES_GROUPS = {
   Q_GUARANTEES_40: { timeframe: 'Q', codes: ['endorsementGuaranteeToEquity', 'loansToOthersToEquity', 'relatedPartySalesToRevenue', 'relatedPartyPurchasesToCostOfRevenue'], limit: STOCK_CHART_HISTORY_LIMIT },
   // 轉投資頁（同日，第 5 項）：大陸投資帳面占淨值比，近 8 年
   Q_MAINLAND_40: { timeframe: 'Q', codes: ['mainlandChinaInvestmentToEquity'], limit: STOCK_CHART_HISTORY_LIMIT },
+  // 查核與資金頁（2026-12-22）：現金與有息負債占總資產的兩條線（app/utils/audit-and-funds.ts 加總），加上對照數字的四支；10 支剛好是一次的上限
+  Q_FUNDS_40: { timeframe: 'Q', codes: ['cashToAssetsRatio', 'currentFinancialAssetsToAssets', 'shortTermBorrowingsToAssets', 'currentPortionOfLongTermDebtToAssets', 'longTermBorrowingsToAssets', 'bondsPayableToAssets', 'endorsementGuaranteeToEquity', 'loansToOthersToEquity', 'mainlandChinaInvestmentToEquity', 'receivablesOverdueRatio'], limit: STOCK_CHART_HISTORY_LIMIT },
+  // 同一頁的每年每股盈餘、現金與股利（第四季的近四季就是那一年），與對照數字的三支；20 季剛好湊得到五個完整年度
+  TTM_FUNDS_20: { timeframe: 'TTM', codes: ['eps', 'ocfPerShare', 'fcfPerShare', 'dividendPerShare', 'grossMargin', 'rdIntensity', 'receivablesDays'], limit: 20 },
 } satisfies Record<string, SeriesGroupPlan>
 
 export type SeriesGroupName = keyof typeof SERIES_GROUPS
@@ -434,7 +438,8 @@ const SERIES_PLANS: Record<StockSeriesPage, SeriesPagePlan> = {
   'financial-statements': { groups: ['TTM_PER_SHARE_1', 'Q_BVPS_1'] },
   profile: { groups: ['FY_KEY_MGMT_5', 'FY_STAFF_PAY_5'] },
   guarantees: { groups: ['Q_GUARANTEES_40'] },
-  investments: { groups: ['Q_MAINLAND_40'] }
+  investments: { groups: ['Q_MAINLAND_40'] },
+  'audit-and-funds': { groups: ['Q_FUNDS_40', 'TTM_FUNDS_20'] }
 }
 
 export function isStockSeriesPage(value: string): value is StockSeriesPage {
