@@ -428,6 +428,11 @@ export function hasPinnableChart(slug: string): boolean {
   return quickViewChartOf(slug) !== null
 }
 
+// 網站停讀、上游還沒拿掉的指標：型錄不帶（getFilterSchemaCatalog），篩選當成已下架（useScreenerTabs 的 rejectedFields：條件寫「已下架的條件」，
+// 欄位與排序不畫不送）。上游都拿掉之後，從這裡刪
+// profileTotalPercentile（個股輪廓「整體」）：2026-12-22 投顧法檢查，使用者「先拿掉整體，再做自訂」（經管理站台轉達）
+export const RETIRED_METRICS = ['profileTotalPercentile']
+
 // 篩選結果表的一格連到那家公司這支指標的頁（2026-10-30，使用者「點選篩選結果eps，就導向該公司的eps頁面」）：專頁的 metricCode 直接對；
 // 同一支指標的即時、交易所、河道位置版本，與畫在固定頁上的（殖利率在 /dividend、三率三升在 /margins）列在下面。沒有頁的回 null
 // （那一格點了照舊進個股首頁）。scripts/check-metric-page-links.mjs 檢查這裡的每個目的地都存在
@@ -462,8 +467,6 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   cyclicalityPercentile: 'cyclicality', operatingMarginTrendDeviation: 'cyclicality', revenueMaxDrawdown: 'cyclicality', revenueMarketCorrelation: 'cyclicality',
   // 潰瘍指數與潰瘍表現指數（2026-12-05）：潰瘍指數頁畫的就是它們，連過去帶著期別（stockMetricPath 的 ?years=）
   ulcerIndex: 'ulcer-index', ulcerPerformanceIndex: 'ulcer-index',
-  // 個股輪廓總分（2026-12-01 使用者要它進篩選；12-05 拿掉又放回）：個股輪廓頁的答句與表格最後一列寫的就是它
-  profileTotalPercentile: 'six-dimensions',
   // 各個面向（2026-12-07 放回篩選；估值倍數 2026-12-10 加進來）：同一頁的雷達圖與表格
   growthMomentumPercentile: 'six-dimensions', priceTrendPercentile: 'six-dimensions', fundamentalImprovementPercentile: 'six-dimensions', financialSafetyPercentile: 'six-dimensions', shareholderReturnPercentile: 'six-dimensions',
   valuationPercentile: 'six-dimensions',

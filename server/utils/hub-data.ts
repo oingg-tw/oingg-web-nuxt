@@ -648,7 +648,7 @@ export const getFilterSchemaCatalog = defineCachedFunction(
       categories: (catalog.categories as LooseRecord[]).map(category => ({
         ...pickKeys(category, ['key', 'name', 'sort']),
         ...catalogSections(category.metrics as LooseRecord[]),
-        metrics: (category.metrics as LooseRecord[]).map((metric) => {
+        metrics: (category.metrics as LooseRecord[]).filter(metric => !RETIRED_METRICS.includes(metric.key as string)).map((metric) => {
           const badge = metric.badge as LooseRecord | null | undefined
           const section = (metric.section as CatalogSection | null | undefined)?.displayName
           return {
@@ -676,8 +676,8 @@ export const getFilterSchemaCatalog = defineCachedFunction(
   // -v6：2026-11-27 徽章門檻多帶 warning.description；-v8：2026-12-07 跟著 hub-metrics-catalog-v4 換（常用範圍的新出處與 F 分數的選項）；
   // -v9：同日常用範圍的出處拿掉本站回測（網站暫時處理）；-v10：12-08 數據中台改好上游（1f213caf），暫時處理刪掉，跟著 hub-metrics-catalog-v5 換
   // -v11：2026-12-09 多帶 replacedBy（只差年數的 21 支合成 6 支，挑選器藏舊的；12-10 舊的 21 支與 replacedBy 都從型錄拿掉，不再帶）
-  // -v12：2026-12-22 多帶分類的小標（sections 與每支的 section）；-v13：同日多帶 hasProvenance: false
-  { name: 'hub-filter-schema-v13', ...swrCache(TTL_CATALOG, TTL_STATIC) }
+  // -v12：2026-12-22 多帶分類的小標（sections 與每支的 section）；-v13：同日多帶 hasProvenance: false；-v14：同日不帶 RETIRED_METRICS
+  { name: 'hub-filter-schema-v14', ...swrCache(TTL_CATALOG, TTL_STATIC) }
 )
 
 // 精簡目錄拿掉的長文字，以指標代號為鍵（2026-11-13，/api/hub/metric-texts）：挑指標的面板在頁面閒下來時抓整份（搜尋英文名、別名，

@@ -162,8 +162,8 @@ useHead({
     <section class="landing-page__top">
       <div class="landing-page__intro">
         <span class="landing-page__eyebrow">財報 + 金流分析工具</span>
-        <!-- 只在 <wbr> 斷行（keep-all）：手機第二句放不下時斷在「長期｜持有」，不會剩一個「公司」掉到第三行 -->
-        <h1 class="landing-page__title">用工具協助<wbr>解讀財報<br>找出值得長期<wbr>持有的好公司</h1>
+        <!-- 只在 <wbr> 斷行（keep-all）：手機第二句放不下時斷在「數字｜攤開來看」；2026-12-22 投顧法檢查後換掉「找出值得長期持有的好公司」，使用者選「甲」 -->
+        <h1 class="landing-page__title">用工具協助<wbr>解讀財報<br>把每家公司的數字<wbr>攤開來看</h1>
         <p class="landing-page__lead">
           安盈選股整理公開的財報與交易所資料，陪你看懂每一檔上市櫃公司的數字。
         </p>

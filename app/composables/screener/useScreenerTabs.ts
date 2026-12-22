@@ -44,7 +44,8 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
   }
   const { list: listColumnPresets, create: createColumnPreset, update: updateColumnPreset } = useScreenerColumnPresets()
   // 上游說不認得的欄位（rejectedFieldOf，2026-12-05）：這一頁當成型錄沒有它，條件寫「已下架的條件」、自己帶的欄位與排序不送
-  const rejectedFields = new Set<string>()
+  // 網站停讀的（RETIRED_METRICS）一開始就算在內
+  const rejectedFields = new Set<string>(RETIRED_METRICS.map(key => `${key}.EOD`))
 
   // Real bug fixed 2026-09-11 (reported live: 欄位表頭顯示異常, right after 業務中台 finally
   // seeded real GET /screener/column-preset-templates rows) — result column headers used to
@@ -132,7 +133,7 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
     if (preset.excludeHeldPortfolioIds?.length) slots.push(heldSlot(slots.length, preset.excludeHeldPortfolioIds, true))
     else if (preset.heldPortfolioIds?.length) slots.push(heldSlot(slots.length, preset.heldPortfolioIds, false))
     // 上次的排序（業務中台 c9e2208）：被藏起來的舊指標換成留下來的那一支。那一欄已不在這組欄位裡的話，search 不帶排序重跑
-    const savedSort = preset.sortField && preset.order ? { field: replacedField(preset.sortField), order: preset.order } : null
+    const savedSort = preset.sortField && preset.order && !rejectedFields.has(preset.sortField) ? { field: replacedField(preset.sortField), order: preset.order } : null
     const tab: ScreenerTab = {
       id: preset.id,
       name: preset.name,
@@ -226,7 +227,7 @@ export function useScreenerTabs(sectors: Readonly<Ref<HubSector[]>>) {
   // 一次查詢的結果套到頁籤上：本機與伺服器兩條搜尋路、切換欄位組合（useScreenerTabColumnPresets）共用。append＝無限捲動接在後面
   function applyRunResult(tab: ScreenerTab, result: StatelessScreenerRunResult, requestedFields: string[], append = false) {
     tab.results = append ? [...tab.results, ...result.results] : result.results
-    tab.resultColumns = inRequestedOrder(result.columns, requestedFields)
+    tab.resultColumns = inRequestedOrder(result.columns.filter(column => !rejectedFields.has(column.field)), requestedFields)
     // 表頭的指標名稱讀型錄的顯示名稱（2026-12-06，業務中台回報）：POST /screener 回的 metricName 只有 name、沒有 nameSuffix，同名的
     // 現金流量股利保障倍數（近 3 年、近 5 年…）每一欄都寫成「現金流量股利保障倍數（年度）」。同觀察清單（useWatchlistColumns）；型錄還沒有的欄位照回應的
     tab.columns = tab.resultColumns.map((column) => {

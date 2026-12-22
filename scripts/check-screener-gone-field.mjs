@@ -249,6 +249,43 @@ console.log('\n== 型錄還列著、上游擋下：訪客連結')
   await ctx.close()
 }
 
+// 上游還認得、還回值，網站自己停讀（RETIRED_METRICS：個股輪廓「整體」，2026-12-22）：存過的條件要說出來；存過的欄位不畫、存過的排序不送
+console.log('\n== 網站停讀的指標（上游還回）')
+{
+  const RETIRED = 'profileTotalPercentile.EOD'
+  const log = []
+  const byCondition = { ...SAVED[0], current: undefined, presets: [preset('c-a', [range(RETIRED, 80), range('roe.TTM', 15)])] }
+  const first = await openSaved(byCondition, log)
+  await seesGone('普通股（整體當條件）', first.page)
+  check(!log.some(line => line.startsWith('run') || line.startsWith('patch')), '沒有送查詢、沒有寫回帳號', log.join(' | ').slice(0, 160))
+  await first.ctx.close()
+
+  log.length = 0
+  const byColumn = {
+    ...SAVED[0],
+    current: undefined,
+    presets: [preset('c-a', [range('roe.TTM', 15)], { sortField: RETIRED, order: 'desc', lastColumnPresetId: 'cc-a' })],
+    columnPresets: [{ ...commonColumns[0], columns: [{ field: 'roe.TTM' }, { field: RETIRED }] }],
+    runColumns: [roe, { field: RETIRED, metricName: '個股輪廓：整體', fieldName: '最新', unit: '百分位' }]
+  }
+  const second = await openSaved(byColumn, log)
+  await second.page.waitForTimeout(2500)
+  const text = await bodyText(second.page)
+  check((await rows(second.page)) > 0 && text.includes('ROE') && !text.includes('個股輪廓'), '存過的欄位不畫，其他欄照舊')
+  check(log.some(line => line.startsWith('run')) && !log.some(line => line.includes('profileTotalPercentile')), '存過的排序不送，也沒有寫回帳號', log.join(' | ').slice(0, 200))
+  await second.ctx.close()
+
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+  const guestLog = []
+  await mock(ctx, null, guestLog)
+  const page = await ctx.newPage()
+  await page.goto(`${base}/screener/common?f=roe.TTM:15~&f=${RETIRED}:80~`, { waitUntil: 'networkidle', timeout: 180000 })
+  await page.locator('.condition-pill', { hasText: '已下架的條件' }).first().waitFor({ timeout: 30000 }).catch(() => {})
+  await seesGone('普通股訪客連結（整體）', page)
+  check(!guestLog.some(line => line.startsWith('query')), '訪客連結沒有送查詢')
+  await ctx.close()
+}
+
 console.log('\n== 訪客連結裡的已經持有')
 {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
