@@ -127,6 +127,11 @@ function handleClose() {
       </div>
       <!-- 捕獲階段攔 LINE 那顆（見 signInOptions 的註解）：LINE 登入是一般的網頁跳轉（app/utils/line-login.ts），不經過 FirebaseUI -->
       <div id="firebaseui-auth-container" @click.capture="interceptLine" @keydown.capture="interceptLine" />
+      <!-- 登入與註冊是同一個對話框，第一次登入就會建立帳號（2026-12-22，使用者：「註冊畫面加上」）。另開新視窗，填到一半的電子郵件表單才不會不見；
+           FirebaseUI 自己的 tosUrl／privacyPolicyUrl 只有英文，不用 -->
+      <p class="login-dialog__consent">
+        第一次登入就會註冊帳號；註冊即表示你同意<a href="/terms" target="_blank" rel="noopener" class="hub-inline-link">使用條款<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden">（另開新視窗）</span></a>、<a href="/privacy" target="_blank" rel="noopener" class="hub-inline-link">隱私權政策<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden">（另開新視窗）</span></a>與<a href="/disclaimer" target="_blank" rel="noopener" class="hub-inline-link">免責聲明<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden">（另開新視窗）</span></a>。
+      </p>
     </el-dialog>
   </ClientOnly>
 </template>
@@ -139,6 +144,12 @@ function handleClose() {
 
 .login-dialog__reason {
   margin: 0 0 12px;
+  line-height: 1.7;
+}
+
+/* 上邊距跟按鈕清單、骨架自己的 16px 重疊成一個；電子郵件表單沒有邊距，靠這一個隔開 */
+.login-dialog__consent {
+  margin: 16px 0 0;
   line-height: 1.7;
 }
 
@@ -193,7 +204,11 @@ function handleClose() {
 
 /* 三顆按鈕一樣寬，寬度跟著最長的那顆字（使用者 2026-10-20：「Google 登入折行了」；放寬成整個彈窗寬之後又「文字後面的留白
    過多」）。FirebaseUI 把按鈕鎖在 220px，字放到 16px 之後「使用 Google 帳號登入」差幾 px 放不下。不寫死寬度：Mac、Windows
-   的字寬不一樣。清單照內容寬、置中，按鈕撐滿清單 */
+   的字寬不一樣。清單照內容寬、置中，按鈕撐滿清單。外面那層左右各 24px 拿掉：320 寬的手機只剩 208px，又折行、比骨架高 */
+:deep(.firebaseui-id-page-provider-sign-in .firebaseui-card-content) {
+  padding: 0;
+}
+
 :deep(.firebaseui-idp-list) {
   width: max-content;
   max-width: 100%;

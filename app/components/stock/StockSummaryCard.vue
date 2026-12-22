@@ -211,7 +211,7 @@ const qrDialogVisible = ref(false)
           <!-- 處置的原因、措施與交易所公告（2026-12-09，使用者選「原因＋措施＋交易所連結」）：公告是兩所自己的網站，另開新視窗 -->
           <p v-for="line in item.details" :key="line" class="summary-card__flag-detail">{{ line }}</p>
           <p v-if="item.link" class="summary-card__flag-detail">
-            <a :href="item.link.href" target="_blank" rel="noopener noreferrer" class="hub-inline-link">{{ item.link.text }}<span aria-hidden="true"> ↗</span><span class="visually-hidden">（另開新視窗）</span></a>
+            <a :href="item.link.href" target="_blank" rel="noopener noreferrer" class="hub-inline-link">{{ item.link.text }}<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden">（另開新視窗）</span></a>
           </p>
           <p class="summary-card__flag-source">資料來源：臺灣證券交易所、證券櫃檯買賣中心</p>
         </el-popover>{{ ' ' }}<span class="summary-card__topic">{{ topic }}</span>

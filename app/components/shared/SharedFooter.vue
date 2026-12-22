@@ -8,11 +8,9 @@ import { Message } from '@element-plus/icons-vue'
 // 看起來很窄」）——`matchContainerWidth` 拿掉那個上限，讓頁尾貼齊父容器。
 const props = defineProps<{ matchContainerWidth?: boolean }>()
 //
-// Two things the source doc calls mandatory are deliberately NOT implemented here, per this
-// app's own "never fabricate" principle extended to legal/regulatory information:
-// - 隱私權政策連結：the page doesn't exist yet. The doc's own §3 principle ("頁尾連結只應
-//   指向真實可用的頁面，未上線功能不應出現在頁尾") argues against linking to it anyway.
-//   使用條款 has a page since 2026-12-22 (/terms, ABOUT_SITE_LINKS).
+// One thing the source doc calls mandatory is deliberately NOT implemented here, per this
+// app's own "never fabricate" principle extended to legal/regulatory information
+//（使用條款 /terms、隱私權政策 /privacy、免責聲明 /disclaimer 2026-12-22 起有頁面，在 ABOUT_SITE_LINKS）:
 // - 統一編號：see useCompanyInfo.ts's own comment — the company hasn't been incorporated yet,
 //   so no real tax ID exists to disclose. Confirmed directly with the user 2026-09-07, not
 //   guessed.

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// 使用條款（2026-12-22，使用者給的全文：「把使用條款放在footer」）。文字照原文，除了：信箱填頁尾那一個；統一編號要公司設立後才有
-//（useCompanyInfo 的 taxId 是 null 就不寫，同頁尾）；第十一條括號裡寫給擬稿人的提醒（可依登記地調整法院名稱）沒有放。
+// 使用條款（2026-12-22，使用者給的全文：「把使用條款放在footer」）。文字照原文，信箱與統一編號由 SharedLegalDocument 填。兩處不同：第十一條
+// 括號裡寫給擬稿人的提醒（可依登記地調整法院名稱）沒有放；第三條原文寫二十歲，使用者同一天改成十八歲（民法成年年齡 2023 年起是十八歲）。
 // 改條款時把 UPDATED 一起改：第一條說重大變更會公告。
 useSeoMeta({
   title: '使用條款',
@@ -8,12 +8,9 @@ useSeoMeta({
 })
 
 const UPDATED = '2026年12月22日'
-const CONTACT_EMAIL = 'ian.chu@oingg.com'
-const { legalName, taxId } = useCompanyInfo()
+const { legalName } = useCompanyInfo()
 
-// 段落與條列照原文的順序；條列開頭「：」前面那幾個字是小標，畫成粗體（labelled）
-interface TermsSection { title: string, blocks: (string | { items: string[], labelled?: boolean })[] }
-const SECTIONS: TermsSection[] = [
+const SECTIONS = [
   {
     title: '一、認知與接受條款',
     blocks: [
@@ -37,7 +34,7 @@ const SECTIONS: TermsSection[] = [
   },
   {
     title: '三、未成年人保護',
-    blocks: ['若您未滿法定成年年齡（或未滿二十歲，依適用法令定之），當您於本網站註冊帳號或購買付費服務前，應先取得您的法定代理人、家長或監護人之閱讀與同意。']
+    blocks: ['若您未滿法定成年年齡（或未滿十八歲，依適用法令定之），當您於本網站註冊帳號或購買付費服務前，應先取得您的法定代理人、家長或監護人之閱讀與同意。']
   },
   {
     title: '四、帳號註冊與管理',
@@ -130,32 +127,9 @@ const SECTIONS: TermsSection[] = [
     blocks: ['本條款之解釋與適用，以及因本服務所生之一切爭議，均應適用中華民國法律，並同意以臺灣臺北地方法院為第一審管轄法院。']
   }
 ]
-const split = (item: string) => { const at = item.indexOf('：'); return [item.slice(0, at + 1), item.slice(at + 1)] }
+const CONTACT = { title: '十二、公司資訊與聯絡方式', company: '營運公司', email: '聯絡信箱' }
 </script>
 
 <template>
-  <div class="app-page app-document">
-    <h1 class="app-page__title app-page__title--app">使用條款</h1>
-    <p>{{ legalName }}「安盈選股」網站使用條款。最後更新日期：{{ UPDATED }}</p>
-
-    <section v-for="(section, index) in SECTIONS" :key="section.title" class="app-document__section" :aria-labelledby="`terms-${index + 1}`">
-      <h2 :id="`terms-${index + 1}`" class="app-page__h2">{{ section.title }}</h2>
-      <template v-for="(block, blockIndex) in section.blocks" :key="blockIndex">
-        <p v-if="typeof block === 'string'">{{ block }}</p>
-        <ul v-else>
-          <li v-for="item in block.items" :key="item"><template v-if="block.labelled"><strong>{{ split(item)[0] }}</strong>{{ split(item)[1] }}</template><template v-else>{{ item }}</template></li>
-        </ul>
-      </template>
-    </section>
-
-    <section class="app-document__section" aria-labelledby="terms-12">
-      <h2 id="terms-12" class="app-page__h2">十二、公司資訊與聯絡方式</h2>
-      <ul>
-        <li>營運公司：{{ legalName }}</li>
-        <li>服務名稱：安盈選股</li>
-        <li>聯絡信箱：<a :href="`mailto:${CONTACT_EMAIL}`" class="hub-inline-link">{{ CONTACT_EMAIL }}</a></li>
-        <li v-if="taxId">統一編號：{{ taxId }}</li>
-      </ul>
-    </section>
-  </div>
+  <SharedLegalDocument title="使用條款" full-title="「安盈選股」網站使用條款" :updated="UPDATED" :sections="SECTIONS" :contact="CONTACT" />
 </template>

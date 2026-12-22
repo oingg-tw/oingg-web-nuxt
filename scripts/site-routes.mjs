@@ -26,7 +26,7 @@ export const ALL_ROUTES = [
   // 新手專區的課（2026-12-04）：第 1 堂的每一個畫面；第 2 堂起是同一個模板，只挑第 5 堂的幾種變化：沒有路線圖的開場、沒有數字的名詞、用點串起的小結，以及小結之後「換成真的公司」那一頁
   ...learnLessonPaths(LEARN_LESSONS[0]), learnLessonPath('cash'), learnLessonPath('cash', 2), learnLessonPath('cash', 'recap'), learnRealPath('cash'), '/blog', '/blog/low-pe-ratio-trap-cyclical-stocks',
   // /industries/sensitivity 2026-11-04 先隱藏（導到 /industries/cycle），恢復時加回來
-  '/calendar', '/calendar/months', '/calendar/capital-increases', '/screener/strategies', '/watchlist', '/watchlist/lists', '/holdings', '/today', '/holdings/dividends', '/holdings/accounts', '/sitemap', '/appearance', '/accessibility', '/terms', '/account', '/account/plan', '/account/newsletter', '/account/notices',
+  '/calendar', '/calendar/months', '/calendar/capital-increases', '/screener/strategies', '/watchlist', '/watchlist/lists', '/holdings', '/today', '/holdings/dividends', '/holdings/accounts', '/sitemap', '/appearance', '/accessibility', '/terms', '/privacy', '/disclaimer', '/account', '/account/plan', '/account/newsletter', '/account/notices',
   // 退訂頁用信件標頭那種網址：伺服器就畫好確認頁。內文的 #t= 要瀏覽器查過才知道是哪一頁，假的 token 一定是「連結失效」
   '/newsletter/opt-out?t=example'
 ]

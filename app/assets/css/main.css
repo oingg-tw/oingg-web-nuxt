@@ -654,8 +654,7 @@ textarea {
   text-underline-offset: 3px;
 }
 
-/* Sector/rank/template chips — real links laid out as a wrapping row; ≥44px tall hit areas. */
-/* 文件頁：只有標題、段落與條列（無障礙聲明、使用條款；2026-12-22 從無障礙聲明收成一份） */
+/* 文件頁：只有標題、段落與條列（無障礙聲明與 SharedLegalDocument 的三頁；2026-12-22 從無障礙聲明收成一份） */
 .app-document__section {
   display: flex;
   flex-direction: column;
@@ -678,6 +677,7 @@ textarea {
   margin-top: 4px;
 }
 
+/* Sector/rank/template chips — real links laid out as a wrapping row; ≥44px tall hit areas. */
 .hub-chip-list {
   display: flex;
   flex-wrap: wrap;

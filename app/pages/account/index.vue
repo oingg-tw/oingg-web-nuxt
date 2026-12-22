@@ -332,7 +332,7 @@ const dateText = (iso: string | null | undefined) => (iso ? new Date(iso).toLoca
           <li>登入帳號本身（之後要用需要重新註冊）</li>
         </ul>
         <!-- 業務中台刪完帳號會記下 email 與 LINE 帳號的 HMAC 雜湊 365 天（2026-11-09 資安盤點 L8，只用來防止重複試用）：按下去之前要說
-             （2026-11-09，使用者：「加」；網站還沒有隱私權政策頁） -->
+             （2026-11-09，使用者：「加」） -->
         <p class="account-page__text">刪除後只保留一樣東西一年：用你的 email 和 LINE 帳號算出的代碼（無法反推回原本的內容），只用來讓同一個人重新註冊時，不再有 14 天專業版試用。</p>
         <template v-if="needsReauth">
           <p class="account-page__text">為了安全，刪除前請再驗證一次身分。</p>
