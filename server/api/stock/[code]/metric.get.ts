@@ -34,17 +34,22 @@ export default defineEventHandler(async (event): Promise<StockMetricPageResponse
   // with zero entries and the page falls back to its TTM sentence — no need to know in advance
   // which metrics those are, and no second place to keep that list in sync.
   const holdingCodes = metricPage.holdingMetricCode ? [metricPage.holdingMetricCode] : []
-  // 上游後來對沒有單季的指標回 400 unsupported_timeframe（本益比、股價營收比…），不再回空陣列（2026-12-20，管理站轉來：
-  // 本益比頁每開一次就記一筆降級）。所以先看型錄有沒有單季（getQuarterlyMetricCodes，一小時更新一次的小清單）：主指標沒有就不打，
-  // 頁面照舊退回近四季的句子；其他沒有單季的代號不帶。清單跟其他讀取同時開始，只有單季這一次接在它後面。清單讀不到就照舊全部打
+  // 上游對沒有的期別、沒有計算依據的指標回 400（不再回空陣列），每開一次頁就記一筆降級（管理站轉來：2026-12-20 本益比的單季，12-22 毛利率與
+  // 淨利成長年增率的對照線、三支沒有計算依據的指標）。所以先看型錄有沒有（getMetricSupport，一小時更新一次的小清單），沒有的不打、頁面照舊
+  // 少那一塊。清單跟主數列同時開始讀，只有這三種接在它後面。清單讀不到就照舊全部打
+  const support = getMetricSupport().catch((error) => {
+    logPartialFailure(error)
+    return null
+  })
+  const supported = async (codes: string[], timeframe: string) => {
+    const metrics = await support
+    return metrics ? codes.filter(metricCode => metrics[metricCode]?.timeframes.includes(timeframe)) : codes
+  }
   const quarterlyRequest = [metricPage.metricCode, ...holdingCodes, ...(metricPage.quarterlyGrowthMetricCode ? [metricPage.quarterlyGrowthMetricCode] : []), ...(metricPage.partsOnPage ? metricPage.partMetricCodes ?? [] : [])]
-  const quarterlyCodes = getQuarterlyMetricCodes().then(
-    withQuarterly => (withQuarterly.includes(metricPage.metricCode) ? quarterlyRequest.filter(metricCode => withQuarterly.includes(metricCode)) : []),
-    (error) => {
-      logPartialFailure(error)
-      return quarterlyRequest
-    }
-  )
+  const provenanceOf = async (metricCode: string) => {
+    const metrics = await support
+    return metrics && !metrics[metricCode]?.provenance ? null : cachedMetricProvenance(code, metricCode, metricPage.timeframe)
+  }
   const [mainSeries, compareSeries, quarterly, provenance, riverLatest] = await Promise.all([
     // 母項與成分同一次取回（2026-09-28 的組成段）。metrics-history 一次最多 10 支，而最長的一組是
     // 營業費用的 1＋4——不設上限檢查是因為登記表就在同一個檔案裡，加到第十支會在這裡 400，當場看得到。
@@ -55,25 +60,15 @@ export default defineEventHandler(async (event): Promise<StockMetricPageResponse
     // 對照指標**分開**取（2026-10-14）：原本跟母項同一次，而 epsGrowthRate 上游只有單季、淨利成長年增率頁是近四季——整個請求 400，
     // 母項也一起沒了，/net-income-growth 只剩一個問句（指標頁一致性盤點時抓到）。對照是附加的一條線，取不到就少那條線，不能拖垮母項。
     // 不需要恆等式，所以分開取不會有快取世代的問題。
-    metricPage.compareMetricCode ? settle(cachedMetricsHistory(code, metricPage.timeframe, [metricPage.compareMetricCode], STOCK_HISTORY_LIMIT)) : null,
+    metricPage.compareMetricCode
+      ? settle(supported([metricPage.compareMetricCode], metricPage.timeframe).then(codes => (codes.length ? cachedMetricsHistory(code, metricPage.timeframe, codes, STOCK_HISTORY_LIMIT) : null)))
+      : null,
     // 組成畫在這一頁的（partsOnPage，2026-12-08）：歷年表是單季，成分跟單季的母項同一次取回（同一個快取世代，恆等式才不會假性失敗）
-    settle(quarterlyCodes.then(codes => (codes.length ? cachedMetricsHistory(code, 'Q', codes, STOCK_HISTORY_LIMIT) : null))),
-    // 計算依據（2026-10-01）。不帶條件直接打。
-    //
-    // 當天的兩次變化都已經過去，寫下來免得下一個人照舊註解推論：上游早上的白名單是 117 支、
-    // 14 支損益表逐行的每股指標不在裡面（那 14 頁因此沒有這張表）；analysis-ts 當天下午補到 164 支，
-    // 我重量過**型錄 161 支的 `hasProvenance` 現在全部是 true、跟端點零筆不符**，所以不再有
-    // 「打了一定 400」的指標。
-    //
-    // `hasProvenance` 可以讀，我們仍然不讀——理由是依賴方向而不是不信它：要讀就得讓這支多依賴
-    // getMetricsCatalog，而那支在 server 層是刻意不帶型別的直通（見它自己的註解），並且會生出一個
-    // 今天不存在的失敗分支（型錄讀失敗時要不要照打？兩個答案都有缺點）。而它恆為 true 之後，讀它
-    // 連一次 400 都省不到了。
-    //
-    // 真正需要判斷的不是「打不打得到」而是「打到的數字對不對」——那道對帳在
+    settle(supported(quarterlyRequest, 'Q').then(codes => (codes.includes(metricPage.metricCode) ? cachedMetricsHistory(code, 'Q', codes, STOCK_HISTORY_LIMIT) : null))),
+    // 計算依據：打到的數字對不對，那道對帳在
     // StockMetricProvenanceSection 裡（溯源的值跟頁面講的值對不起來就不渲染），因為只有那裡
     // 同時看得到兩個數字。
-    settle(cachedMetricProvenance(code, metricPage.metricCode, metricPage.timeframe)),
+    settle(provenanceOf(metricPage.metricCode)),
     riverLatestOf(code, metricPage.riverKind)
   ])
 
@@ -93,7 +88,7 @@ export default defineEventHandler(async (event): Promise<StockMetricPageResponse
 
   // 金控畫的是集團資本適足率：溯源也換成那一支的（銀行資本適足率的溯源在金控是 found:false）
   const drawn = drawnMetricCode(metricPage.metricCode, metricPage.holdingMetricCode, mainSeries?.entries ?? [])
-  const drawnProvenance = drawn === metricPage.metricCode ? provenance : await settle(cachedMetricProvenance(code, drawn, metricPage.timeframe))
+  const drawnProvenance = drawn === metricPage.metricCode ? provenance : await settle(provenanceOf(drawn))
   // 描述的不是這一頁的期別就不用（上游給不了要的期別時會回別的期別）：表格只能描述頁面講的那個數字
   return { symbol: code, slug: metricPage.slug, series, quarterly, provenance: drawnProvenance?.timeframe === metricPage.timeframe ? drawnProvenance : null, riverLatest }
 })
