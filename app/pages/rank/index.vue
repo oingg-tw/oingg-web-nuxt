@@ -47,9 +47,11 @@ const picked = reactive<Record<string, string>>(Object.fromEntries(RANK_CATEGORI
       <section v-for="card in cards" :key="card.key" class="app-card rank-card" :aria-labelledby="`rank-card-${card.key}`">
         <div class="rank-card__head">
           <h2 :id="`rank-card-${card.key}`" class="rank-card__title"><span class="rank-card__group">{{ card.group }}</span>{{ card.title }}</h2>
-          <el-radio-group v-if="card.items.length > 1" v-model="picked[card.key]" :aria-label="`${card.group}${card.title}：選擇排行`" class="app-radio-fill">
-            <el-radio-button v-for="item in card.items" :key="item.page.slug" :value="item.page.slug">{{ item.page.short ?? item.page.label }}</el-radio-button>
-          </el-radio-group>
+          <!-- 一顆一顆分開的膠囊，同單一排行頁手機上方那一排（2026-12-22，使用者：「規模與資金 那邊的膠囊選項連在一起了」：原本是分段鈕，
+               七個選項折成兩三行時共用一塊底色，沒選到的之間看不出界線） -->
+          <div v-if="card.items.length > 1" class="hub-chip-list" role="group" :aria-label="`${card.group}${card.title}：選擇排行`">
+            <button v-for="item in card.items" :key="item.page.slug" type="button" class="hub-chip" :aria-pressed="picked[card.key] === item.page.slug" @click="picked[card.key] = item.page.slug">{{ item.page.short ?? item.page.label }}</button>
+          </div>
         </div>
         <div v-for="item in card.items" v-show="picked[card.key] === item.page.slug" :key="item.page.slug" class="rank-card__panel">
           <RankList v-if="item.rows.length" :rows="item.rows" :page="item.page">
@@ -65,7 +67,7 @@ const picked = reactive<Record<string, string>>(Object.fromEntries(RANK_CATEGORI
           </RankList>
           <p v-else class="rank-card__caption">{{ item.page.label }}的排行暫時無法取得。</p>
           <NuxtLink :to="rankPath(item.page.slug)" class="rank-card__more">
-            看{{ subjectOf(item.page) }}前 {{ item.count || 50 }} 檔<span aria-hidden="true">›</span>
+            看{{ subjectOf(item.page).replace(/^(?=\w)|(?<=\w)$/g, ' ') }}前 {{ item.count || 50 }} 檔<span aria-hidden="true">›</span>
           </NuxtLink>
         </div>
       </section>

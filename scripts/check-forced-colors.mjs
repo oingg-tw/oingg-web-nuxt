@@ -30,7 +30,7 @@ const bg = (locator, pseudo) => locator.evaluate((el, pseudo) => getComputedStyl
 const canvas = page => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
 
 {
-  const page = await open('/rank', 1440)
+  const page = await open('/stock/2330/ulcer-index', 1440)
   const group = page.locator('.el-radio-group:visible').first()
   const on = await bg(group.locator('.el-radio-button.is-active .el-radio-button__inner'))
   const off = await bg(group.locator('.el-radio-button:not(.is-active) .el-radio-button__inner').first())

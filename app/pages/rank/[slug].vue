@@ -120,10 +120,10 @@ const { breadcrumbs } = useHubPageSeo({
     <div v-if="allRows.length" class="rank-list-block">
       <div v-if="groups.length > 1" class="rank-page__filter">
         <span aria-hidden="true">基金類型</span>
-        <el-radio-group v-model="fundType" aria-label="基金類型" class="app-radio-fill">
-          <el-radio-button value="">全部</el-radio-button>
-          <el-radio-button v-for="group in groups" :key="group.name" :value="group.name">{{ group.name }}</el-radio-button>
-        </el-radio-group>
+        <!-- 手機放不下一行，用分開的膠囊，不用分段鈕（同排行總覽的卡片，2026-12-22） -->
+        <div class="hub-chip-list" role="group" aria-label="基金類型">
+          <button v-for="name in ['', ...groups.map(group => group.name)]" :key="name" type="button" class="hub-chip" :aria-pressed="fundType === name" @click="fundType = name">{{ name || '全部' }}</button>
+        </div>
       </div>
       <section class="app-card rank-list" :aria-label="`台股${tableSubject}${orderWord}前 ${shownCount} 檔`">
         <RankList :rows="rows" :page="definition">

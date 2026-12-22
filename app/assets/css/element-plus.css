@@ -444,7 +444,8 @@ html .el-radio-button__inner {
   }
 }
 
-/* 撐滿整列的分段鈕，折行後每一行也撐滿、右緣對齊（2026-11-04 收成一個 class，原本 /rank、/rank/[slug]、/industries 各寫一份）。
+/* 撐滿整列的分段鈕，折行後每一行也撐滿、右緣對齊（2026-11-04 收成一個 class）。選項在 375 寬放不下一行的用膠囊（.hub-chip-list），不用它：
+   共用一塊底色，折行後沒選到的之間看不出界線（2026-12-22，排行總覽與排行頁的基金類型）。
    左右 8px：預設 15px 在手機會把最後一個選項擠到第二行。寫 html 與 .el-radio-group 是要蓋過上面「整組跟選項一樣寬」 */
 html .app-radio-fill.el-radio-group {
   width: 100%;
