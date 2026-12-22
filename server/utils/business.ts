@@ -192,6 +192,7 @@ export async function businessFetch<T>(path: string, options: BusinessFetchOptio
       timeout: options.timeout ?? businessTimeoutFor(path),
       onResponse: ({ response }) => {
         serverTiming = response.headers.get('server-timing')
+        if (isServiceGone(response.status, response.headers.get('content-type'))) throw serviceGoneError(path)
       }
     }) as T)
   } finally {

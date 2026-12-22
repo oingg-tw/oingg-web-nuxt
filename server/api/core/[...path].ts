@@ -77,8 +77,9 @@ export default defineEventHandler(async (event) => {
       ignoreResponseError: true,
       responseType: 'text'
     })
-    setResponseStatus(event, response.status, response.statusText)
     noteBusinessCall(event, response.headers.get('server-timing'), startedAt, performance.now(), response._data ?? '')
+    if (isServiceGone(response.status, response.headers.get('content-type'))) throw serviceGoneError(`/${path}`)
+    setResponseStatus(event, response.status, response.statusText)
     // 上游的 5xx 原樣轉回；原因給 server/plugins/http-errors.ts 記
     if (response.status >= 500) event.context.httpErrorReason = response.status === 504 ? 'upstream_timeout' : 'upstream_error'
     for (const name of PASSED_BACK) {

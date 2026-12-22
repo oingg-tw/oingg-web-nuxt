@@ -2,7 +2,7 @@
 // http_errors log-based metric groups by, and how long the server layer waits for 業務中台 (businessTimeoutFor). Pure, no network.
 //
 // Run: node scripts/check-http-error.mjs
-import { blockedRecord, failureDetail, isUpstreamFetchFailure, maskIp, partialFailureRecord, routeTemplate, upstreamFailureReason } from '../server/utils/http-error.ts'
+import { blockedRecord, failureDetail, isServiceGone, isUpstreamFetchFailure, maskIp, partialFailureRecord, routeTemplate, serviceGoneError, upstreamFailureReason } from '../server/utils/http-error.ts'
 import { businessTimeoutFor } from '../server/utils/business.ts'
 
 let failures = 0
@@ -25,6 +25,13 @@ assert(isUpstreamFetchFailure({ name: 'TypeError', message: 'fetch failed' }), '
 assert(isUpstreamFetchFailure({ name: 'TimeoutError', message: 'The operation was aborted due to timeout' }), '逾時的 TimeoutError 認得出來')
 assert(upstreamFailureReason({ name: 'TimeoutError', message: 'The operation was aborted due to timeout' }) === 'upstream_timeout', 'TimeoutError 算逾時')
 assert(!isUpstreamFetchFailure({ name: 'TypeError', message: "Cannot read properties of null (reading 'x')" }), '程式自己的 TypeError 不算上游')
+
+// 服務停掉時的空 404（2026-12-22 停機演練）不是「沒有資料」
+assert(isServiceGone(404, null) && isServiceGone(404, 'text/html; charset=UTF-8'), '沒有 problem+json 的 404＝服務停了')
+assert(!isServiceGone(404, 'application/problem+json; charset=utf-8') && !isServiceGone(200, 'application/json') && !isServiceGone(204, null), '業務中台自己的 404 與正常回應不算')
+const gone = serviceGoneError('/stocks/2330/holders')
+assert(upstreamFailureReason(gone) === 'upstream_unreachable' && isUpstreamFetchFailure(gone), '服務停了記成連不上')
+assert(partialFailureRecord('/api/stock/2330/holders', gone)?.upstream === '/stocks/:id/holders', '被吞掉時照樣留下紀錄，不會當成沒有資料')
 
 // 失敗的原文（2026-12-02）：取錯誤鏈最裡面那一環；網址（可能帶查詢字串）與夾數字的長亂碼不進紀錄
 const lost = new TypeError('Network connection lost.')

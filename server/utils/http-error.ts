@@ -20,6 +20,13 @@ export function upstreamFailureReason(error: unknown): 'upstream_timeout' | 'ups
   return status ? 'upstream_error' : 'upstream_unreachable'
 }
 
+// 業務中台的服務被停掉時，Google 的前端直接回一個空的 404（2026-12-22 停機演練），看起來跟「沒有這份資料」一樣。業務中台自己的
+// 404 一定是 application/problem+json，所以不是這個格式的 404 當成連不上
+export const isServiceGone = (status: number, contentType: string | null) => status === 404 && !contentType?.startsWith('application/problem+json')
+
+// 丟的錯誤跟真的連不上長一樣（FetchError、沒有狀態碼），原因代碼、快取、讀取失敗的處理都走同一條路
+export const serviceGoneError = (request: string) => Object.assign(new Error('404 without problem+json: service stopped'), { name: 'FetchError', request })
+
 // 失敗的原文（2026-12-02，管理站問 12-01 20:55 那 5 筆 502 upstream_unreachable 是什麼，紀錄只有原因代碼，分不出斷線、讀內文時斷掉
 // 還是別的）：錯誤鏈最裡面那一環的「名稱: 訊息」。ofetch 的訊息開頭是「[GET] "網址": 」，網址可能帶查詢字串（/api/core 經手個資），
 // 一律拿掉；夾著數字的長亂碼（分享 token、id）也遮掉；最多 160 字
