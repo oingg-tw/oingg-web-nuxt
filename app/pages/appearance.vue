@@ -90,7 +90,7 @@ function openUndoPreview() {
 watch(messagesOpen, (open) => {
   if (!open) return ElMessage.closeAll()
   ElMessage({ type: 'success', message: '已儲存。', duration: 0 })
-  showClosableMessage('已複製分享連結。', 'info')
+  showClosableMessage('連結已複製', 'info')
   showClosableMessage('有 2 檔沒有收盤價，市值先不算進去。', 'warning')
   showErrorMessage('儲存失敗，請稍後再試。')
   openUndoPreview()
