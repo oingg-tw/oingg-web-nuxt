@@ -230,6 +230,8 @@ export default defineNuxtConfig({
     // 數據中台的網址，也是它 IAM 的 audience（NUXT_ANALYSIS_BASE，2026-10-28）：只拿來在打業務中台時順手叫醒它（GET /），見
     // server/utils/business.ts 的 wakeAnalysis。本機與 CI 留空＝不叫
     analysisBase: '',
+    // 停站開關（NUXT_MAINTENANCE）：有值就全站回維護頁，見 server/middleware/00.maintenance.ts
+    maintenance: '',
     public: {
       firebase: {
         apiKey: '',
