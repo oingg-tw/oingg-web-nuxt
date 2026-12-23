@@ -551,23 +551,31 @@ async function runMarketList(definition: RankPageDefinition): Promise<RankingPag
   type ListRow = Record<string, unknown> & { rank: number; symbol: string }
   const response = await businessFetch<Record<string, unknown>>(spec.path, { query: spec.query })
   const raw = (response[spec.rowsKey] as ListRow[] | undefined) ?? []
-  // 每天排的清單：交易日當成每一列共用的日期（排行頁寫一次「交易日 …」）；每月的寫在 asOf（月份）
+  // 每天排的清單：每一列有自己的交易日（都一樣時排行頁寫一次「交易日 …」，不一樣就不寫整張的日期）；每月的寫在 asOf（月份）
   const date = typeof response[spec.dateKey] === 'string' ? response[spec.dateKey] as string : null
   const rows: RankingRow[] = raw
     .map(row => ({ row, value: numericValue(row[spec.valueKey]) }))
     .filter((entry): entry is { row: ListRow; value: number } => entry.value !== null)
     .slice(0, RANKING_LIMIT)
-    .map(entry => ({ rank: entry.row.rank, symbol: entry.row.symbol, name: (entry.row[spec.nameKey] as string | null) || entry.row.symbol, value: entry.value, knowledgeDate: spec.dateKey === 'tradeDate' ? date : null }))
-  return { direction: definition.direction, unit: definition.unit ?? null, rows, asOf: date }
+    .map(entry => ({ rank: entry.row.rank, symbol: entry.row.symbol, name: (entry.row[spec.nameKey] as string | null) || entry.row.symbol, value: entry.value, knowledgeDate: marketRowDate(response, entry.row, spec.dateKey) }))
+  const rowDates = new Set(rows.map(row => row.knowledgeDate))
+  return { direction: definition.direction, unit: definition.unit ?? null, rows, asOf: spec.dateKey === 'tradeDate' ? (rowDates.size === 1 ? [...rowDates][0]! : null) : date }
 }
 
+// 市場清單只快取一小時（2026-12-23）：下午兩個市場不同天的那一份，跟其他排行一起放 6 小時的話，晚上看到的還是它
+const cachedMarketList = defineCachedFunction(
+  (slug: string) => runMarketList(findRankPage(slug)!),
+  { name: 'hub-market-list', getKey: (slug: string) => slug, ...swrCache(HOUR, 6 * HOUR) }
+)
+
+export const getRanking = (slug: string): Promise<RankingPageData> => (findRankPage(slug)?.marketList ? cachedMarketList(slug) : cachedRanking(slug))
+
 // GET /screener/ranking — the 50-row market-wide ordering behind one /rank/{slug} page.
-export const getRanking = defineCachedFunction(
+const cachedRanking = defineCachedFunction(
   async (slug: string): Promise<RankingPageData> => {
     const definition = findRankPage(slug)
     if (!definition) throw new Error(`unknown rank page "${slug}"`)
     if (definition.universe === 'etf') return runEtfRanking(definition)
-    if (definition.marketList) return runMarketList(definition)
     if (definition.screener) return runScreenerRanking(definition)
     const floor = definition.growthBaseFloor
     const response = await businessFetch<RankingResponse>('/screener/ranking', {
