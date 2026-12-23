@@ -47,7 +47,7 @@ const { pinnedSlugs, isPinned, isFull, toggle, move } = useStockPinnedMetrics()
 // 「今天」從伺服器帶到瀏覽器（同基本資料頁），上市櫃幾年在 hydration 時不會差一天
 const { data: profileDetail, status: profileStatus } = useCompanyProfileDetail(code, () => pinnedSlugs.value.includes('profile'))
 const taipeiToday = useState('taipei-today', () => holdingsTaipeiDate())
-const profileFacts = computed(() => (profileDetail.value ? profileCardFacts(profileDetail.value, taipeiToday.value) : []))
+const profileFacts = computed(() => (profileDetail.value ? profileCardFacts(profileDetail.value, taipeiToday.value, leftDate(stock.value?.delisting)) : []))
 const profileDateText = computed(() => (profileDetail.value?.generatedDate ? `出表日 ${profileDetail.value.generatedDate}` : '整頁內容'))
 
 // 釘選的是「頁面」（slug），不是指標欄位。對應成 /screener/values 的欄位：

@@ -41,19 +41,14 @@ const missing = computed(() => status.value === 'success' && !detail.value)
 // 伺服器算的「今天」帶到瀏覽器，年數在 hydration 時不會差一天
 const today = useState('taipei-today', () => holdingsTaipeiDate())
 
-const facts = computed(() => (detail.value ? profilePageFacts(detail.value, today.value) : null))
+const left = computed(() => leftDate(stock.value?.delisting))
+const facts = computed(() => (detail.value ? profilePageFacts(detail.value, today.value, left.value) : null))
 
 const companyAnswer = computed(() => {
   const item = detail.value
   if (!item) return null
-  const market = MARKET_TEXT[item.market ?? '']
   const sector = sectorNameOf(item)
-  const years = fullYears(item.listingDate, today.value)
-  const dates = [
-    item.establishedDate ? `${item.establishedDate.slice(0, 4)} 年成立` : null,
-    item.listingDate && market ? `${item.listingDate.slice(0, 4)} 年${market.joined}` : null
-  ].filter(Boolean).join('、')
-  const clauses = [sector ? `屬${sector}` : null, dates || null, years !== null && market ? `已經${market.since} ${years} 年` : null].filter(Boolean)
+  const clauses = [sector ? `屬${sector}` : null, companyDatesText(item, today.value, left.value) || null].filter(Boolean)
   return clauses.length ? `${stockShortName.value}${sector ? '' : ' '}${clauses.join('，')}。` : null
 })
 

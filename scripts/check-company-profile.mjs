@@ -5,7 +5,7 @@ import { formatMoney, groupThousands } from '../shared/utils/number-format.ts'
 import { nullReasonShortText, nullReasonTitle } from '../app/utils/metric-null-reason.ts'
 // keyManagementAnswer、staffPay* 用自動匯入的這幾支（同 check-http-error.mjs 頂替 Nitro 的自動匯入）
 Object.assign(globalThis, { formatMoney, groupThousands, nullReasonShortText, nullReasonTitle })
-const { fullYears, officerText, officersOf, websiteHref, keyManagementAnswer, keyManagementYears, staffPayYears, staffPayAnswer, staffPayGenderText, staffPayCell, meetingText, DIVIDEND_FREQUENCY_TEXT } = await import('../app/utils/company-profile.ts')
+const { companyDatesText, leftDate, fullYears, officerText, officersOf, websiteHref, keyManagementAnswer, keyManagementYears, staffPayYears, staffPayAnswer, staffPayGenderText, staffPayCell, meetingText, DIVIDEND_FREQUENCY_TEXT } = await import('../app/utils/company-profile.ts')
 
 // 滿幾年：還沒到週年要少一年；日期在今天之後或讀不懂是 null
 assert.equal(fullYears('1994-09-05', '2026-11-08'), 32)
@@ -15,6 +15,12 @@ assert.equal(fullYears('2001-11-08', '2026-11-08'), 25)
 assert.equal(fullYears('2026-11-09', '2026-11-08'), null)
 assert.equal(fullYears(null, '2026-11-08'), null)
 assert.equal(fullYears('1994/09/05', '2026-11-08'), null)
+
+// 離開市場的公司：年數不算到今天，寫離開的那一年；只公告、還沒生效的照舊
+const dates = { market: 'rotc', establishedDate: '2020-02-26', listingDate: '2024-06-19' }
+assert.equal(companyDatesText(dates, '2026-12-23', null), '2020 年成立、2024 年登錄興櫃，已經登錄 2 年')
+assert.equal(companyDatesText(dates, '2026-12-23', leftDate({ status: 'effective', date: '2026-12-15' })), '2020 年成立、2024 年登錄興櫃、2026 年終止興櫃買賣')
+assert.equal(leftDate({ status: 'announced', date: '2027-01-15' }), null)
 
 // 一個人：職稱跟角色不同才括號、代理標出來、法人董事寫代表人附法人全名、法人沒寫代表人只寫法人
 const person = (role, name, extra = {}) => ({ role, name, title: null, isActing: false, corporationName: null, ...extra })

@@ -1,5 +1,6 @@
 import type { FactItem } from '~/components/shared/SharedFactList.vue'
 import type { CompanyOfficer, CompanyProfileDetail } from '~/composables/stock/useCompanyProfile'
+import type { Delisting } from '~/utils/trading-halt'
 import type { MetricsHistoryEntry, MetricsHistoryPoint } from '#shared/types/metrics-history'
 
 // 個股的基本資料怎麼寫（2026-11-08，指標速覽的基本資料卡與基本資料頁共用；設計頁 https://claude.ai/artifact/56HsmA1SowvPxnZ4vJzha4）。
@@ -7,10 +8,25 @@ import type { MetricsHistoryEntry, MetricsHistoryPoint } from '#shared/types/met
 // fullYears 與 officerText，所以這兩支不碰自動匯入的東西
 
 // 上市寫上市日、上櫃寫上櫃日、興櫃寫興櫃登錄日（「登錄 2 年」）
-export const MARKET_TEXT: Record<string, { name: string; date: string; since: string; joined: string }> = {
-  sii: { name: '上市', date: '上市日', since: '上市', joined: '上市' },
-  otc: { name: '上櫃', date: '上櫃日', since: '上櫃', joined: '上櫃' },
-  rotc: { name: '興櫃', date: '興櫃登錄日', since: '登錄', joined: '登錄興櫃' }
+export const MARKET_TEXT: Record<string, { name: string; date: string; since: string; joined: string; left: string }> = {
+  sii: { name: '上市', date: '上市日', since: '上市', joined: '上市', left: '下市' },
+  otc: { name: '上櫃', date: '上櫃日', since: '上櫃', joined: '上櫃', left: '下櫃' },
+  rotc: { name: '興櫃', date: '興櫃登錄日', since: '登錄', joined: '登錄興櫃', left: '終止興櫃買賣' }
+}
+
+// 已經離開市場的公司（2026-12-23，數據中台把最後一份資料留著）：上市櫃的年數算到離開那天，不算到今天（凱基人壽 1987～2021 年是 34 年）
+export const leftDate = (delisting: Delisting | null | undefined): string | null => (delisting?.status === 'effective' ? delisting.date : null)
+
+// 「2024 年登錄興櫃，已經登錄 2 年」；離開了的寫「2024 年登錄興櫃、2026 年終止興櫃買賣」
+export function companyDatesText(item: Pick<CompanyProfileDetail, 'market' | 'establishedDate' | 'listingDate'>, today: string, left: string | null): string {
+  const market = MARKET_TEXT[item.market ?? '']
+  const years = left ? null : fullYears(item.listingDate, today)
+  const dates = [
+    item.establishedDate ? `${item.establishedDate.slice(0, 4)} 年成立` : null,
+    item.listingDate && market ? `${item.listingDate.slice(0, 4)} 年${market.joined}` : null,
+    left && market ? `${left.slice(0, 4)} 年${market.left}` : null
+  ].filter(Boolean).join('、')
+  return [dates, years !== null && market ? `已經${market.since} ${years} 年` : null].filter(Boolean).join('，')
 }
 
 // from 到 today 滿幾年（都是台北日期 YYYY-MM-DD）；讀不懂或在 today 之後是 null
@@ -46,9 +62,9 @@ const money = (value: number | null) => (value === null ? '－' : formatMoney(va
 const shares = (value: number | null) => (value === null ? '－' : value === 0 ? '無' : `${formatSignificantDigits(value, 4)}股`)
 export const sectorNameOf = (detail: CompanyProfileDetail) => (detail.sectorCode && SECTORS[detail.sectorCode]?.name) || null
 
-function listingFact(detail: CompanyProfileDetail, today: string): FactItem {
+function listingFact(detail: CompanyProfileDetail, today: string, left: string | null): FactItem {
   const market = MARKET_TEXT[detail.market ?? '']
-  const years = fullYears(detail.listingDate, today)
+  const years = fullYears(detail.listingDate, left ?? today)
   return { label: market?.date ?? '上市櫃日', value: dash(detail.listingDate), note: market && years !== null ? `${market.since} ${years} 年` : undefined }
 }
 
@@ -62,10 +78,10 @@ function establishedFact(detail: CompanyProfileDetail, today: string): FactItem 
 export const websiteHref = (website: string | null | undefined): string | undefined => (website && /^https?:\/\/\S+$/i.test(website) ? website : undefined)
 
 // 指標速覽的卡片：固定 8 列，卡片不能比圖表卡高（index.vue 的 .stock-quick-view-page__facts）
-export function profileCardFacts(detail: CompanyProfileDetail, today: string): FactItem[] {
+export function profileCardFacts(detail: CompanyProfileDetail, today: string, left: string | null): FactItem[] {
   return [
     { label: '產業類股', value: dash(sectorNameOf(detail)) },
-    listingFact(detail, today),
+    listingFact(detail, today, left),
     establishedFact(detail, today),
     { label: '董事長', value: dash(officersOf(detail, 'chairman')) },
     { label: '總經理', value: dash(officersOf(detail, 'general_manager')) },
@@ -85,14 +101,14 @@ export function meetingText(meeting: { meetingDate: string; meetingType: string 
   return type ? `${meeting.meetingDate}（${type}）` : meeting.meetingDate
 }
 
-export function profilePageFacts(detail: CompanyProfileDetail, today: string): Record<'company' | 'officers' | 'capital' | 'contact', FactItem[]> {
+export function profilePageFacts(detail: CompanyProfileDetail, today: string, left: string | null): Record<'company' | 'officers' | 'capital' | 'contact', FactItem[]> {
   return {
     company: [
       { label: '公司全名', value: dash(detail.companyFullName) },
       { label: '英文簡稱', value: dash(detail.englishShortName) },
       { label: '產業類股', value: dash(sectorNameOf(detail)) },
-      { label: '市場', value: MARKET_TEXT[detail.market ?? '']?.name ?? '－' },
-      listingFact(detail, today),
+      { label: '市場', value: MARKET_TEXT[detail.market ?? '']?.name ?? '－', note: left ? `已${MARKET_TEXT[detail.market ?? '']?.left ?? '下市'}` : undefined },
+      listingFact(detail, today, left),
       establishedFact(detail, today),
       { label: '統一編號', value: dash(detail.taxId) },
       ...(detail.foreignRegistrationCountryName ? [{ label: '註冊地', value: detail.foreignRegistrationCountryName }] : []),
