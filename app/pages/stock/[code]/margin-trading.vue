@@ -30,6 +30,7 @@ const sblLimitText = computed(() => sblLimitAnswer(last.value))
 // 伺服器算的「今天」帶到瀏覽器，hydration 時不會差一天
 const today = useState('taipei-today', () => holdingsTaipeiDate())
 const suspensionText = computed(() => (data.value ? suspensionNoticeText(data.value, today.value) : ''))
+const dayTradeSuspended = computed(() => suspensionText.value.includes('當沖'))
 
 const description = computed(() => clampDescription(`${stockShortName.value}（${code.value}）的融資餘額與融資使用率、融券餘額與券資比，每月月底的走勢與最近 10 個交易日的數字，資料取自臺灣證券交易所與證券櫃檯買賣中心。`))
 
@@ -59,6 +60,8 @@ const GUIDE = [
   '借券賣出的上限是臺灣證券交易所每天公布、那一天可以借券賣出的額度，上市、上櫃都有。它照規定算出來，規定改了就跟著變；它不是借券的庫存，也不是已經賣出的量。',
   '暫停融資融券的預告取自臺灣證券交易所的停資停券預告表與證券櫃檯買賣中心的暫停融券賣出預告表，原因照交易所寫的列出。上櫃的預告只列融券、不寫原因，也不一定每一段都列；現在有沒有暫停，以每天的融資融券資料為準。'
 ]
+// 有這種預告的公司才說明
+const guide = computed(() => (dayTradeSuspended.value ? [...GUIDE, '暫停先賣後買的當沖，是那幾天不能當天先賣出、再買回來；先買進、當天再賣出不受影響。'] : GUIDE))
 </script>
 
 <template>
@@ -80,7 +83,7 @@ const GUIDE = [
       <StockMarginChart kind="short" :months="months" />
     </StockQuestionSection>
 
-    <StockQuestionSection v-if="suspensionText" id="stock-margin-suspension" :question="`${stockShortName}什麼時候暫停融資融券？`" :answer="suspensionText" />
+    <StockQuestionSection v-if="suspensionText" id="stock-margin-suspension" :question="`${stockShortName}什麼時候暫停融資融券${dayTradeSuspended ? '或當沖' : ''}？`" :answer="suspensionText" />
 
     <StockQuestionSection v-if="hasSbl" id="stock-sbl" :question="`${stockShortName}的借券賣出餘額多少？`" :answer="sblText">
       <StockMarginChart kind="sbl" :months="months" />
@@ -114,7 +117,7 @@ const GUIDE = [
     </StockQuestionSection>
 
     <template #guide>
-      <StockMetricGuide id-prefix="stock-margin-trading" :topic="TOPIC" definition-question="融資、融券與券資比是什麼？" :definition="GUIDE" />
+      <StockMetricGuide id-prefix="stock-margin-trading" :topic="TOPIC" definition-question="融資、融券與券資比是什麼？" :definition="guide" />
     </template>
   </StockPageShell>
 </template>

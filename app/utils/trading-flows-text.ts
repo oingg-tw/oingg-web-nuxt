@@ -28,7 +28,8 @@ export function marginStatusText(history: Pick<MarginHistory, 'latest'>, name: s
 // 停資停券預告的一句（2026-11-28）：「交易所預告 12/10～12/16 暫停融券（股東常會）。」只寫還沒結束的那幾段，起訖相同的併成一段
 //（減資的融資、融券各一列；同一段也可能有兩個原因）。是交易所的預告，不是實際狀態（那是上面 marginStatusText 讀的旗標），所以開頭寫明
 // 「交易所預告」；沒有預告就不寫，不說成「沒有暫停」：上櫃只預告融券、不寫原因，而且常漏。日期照停止買賣那一句寫 M/D，跨年或沒有迄日才帶年份
-const SUSPENSION_TYPES = [['margin', '融資'], ['short', '融券']] as const
+// 先賣後買的當沖（2026-12-23，數據中台的 day_trade_sell_first）多半跟停券是同一個事件、差一兩天，寫在同一句；先買後賣照常，所以不能只寫「當沖」
+const SUSPENSION_TYPES = [['margin', '融資'], ['short', '融券'], ['day_trade_sell_first', '先賣後買的當沖']] as const
 
 export function suspensionNoticeText(page: Pick<MarginTradingPage, 'suspensions' | 'suspensionsAsOf'>, today: string): string {
   // 瀏覽器也會跑（hydration）：不用 Map.groupBy、toSorted（iOS 15～17 沒有）
