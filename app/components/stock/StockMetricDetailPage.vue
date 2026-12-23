@@ -290,7 +290,7 @@ const titleKeywords = computed(() => {
   // 河流圖頁跟著答句（「要連動網頁title」）：最後一點的數字與日期，超過字數就用固定片語
   const point = riverLatest.value
   if (point) {
-    const river = `${valueTopic.value}為 ${valueTextOf(point.ratio)}（${point.tradeDate.slice(5).replace('-', '/')} 收盤）`
+    const river = `${valueTopic.value}為 ${valueTextOf(point.ratio)}（${dayInYear(point.tradeDate, holdingsTaipeiDate().slice(0, 4))} 收盤）`
     return cjkLength(`${stockShortName.value} ${code.value} `) + cjkLength(river) + TITLE_BRAND_COST <= TITLE_BUDGET ? river : metricPage.titleKeywords
   }
   const q = latestQuarterly.value

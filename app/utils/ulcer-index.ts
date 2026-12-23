@@ -39,7 +39,7 @@ export function ulcerYearsOf(value: unknown): UlcerYears {
 export const ulcerPercentText = (value: number | null | undefined): string => (typeof value === 'number' ? minusSign(`${value.toFixed(2)}%`) : '－')
 export const ulcerRatioText = (value: number | null | undefined): string => (typeof value === 'number' ? minusSign(value.toFixed(2)) : '－')
 
-// 「2026-10-06」寫成「10/6」；跟最新交易日不同年就寫年份（3、5、10 年的期間常跨年）
+// 「2026-10-06」寫成「10/6」；不是今年的寫年份（3、5、10 年的期間常跨年，已經下市的公司連最新一天都是好幾年前）
 export function ulcerDateText(date: string | null | undefined, sameYearAs: string | null | undefined): string {
   if (!date) return ''
   const [year, month, day] = date.split('-')
@@ -49,7 +49,7 @@ export function ulcerDateText(date: string | null | undefined, sameYearAs: strin
 
 // 「回落有多深」那一段的答句：最深一次跌多少（從哪天的高點到哪天）、最新一天離高點多少。2026-12-08 起卡片裡不再列四個數字（使用者：「裡面塞了
 // 四個 數字…導致圖表功能失焦」，選甲），回落的兩個數字寫在這裡；潰瘍指數、潰瘍表現指數在各自那一段的答句。算不出來說原因，不寫「沒有」
-export function ulcerAnswer(shortName: string, years: UlcerYears, breakdown: UlcerBreakdown | null | undefined): string {
+export function ulcerAnswer(shortName: string, years: UlcerYears, breakdown: UlcerBreakdown | null | undefined, today: string): string {
   const current = breakdown?.current
   if (!current) return `目前沒有${shortName}的潰瘍指數。`
   const span = `近 ${years} 年`
@@ -57,12 +57,12 @@ export function ulcerAnswer(shortName: string, years: UlcerYears, breakdown: Ulc
     return nullValueAnswer(shortName, span, '潰瘍指數', current.ulcerIndexNullReason) ?? `${shortName}${span}的潰瘍指數${nullReasonShortText(current.ulcerIndexNullReason)}。`
   }
   if (current.maxDrawdownPct === 0) return `${span}${shortName}沒有從高點回落過。`
-  const peak = ulcerDateText(current.peakDate, current.tradeDate)
-  const trough = ulcerDateText(current.troughDate, current.tradeDate)
+  const peak = ulcerDateText(current.peakDate, today)
+  const trough = ulcerDateText(current.troughDate, today)
   const when = peak && trough ? `（${peak} 高點到 ${trough}）` : ''
   const drop = typeof current.maxDrawdownPct === 'number' ? `最深一次跌 ${ulcerPercentText(Math.abs(current.maxDrawdownPct))}${when}` : ''
   const latest = ulcerLatestDrawdown(breakdown)
-  const day = ulcerDateText(current.tradeDate, current.tradeDate)
+  const day = ulcerDateText(current.tradeDate, today)
   const now = typeof latest === 'number' && day ? (latest === 0 ? `${day} 收盤在高點` : `${day} 收盤離高點 ${ulcerPercentText(Math.abs(latest))}`) : ''
   const parts = [drop, now].filter(Boolean)
   return parts.length ? `${span}${parts.join('，')}。` : `${span}潰瘍指數 ${ulcerPercentText(current.ulcerIndex)}。`

@@ -28,17 +28,19 @@ const tsmc = {
 }
 
 // 「回落有多深」的答句（2026-12-08）：最深一次跌多少與哪兩天、最新一天離高點多少；潰瘍指數與潰瘍表現指數不在這一句（各有自己那一段）
-assert.equal(ulcerAnswer('台積電', 1, tsmc), '近 1 年最深一次跌 22.63%（10/6 高點到 11/20），12/4 收盤離高點 12.57%。')
-assert.equal(ulcerAnswer('台積電', 1, { ...tsmc, current: { ...current, ulcerPerformanceIndex: 8.8 } }), '近 1 年最深一次跌 22.63%（10/6 高點到 11/20），12/4 收盤離高點 12.57%。')
+assert.equal(ulcerAnswer('台積電', 1, tsmc, '2026-12-04'), '近 1 年最深一次跌 22.63%（10/6 高點到 11/20），12/4 收盤離高點 12.57%。')
+assert.equal(ulcerAnswer('台積電', 1, { ...tsmc, current: { ...current, ulcerPerformanceIndex: 8.8 } }, '2026-12-04'), '近 1 年最深一次跌 22.63%（10/6 高點到 11/20），12/4 收盤離高點 12.57%。')
 // 最新一天回到高點
-assert.equal(ulcerAnswer('台積電', 1, { ...tsmc, drawdown: { ...tsmc.drawdown, drawdownPct: [0, 0, -22.63, 0] } }), '近 1 年最深一次跌 22.63%（10/6 高點到 11/20），12/4 收盤在高點。')
+assert.equal(ulcerAnswer('台積電', 1, { ...tsmc, drawdown: { ...tsmc.drawdown, drawdownPct: [0, 0, -22.63, 0] } }, '2026-12-04'), '近 1 年最深一次跌 22.63%（10/6 高點到 11/20），12/4 收盤在高點。')
 // 近 3 年的高點與谷底在去年：寫年份
-assert.equal(ulcerAnswer('台積電', 3, { ...tsmc, current: { ...current, ulcerIndex: 7.62, maxDrawdownPct: -30.51, peakDate: '2025-01-22', troughDate: '2025-04-09' } }), '近 3 年最深一次跌 30.51%（2025/1/22 高點到 2025/4/9），12/4 收盤離高點 12.57%。')
+assert.equal(ulcerAnswer('台積電', 3, { ...tsmc, current: { ...current, ulcerIndex: 7.62, maxDrawdownPct: -30.51, peakDate: '2025-01-22', troughDate: '2025-04-09' } }, '2026-12-04'), '近 3 年最深一次跌 30.51%（2025/1/22 高點到 2025/4/9），12/4 收盤離高點 12.57%。')
 // 一路上漲沒有回落
-assert.equal(ulcerAnswer('台積電', 1, { ...tsmc, current: { ...current, ulcerIndex: 0, maxDrawdownPct: 0, peakDate: null, troughDate: null } }), '近 1 年台積電沒有從高點回落過。')
+assert.equal(ulcerAnswer('台積電', 1, { ...tsmc, current: { ...current, ulcerIndex: 0, maxDrawdownPct: 0, peakDate: null, troughDate: null } }, '2026-12-04'), '近 1 年台積電沒有從高點回落過。')
 // 算不出來說原因，不寫「沒有」；沒有收盤價（404）才是沒有
-assert.equal(ulcerAnswer('新上市', 3, { ...tsmc, current: { ...current, ulcerIndex: null, ulcerIndexNullReason: 'insufficient_history' } }), '新上市 近 3 年的潰瘍指數無法計算：可比較的歷史資料深度不足。')
-assert.equal(ulcerAnswer('台積電', 1, null), '目前沒有台積電的潰瘍指數。')
+assert.equal(ulcerAnswer('新上市', 3, { ...tsmc, current: { ...current, ulcerIndex: null, ulcerIndexNullReason: 'insufficient_history' } }, '2026-12-04'), '新上市 近 3 年的潰瘍指數無法計算：可比較的歷史資料深度不足。')
+// 已經下市的公司最新一天是好幾年前，也要寫年份（日月光，2026-12-24）
+assert.equal(ulcerAnswer('日月光', 1, { ...tsmc, current: { ...current, tradeDate: '2018-04-17', maxDrawdownPct: -10.54, peakDate: '2017-11-27', troughDate: '2017-12-27' } }, '2026-12-24'), '近 1 年最深一次跌 10.54%（2017/11/27 高點到 2017/12/27），2018/4/17 收盤離高點 12.57%。')
+assert.equal(ulcerAnswer('台積電', 1, null, '2026-12-04'), '目前沒有台積電的潰瘍指數。')
 
 // 回落曲線：每天一點，最大回落那一段是灰底；最新一天離高點多少
 assert.equal(ulcerDrawdownEntries(tsmc).length, 4)

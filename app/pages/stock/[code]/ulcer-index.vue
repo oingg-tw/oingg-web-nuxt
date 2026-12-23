@@ -30,7 +30,7 @@ const failure = computed(() => (error.value && error.value.statusCode !== 404 ? 
 watchLoadFailure(() => `stock-ulcer:${code.value}:${years.value}`, () => failure.value, refresh)
 
 const current = computed(() => data.value?.current ?? null)
-const answer = computed(() => (failure.value ? '' : ulcerAnswer(stockShortName.value, years.value, data.value)))
+const answer = computed(() => (failure.value ? '' : ulcerAnswer(stockShortName.value, years.value, data.value, holdingsTaipeiDate())))
 const hasValue = computed(() => typeof current.value?.ulcerIndex === 'number')
 
 // 第一張是潰瘍指數這幾年（StockUlcerHistoryChart，跟指標速覽的卡片是同一張，2026-12-07 使用者：「該指標頁面的第一個圖表 必須是 速覽的圖表
