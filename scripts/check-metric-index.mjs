@@ -75,6 +75,9 @@ assert.deepEqual(marketHiddenSlugs('rotc'), ['six-dimensions', 'margin-trading',
 assert.deepEqual(marketHiddenSlugs('sii'), ['institutional-trades'])
 assert.deepEqual(marketHiddenSlugs('otc'), [])
 assert.deepEqual(marketHiddenSlugs(undefined), [])
+// 已經離開市場、公司目錄也沒有的：只有現在的公司才有的頁都不列，跟市場別無關
+for (const slug of marketHiddenSlugs('otc', true)) assert.ok(indexSlugs.has(slug), `${slug} 不在指標總覽`)
+assert.ok(marketHiddenSlugs('sii', true).includes('profile'))
 for (const slug of [...marketHiddenSlugs('rotc'), ...marketHiddenSlugs('sii')]) assert.ok(indexSlugs.has(slug), `${slug} 不在指標總覽`)
 
 // 手機底部條的前一頁、後一頁（stockPageSequence，2026-12-14）：照指標總覽的順序，指標速覽在最前、指標總覽在最後；這家公司用不到的頁跳過，

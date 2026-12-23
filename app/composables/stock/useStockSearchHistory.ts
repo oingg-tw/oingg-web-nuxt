@@ -2,12 +2,13 @@ import type { CompanyIndexEntry } from '~/composables/stock/useCompanyIndex'
 
 // 搜尋紀錄（2026-11-20，使用者：「搜尋能否加上歷史搜尋紀錄？手機版就直接呈現，電腦版則是focus後把搜尋歷史作為預測打開」）：頁首、首頁與
 // 手機搜尋層選過的股票，新的在前、同一檔只留一次、最多 8 筆。只存在這個瀏覽器（localStorage），不進帳號。存代號就好，名稱與種類每次從
-// 全市場索引查：改名的跟著改、下市的自然消失。讀寫都包 try/catch：無痕視窗、封鎖網站資料時就是沒有紀錄，搜尋照常
+// 全市場索引查：改名的跟著改；已經離開市場的從 useDepartedCompanies 查，留在紀錄裡。讀寫都包 try/catch：無痕視窗、封鎖網站資料時就是沒有紀錄，搜尋照常
 const KEY = 'oingg:stock-search-history'
 const LIMIT = 8
 
 export function useStockSearchHistory() {
   const { data: companies } = useCompanyIndex()
+  const { data: departed } = useDepartedCompanies()
   // 頁首與搜尋層同一份：在一邊選過，另一邊馬上看得到
   const codes = useState<string[]>('stock-search-history', () => [])
 
@@ -31,7 +32,7 @@ export function useStockSearchHistory() {
   }
 
   const history = computed<CompanyIndexEntry[]>(() => {
-    const byCode = new Map((companies.value ?? []).map(entry => [entry.code, entry]))
+    const byCode = new Map([...(departed.value ?? []), ...(companies.value ?? [])].map(entry => [entry.code, entry]))
     return codes.value.flatMap(code => byCode.get(code) ?? [])
   })
 

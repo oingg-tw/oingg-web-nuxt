@@ -70,7 +70,7 @@ const [{ data: notApplicable }, { data: construction }, { data: financial }] = a
 ])
 const constructionText = computed(() => (construction.value ? constructionAnswer(construction.value.profile, construction.value.metrics) : null))
 const financialText = computed(() => (financial.value && hasFinancialCard(financial.value.profile) ? financialAnswer(financial.value.profile) : null))
-const hidden = computed(() => new Set([...notApplicable.value, ...marketHiddenSlugs(profile.value?.market)]))
+const hidden = computed(() => new Set([...notApplicable.value, ...marketHiddenSlugs(profile.value?.market, profile.value?.departed)]))
 const hiddenLinks = computed(() => STOCK_METRIC_INDEX.flatMap(group => group.children ?? []).filter(link => hidden.value.has(slugOf(link))))
 
 // 6 大類，每一類底下是原本的母項（metricIndexSections，utils/stock-page-nav.ts）

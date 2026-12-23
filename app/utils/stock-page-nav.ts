@@ -498,7 +498,9 @@ export function metricIndexSections(index: StockNavNode[], hidden: ReadonlySet<s
 
 // 上市櫃別決定、不讀資料就知道的（2026-11-29）：興櫃不在個股輪廓的比較範圍（雷達圖明細 404），也不能信用交易；
 // 三大法人只有上櫃有公開資料（上市要等公司成立後去信，見 CLAUDE.md 的 Waiting on data）。數據中台判斷的在 /api/stock/{code}/not-applicable
-export function marketHiddenSlugs(market: string | null | undefined): string[] {
+// 已經離開市場、只剩歷史的公司（2026-12-23）：這幾頁都只有現在的公司才有資料
+export function marketHiddenSlugs(market: string | null | undefined, departed = false): string[] {
+  if (departed) return ['profile', 'six-dimensions', 'cyclicality', 'news', 'announcements', 'margin-trading', 'institutional-trades']
   if (market === 'rotc') return ['six-dimensions', 'margin-trading', 'institutional-trades']
   return market === 'sii' ? ['institutional-trades'] : []
 }

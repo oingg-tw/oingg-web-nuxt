@@ -20,7 +20,8 @@ const recent = computed(() => data.value?.recent ?? [])
 const hasSbl = computed(() => data.value?.sblShortBalanceSource === 'tpex' && months.value.some(month => month.sblShortBalanceLots !== null))
 const history = computed(() => ({ latest: data.value?.latest ?? null }))
 // 讀不到時不答（彈窗會重讀），免得寫成「不能信用交易」
-const marginText = computed(() => (data.value ? marginAnswer(last.value, history.value, stockShortName.value) : ''))
+// 404 是沒有這家的資料（已經離開市場的公司）
+const marginText = computed(() => (data.value ? marginAnswer(last.value, history.value, stockShortName.value) : error.value?.statusCode === 404 ? `目前沒有${stockShortName.value}的信用交易資料。` : ''))
 const shortText = computed(() => (data.value ? shortAnswer(last.value, stockShortName.value) : ''))
 const sblText = computed(() => {
   const value = last.value?.sblShortBalanceLots ?? null
@@ -76,7 +77,7 @@ const guide = computed(() => (dayTradeSuspended.value ? [...GUIDE, '暫停先賣
     :footer="footer"
   >
     <StockQuestionSection id="stock-margin" :question="`${stockShortName}的融資用了多少？`" :answer="marginText">
-      <StockMarginChart kind="margin" :months="months" />
+      <StockMarginChart v-if="!error" kind="margin" :months="months" />
     </StockQuestionSection>
 
     <StockQuestionSection v-if="months.length" id="stock-short" :question="`${stockShortName}的融券有多少？`" :answer="shortText">

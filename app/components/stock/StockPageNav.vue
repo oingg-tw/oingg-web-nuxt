@@ -29,7 +29,7 @@ const { data: notApplicable } = useFetch<string[]>(() => `/api/stock/${props.cod
   default: () => [],
   getCachedData: (key, nuxtApp) => nuxtApp.payload.data[key] ?? nuxtApp.static.data[key]
 })
-const sequence = computed(() => stockPageSequence(props.code, route.path, new Set([...notApplicable.value, ...marketHiddenSlugs(profile.value?.market)])))
+const sequence = computed(() => stockPageSequence(props.code, route.path, new Set([...notApplicable.value, ...marketHiddenSlugs(profile.value?.market, profile.value?.departed)])))
 const steps = computed(() => ({ prev: sequence.value.prev, next: sequence.value.next }))
 const note = computed(() => (sequence.value.current?.section ? `指標總覽・${sequence.value.current.section}` : null))
 

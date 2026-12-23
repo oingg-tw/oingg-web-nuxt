@@ -6,7 +6,8 @@ import type { StockSuggestion } from '~/composables/stock/useStockSearch'
 // 一份；中間兩份找不到時把代號那一格的 __no_match__ 直接印出來）：名稱在左、代號在右。ETF、特別股標出來，選了會到別的頁
 // （useStockSearch 的 routeFor），不只是裝飾。下拉裡另外兩種列：「找不到」是一句說明，「清除搜尋紀錄」是動作
 const props = defineProps<{ item: CompanyIndexEntry | StockSuggestion }>()
-const tag = computed(() => ('kind' in props.item ? { common: null, etf: 'ETF', preferred: '特別股' }[props.item.kind] : null))
+// 已經離開市場的公司寫哪一年離開（「2018 年下市」），點進去之前就知道資料到哪一年
+const tag = computed(() => ('kind' in props.item ? props.item.left ?? { common: null, etf: 'ETF', preferred: '特別股' }[props.item.kind] : null))
 </script>
 
 <template>

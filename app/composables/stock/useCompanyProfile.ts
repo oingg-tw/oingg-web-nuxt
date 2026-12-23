@@ -22,6 +22,8 @@ export interface NormalizedCompanyProfile {
   // This is the field to check before labelling anything「個別報表」: "2"＝合併, "1"＝個別（the glossary's
   // 財報口徑; 個體 is a third kind the ecosystem has never collected）. Nothing on the site reads it today.
   metricDataType: string | null
+  // 公司目錄已經沒有、只剩離開市場名單上的名稱與市場（日月光 2311）：基本資料這種只有現在的公司才有的頁與卡片不列
+  departed: boolean
   // 面額（parValue、parValueCurrency、isNoParValue）2026-11-08 不讀了：唯一的讀者是摘要卡那句，使用者「Summary不該放說明文字」
 }
 
@@ -44,7 +46,8 @@ function hydrateCompanyProfile(raw: Record<string, unknown>): NormalizedCompanyP
     sectorCode: typeof raw.sectorCode === 'string' && raw.sectorCode ? raw.sectorCode : null,
     market: typeof raw.market === 'string' && raw.market ? raw.market : null,
     listedDate: toDate(raw.listingDate),
-    metricDataType: (raw.metricDataType as string | null) ?? null
+    metricDataType: (raw.metricDataType as string | null) ?? null,
+    departed: raw.departed === true
   }
 }
 
@@ -72,7 +75,11 @@ export function useCompanyProfile(symbol: Ref<string | undefined>) {
       const current = symbol.value
       if (!current) return null
       const raw = await fetchProfile(current)
-      return raw && hydrateCompanyProfile(raw)
+      if (raw) return hydrateCompanyProfile(raw)
+      // 公司目錄沒有這家，再看是不是已經離開市場的（2026-12-23，日月光 2311）：名稱與市場從那份來，歷史頁照樣打得開，其他公司資料沒有。
+      // 那份也讀不到就往上丟，不能說「找不到這檔股票」
+      const left = (await fetchDepartedCompanies()).find(entry => entry.symbol === current)
+      return left ? hydrateCompanyProfile({ companyFullName: left.companyName ?? current, companyName: left.companyName ?? current, market: left.market, departed: true }) : null
     },
     { watch: [symbol] }
   )

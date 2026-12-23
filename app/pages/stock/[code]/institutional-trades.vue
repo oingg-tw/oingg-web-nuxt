@@ -16,7 +16,8 @@ watchLoadFailure(() => `stock-institutional-trades:${code.value}`, () => error.v
 const months = computed(() => data.value?.months ?? [])
 const recent = computed(() => data.value?.recent ?? [])
 const answer = computed(() => {
-  if (!data.value) return ''
+  // 404 是沒有這家的資料（已經離開市場的公司）
+  if (!data.value) return error.value?.statusCode === 404 ? `目前沒有${stockShortName.value}的三大法人買賣超資料。` : ''
   if (!data.value.source) {
     return data.value.market === 'sii'
       ? `${stockShortName.value}是上市公司。上市公司的個股三大法人買賣超，臺灣證券交易所只放在它的網站上、沒有放進開放資料，所以這一頁沒有。`

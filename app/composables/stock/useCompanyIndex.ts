@@ -7,6 +7,8 @@ export interface CompanyIndexEntry {
   // analysis-ts) and would 404/render nonsense there. Both route to their own per-symbol pages
   // under /preferred/{code}（2026-10-18）and /etf/{code}（2026-10-18）.
   kind: 'common' | 'preferred' | 'etf'
+  // 已經離開市場的公司（useDepartedCompanies）：搜尋那一列名稱後面的標籤，「2018 年下市」
+  left?: string
 }
 
 interface SecuritiesResponse {
@@ -68,6 +70,29 @@ export function useCompanyIndex() {
   )
   watchLoadFailure('company-index', () => result.error.value, () => result.refresh(), { scope: 'section' })
   return result
+}
+
+// 已經離開市場的公司（2026-12-23，使用者：「希望可以搜到已經停止上市櫃等等的公司 才可以看歷史資料」）：下市、下櫃、終止興櫃買賣，而且有財報或股價
+// 歷史的。跟上面那份分開：觀察清單的匯入與加入、持股表單、課程的換公司都讀上面那份，那些地方選了下市的只會被業務中台退回。只給「去看那一檔」的搜尋框
+// （useStockSearch 的 history）。讀不到就只是少了這些公司，搜尋照常，不跳載入失敗
+const LEFT_VERBS: Record<string, string> = { sii: '下市', otc: '下櫃', rotc: '終止興櫃' }
+// 名稱可能是 null（2013～2014 年初離開的幾家，來源沒有簡稱），寫代號
+export async function fetchDepartedCompanies(): Promise<{ symbol: string; companyName: string | null; market: string; delistingDate: string }[]> {
+  return (await apiFetch<{ companies: { symbol: string; companyName: string | null; market: string; delistingDate: string }[] }>('/stocks/delisted', { baseURL: BUSINESS_CACHED_BASE })).companies
+}
+export function useDepartedCompanies() {
+  return useAsyncData<CompanyIndexEntry[]>(
+    'departed-companies',
+    async () => {
+      try {
+        return (await fetchDepartedCompanies()).map(entry => ({ code: entry.symbol, name: entry.companyName ?? entry.symbol, kind: 'common', left: `${entry.delistingDate.slice(0, 4)} 年${LEFT_VERBS[entry.market] ?? '下市'}` }))
+      } catch (error) {
+        devWarn('departed-companies', 'GET /stocks/delisted unavailable', error)
+        return []
+      }
+    },
+    { server: false, lazy: true, dedupe: 'defer', default: () => [], getCachedData: (key, nuxtApp) => nuxtApp.payload.data[key] ?? nuxtApp.static.data[key] }
+  )
 }
 
 // 公司目錄讀完了沒（讀不到也算）。目錄在瀏覽器才抓，重新整理時比持股資料晚到：要等名稱才知道長度的一行字（「未計入」列的公司），骨架要留到這時候，

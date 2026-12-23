@@ -32,15 +32,21 @@ export function isCompanyEntry(suggestion: StockSuggestion): suggestion is Stock
 }
 
 // 用全市場的 useCompanyIndex() 比對（2026-09-11 取代 20 家的假清單，當時回報「searchbar有些證券代碼找不到」）。
-// history：頁首、首頁與手機搜尋層開（useStockSearchHistory）。加入觀察清單、持股表單這些挑股票的框不開：選了是加進去，不是去看那一檔
+// history：頁首、首頁與手機搜尋層開（useStockSearchHistory）。加入觀察清單、持股表單這些挑股票的框不開：選了是加進去，不是去看那一檔。
+// 已經離開市場的公司也只有這幾個框找得到，排在還在市場上的後面（打「日月光」先列日月光投控）；代號打完整的那一家排第一
 export function useStockSearch(options: { history?: boolean } = {}) {
   const { data: companies } = useCompanyIndex()
   const router = useRouter()
   const recent = options.history ? useStockSearchHistory() : null
+  const departed = options.history ? useDepartedCompanies().data : null
 
   const keyword = ref('')
 
-  const searchUniverse = (query: string): CompanyIndexEntry[] => searchStocks(companies.value, query)
+  function searchUniverse(query: string): CompanyIndexEntry[] {
+    const current = searchStocks(companies.value, query)
+    const left = searchStocks(departed?.value ?? [], query)
+    return left[0]?.code === searchKey(query) ? [...left, ...current] : [...current, ...left]
+  }
 
   function fetchSuggestions(query: string, callback: (results: StockSuggestion[]) => void) {
     // 還沒打字時是搜尋紀錄：el-autocomplete 一聚焦就用空字串問一次，所以電腦版聚焦就打開這份清單（沒有紀錄就不開）

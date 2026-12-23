@@ -194,9 +194,11 @@ const nameOf = (metricCode: string) => {
 // 標題後面接最新數值（2026-10-07「速覽 卡片 左上角的 後面 請放上數值」），跟表格同一份 /screener/values
 // 興櫃沒有六面向與景氣循環度（只算上市櫃）：那兩張卡片不畫，伺服器先畫的佔位也沒有，不會先留一塊再消失
 const LISTED_ONLY_KINDS: ReadonlySet<string> = new Set(['six-dimensions', 'cyclicality'])
+// 已經離開市場、公司目錄也沒有的（日月光 2311）再少一張基本資料
+const noCard = (kind: string) => (LISTED_ONLY_KINDS.has(kind) && (profile.value?.market === 'rotc' || !!profile.value?.departed)) || (kind === 'profile' && !!profile.value?.departed)
 const charts = computed(() => rows.value.flatMap(row => {
   const spec = quickViewChartOf(row.slug)
-  return spec && !(LISTED_ONLY_KINDS.has(spec.kind) && profile.value?.market === 'rotc') ? [{ ...row, spec }] : []
+  return spec && !noCard(spec.kind) ? [{ ...row, spec }] : []
 }))
 
 // 每張卡片讀取中的高度（2026-11-28）：佔位原本一律照「控制列 44＋間距 8＋圖 320」畫，但卡片畫好之後高矮不一（手機上控制列折成兩列、
@@ -399,7 +401,7 @@ function usePageData<T>(kind: keyof typeof PAGE_DATA) {
     async () => {
       if (!pinnedKinds.value.has(kind)) return null
       // 興櫃沒有六面向與景氣循環度（上游一律 404），卡片也不畫：不問
-      if (LISTED_ONLY_KINDS.has(kind) && profile.value?.market === 'rotc') return null
+      if (noCard(kind)) return null
       const response = await $fetch<T>(pageUrl(kind), { retry: 0, timeout: BUSINESS_REQUEST_TIMEOUT_MS })
         .catch(error => (error?.statusCode === 404 && NOT_FOUND[kind] ? NOT_FOUND[kind] as T : null))
       // 上游讀不到時伺服器回 200、series 或某個群組是 null（各頁當讀取失敗處理，見 margins.vue 的 readFailed）：這裡同樣當成沒讀到
