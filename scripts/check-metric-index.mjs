@@ -48,7 +48,10 @@ assert.ok(!notApplicableSlugs(APPLICABILITY_PROBES, changed).includes('gross-mar
 // 版面：6 類照目錄順序；一整組被藏掉時那一組不畫，同一類照舊；一整類被藏掉時那一類不畫；錨點用原本的位置
 const sections = metricIndexSections(STOCK_METRIC_INDEX, new Set())
 assert.deepEqual(sections.map(section => section.label), ['公司與交易', '股價與股利', '獲利', '現金與週轉', '資產與負債', '原始財報'])
-assert.equal(sections.reduce((sum, section) => sum + section.groups.reduce((total, group) => total + group.links.length, 0), 0), indexSlugs.size)
+const slugsIn = list => list.flatMap(section => section.groups).flatMap(group => group.links).map(slugOf)
+// 個股輪廓只有打字搜尋才出現（searchOnly，2026-12-23），其他每一項都列
+assert.deepEqual([...indexSlugs].filter(slug => !slugsIn(sections).includes(slug)), ['six-dimensions'])
+assert.equal(slugsIn(metricIndexSections(STOCK_METRIC_INDEX, new Set(), true)).length, indexSlugs.size)
 const tradeGroup = STOCK_METRIC_INDEX.find(group => group.label === '交易')
 const withoutTrade = metricIndexSections(STOCK_METRIC_INDEX, new Set(tradeGroup.children.map(slugOf)))
 assert.deepEqual(withoutTrade[0].groups.map(group => group.label), ['公司'])
@@ -84,6 +87,10 @@ assert.deepEqual([home.prev, home.current?.label, home.next?.label, home.current
 const overview = at('/stock/2330/metrics')
 assert.deepEqual([overview.current?.label, overview.next], ['指標總覽', null])
 assert.equal(overview.prev?.to, STOCK_METRIC_INDEX.at(-1).children.at(-1).to('2330'))
+// 前後頁也不走到個股輪廓；自己開了那一頁，前後照樣從它算起
+assert.equal(at('/stock/2330/audit-and-funds').next?.label, '景氣循環度')
+const profile = at('/stock/2330/six-dimensions')
+assert.deepEqual([profile.prev?.label, profile.current?.label, profile.next?.label], ['查核與資金', '個股輪廓', '景氣循環度'])
 const noGrossMargin = new Set(['gross-margin'])
 assert.equal(at('/stock/2330/margins', noGrossMargin).next?.label, '營業利益率')
 const onHidden = at('/stock/2330/gross-margin', noGrossMargin)

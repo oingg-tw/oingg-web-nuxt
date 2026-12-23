@@ -131,7 +131,7 @@ const matches = computed(() => {
   // 打中名字的那一項淹掉。實測：「現金」直接命中 4 項、整組命中 11 項；「稀釋」只有整組命中。
   const direct: { link: StockNavNode; group: string }[] = []
   const byGroup: { link: StockNavNode; group: string }[] = []
-  for (const group of groups.value) {
+  for (const group of metricIndexSections(STOCK_METRIC_INDEX, hidden.value, true).flatMap(section => section.groups)) {
     const groupHit = searchKey(group.label).includes(q) || searchKey(group.answer ?? '').includes(q)
     for (const link of group.links) {
       if (linkMatches(link, q)) direct.push({ link, group: group.label })

@@ -345,7 +345,8 @@ const { texts: metricTexts, load: loadMetricTexts } = useMetricTexts()
 const aliasesOf = (metricCode: string) => metricTexts.value?.[metricCode]?.searchAliases
 const shownPickerGroups = computed(() => {
   const query = searchKey(pickerQuery.value)
-  if (!query) return pickerGroups
+  // 沒打字時不列只有搜尋才出現的（searchOnly，個股輪廓）；已經釘了的照列，才取消得了
+  if (!query) return pickerGroups.map(group => ({ ...group, children: group.children.filter(link => !link.searchOnly || isPinned(slugOf(link))) }))
   return pickerGroups
     .map(group => ({ ...group, children: group.children.filter(link => searchKey(link.label).includes(query) || matchesStockNavKeyword(link, query, aliasesOf)) }))
     .filter(group => group.children.length)

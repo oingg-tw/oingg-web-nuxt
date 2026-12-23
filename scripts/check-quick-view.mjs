@@ -41,7 +41,11 @@ async function pinOnly(page, labels) {
   await dialog.waitFor()
   const pinned = dialog.locator('button[aria-pressed="true"]')
   while (await pinned.count()) await pinned.first().click()
-  for (const label of labels) await dialog.getByRole('button', { name: exact(label) }).click()
+  // 用搜尋找：個股輪廓平常不列
+  for (const label of labels) {
+    await dialog.getByRole('textbox', { name: '搜尋指標名稱' }).fill(label)
+    await dialog.getByRole('button', { name: exact(label) }).click()
+  }
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })
 }
@@ -88,6 +92,11 @@ for (const { code, needChart } of [{ code: '2330', needChart: true }, { code: '2
     const search = dialog.getByRole('textbox', { name: '搜尋指標名稱' })
     const chips = dialog.locator('.stock-quick-view-page__picker-item')
     const all = await chips.count()
+    // 個股輪廓只有打字搜尋才出現（2026-12-23，使用者：「個股輪廓要藏起來喔，只有打字搜索才會出現」）
+    const listsProfile = async () => (await chips.allTextContents()).some(text => text.trim() === '個股輪廓')
+    const profileBefore = await listsProfile()
+    await search.fill('輪廓')
+    expect(code, '個股輪廓平常不列，搜「輪廓」才出現', !profileBefore && await listsProfile())
     await search.fill('營收')
     const revenue = (await chips.allTextContents()).map(text => text.trim())
     // 型錄別名有「營收」的也列（研發費用率的別名是「研發費用占營收比」，2026-11-19），名稱與別名都沒有的不列

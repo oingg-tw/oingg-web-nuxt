@@ -49,6 +49,9 @@ export interface StockNavNode {
   // 不是自己一頁的卡片（速覽的現金股利，2026-12-21）：釘選用的代號寫在這裡，`to` 是標題連去的頁（配股配息，現金殖利率那張也連那裡）。
   // 頁序（stockPageSequence）不走它，那一頁已經由自己的節點走過
   slug?: string
+  // 只有打字搜尋才出現（個股輪廓，2026-12-23，使用者：「個股輪廓要藏起來喔，只有打字搜索才會出現」）：指標總覽的清單、速覽的「加入指標」
+  // 與手機底部的前後頁都不列；頁面照舊，釘了的人照樣在側欄與速覽看到。篩選的挑選器是 PICKER_SEARCH_ONLY_METRICS
+  searchOnly?: true
 }
 
 // 釘選用的代號：卡片寫了 slug 就用它，否則從 `to` 推（見 METRIC_INDEX_BY_SLUG）
@@ -97,7 +100,7 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
       { label: '查核與資金', to: code => `/stock/${code}/audit-and-funds`, hook: '會計師對每一期財報的意見、有沒有換人，現金與借款各占多少，賺的錢收進多少、發出多少股利', brief: '會計師的意見、現金與借款、股利' },
       // 六面向（2026-11-27）：各面向百分位的雷達圖與每個面向的組成指標；指標速覽可以釘選，2026-12-05 起不在預設裡（2026-12-04 拿掉價值比率剩五個面向，12-10 加估值倍數回到六個）
       // 2026-11-29 改叫「個股輪廓」（使用者選的），說明開頭留著「六個面向」：搜舊名字「面向」也找得到
-      { label: '個股輪廓', to: code => `/stock/${code}/six-dimensions`, hook: '六個面向：營收變化、股價位置、三率變化、獲利與波動、股東回饋、估值倍數，各排在上市櫃公司的哪個位置', brief: '六個面向在上市櫃公司裡排在哪' },
+      { label: '個股輪廓', searchOnly: true, to: code => `/stock/${code}/six-dimensions`, hook: '六個面向：營收變化、股價位置、三率變化、獲利與波動、股東回饋、估值倍數，各排在上市櫃公司的哪個位置', brief: '六個面向在上市櫃公司裡排在哪' },
       // 景氣循環度（2026-11-28）：財務特徵有多像景氣循環股，寫成在上市櫃公司裡的百分位；跟六面向一樣是「排在哪裡」，所以放這一組
       { label: '景氣循環度', to: code => `/stock/${code}/cyclicality`, hook: '獲利起伏、高點回落、同業連動、重資產，財務特徵有多像景氣循環股', brief: '財務特徵有多像景氣循環股' },
       // 持有人結構（2026-11-12，使用者選的盤點第 1 項）：集保股權分散，跟 ETF 的持有人結構同一份資料
@@ -454,16 +457,19 @@ export function pageNeighbours(pages: NavPage[], index: number): { prev: NavPage
   return index < 0 ? { prev: null, next: null } : { prev: pages[index - 1] ?? null, next: pages[index + 1] ?? null }
 }
 
+const SEARCH_ONLY_SLUGS = STOCK_METRIC_INDEX.flatMap(group => group.children ?? []).filter(link => link.searchOnly).map(navSlug)
+
 // 個股頁的頁序：指標速覽、指標總覽裡的每一頁（照它的順序，毛利率的前後是財報三率與營業利益率）、指標總覽，頭尾同側欄。這家公司用不到的頁
 // 不走（hidden，同指標總覽不列的），目前這一頁就算用不到也留著，前後從它算起。section：目前這頁在指標總覽的哪一類（底部清單最上面寫
 // 「指標總覽・獲利」）；指標速覽與指標總覽沒有
 export function stockPageSequence(code: string, path: string, hidden: ReadonlySet<string>) {
   const entry = (node: StockNavNode, section: string | null) => ({ label: node.label, to: node.to!(code), section })
+  const skipped = new Set([...hidden, ...SEARCH_ONLY_SLUGS])
   const pages = [
     ...STOCK_NAV_ITEMS.filter(item => !item.trailing).map(item => entry(item, null)),
     ...STOCK_METRIC_INDEX.flatMap(group => (group.children ?? []).filter(link => !link.slug).map(link => entry(link, group.section ?? group.label))),
     ...STOCK_NAV_ITEMS.filter(item => item.trailing).map(item => entry(item, null))
-  ].filter(page => page.to === path || !hidden.has(page.to.split('/').pop()!))
+  ].filter(page => page.to === path || !skipped.has(page.to.split('/').pop()!))
   const index = pages.findIndex(page => page.to === path)
   return { current: pages[index] ?? null, ...pageNeighbours(pages, index) }
 }
@@ -474,10 +480,11 @@ export interface MetricIndexGroup { id: string; label: string; answer: string | 
 export interface MetricIndexSection { id: string; slug: string; label: string; groups: MetricIndexGroup[] }
 // 手機版一次看一類（2026-12-23），看的是哪一類寫在網址 ?section=：從指標頁按返回，還在同一類
 const METRIC_SECTION_SLUGS: Record<string, string> = { 公司與交易: 'company', 股價與股利: 'price', 獲利: 'profit', 現金與週轉: 'cash', 資產與負債: 'balance', 原始財報: 'statements' }
-export function metricIndexSections(index: StockNavNode[], hidden: ReadonlySet<string>): MetricIndexSection[] {
+// searching：連只有搜尋才出現的也算進來（searchOnly）
+export function metricIndexSections(index: StockNavNode[], hidden: ReadonlySet<string>, searching = false): MetricIndexSection[] {
   const sections: MetricIndexSection[] = []
   index.forEach((group, position) => {
-    const links = (group.children ?? []).filter(link => !hidden.has(navSlug(link)))
+    const links = (group.children ?? []).filter(link => !hidden.has(navSlug(link)) && (searching || !link.searchOnly))
     if (!links.length) return
     const label = group.section ?? group.label
     const entry = { id: `stock-metric-group-${position}`, label: group.label, answer: group.answer ?? null, links }

@@ -15,6 +15,10 @@ const desk = await (await browser.newContext({ viewport: { width: 1440, height: 
 await desk.goto(base + path, { waitUntil: 'networkidle', timeout: 180000 })
 const all = await desk.locator(`${ROWS} a:visible`).evaluateAll(links => links.map(link => link.getAttribute('href')))
 check(all.length > 50 && all.every(href => html.includes(`href="${href}"`)), '電腦版全部列出，連結都在伺服器的 HTML', `${all.length} 項`)
+check(!all.some(href => href.endsWith('/six-dimensions')), '個股輪廓平常不列')
+await desk.locator('.stock-metric-index-page__search input').fill('輪廓')
+check(await desk.locator(`${ROWS} a:visible`).evaluateAll(links => links.some(link => link.getAttribute('href').endsWith('/six-dimensions'))), '搜「輪廓」才出現')
+await desk.locator('.stock-metric-index-page__search input').fill('')
 check(await desk.getByRole('button', { name: '編輯速覽' }).count() === 0 && await desk.locator('.stock-metric-index-page__pin:visible').count() > 0, '電腦版的釘選鈕一直都在')
 
 for (const width of [375, 360]) {
