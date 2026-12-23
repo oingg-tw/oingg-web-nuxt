@@ -82,7 +82,7 @@ export function holderTypeAnswer(distribution: ShareholderDistribution | null | 
   return `${distribution.dataDate} 的股東名簿上，${first.name}持有 ${first.pct.toFixed(2)}%${second ? `，${second.name} ${second.pct.toFixed(2)}%` : ''}。`
 }
 
-// 董監質押比例（歷年圖 2026-12-16，使用者：「其他按照建議」）：公開觀測站每月一筆，2013 年起、含興櫃
+// 董監質押比例（歷年圖 2026-12-16，使用者：「其他按照建議」）：公開觀測站每月一筆，2009 年起、含興櫃
 export interface PledgeRatioHistory {
   entries: { yearMonth: string; pledgePct: number | null }[]
 }
