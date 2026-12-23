@@ -294,7 +294,7 @@ export function rankDateLabel(definition: RankPageDefinition): string {
   return /\.(Q|TTM|FY)$/.test(definition.field) ? '財報公告日' : '交易日'
 }
 
-// 每天排的市場清單（成交量、券資比）每一列是哪一天的（2026-12-23）：上市、上櫃收盤的時刻不同，下午有一段時間一邊是今天、一邊是前一天，外層的
+// 每天排的市場清單（成交量、券資比）每一列是哪一天的（2026-12-23）：上櫃當天傍晚就換，上市隔天 07:35 才換，這中間一邊是今天、一邊是前一天，外層的
 // tradeDate 是較新的那天，整張標它的話，上市前一天的量會寫成今天（12-22 的 00406A 就是）。有逐列的 tradeDate 用逐列的；沒有、而上游的 warnings
 // 說兩邊不同天，就不寫日期。月份的清單（定期定額）沒有逐列日期
 export function marketRowDate(response: Record<string, unknown>, row: Record<string, unknown>, dateKey: string): string | null {

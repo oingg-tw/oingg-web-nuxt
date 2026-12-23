@@ -562,7 +562,7 @@ async function runMarketList(definition: RankPageDefinition): Promise<RankingPag
   return { direction: definition.direction, unit: definition.unit ?? null, rows, asOf: spec.dateKey === 'tradeDate' ? (rowDates.size === 1 ? [...rowDates][0]! : null) : date }
 }
 
-// 市場清單只快取一小時（2026-12-23）：下午兩個市場不同天的那一份，跟其他排行一起放 6 小時的話，晚上看到的還是它
+// 市場清單只快取一小時（2026-12-23）：兩個市場不同天的那一份，跟其他排行一起放 6 小時的話，換日之後看到的還是它
 const cachedMarketList = defineCachedFunction(
   (slug: string) => runMarketList(findRankPage(slug)!),
   { name: 'hub-market-list', getKey: (slug: string) => slug, ...swrCache(HOUR, 6 * HOUR) }
