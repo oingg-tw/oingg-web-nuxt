@@ -54,16 +54,18 @@ export const cachedEtfPremiumMonths = defineCachedFunction(
   { name: 'etf-premium-months', getKey: symbol => symbol, ...swrCache(6 * HOUR, TTL_STATIC) }
 )
 
-// 個股持有人結構頁的外資那一段：每日的持股比率（最多 1,500 天，約 6 年）併成每月最後一天，加上型錄算好的三個月變化
-// shortcut: 上游這支沒有起始日、一次最多 1,500 筆，近 10 年選不到；上游能給每月一筆或滿 10 年時改讀那個
+// 個股持有人結構頁的外資那一段：每月最後一天的持股比率 132 期（數據中台 sampling=monthEnd，2026-12-23），加上型錄算好的三個月變化。
+// 變化是某一天算的，答句的比率要取同一天，那天多半不是月底，所以另外讀最近 10 天
 export const cachedForeignHolding = defineCachedFunction(
   async (symbol: string): Promise<ForeignHolding | null> => {
     const field = 'foreignHoldingChange3m.EOD'
-    const [{ entries }, values] = await Promise.all([
-      businessFetch<{ entries: { tradeDate: string; sharesHeldPct: number | null }[] }>(`/stocks/${symbol}/foreign-shareholding-history`, { query: { limit: 1500 } }),
+    const read = (query: { limit: number; sampling?: 'monthEnd' }) => businessFetch<{ entries: { tradeDate: string; sharesHeldPct: number | null }[] }>(`/stocks/${symbol}/foreign-shareholding-history`, { query })
+    const [monthly, recent, values] = await Promise.all([
+      read({ sampling: 'monthEnd', limit: 132 }),
+      read({ limit: 10 }),
       businessFetch<{ results: { values: Record<string, { value: number | null; knowledgeDate: string | null } | undefined> }[] }>('/screener/values', { method: 'POST', body: { symbols: [symbol], columns: [{ field }] } })
     ])
-    return foreignHoldingOf(entries, values.results[0]?.values[field])
+    return foreignHoldingOf([...monthly.entries, ...recent.entries], values.results[0]?.values[field])
   },
   { name: 'stock-foreign-holding', getKey: symbol => symbol, ...swrCache(HOUR, TTL_DAILY) }
 )

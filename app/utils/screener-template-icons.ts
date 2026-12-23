@@ -7,18 +7,11 @@ import type { ColumnPresetTemplate } from '~/composables/screener/useScreenerCol
 // 也要同一份「先比穩定 key、再退回中文名關鍵字」的範本→圖示對應（同 ScreenerIndicatorPickerBody 的 iconForCategory）；三份會漂，
 // 兩份已經漂了。
 
-// 範本分類的圖示。普通股的 category 是業務中台給的，2026-11-26 起是六種投資風格（0035）；後四個是 ETF 與特別股篩選自己的範本分類
+// 範本分類的圖示。普通股的 category 是業務中台給的，2026-12-23 起寫看的是哪一類數字；後四個是 ETF 與特別股篩選自己的範本分類
 //（useEtfSource、usePreferredSource）。這張表原本列的是 2026-09 的舊分類（大師策略、量化因子、台股籌碼面、存股主題），改成投資風格後一個都
 // 對不上：新增篩選的分類格子全是同一個預設圖示，訪客挑選器 12 組裡 5 組也是（2026-11-28 改）。不認得的分類照舊用預設圖示，開發時在主控台
 // 提醒：上游改分類名稱時這張表要跟著改
 const FILTER_TEMPLATE_CATEGORY_ICONS: Record<string, Component> = {
-  價值型: Money,
-  成長型: TrendCharts,
-  股利型: Coin,
-  品質型: CircleCheck,
-  趨勢型: Odometer,
-  防禦型: Umbrella,
-  // 2026-12-23 起改寫看的是哪一類數字（業務中台），上面六個拿掉之後刪
   估值: Money,
   成長: TrendCharts,
   股利: Coin,
@@ -58,7 +51,7 @@ const FILTER_TEMPLATE_NAME_KEYWORDS: { pattern: RegExp; icon: Component }[] = [
 ]
 
 export function filterTemplateIcon(template: ScreenerTemplate): Component {
-  // 分類先（2026-11-28）：分類現在是投資風格，同一種風格同一個圖示（挑選器照風格排，看得出哪幾組是一類）；分類不認得才看名稱的關鍵字
+  // 分類先（2026-11-28）：同一類同一個圖示；分類不認得才看名稱的關鍵字
   return FILTER_TEMPLATE_CATEGORY_ICONS[template.category] ?? FILTER_TEMPLATE_NAME_KEYWORDS.find(({ pattern }) => pattern.test(template.name))?.icon ?? filterTemplateCategoryIcon(template.category)
 }
 
