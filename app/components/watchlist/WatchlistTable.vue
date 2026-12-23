@@ -67,6 +67,7 @@ defineExpose({ displayedSymbols: computed(() => metricTable.value?.displayedSymb
         :sort-order="sort.order"
         :show-period="true"
         :cell-dates="false"
+        :logos="rows[0]?.kind !== 'etf'"
         :row-link="links.rowLink"
         :cell-link="links.cellLink"
         :note-of="code => notes[code]"

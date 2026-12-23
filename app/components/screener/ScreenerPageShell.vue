@@ -207,6 +207,7 @@ function fromElOrder(order: 'ascending' | 'descending' | null): 'asc' | 'desc' |
             :show-period="screener.periodToggle ? undefined : true"
             :cell-dates="screener.periodToggle?.cellDates ? undefined : false"
             :period-suffix="screener.periodToggle?.suffix"
+            :logos="universe !== 'etf'"
             :row-link="screener.rowLink"
             :cell-link="screener.cellLink"
             :total="tab.total"

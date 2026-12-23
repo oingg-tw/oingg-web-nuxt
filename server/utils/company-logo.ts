@@ -81,6 +81,14 @@ export interface CompanyLogo {
   attribution: { license: string; licensePage: string } | null
 }
 
+export interface CompanyLogoTiles {
+  base: string
+  // 代號 → base 後面那一段（webp/2330.webp?v=…）；沒有能用的 logo 的公司不在裡面
+  files: Record<string, string>
+  // 要墊深底的（needsDarkBackdrop）
+  dark: string[]
+}
+
 const getLogoManifest = defineCachedFunction(
   // 讀不到就丟，不回 null：快取函式會把 null 存起來，一次逾時就讓全站一小時沒有 logo（2026-12-19）。背景更新失敗時照舊回上一份
   (): Promise<LogoManifest> => $fetch<LogoManifest>(`${BUCKET}/manifest.json`, { timeout: 10_000, retry: 0 }),
@@ -171,8 +179,25 @@ export async function getCompanyLogo(symbol: string, section: 'logos' | 'issuerL
     logPartialFailure(error)
     return null
   })
-  const entry = manifest?.[section]?.[symbol]
-  if (!manifest || !entry?.origin) return null
+  return manifest && logoFrom(manifest, manifest[section]?.[symbol])
+}
+
+// 結果表名稱旁的小 logo（2026-12-23，使用者：「篩選結果可以在個股名稱旁邊上公司logo嗎」）：一次給全部公司，捲下去載入更多時不用再問。
+// 跟摘要卡片同一份 manifest、同一套挑法，也同樣不另外快取。檔案在同一個網址底下，只寫後半段。讀不到就丟，由端點決定
+export async function getCompanyLogoTiles(): Promise<CompanyLogoTiles> {
+  const manifest = await getLogoManifest()
+  const tiles: CompanyLogoTiles = { base: `${BUCKET}/`, files: {}, dark: [] }
+  for (const [symbol, entry] of Object.entries(manifest.logos)) {
+    const logo = logoFrom(manifest, entry)
+    if (!logo) continue
+    tiles.files[symbol] = logo.url.slice(tiles.base.length)
+    if (logo.needsDarkBackdrop) tiles.dark.push(symbol)
+  }
+  return tiles
+}
+
+function logoFrom(manifest: LogoManifest, entry: ManifestEntry | undefined): CompanyLogo | null {
+  if (!entry?.origin) return null
 
   // Prefer the WebP, except never over an SVG original — a raster copy of vector art is a
   // downgrade whatever its dimensions say. The `webp ?? origin` half is the fallback rule mops

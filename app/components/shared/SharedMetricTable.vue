@@ -63,6 +63,8 @@ const props = withDefaults(defineProps<{
   // 「顯示期別」關掉時從欄名尾巴拿掉的那一段：不傳是最後的「（期別）」（普通股，formatFieldLabel）；ETF 是基金月報的月份，它的型錄欄名自己就有括號（淨申購（申購-贖回））
   periodSuffix?: RegExp
   // ---- 2026-10-15 三組篩選共用 ----
+  // 名稱左邊畫公司 logo（普通股、特別股；ETF 不畫，整排會是同一家投信）。沒有 logo 的公司留白，名稱照樣對齊
+  logos?: boolean
   // 代號／名稱連去哪裡：普通股 /stock/{代號}、特別股與 ETF 是各自的個別頁
   rowLink?: (symbol: string) => string
   // 每一格連去哪裡（2026-10-30，普通股：那家公司這支指標的頁；ETF、特別股：那個面向的頁）；null＝這一欄沒有頁，點了照舊是整列（rowLink）
@@ -511,6 +513,9 @@ defineExpose({ displayedSymbols: computed(() => cardRows.value.map(row => row.sy
 // 名稱欄跟著資料寬（2026-10-22，使用者：「screener 名稱 的 欄位 寬度 符合資料寬度就好」）：目前載入的列裡最長的名稱，用表格的字型量，
 // 加格子左右內距 24px；不窄於表頭（「名稱」兩個字＋排序圖示＋按鈕內距）。原本三組固定 160px（ETF 簡稱常有 8 個字），普通股兩三個字的
 // 名稱右邊空一大塊。結果只在瀏覽器查，伺服器端不會畫到這張表
+const logoOf = props.logos ? useCompanyLogos() : null
+// logo 佔名稱欄多寬：.smt-logo 的 1.75rem＋間距 8px，跟著外觀設定的字級放大
+const logoSpace = () => 1.75 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize) + 8
 let measureContext: CanvasRenderingContext2D | null = null
 const nameWidth = computed(() => {
   if (!import.meta.client) return 0
@@ -518,7 +523,7 @@ const nameWidth = computed(() => {
   if (!measureContext) return 0
   measureContext.font = `${getComputedStyle(document.documentElement).fontSize} ${getComputedStyle(document.body).fontFamily}`
   const widest = Math.max(measureContext.measureText('名稱').width + 22, ...props.rows.map(row => measureContext!.measureText(row.name ?? '').width))
-  return Math.ceil(widest) + 24
+  return Math.ceil(widest) + 24 + (logoOf ? logoSpace() : 0)
 })
 
 // 骨架照上次量到的名稱欄寬與表頭高畫（layoutKey 記在 cookie，伺服器讀得到）：資料到了名稱欄不變寬、表頭不多折一行，下面的東西不被推動。
@@ -809,7 +814,7 @@ watch(() => props.loading, (loading, wasLoading) => {
         <tr v-for="row in rows" :key="row.symbol">
           <td><span class="app-skeleton app-skeleton--flow">2330</span></td>
           <td>
-            <span class="smt-skeleton__name"><span class="app-skeleton app-skeleton--flow">台積電</span></span>
+            <div class="smt-name"><span v-if="logoOf" class="smt-logo" /><span class="smt-skeleton__name"><span class="app-skeleton app-skeleton--flow">台積電</span></span></div>
             <p v-if="noteOf?.(row.symbol)" class="smt-note"><span class="app-skeleton app-skeleton--flow">{{ noteOf(row.symbol) }}</span></p>
           </td>
           <td v-for="column in orderedColumns" :key="column.field" class="smt-skeleton__num"><span class="app-skeleton app-skeleton--flow">{{ column.sample ?? '00.00' }}</span></td>
@@ -855,7 +860,10 @@ watch(() => props.loading, (loading, wasLoading) => {
           </button>
         </template>
         <template #default="{ row }">
-          <NuxtLink :to="rowLink(row.symbol)" class="screener-result-table__name-link">{{ row.name }}</NuxtLink>
+          <div class="smt-name">
+            <span v-if="logoOf" class="smt-logo"><img v-if="logoOf(row.symbol)" :src="logoOf(row.symbol)!.src" alt="" loading="lazy" decoding="async" class="app-keep-colors" :class="{ 'needs-dark': logoOf(row.symbol)!.dark }"></span>
+            <NuxtLink :to="rowLink(row.symbol)" class="screener-result-table__name-link">{{ row.name }}</NuxtLink>
+          </div>
           <p v-if="noteOf?.(row.symbol)" class="smt-note">{{ noteOf(row.symbol) }}</p>
         </template>
       </el-table-column>
@@ -958,6 +966,7 @@ watch(() => props.loading, (loading, wasLoading) => {
       <ul v-else class="smt-cards" :aria-label="`共 ${rows.length} 檔已載入`">
         <li v-for="row in cardRows" :key="row.symbol" class="app-card smt-card">
           <div class="smt-card__head">
+            <span v-if="logoOf?.(row.symbol)" class="smt-logo smt-logo--card"><img :src="logoOf(row.symbol)!.src" alt="" loading="lazy" decoding="async" class="app-keep-colors" :class="{ 'needs-dark': logoOf(row.symbol)!.dark }"></span>
             <NuxtLink :to="rowLink(row.symbol)" class="screener-result-table__name-link">{{ row.name }}</NuxtLink>
             <span class="smt-card__code">{{ row.symbol }}</span>
           </div>
@@ -1182,6 +1191,40 @@ watch(() => props.loading, (loading, wasLoading) => {
 
 .screener-result-table :deep(.el-table__row) {
   cursor: pointer;
+}
+
+/* 公司 logo（2026-12-23）：固定大小的方塊，圖到了或沒有都不動版面。白底兩種主題都一樣，深色模式每一列才一樣大；白色的圖案墊深底，
+   同個股摘要卡片的 logo */
+.smt-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.smt-logo {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.smt-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  background: #ffffff;
+  object-fit: contain;
+}
+
+.smt-logo img.needs-dark {
+  background: #303133;
+}
+
+/* 卡片的標題列照一行字的高，有沒有 logo 都一樣高 */
+.smt-logo--card {
+  align-self: center;
+  width: 1.625rem;
+  height: 1.625rem;
 }
 
 /* text-decoration: none only by default — per WCAG technique G183, an underline-free link
