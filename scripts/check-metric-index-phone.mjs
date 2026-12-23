@@ -22,7 +22,10 @@ await desk.locator('.stock-metric-index-page__search input').fill('')
 check(await desk.getByRole('button', { name: '編輯速覽' }).count() === 0 && await desk.locator('.stock-metric-index-page__pin:visible').count() > 0, '電腦版的釘選鈕一直都在')
 
 for (const width of [375, 360]) {
-  const page = await (await browser.newContext({ viewport: { width, height: 812 }, hasTouch: true, isMobile: true })).newPage()
+  const context = await browser.newContext({ viewport: { width, height: 812 }, hasTouch: true, isMobile: true })
+  // 已經回答過 Cookie 同意：測試站的橫幅蓋住按鈕時，Playwright 會自己捲畫面
+  await context.addCookies([{ name: 'analytics-consent', value: 'denied', url: base }])
+  const page = await context.newPage()
   await page.goto(base + path, { waitUntil: 'networkidle', timeout: 180000 })
   const chips = page.locator('.hub-chip-list .hub-chip')
   const seen = []; const heights = new Set(); const lefts = new Set()
