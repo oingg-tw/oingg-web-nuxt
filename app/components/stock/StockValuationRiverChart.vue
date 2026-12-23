@@ -377,7 +377,7 @@ const chartOption = computed(() => ({
          tell「這家公司只有這麼短」from「你們沒有資料」. 載入中與讀取失敗都先保留圖的位置，不出文字。
          (No comment between the v-if branches: in dev the client compiles a commented branch into a fragment and SSR doesn't —
          a hydration mismatch on every river page, found 2026-10-15.) -->
-    <div v-if="notApplicable" class="valuation-river__empty"><SharedEmptyState :description="`${spec.ratioLabel}${NULL_REASON_SHORT_LABELS.not_applicable_industry}，所以沒有河流圖。`" /></div>
+    <div v-if="notApplicable" class="valuation-river__empty"><SharedEmptyState :description="`${spec.ratioLabel}${NOT_APPLICABLE_TEXT}，所以沒有河流圖。`" /></div>
     <div v-else-if="shortfall" class="valuation-river__empty"><SharedEmptyState :description="shortfall" /></div>
     <div v-else-if="river && !levels && ratioPending" class="valuation-river__chart app-skeleton" aria-hidden="true" />
     <div v-else-if="river && !levels" class="valuation-river__empty"><SharedEmptyState :description="noBandsText" /></div>

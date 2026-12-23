@@ -55,7 +55,7 @@ assert.equal(factorAnswer('台積電', 'revenueYoy3mChange3m', { date: '2026-11'
 assert.equal(factorAnswer('台積電', 'sus', { date: '2026-11', value: 1.35, nullReason: null }), '台積電 2026-11 的營收，比用自己過去規律推估的高 1.35 個標準差（標準化未預期營收）。')
 assert.equal(factorAnswer('國泰金', 'sus', { date: '2026-11', value: -0.76, nullReason: null }), '國泰金 2026-11 的營收，比用自己過去規律推估的低 0.76 個標準差（標準化未預期營收）。')
 const nullAnswer = factorAnswer('國泰金', 'revenueYoy3mChange3m', { date: '2026-11', value: null, nullReason: 'low_base' })
-assert.match(nullAnswer, /^國泰金 2026-11 的近三個月營收年增率變化.+：去年同期基數異常低/)
+assert.match(nullAnswer, /^國泰金 2026-11 的近三個月營收年增率變化.+：用來比較的基準太小/)
 assert.equal(factorAnswer('台積電', 'sus', null), '')
 assert.equal(factorAnswer('台積電', 'revenueYoy3m', { date: '2026-11', value: 59.36, nullReason: null }), '台積電截至 2026-11 的近三個月營收合計，比去年同樣三個月多 59.36%。')
 assert.equal(factorAnswer('富邦金', 'revenueYoy3m', { date: '2026-11', value: -66.05, nullReason: null }), '富邦金截至 2026-11 的近三個月營收合計，比去年同樣三個月少 66.05%。')

@@ -76,7 +76,7 @@ const noindex = computed(() => !composition.value.usable)
 const unsplitText = computed(() => mergedPeriodNotesText(composition.value.unsplit.map(entry => partCodes.map(partCode => entry.values[partCode]).find(cell => cell?.notes?.length)), true))
 
 const emptyText = computed(() => {
-  if (parentNotApplicable.value) return `${stockShortName.value}的財報沒有${valueTopic}（${NULL_REASON_SHORT_LABELS.not_applicable_industry}），這一頁沒有數字。`
+  if (parentNotApplicable.value) return `${stockShortName.value}的財報沒有${valueTopic}（${NOT_APPLICABLE_TEXT}），這一頁沒有數字。`
   if (!hasParent.value) return `目前沒有${stockShortName.value}的${valueTopic}資料。`
   if (unsplitText.value) return `${stockShortName.value}的${valueTopic}拆不出組成：${unsplitText.value}`
   // 拆得開的期別夠、但每一項都是 0（沒配息也沒買回庫藏股的股東總回饋率）

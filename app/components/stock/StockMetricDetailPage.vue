@@ -308,7 +308,7 @@ const answerSkeleton = computed(() => (metricPending.value ? `${stockShortName.v
 
 // 整個產業不適用（金融保險業的危機預警模型；2026-11-25 數據中台起，金融業的合約負債占股本比）：跟組成頁、河流圖一樣說「X依產業或財報格式不適用」，
 // 不寫成「為 不適用、期別…」
-const notApplicableAnswer = computed(() => (latest.value?.point?.nullReason === 'not_applicable_industry' ? `${stockShortName.value}的${valueTopic.value}${NULL_REASON_SHORT_LABELS.not_applicable_industry}。` : null))
+const notApplicableAnswer = computed(() => (latest.value?.point?.nullReason === 'not_applicable_industry' ? `${stockShortName.value}的${valueTopic.value}${NOT_APPLICABLE_TEXT}。` : null))
 // 最新一期沒有數字：說原因，不寫成「為 無法計算、期別…」（2026-12-03，nullValueAnswer）。meta description 也用這一句（2026-12-12：
 // 2528 的答句說了口徑轉換，描述還是「營業現金流利潤率：無法計算、期別 近四季、資料期間 2026 Q3」）
 const nullAnswer = computed(() => {
