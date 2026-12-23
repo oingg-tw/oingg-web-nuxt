@@ -248,7 +248,8 @@ defineExpose({ reset })
         </template>
         <el-checkbox-group v-model="checkedValues" class="range-editor__option-list" :style="optionWidth" :aria-label="exclude ? '排除這些項目' : '只要這些項目'">
           <template v-for="{ option, children } in optionRows" :key="option.value">
-            <el-checkbox :value="option.value" :indeterminate="partlyChecked(option, children)" class="range-editor__option" :class="{ 'range-editor__option--parent': children.length }">{{ option.label }}<span v-if="option.count != null" class="range-editor__count">{{ option.count }}<span class="visually-hidden"> 家</span></span></el-checkbox>
+            <!-- Element 把 aria-checked="mixed" 寫在外層的 label 上（不合規）；裡面的 input 自己帶部分勾選的狀態，讀屏器照樣唸得出來 -->
+            <el-checkbox :value="option.value" :indeterminate="partlyChecked(option, children)" :aria-checked="undefined" class="range-editor__option" :class="{ 'range-editor__option--parent': children.length }">{{ option.label }}<span v-if="option.count != null" class="range-editor__count">{{ option.count }}<span class="visually-hidden"> 家</span></span></el-checkbox>
             <div v-if="children.length" role="group" :aria-label="`${option.label}的細分`" class="range-editor__option-list range-editor__option-children" :style="widthOf(children)">
               <el-checkbox v-for="child in children" :key="child.value" :value="child.value" class="range-editor__option">{{ child.label }}<span v-if="child.count != null" class="range-editor__count">{{ child.count }}<span class="visually-hidden"> 家</span></span></el-checkbox>
             </div>

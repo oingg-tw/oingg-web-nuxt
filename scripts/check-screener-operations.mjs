@@ -551,8 +551,8 @@ for (const [label, group, addName] of [['我的篩選', savedGroup, '新增篩�
       }
       const allCount = await settledCount()
       const optionText = (await options.first().textContent())?.trim() ?? ''
-      // 勾選清單在名稱後面列家數，膠囊只寫名稱（2026-10-22）
-      const name = optionText.replace(/（\d+）$/, '')
+      // 勾選清單在名稱後面列家數（「水泥工業7 家」，家是給讀屏器的），膠囊只寫名稱
+      const name = optionText.replace(/\d+ 家$/, '')
       await options.first().click()
       const included = page.waitForResponse(screenerPost('sectorCodes'), { timeout: 30000 }).catch(() => null)
       await page.getByRole('button', { name: '完成' }).click()
