@@ -4,7 +4,7 @@
 // Run: node scripts/check-holdings-metrics.mjs
 import { readFileSync } from 'node:fs'
 import { BANNED_WORDS } from '../shared/utils/compliance-words.ts'
-import { COVARIANCE_MIN_DAYS, NO_RISK_FREE, UNDER_A_YEAR, firstReason, holdingsMetricText, partialCoverageText, riskFreeLine, sampleShortfall } from '../app/utils/holdings-metrics.ts'
+import { COVARIANCE_MIN_DAYS, NO_RISK_FREE, UNDER_A_YEAR, firstReason, holdingsMetricText, otherBenchmarkRows, partialCoverageText, riskFreeLine, sampleShortfall } from '../app/utils/holdings-metrics.ts'
 
 let failures = 0
 const assert = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
@@ -82,6 +82,18 @@ console.log('(a) 已實現統計')
   const t = fixture('a-normal-1y.realized').tradeStats
   assert(holdingsMetricText(t.winRate, 'pct') === '50.0%' && holdingsMetricText(t.profitFactor, 'ratio') === '4.04', '獲利筆數占比 50.0%、獲利因子 4.04')
   assert(holdingsMetricText(t.averageWin, 'money') === '122,382 元' && holdingsMetricText(t.averageLoss, 'money') === '−30,267 元', '平均獲利／虧損是整數元')
+}
+
+console.log('跟勞退基金、通膨、定存比')
+{
+  // 政府資料後台 2026-12-23 給的核對值：2024-12 底到 2026-10 底
+  const item = (code, benchmarkReturn, nullReason = null) => ({ code, portfolioReturn: benchmarkReturn === null ? null : 0.324, benchmarkReturn, fromYearMonth: '2024-12', toYearMonth: benchmarkReturn === null ? null : '2026-10', nullReason })
+  const rows = otherBenchmarkRows([item('labor_pension_fund', 0.4723), item('cpi', null, 'not_yet_published'), item('one_year_deposit', null, 'less_than_one_month'), item('gold', 0.5)])
+  assert(rows.map(row => row.name).join('、') === '勞退基金、通膨、定存', '照順序列三種，不認得的不列')
+  assert(rows[0].value === '+32.40%' && rows[0].market === '+47.23%' && rows[0].meaning === '2024 年 12 月底～2026 年 10 月底', '數字與這一列自己的起訖')
+  assert(rows[1].value === '－' && rows[1].market === '－' && rows[1].meaning === '還沒公布' && rows[2].meaning === '還不滿一個月', '算不出來寫原因')
+  assert(otherBenchmarkRows([item('cpi', null, 'source_unavailable')])[0].meaning === '暫時沒有資料', '上游暫時拿不到')
+  assert(otherBenchmarkRows(undefined).length === 0, '業務中台還沒給這個欄位時不列')
 }
 
 console.log('用詞')

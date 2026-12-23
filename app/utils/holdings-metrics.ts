@@ -45,3 +45,33 @@ export function riskFreeLine(riskFree: { rates: { yearMonth: string; ratePct: nu
 export function partialCoverageText(items: { label: string; priceHistoryAvailability: string; firstPriceDate: string | null }[]): string {
   return items.map(item => `${item.label} ${item.priceHistoryAvailability === 'none' ? '無股價' : `${item.firstPriceDate} 起`}`).join('、')
 }
+
+// 跟勞退基金、通膨、定存比（報酬與大盤頁，2026-12-23，使用者看過設計待選頁 #compare-with 選乙「那就用乙」）：這三種一個月才公布一次，所以
+// 從月底算到月底，持股也只算同一段；每一種公布到的月份不同，各列寫自己的起訖。報酬是小數，算不出來時兩邊都是 null、原因寫在期間那一欄。
+// 三種的報酬是數據中台算的，持股那一欄是業務中台算的
+export interface OtherBenchmark {
+  code: string
+  portfolioReturn: number | null
+  benchmarkReturn: number | null
+  fromYearMonth: string | null
+  toYearMonth: string | null
+  nullReason: string | null
+}
+
+const OTHER_BENCHMARK_NAMES: Record<string, string> = { labor_pension_fund: '勞退基金', cpi: '通膨', one_year_deposit: '定存' }
+const OTHER_BENCHMARK_REASONS: Record<string, string> = { less_than_one_month: '還不滿一個月', not_yet_published: '還沒公布', source_unavailable: '暫時沒有資料' }
+const monthEndText = (yearMonth: string) => `${yearMonth.slice(0, 4)} 年 ${Number(yearMonth.slice(5))} 月底`
+
+// 不認得的對照不列（說不出是跟什麼比）
+export const otherBenchmarkRows = (items: OtherBenchmark[] | undefined): { name: string; value: string; market: string; meaning: string }[] =>
+  (items ?? []).flatMap((item) => {
+    const name = OTHER_BENCHMARK_NAMES[item.code]
+    if (!name) return []
+    const known = item.portfolioReturn !== null && item.benchmarkReturn !== null && item.fromYearMonth && item.toYearMonth
+    return [{
+      name,
+      value: known ? holdingsMetricText(item.portfolioReturn, 'signedPct', '－', 2) : '－',
+      market: known ? holdingsMetricText(item.benchmarkReturn, 'signedPct', '－', 2) : '－',
+      meaning: known ? `${monthEndText(item.fromYearMonth!)}～${monthEndText(item.toYearMonth!)}` : OTHER_BENCHMARK_REASONS[item.nullReason ?? ''] ?? '暫時算不出來'
+    }]
+  })

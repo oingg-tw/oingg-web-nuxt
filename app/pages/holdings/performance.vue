@@ -109,6 +109,15 @@ const annualizedText = computed(() => {
   return `年化：時間加權 ${holdingsMetricText(result.annualized.twr, 'signedPct', '－', 2)}、資金加權 ${holdingsMetricText(result.annualized.mwr, 'signedPct', '－', 2)}。`
 })
 
+// 跟勞退基金、通膨、定存比：業務中台上線前沒有這個欄位，不畫這一段。上次有就先畫骨架，資料到了下面不會被推下去
+const otherRows = computed(() => otherBenchmarkRows(report.value?.otherBenchmarks))
+const othersHint = useLayoutHint('holdings-performance-others', 0)
+watch(report, (value) => {
+  if (value) othersHint.value = otherRows.value.length
+})
+const OTHER_SPAN_SAMPLE = '2025 年 12 月底～2026 年 10 月底'
+const skeletonOtherRows = computed(() => Array.from({ length: othersHint.value }, () => ({ skeleton: true, name: '勞退基金', value: '+12.34%', market: '+12.34%', meaning: OTHER_SPAN_SAMPLE })))
+
 // 逐年的座標叫 period（年份）、逐月的叫 yearMonth（業務中台詞彙表）
 const periodRow = (name: string, row: { portfolio: number | null; benchmark: number | null; tradingDays: number }) => ({
   name,
@@ -176,6 +185,13 @@ const skeletonYearRows = computed(() => Array.from({ length: yearCountHint.value
       </section>
 
       <template v-if="loading || report">
+        <section v-if="loading ? othersHint : otherRows.length" aria-labelledby="performance-others-title" :aria-busy="loading">
+          <h2 id="performance-others-title" class="performance-page__section-title">跟勞退基金、通膨、定存比</h2>
+          <HoldingsMetricTable caption="你的持股與勞退基金、通膨、定存的報酬對照" :rows="loading ? skeletonOtherRows : otherRows" :loading="loading" name-label="跟什麼比" value-label="你的持股" market-label="對方同期" meaning-label="期間" />
+          <p class="performance-page__footnote">這三種一個月才公布一次，所以從月底算到月底，你的持股也只算同一段。勞退基金是新制的收益率，裡面還有債券和國外的投資；通膨是消費者物價總指數漲了多少；定存照五大銀行平均的一年期定期存款利率，假設到期連本帶息續存，不滿一年的照月數比例算。</p>
+          <SharedOpenDataSource source="勞動部勞動基金運用局（2026）新制勞工退休基金歷年最近月份收益率、行政院主計總處（2026）消費者物價基本分類指數、中央銀行（2026）五大銀行平均存放款利率" />
+        </section>
+
         <section v-if="loading ? yearCountHint : yearlyRows.length" aria-labelledby="performance-period-title" :aria-busy="loading">
           <h2 id="performance-period-title" class="performance-page__section-title">逐年與逐月報酬</h2>
           <HoldingsMetricTable :caption="`持股與${BENCHMARK_NAME}的逐年報酬`" :rows="loading ? skeletonYearRows : yearlyRows" :loading="loading" name-label="年度" value-label="你的持股" :market-label="BENCHMARK_NAME" meaning-label="交易日數" />

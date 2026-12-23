@@ -1,3 +1,5 @@
+import type { OtherBenchmark } from '~/utils/holdings-metrics'
+
 // 持股管理的型別、錯誤代碼與訊息（2026-10-08 從 useHoldings 拆出）：useHoldings（帳本與自訂欄位）、useHoldingsMarket（市場資料）、
 // useHoldingsReports（期間報表）三支共用。
 
@@ -232,6 +234,8 @@ export interface PerformanceResult {
   // 整個是 null：期間內沒有曝險，或第一筆現金流之前加權指數沒有收盤。endValue 可以是負的（影子組合賣超），那時 mwr 一律 null，
   // difference（portfolioEndValue − endValue，元）照算
   sameFlowsBenchmark: { endValue: number; portfolioEndValue: number; difference: number; mwr: number | null } | null
+  // 勞退基金、通膨、定存（2026-12-23）：業務中台上線前沒有這個欄位
+  otherBenchmarks?: OtherBenchmark[]
 }
 
 // error：讀取失敗（交給全站彈窗，2026-10-11）；沒有 error 的失敗是可行動的 4xx（例如開始日期早於個股歷史價格），留在頁面上提示
