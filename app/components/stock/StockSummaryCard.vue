@@ -51,6 +51,8 @@ const auditText = computed(() => auditorWarningText(props.stock.auditOpinions))
 // 一路把 isFavorite／toggleFavorite 往下傳，現在卡片自己讀 useStocks。訪客按下去是登入。手機一列、桌機右上角各一顆，各自一個 popover
 const { listsContaining } = useStocks()
 const isFavorite = computed(() => listsContaining(props.stock.code).length > 0)
+// 已經離開市場的公司不能加入（業務中台回 404），不顯示星號；已經在清單裡的照樣顯示，才拿得掉（2026-12-23）
+const canFavorite = computed(() => isFavorite.value || props.stock.delisting?.status !== 'effective')
 const currentUser = useCurrentUser()
 const authResolved = useAuthResolved()
 const { open: openLogin } = useLoginDialog()
@@ -139,6 +141,7 @@ const qrDialogVisible = ref(false)
            填色，不新增色票（2026-09-14，預設灰圓鈕在深色模式像沒樣式的灰點）。2026-09-19 起圖示＋可見文字，不需要 aria-label。
            桌機限定——手機用上面那一列。 -->
       <el-popover
+        v-if="canFavorite"
         :visible="pickerOpen === 'desktop'"
         trigger="click"
         placement="bottom-end"
@@ -250,6 +253,7 @@ const qrDialogVisible = ref(false)
         </svg>QR 碼
       </el-button>
       <el-popover
+        v-if="canFavorite"
         :visible="pickerOpen === 'mobile'"
         trigger="click"
         placement="bottom-end"
