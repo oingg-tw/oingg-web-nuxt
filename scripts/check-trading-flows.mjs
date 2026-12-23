@@ -55,6 +55,10 @@ assert.equal(
   '交易所預告 12/23～12/29 暫停融券（除息）；12/24～12/31 暫停先賣後買的當沖（除息）。'
 )
 assert.equal(preview([notice('day_trade_sell_first', '2026-12-24', '2026-12-31'), notice('short', '2026-12-24', '2026-12-31')]), '交易所預告 12/24～12/31 暫停融券與先賣後買的當沖。')
+// 上櫃還沒開始的當沖沒有迄日：看自己那張表的日期，不看停券那張的；已經不在自己那張表上的不寫
+const openEnded = { ...notice('day_trade_sell_first', '2026-12-28', null, '除息', '2026-11-28'), listAsOf: '2026-11-28' }
+assert.equal(preview([openEnded]), '交易所預告 2026/12/28 起暫停先賣後買的當沖（除息）。')
+assert.equal(preview([{ ...openEnded, lastSeenDate: '2026-11-27' }]), '')
 // 不認得的種類不寫；業務中台還沒轉發、快取裡的舊資料沒有這兩個鍵也不壞
 assert.equal(preview([notice('other', '2026-12-01', '2026-12-05', '減資')]), '')
 assert.equal(suspensionNoticeText({}, '2026-11-28'), '')

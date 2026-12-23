@@ -25,6 +25,8 @@ export interface MarginSuspension {
   endDate: string | null
   // 最後一次還在預告表上的那一份的日期
   lastSeenDate: string
+  // 這一段所屬的那張預告表最新一份的日期（2026-12-23）：先賣後買的當沖是另一張表，日期跟停資停券的可能差一天
+  listAsOf?: string | null
 }
 
 // latest 的兩個旗標是實際狀態（交易所每天的融資融券資料）；suspensions 是預告，不是實際狀態：上櫃只預告停券、不寫原因，而且常漏
@@ -39,10 +41,10 @@ export interface MarginHistory {
   entries: MarginDay[]
 }
 
-// 還沒結束的預告：有迄日的看迄日；沒寫迄日的要還在最新一份預告表上（lastSeenDate＝asOf），不然不知道它結束了沒（1516 的減資最後出現在
+// 還沒結束的預告：有迄日的看迄日；沒寫迄日的（上櫃的當沖要到開始當晚才填）要還在自己那張表最新的一份上（lastSeenDate＝listAsOf，沒給就看 asOf），不然不知道它結束了沒（1516 的減資最後出現在
 // 10-12，早就不在表上）。伺服器拿 asOf 當「今天」先篩一次（asOf 不會晚於今天，快取裡的不會因為過了一天變錯），頁面再用真的今天篩
 export const liveSuspensions = (items: MarginSuspension[], asOf: string | null, today: string): MarginSuspension[] =>
-  items.filter(item => (item.endDate ? item.endDate >= today : item.lastSeenDate === asOf))
+  items.filter(item => (item.endDate ? item.endDate >= today : item.lastSeenDate === (item.listAsOf ?? asOf)))
 
 // 每月一列是那個月最後一天的那一列（餘額看月底；這個月還沒過完就是最新一天），tradeDate 留著，答句寫得出是哪一天
 export interface MarginMonth extends MarginDay {
