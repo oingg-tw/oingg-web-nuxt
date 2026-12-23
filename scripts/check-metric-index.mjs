@@ -56,6 +56,11 @@ const statements = STOCK_METRIC_INDEX.find(group => group.label === '原始財�
 assert.equal(metricIndexSections(STOCK_METRIC_INDEX, new Set(statements.children.map(slugOf))).length, 5)
 assert.equal(sections[2].id, `stock-metric-section-${STOCK_METRIC_INDEX.findIndex(group => group.label === '資本報酬')}`)
 
+// 手機版一次看一類：每一類有自己的網址代號（?section=），每一項的說明一行放得下（375 寬、右邊放 ＋ 的時候 19 個全形字；360 寬 18 個）
+assert.deepEqual(sections.map(section => section.slug), ['company', 'price', 'profit', 'cash', 'balance', 'statements'])
+const lineWidth = text => [...text].reduce((sum, char) => sum + (/[ -~]/.test(char) ? 0.55 : 1), 0)
+for (const link of STOCK_METRIC_INDEX.flatMap(group => group.children)) assert.ok(lineWidth(link.brief ?? link.hook) <= 18, `${link.label} 的說明手機放不進一行，補一句短的 brief`)
+
 // 每一組第一列是新手最常查的那一支
 const firstOf = label => STOCK_METRIC_INDEX.find(group => group.label === label).children[0].label
 assert.deepEqual(['股利', '資本報酬', '盈餘', '淨值', '償債能力'].map(firstOf), ['現金殖利率', 'ROE', '每股盈餘', '每股淨值', '負債比率'])

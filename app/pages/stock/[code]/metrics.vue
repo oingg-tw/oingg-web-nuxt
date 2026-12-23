@@ -77,6 +77,16 @@ const hiddenLinks = computed(() => STOCK_METRIC_INDEX.flatMap(group => group.chi
 const sections = computed(() => metricIndexSections(STOCK_METRIC_INDEX, hidden.value))
 const groups = computed(() => sections.value.flatMap(section => section.groups))
 
+// 手機版一次只看一類（2026-12-23，使用者：「指標總覽在手機版的介面看起來髒髒的」，設計待選頁 #metrics-phone 選丙）：原本六類全部攤開，
+// 米白底交錯二十幾次、要滑 16 個螢幕。六類照樣都在 HTML 裡，手機用 CSS 只露出這一類；電腦版不變
+const currentSection = computed(() => sections.value.find(section => section.slug === route.query.section) ?? sections.value[0])
+const router = useRouter()
+function pickSection(slug: string) {
+  router.replace({ query: { ...route.query, section: slug === sections.value[0]?.slug ? undefined : slug } })
+}
+// 手機的 ＋ 平常不出現，按「編輯速覽」才出來；電腦版一直都在
+const editing = ref(false)
+
 const totalLinks = computed(() => groups.value.reduce((sum, group) => sum + group.links.length, 0))
 // 不列的舉兩個例子，先挑一看就懂為什麼沒有的（銀行沒有毛利率、一般公司沒有資本適足率），挑不到才照目錄順序。寫「沒有」不寫「不適用」：
 // 上市公司的三大法人是網站沒有資料，不是不適用
@@ -133,13 +143,14 @@ const matches = computed(() => {
   return [...direct, ...byGroup, ...autoMatches.value].sort((a, b) => Number(isExact(b)) - Number(isExact(a)))
 })
 // 目錄沒列、照型錄自動開的頁（shared/utils/metric-pages.ts 的 findAutoMetric，2026-12-22）：搜尋才列，排在目錄的後面，不能釘。
+// 型錄的定義有好幾行，手機不寫（brief 空的），點進去就看得到。
 // 銀行專屬的（代碼 bank 開頭）只給銀行與金控：資本適足率那一頁不適用的公司就沒有
 const autoMatches = computed(() => {
   const q = normalizedQuery.value
   const bankless = hidden.value.has('capital-adequacy')
   return Object.entries(metricTexts.value ?? {})
     .filter(([metricCode, { autoPage, searchAliases }]) => autoPage && !METRIC_INDEX_BY_SLUG.has(autoMetricSlug(metricCode)) && !(bankless && metricCode.startsWith('bank')) && (searchKey(autoPage).includes(q) || aliasMatches(searchAliases ?? [], q)))
-    .map(([metricCode, { autoPage, description }]) => ({ link: { label: autoPage!, hook: (description && firstSentence(description)) || undefined, to: (symbol: string) => `/stock/${symbol}/${autoMetricSlug(metricCode)}` }, group: '怎麼算出來的' }))
+    .map(([metricCode, { autoPage, description }]) => ({ link: { label: autoPage!, hook: (description && firstSentence(description)) || undefined, brief: '', to: (symbol: string) => `/stock/${symbol}/${autoMetricSlug(metricCode)}` }, group: '怎麼算出來的' }))
 })
 function linkMatches(link: StockNavNode, q: string): boolean {
   return searchKey(link.label).includes(q)
@@ -184,6 +195,7 @@ const { breadcrumbs } = useStockPageSeo({
 <template>
   <StockPageShell
     class="stock-metric-index-page"
+    :class="{ 'is-editing': editing }"
     :code="code"
     :stock="stock"
     :pending="stockPending"
@@ -216,31 +228,41 @@ const { breadcrumbs } = useStockPageSeo({
       :answer="normalizedQuery ? `搜尋「${query.trim()}」，${matches.length} 項符合。` : indexAnswer"
     >
       <!-- aria-label 是必要的，不是保險：el-input 的 placeholder 不構成可及名稱。 -->
-      <el-input
-        v-model="query"
-        class="stock-metric-index-page__search"
-        clearable
-        placeholder="搜尋指標，例如 ROE、天數、每股"
-        aria-label="搜尋指標名稱或說明"
-      >
-        <template #prefix>
-          <el-icon aria-hidden="true"><Search /></el-icon>
-        </template>
-      </el-input>
+      <div class="stock-metric-index-page__tools">
+        <el-input
+          v-model="query"
+          class="stock-metric-index-page__search"
+          clearable
+          placeholder="搜尋指標，例如 ROE"
+          aria-label="搜尋指標名稱或說明"
+        >
+          <template #prefix>
+            <el-icon aria-hidden="true"><Search /></el-icon>
+          </template>
+        </el-input>
+        <el-button class="app-narrow-only" @click="editing = !editing">{{ editing ? '完成' : '編輯速覽' }}</el-button>
+      </div>
       <!-- 搜尋結果數唸出來（4.1.3）；答句裡的同一句話不是 live region -->
       <p v-if="normalizedQuery" class="visually-hidden" role="status">{{ matches.length }} 項符合</p>
 
       <!-- 跳轉索引：一次選擇就到位，Hick 成本是一次對數而不是「捲到找到」。真的 <a href="#…">，
            不靠 JS，爬蟲也讀得到。搜尋中不顯示——那時候結果已經是平鋪的。 -->
-      <nav v-if="!normalizedQuery" class="stock-metric-index-page__jump" aria-label="跳到指標分類">
+      <nav v-if="!normalizedQuery" class="stock-metric-index-page__jump app-wide-only" aria-label="跳到指標分類">
         <a v-for="section in sections" :key="section.id" :href="`#${section.id}`" class="hub-chip stock-metric-index-page__jump-link">
           {{ section.label }}
         </a>
       </nav>
 
+      <!-- 手機：同樣的六類，按了換成那一類 -->
+      <div v-if="!normalizedQuery" class="hub-chip-list app-narrow-only" role="group" aria-label="指標分類">
+        <button v-for="section in sections" :key="section.id" type="button" class="hub-chip" :aria-pressed="section.id === currentSection?.id" @click="pickSection(section.slug)">
+          {{ section.label }}
+        </button>
+      </div>
+
       <!-- 有查詢字：平鋪的結果表，母項當第一欄。不動手風琴的 open 狀態（見 script 的註解）。 -->
       <template v-if="normalizedQuery">
-        <SharedTable v-if="matches.length" :label="`${stockShortName} ${code} 符合「${query.trim()}」的指標`" table-class="stock-metric-index-page__links" :ssr="false">
+        <SharedTable v-if="matches.length" :label="`${stockShortName} ${code} 符合「${query.trim()}」的指標`" table-class="stock-metric-index-page__links" :ssr="false" :scrollable="false">
           <thead class="visually-hidden">
             <tr>
               <th scope="col">指標</th>
@@ -254,7 +276,7 @@ const { breadcrumbs } = useStockPageSeo({
                 <NuxtLink :to="match.link.to!(code)" class="seo-table__link">{{ match.link.label }}</NuxtLink>
                 <span class="stock-metric-index-page__match-group">{{ match.group }}</span>
               </th>
-              <td class="stock-metric-index-page__hook">{{ match.link.hook }}</td>
+              <td class="stock-metric-index-page__hook"><template v-if="match.link.brief !== undefined"><span class="app-wide-only">{{ match.link.hook }}</span><span class="app-narrow-only">{{ match.link.brief }}</span></template><template v-else>{{ match.link.hook }}</template></td>
               <td class="stock-metric-index-page__pin-cell">
                 <button
                   v-if="hasPinnableChart(slugOf(match.link))"
@@ -291,21 +313,23 @@ const { breadcrumbs } = useStockPageSeo({
         open
         :key="section.id"
         class="stock-metric-index-page__group app-disclosure"
+        :class="{ 'is-current': section.id === currentSection?.id }"
       >
         <summary>
           <h3 class="stock-metric-index-page__group-title">{{ section.label }}</h3>
         </summary>
         <!-- 一類底下的母項（2026-11-29）：母項名是 h4、不再收合（收合的單位是類）；只有一個同名母項的類（原始財報）不另寫母項名 -->
         <div class="stock-metric-index-page__section-body">
+        <h3 class="visually-hidden app-narrow-only">{{ section.label }}</h3>
         <div v-for="group in section.groups" :id="group.id" :key="group.id" class="stock-metric-index-page__group-body">
           <h4 v-if="group.label !== section.label" class="stock-metric-index-page__subgroup-title">{{ group.label }}</h4>
           <!-- 母項的說明句必須在展開後的 panel 裡，不能塞進 <summary>：11 個 summary × 48px
                ＝ 528px，加上上面的 h2 與答句剛好落在 375×812 扣掉瀏覽器 chrome 與底部導覽列之後的
                預算內。說明句塞進 summary 每列會變 72px，11 列就爆掉。 -->
-          <p v-if="group.answer" class="stock-answer">{{ group.answer }}</p>
+          <p v-if="group.answer" class="stock-answer app-wide-only">{{ group.answer }}</p>
           <!-- 表頭視覺隱藏：11 段各印一次「指標｜它回答什麼」是純噪音。欄名對輔助技術仍然
                存在，caption 也還在。 -->
-          <SharedTable :label="`${stockShortName} ${code} 的${group.label}指標`" table-class="stock-metric-index-page__links">
+          <SharedTable :label="`${stockShortName} ${code} 的${group.label}指標`" table-class="stock-metric-index-page__links" class="app-card--no-bleed" :scrollable="false">
             <thead class="visually-hidden">
               <tr>
                 <th scope="col">指標</th>
@@ -321,7 +345,7 @@ const { breadcrumbs } = useStockPageSeo({
                 <th scope="row">
                   <NuxtLink :to="link.to!(code)" class="seo-table__link">{{ link.label }}</NuxtLink>
                 </th>
-                <td class="stock-metric-index-page__hook">{{ link.hook }}</td>
+                <td class="stock-metric-index-page__hook"><template v-if="link.brief"><span class="app-wide-only">{{ link.hook }}</span><span class="app-narrow-only">{{ link.brief }}</span></template><template v-else>{{ link.hook }}</template></td>
                 <!-- 真的 <button>、aria-pressed 表達開關狀態、可及名稱帶上指標名——一整欄
                      60 幾個都叫「釘選」的話，用螢幕閱讀器逐項瀏覽時分不出在釘哪一支。
                      手機上文字被 CSS 藏起來，可及名稱仍然完整（來自 aria-label 不是文字節點）。
@@ -389,6 +413,11 @@ const { breadcrumbs } = useStockPageSeo({
   font-size: 1rem;
   font-weight: 400;
   color: var(--el-text-color-secondary);
+}
+
+.stock-metric-index-page__tools {
+  display: flex;
+  gap: 8px;
 }
 
 /* 跳轉索引。chip 高度 ≥44px（站上的觸控底線），換行排列，手機一樣用。
@@ -613,15 +642,87 @@ const { breadcrumbs } = useStockPageSeo({
     width: 100%;
   }
 
-  /* 列與列之間的線是全站表格那一條淡的；左右 16px 跟卡片邊切齊 */
+  /* 只露出選到的那一類（2026-12-23，丙）：類名就是上面按著的那顆按鈕，標題列不再畫；一類一張貼齊兩側的白卡片，小類是卡片裡的一行灰字 */
+  .stock-metric-index-page__groups {
+    border-top: 0;
+  }
+
+  .stock-metric-index-page__group {
+    border-bottom: 0;
+  }
+
+  .stock-metric-index-page__group:not(.is-current),
+  .stock-metric-index-page__group > summary {
+    display: none;
+  }
+
+  .stock-metric-index-page__section-body {
+    gap: 0;
+    margin-inline: -16px;
+    padding: 0;
+    border-block: 1px solid var(--el-card-border-color);
+    background: var(--el-card-bg-color);
+  }
+
+  .stock-metric-index-page__group-body {
+    gap: 0;
+  }
+
+  .stock-metric-index-page__group-body + .stock-metric-index-page__group-body {
+    border-top: 1px solid var(--app-divider);
+  }
+
+  .stock-metric-index-page__subgroup-title {
+    padding: 14px 16px 4px;
+    font-size: 0.875rem;
+    color: var(--el-text-color-secondary);
+  }
+
+  .stock-metric-index-page__group-body :deep(.shared-table) {
+    border: 0;
+    border-radius: 0;
+  }
+
+  /* 整列點得到（名稱連結的 ::after 蓋滿這一列），右邊一個小箭頭；名稱與說明各一行，每一列一樣高。線從字的左緣畫到底，不切斷左緣 */
   .stock-metric-index-page__links tr {
+    position: relative;
     display: grid;
-    grid-template-columns: 1fr 48px;
-    grid-template-areas: 'name pin' 'hook pin';
+    grid-template-columns: minmax(0, 1fr) 16px;
+    grid-template-areas: 'name go' 'hook go';
     align-items: center;
+    align-content: center;
+    min-height: 44px;
     column-gap: 8px;
-    padding: 6px 12px 6px 16px;
+    margin-left: 16px;
+    padding: 9px 12px 9px 0;
     border-bottom: 1px solid var(--app-divider);
+  }
+
+  .stock-metric-index-page__links tr::after {
+    content: '';
+    grid-area: go;
+    justify-self: center;
+    width: 7px;
+    height: 7px;
+    border-top: 1.5px solid var(--el-text-color-secondary);
+    border-right: 1.5px solid var(--el-text-color-secondary);
+    transform: rotate(45deg);
+  }
+
+  .stock-metric-index-page__links .seo-table__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  /* 編輯速覽：箭頭換成 ＋／✓。沒有卡片可放的那幾項右邊空著 */
+  .is-editing .stock-metric-index-page__links tr {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    grid-template-areas: 'name pin' 'hook pin';
+  }
+
+  .is-editing .stock-metric-index-page__links tr::after {
+    content: none;
   }
 
   .stock-metric-index-page__links tr:last-child {
@@ -637,17 +738,26 @@ const { breadcrumbs } = useStockPageSeo({
     border-bottom: 0;
   }
 
-  .stock-metric-index-page__hook {
+  .stock-metric-index-page__links .stock-metric-index-page__hook {
     grid-area: hook;
     display: block;
-    padding: 2px 0 0;
-    white-space: normal;
+    padding: 0;
+    font-size: 0.9375rem;
+    color: var(--el-text-color-secondary);
   }
 
-  .stock-metric-index-page__pin-cell {
+  .stock-metric-index-page__links .stock-metric-index-page__pin-cell {
+    display: none;
+  }
+
+  /* 壓在整列的連結上面，＋ 才按得到 */
+  .is-editing .stock-metric-index-page__links .stock-metric-index-page__pin-cell {
+    position: relative;
+    z-index: 1;
     grid-area: pin;
     display: block;
     width: auto;
+    height: auto;
     text-align: center;
     white-space: normal;
     padding: 0;
@@ -679,7 +789,7 @@ const { breadcrumbs } = useStockPageSeo({
   }
 
   /* 拿掉框線、底線與底色（1B）：表格不另塗底色、一列只留 tr 那一條線（原本 td 自己的線跟它錯開成兩條，沒有釘選鈕的那一列剩一小段），
-     名稱用主色加粗表示可以點、不加底線（整頁是一份連結清單） */
+     名稱是深色粗體、不加底線：整頁是一份連結清單，可以點靠右邊的箭頭（2026-12-23，原本每一個名稱都是金色） */
   :deep(.stock-metric-index-page__links),
   .stock-metric-index-page__links th[scope='row'] {
     background: transparent;
@@ -691,23 +801,8 @@ const { breadcrumbs } = useStockPageSeo({
 
   .stock-metric-index-page__links .seo-table__link {
     font-weight: 600;
+    color: var(--el-text-color-primary);
     text-decoration: none;
-  }
-
-  /* 分組跳轉：三欄的文字連結，不是 11 顆有框的膠囊 */
-  .stock-metric-index-page__jump {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0 8px;
-  }
-
-  .stock-metric-index-page__jump-link {
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    color: var(--el-color-primary-dark-2);
-    font-weight: 600;
   }
 
   .stock-metric-index-page__pin-text {

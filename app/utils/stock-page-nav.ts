@@ -21,6 +21,8 @@ export interface StockNavNode {
   // 目的地曾經散在市場估值、獲利能力、成長動能三組，讀者想「把淨值看完」時沒有一個地方可以去。
   answer?: string
   hook?: string
+  // 手機版指標總覽的說明，一行放得下（18 個字以內）：每一列才一樣高（2026-12-23）。hook 自己就夠短的不寫；電腦版與搜尋照 hook
+  brief?: string
   // 視角：同一個財報科目的不同看法（2026-09-27「以淨值為母項，底下再區分出 組成 成長率 每股
   // 每股成長率 等等，這樣每個指標就可以收斂到類似結構」）。只有 STOCK_METRIC_INDEX 的 leaf 會設。
   //
@@ -90,23 +92,23 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
     children: [
       // 說明寫「股本」：讀者搜的是股本，頁上的問句也是「股本多大」；括號留著「實收資本額」，搜資本額也找得到（2026-11-15，使用者：「指標總覽
       // 搜尋 股本 找不到任何東西?」）
-      { label: '基本資料', to: code => `/stock/${code}/profile`, hook: '屬於哪個產業類股、上市多久、董事長是誰、股本（實收資本額）多大' },
+      { label: '基本資料', to: code => `/stock/${code}/profile`, hook: '屬於哪個產業類股、上市多久、董事長是誰、股本（實收資本額）多大', brief: '產業類股、上市多久、董事長、股本多大' },
       // 查核與資金（2026-12-22）：每家公司都有；說明只寫列了什麼
-      { label: '查核與資金', to: code => `/stock/${code}/audit-and-funds`, hook: '會計師對每一期財報的意見、有沒有換人，現金與借款各占多少，賺的錢收進多少、發出多少股利' },
+      { label: '查核與資金', to: code => `/stock/${code}/audit-and-funds`, hook: '會計師對每一期財報的意見、有沒有換人，現金與借款各占多少，賺的錢收進多少、發出多少股利', brief: '會計師的意見、現金與借款、股利' },
       // 六面向（2026-11-27）：各面向百分位的雷達圖與每個面向的組成指標；指標速覽可以釘選，2026-12-05 起不在預設裡（2026-12-04 拿掉價值比率剩五個面向，12-10 加估值倍數回到六個）
       // 2026-11-29 改叫「個股輪廓」（使用者選的），說明開頭留著「六個面向」：搜舊名字「面向」也找得到
-      { label: '個股輪廓', to: code => `/stock/${code}/six-dimensions`, hook: '六個面向：營收變化、股價位置、三率變化、獲利與波動、股東回饋、估值倍數，各排在上市櫃公司的哪個位置' },
+      { label: '個股輪廓', to: code => `/stock/${code}/six-dimensions`, hook: '六個面向：營收變化、股價位置、三率變化、獲利與波動、股東回饋、估值倍數，各排在上市櫃公司的哪個位置', brief: '六個面向在上市櫃公司裡排在哪' },
       // 景氣循環度（2026-11-28）：財務特徵有多像景氣循環股，寫成在上市櫃公司裡的百分位；跟六面向一樣是「排在哪裡」，所以放這一組
-      { label: '景氣循環度', to: code => `/stock/${code}/cyclicality`, hook: '獲利起伏、高點回落、同業連動、重資產，財務特徵有多像景氣循環股' },
+      { label: '景氣循環度', to: code => `/stock/${code}/cyclicality`, hook: '獲利起伏、高點回落、同業連動、重資產，財務特徵有多像景氣循環股', brief: '財務特徵有多像景氣循環股' },
       // 持有人結構（2026-11-12，使用者選的盤點第 1 項）：集保股權分散，跟 ETF 的持有人結構同一份資料
-      { label: '持有人結構', to: code => `/stock/${code}/holders`, hook: '持有幾張的人各有多少，哪一類股東持有最多' },
+      { label: '持有人結構', to: code => `/stock/${code}/holders`, hook: '持有幾張的人各有多少，哪一類股東持有最多', brief: '持有幾張的人各有多少，誰持有最多' },
       // 內部人申報轉讓（2026-11-22，數據中台 B 批第 12 項）：只寫身分與人數，不寫姓名
-      { label: '內部人申報轉讓', to: code => `/stock/${code}/insider-transfers`, hook: '董監、經理人與大股東申報要轉讓多少持股' },
+      { label: '內部人申報轉讓', to: code => `/stock/${code}/insider-transfers`, hook: '董監、經理人與大股東申報要轉讓多少持股', brief: '董監、經理人、大股東要轉讓多少' },
       // 轉投資（2026-11-23，數據中台第 5 項）：大陸投資與被投資公司的財報附註
-      { label: '轉投資', to: code => `/stock/${code}/investments`, hook: '投資了哪些子公司與關聯企業，在大陸投資多少' },
+      { label: '轉投資', to: code => `/stock/${code}/investments`, hook: '投資了哪些子公司與關聯企業，在大陸投資多少', brief: '投資了哪些公司，在大陸投資多少' },
       // 近期新聞（2026-11-12）：2026-11-16 起能釘成指標速覽的卡片（StockNewsCard），不在預設裡。說明不寫期間：11-15 拉長到一年，
       // 新聞從 2026-11 才開始收，同新聞頁的答句
-      { label: '近期新聞', to: code => `/stock/${code}/news`, hook: '最近的新聞標題與來源，點了到原網站看全文' },
+      { label: '近期新聞', to: code => `/stock/${code}/news`, hook: '最近的新聞標題與來源，點了到原網站看全文', brief: '最近的新聞標題與來源' },
       // 重大訊息（2026-11-21）：上市與上櫃公司的每日重大訊息，原文照錄
       { label: '重大訊息', to: code => `/stock/${code}/announcements`, hook: '公司自己發布的重大公告，點開看全文' }
     ]
@@ -117,13 +119,13 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
     section: '公司與交易',
     answer: '每天成交幾張、股價離 52 週高點多遠、從高點回落多深、融資融券用了多少、法人每天買賣多少：看的是股價與誰在買賣這檔股票，不是公司自己的數字。',
     children: [
-      { label: '成交量', to: code => `/stock/${code}/volume`, hook: '每天成交幾張、是平常的幾倍，近 10 年每個月平均一天多少' },
-      { label: '信用交易', to: code => `/stock/${code}/margin-trading`, hook: '融資、融券餘額與使用率、券資比，借券賣出餘額' },
-      { label: '三大法人', to: code => `/stock/${code}/institutional-trades`, hook: '外資、投信、自營商每天買賣超多少（上櫃公司）' },
+      { label: '成交量', to: code => `/stock/${code}/volume`, hook: '每天成交幾張、是平常的幾倍，近 10 年每個月平均一天多少', brief: '每天成交幾張、是平常的幾倍' },
+      { label: '信用交易', to: code => `/stock/${code}/margin-trading`, hook: '融資、融券餘額與使用率、券資比，借券賣出餘額', brief: '融資、融券用了多少，券資比' },
+      { label: '三大法人', to: code => `/stock/${code}/institutional-trades`, hook: '外資、投信、自營商每天買賣超多少（上櫃公司）', brief: '外資、投信、自營商買賣超多少' },
       // 潰瘍指數（2026-12-05）：看的是股價本身，不是公司的財報，所以跟信用交易、三大法人同一組
-      { label: '潰瘍指數', to: code => `/stock/${code}/ulcer-index`, hook: '股價從高點回落多深、多久，每承受一單位回落換到多少報酬（潰瘍表現指數）' },
+      { label: '潰瘍指數', to: code => `/stock/${code}/ulcer-index`, hook: '股價從高點回落多深、多久，每承受一單位回落換到多少報酬（潰瘍表現指數）', brief: '股價從高點回落多深、多久' },
       // 個股輪廓的組成指標（2026-12-22，#factor-pages：股價算的那支，跟潰瘍指數同一組）
-      { label: '距 52 週高點', to: code => `/stock/${code}/52-week-high`, hook: '最新收盤比過去 52 週的最高收盤低多少，跟一年前比漲跌多少' }
+      { label: '距 52 週高點', to: code => `/stock/${code}/52-week-high`, hook: '最新收盤比過去 52 週的最高收盤低多少，跟一年前比漲跌多少', brief: '比過去 52 週的最高收盤低多少' }
     ]
   },
   // 分子是**股價**不是財報科目，所以自成一組（它們共用型錄的 EOD-only 資料牆，見 METRIC_PAGES 為何指向 peRatio／pbRatio）。
@@ -139,8 +141,8 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
       { label: '股價淨值比', perspective: '相對股價', to: code => `/stock/${code}/pb-ratio`, hook: '現在的股價，是公司帳面家底的幾倍' },
       { label: '股價營收比', perspective: '相對股價', to: code => `/stock/${code}/psr`, hook: '現在的市值，是一年營業額的幾倍' },
       // 個股輪廓的組成指標（2026-12-22，#factor-pages）
-      { label: '企業價值營收比', perspective: '相對股價', to: code => `/stock/${code}/ev-to-sales`, hook: '公司整體的價值（連負債一起算），是一年營業額的幾倍' },
-      { label: '企業價值對營業現金流比', perspective: '相對股價', to: code => `/stock/${code}/ev-to-ocf`, hook: '公司整體的價值（連負債一起算），是一年本業現金流的幾倍' },
+      { label: '企業價值營收比', perspective: '相對股價', to: code => `/stock/${code}/ev-to-sales`, hook: '公司整體的價值（連負債一起算），是一年營業額的幾倍', brief: '連負債一起算，是一年營業額的幾倍' },
+      { label: '企業價值對營業現金流比', perspective: '相對股價', to: code => `/stock/${code}/ev-to-ocf`, hook: '公司整體的價值（連負債一起算），是一年本業現金流的幾倍', brief: '連負債一起算，是一年本業現金的幾倍' },
       { label: '市值研發支出比', perspective: '相對股價', to: code => `/stock/${code}/price-to-research`, hook: '現在的市值，是一年研發支出的幾倍' }
     ]
   },
@@ -154,17 +156,17 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
     children: [
       { label: '現金殖利率', perspective: '相對股價', to: code => `/stock/${code}/dividend`, hook: '一年的現金股利占股價幾 %' },
       // 現金股利（2026-12-21）：速覽的數字清單卡片，七個數字一張看完，沒有自己的頁；排在現金殖利率後面，配股配息頁的名稱照舊找到現金殖利率
-      { label: '現金股利', slug: 'cash-dividend', to: code => `/stock/${code}/dividend`, hook: '領多少、配了多久、發了幾成獲利、多久填息，七個數字一張卡片' },
+      { label: '現金股利', slug: 'cash-dividend', to: code => `/stock/${code}/dividend`, hook: '領多少、配了多久、發了幾成獲利、多久填息，七個數字一張卡片', brief: '領多少、配了多久、多久填息' },
       // 填權填息 2026-09-24（「配股配息底下 新增一個填權填息，把現在現金殖利率的部分資訊搬過去」）
-      { label: '填權填息', perspective: '相對股價', to: code => `/stock/${code}/dividend-fill`, hook: '除息之後，股價花了幾天漲回除息前的價錢' },
+      { label: '填權填息', perspective: '相對股價', to: code => `/stock/${code}/dividend-fill`, hook: '除息之後，股價花了幾天漲回除息前的價錢', brief: '除息之後，花了幾天漲回原來的價錢' },
       { label: '盈餘發放率', perspective: '占比', to: code => `/stock/${code}/dividend-payout-ratio`, hook: '這一年賺的錢，發了幾成出去' },
       // 股東回饋組成 2026-12-08 併進這一頁（圖是現金股利與買回疊起來的長條），hook 兩件事一起講
-      { label: '股東總回饋率', perspective: '相對股價', to: code => `/stock/${code}/shareholder-yield`, hook: '除了現金股利，公司買回自己的股票也算還錢給股東；各占多少也在這一頁' },
+      { label: '股東總回饋率', perspective: '相對股價', to: code => `/stock/${code}/shareholder-yield`, hook: '除了現金股利，公司買回自己的股票也算還錢給股東；各占多少也在這一頁', brief: '現金股利加上公司買回自己的股票' },
       // 個股輪廓的組成指標（2026-12-22，#factor-pages）
-      { label: '綜合股份發行', perspective: '占比', to: code => `/stock/${code}/composite-share-issuance`, hook: '近一年發新股與發股利、買回相抵：正的是股權被稀釋，負的是把錢還給股東' },
-      { label: '現金流量股利保障倍數', perspective: '倍數', to: code => `/stock/${code}/dividend-coverage-ratio`, hook: '賺到的現金夠不夠支撐配息；拉長到 3、5、10 年，景氣好的年和差的年一起算' },
+      { label: '綜合股份發行', perspective: '占比', to: code => `/stock/${code}/composite-share-issuance`, hook: '近一年發新股與發股利、買回相抵：正的是股權被稀釋，負的是把錢還給股東', brief: '近一年稀釋股權，還是還錢給股東' },
+      { label: '現金流量股利保障倍數', perspective: '倍數', to: code => `/stock/${code}/dividend-coverage-ratio`, hook: '賺到的現金夠不夠支撐配息；拉長到 3、5、10 年，景氣好的年和差的年一起算', brief: '賺到的現金夠不夠支撐配息' },
       // 2026-11-15：型錄分類是股東政策，放這一組；接在股東回饋組成後面，買回的庫藏股有沒有註銷、增資稀釋多少，看的是同一件事
-      { label: '股本變化年增率', perspective: '成長率', to: code => `/stock/${code}/share-count-growth`, hook: '股數比一年前多還是少：增資、配股變多，註銷庫藏股、減資變少' }
+      { label: '股本變化年增率', perspective: '成長率', to: code => `/stock/${code}/share-count-growth`, hook: '股數比一年前多還是少：增資、配股變多，註銷庫藏股、減資變少', brief: '股數比一年前多還是少' }
     ]
   },
   // 資本報酬率。四支是同一個問題的四個版本——**用什麼當分母**——放在一起讀者才看得出那是一組刻度，
@@ -178,9 +180,9 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
     answer: '同樣一筆獲利，除以股東的錢、除以全部資產、除以真正投入營運的資本，會得到不一樣的報酬率。差別在分母。',
     children: [
       { label: 'ROE', perspective: '報酬率', to: code => `/stock/${code}/roe`, hook: '股東的錢，一年賺了幾 %' },
-      { label: '杜邦分析', perspective: '組成', to: code => `/stock/${code}/dupont`, hook: '把 ROE 拆成三塊，看賺錢靠的是本業、週轉，還是借錢' },
-      { label: '資產報酬率', perspective: '報酬率', to: code => `/stock/${code}/roa`, hook: '每動用一元資產賺回幾 %，不管那筆錢是股東出的還是借的' },
-      { label: '投入資本報酬率', perspective: '報酬率', to: code => `/stock/${code}/roic`, hook: '扣掉沒在營運的閒置現金之後，真正投入的錢賺回幾 %' }
+      { label: '杜邦分析', perspective: '組成', to: code => `/stock/${code}/dupont`, hook: '把 ROE 拆成三塊，看賺錢靠的是本業、週轉，還是借錢', brief: '把 ROE 拆成三塊，看錢是怎麼賺的' },
+      { label: '資產報酬率', perspective: '報酬率', to: code => `/stock/${code}/roa`, hook: '每動用一元資產賺回幾 %，不管那筆錢是股東出的還是借的', brief: '每動用一元資產賺回幾 %' },
+      { label: '投入資本報酬率', perspective: '報酬率', to: code => `/stock/${code}/roic`, hook: '扣掉沒在營運的閒置現金之後，真正投入的錢賺回幾 %', brief: '真正投入營運的錢賺回幾 %' }
     ]
   },
   // 損益表：營收到營業利益，順序是損益表自己的由上往下——遞減本身就是概念。舊版 16 個每股科目一整組，2026-09-27 拆成這一組（13 支、
@@ -202,25 +204,25 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
       //
       // 沒有 perspective：它是月頻的營收金額，不是每股／成長率／占比任何一種。欄位是選填的，而視角
       // 2026-09-28 起也不顯示在畫面上，所以留空不會造成版面缺口。
-      { label: '月營收', to: code => `/stock/${code}/monthly-revenue`, hook: '每月 10 日前公告（有保險業務的公司 15 日），是一家公司當期營運最早出現的數字' },
+      { label: '月營收', to: code => `/stock/${code}/monthly-revenue`, hook: '每月 10 日前公告（有保險業務的公司 15 日），是一家公司當期營運最早出現的數字', brief: '每月公告，當期營運最早出現的數字' },
       // 月營收年增率（2026-10-23 從月營收拆出來，使用者：「monthly-revenue 現在比較像是 月營收年增率 而不是月營收 希望可以拆分為兩個頁面」）
-      { label: '月營收年增率', perspective: '成長率', to: code => `/stock/${code}/monthly-revenue-growth`, hook: '這個月的營收，比去年同一個月多了幾 %' },
+      { label: '月營收年增率', perspective: '成長率', to: code => `/stock/${code}/monthly-revenue-growth`, hook: '這個月的營收，比去年同一個月多了幾 %', brief: '這個月的營收比去年同月多了幾 %' },
       { label: '單季營收成長年增率', perspective: '成長率', to: code => `/stock/${code}/revenue-growth`, hook: '這一季的營收，比去年同一季多了幾 %' },
-      { label: '研發費用率', perspective: '占比', to: code => `/stock/${code}/rd-intensity`, hook: '研發占營業額的比率。要跨公司比較投入程度，用比率' },
-      { label: '淨收益組成', perspective: '組成', to: code => `/stock/${code}/net-revenue-composition`, hook: '銀行與金控的淨收益，放款賺的利息和其他收入各占多少' },
+      { label: '研發費用率', perspective: '占比', to: code => `/stock/${code}/rd-intensity`, hook: '研發占營業額的比率。要跨公司比較投入程度，用比率', brief: '研發占營業額的比率' },
+      { label: '淨收益組成', perspective: '組成', to: code => `/stock/${code}/net-revenue-composition`, hook: '銀行與金控的淨收益，放款賺的利息和其他收入各占多少', brief: '放款利息和其他收入各占多少' },
       // 銀行與金控的營收（2026-11-20）：其他公司點進去是不適用的說明，hook 先講清楚
-      { label: '每股淨收益', perspective: '每股', to: code => `/stock/${code}/net-revenue`, hook: '銀行與金控的營收：利息淨收益加利息以外的淨收益，每一股分到多少' },
+      { label: '每股淨收益', perspective: '每股', to: code => `/stock/${code}/net-revenue`, hook: '銀行與金控的營收：利息淨收益加利息以外的淨收益，每一股分到多少', brief: '銀行與金控的營收，每一股分到多少' },
       { label: '每股營收', perspective: '每股', to: code => `/stock/${code}/revenue-per-share`, hook: '這一年每一股對應到多少營業額' },
-      { label: '每股營業成本', perspective: '每股', to: code => `/stock/${code}/cost-of-goods-sold`, hook: '做出產品本身花了多少，原料漲價會先反映在這裡' },
+      { label: '每股營業成本', perspective: '每股', to: code => `/stock/${code}/cost-of-goods-sold`, hook: '做出產品本身花了多少，原料漲價會先反映在這裡', brief: '做出產品本身花的錢，每一股分到多少' },
       { label: '每股毛利', perspective: '每股', to: code => `/stock/${code}/gross-profit`, hook: '賣掉之後扣掉成本，還剩下多少' },
       // hook 講出那一頁有拆解（2026-09-28「metrics 哪裡有費用組成」）。原本寫「賣東西和管理公司花的錢，
       // 跟做出產品本身無關」——正確但沒有指出那一頁比下面三列多了什麼，於是讀者會一列一列點進去看三個
       // 數字，而它們在母項那一頁是同一張圖。不用「組成」這個詞（2026-09-27 已從這一頁的視角標籤移除）。
       // 營業費用組成 2026-12-08 併進這一頁（圖是推銷、管理、研發疊起來的長條）
-      { label: '每股營業費用', perspective: '每股', to: code => `/stock/${code}/operating-expense`, hook: '賣東西和管理公司花的錢，每一股分到多少；推銷、管理、研發各占多少' },
+      { label: '每股營業費用', perspective: '每股', to: code => `/stock/${code}/operating-expense`, hook: '賣東西和管理公司花的錢，每一股分到多少；推銷、管理、研發各占多少', brief: '推銷、管理、研發，每一股分到多少' },
       { label: '每股推銷費用', perspective: '每股', to: code => `/stock/${code}/selling-expense`, hook: '廣告、通路、業務團隊的錢' },
       { label: '每股管理費用', perspective: '每股', to: code => `/stock/${code}/administrative-expense`, hook: '總部、人事、法務這些後勤的錢' },
-      { label: '每股研發費用', perspective: '每股', to: code => `/stock/${code}/rd-expense`, hook: '投入新產品的錢。想知道公司為以後準備了多少，看這個' },
+      { label: '每股研發費用', perspective: '每股', to: code => `/stock/${code}/rd-expense`, hook: '投入新產品的錢。想知道公司為以後準備了多少，看這個', brief: '投入新產品的錢，每一股分到多少' },
       { label: '每股營業利益', perspective: '每股', to: code => `/stock/${code}/operating-income`, hook: '本業做完一輪之後真正賺到的' }
     ]
   },
@@ -233,12 +235,12 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
     section: '獲利',
     answer: '不是本業賺的那一塊。想知道獲利有多少不靠本業，看這一組。',
     children: [
-      { label: '業外損益占稅前淨利比', perspective: '占比', to: code => `/stock/${code}/non-operating-income-ratio`, hook: '這一季的稅前獲利裡，有多少比例不是本業賺的' },
+      { label: '業外損益占稅前淨利比', perspective: '占比', to: code => `/stock/${code}/non-operating-income-ratio`, hook: '這一季的稅前獲利裡，有多少比例不是本業賺的', brief: '稅前獲利有多少不是本業賺的' },
       // 業外損益組成（2026-11-22，數據中台 B 批第 2 項）：利息、股利、租金、處分投資、匯兌、金融資產評價、權益法與財務成本各多少
-      { label: '業外損益組成', perspective: '組成', to: code => `/stock/${code}/non-operating-composition`, hook: '業外損益由利息、匯兌、處分投資、權益法與財務成本各貢獻多少' },
-      { label: '每股業外損益', perspective: '每股', to: code => `/stock/${code}/non-operating-income`, hook: '不是本業賺的那一塊。想知道獲利有多少不靠本業，看這個' },
+      { label: '業外損益組成', perspective: '組成', to: code => `/stock/${code}/non-operating-composition`, hook: '業外損益由利息、匯兌、處分投資、權益法與財務成本各貢獻多少', brief: '利息、匯兌、投資各貢獻多少' },
+      { label: '每股業外損益', perspective: '每股', to: code => `/stock/${code}/non-operating-income`, hook: '不是本業賺的那一塊。想知道獲利有多少不靠本業，看這個', brief: '不是本業賺的錢，每一股分到多少' },
       { label: '每股利息收入', perspective: '每股', to: code => `/stock/${code}/interest-income`, hook: '帳上現金存著、借出去，收到的利息' },
-      { label: '每股財務成本', perspective: '每股', to: code => `/stock/${code}/finance-cost`, hook: '借錢要付的利息。想知道負債壓力多大，從這裡看' },
+      { label: '每股財務成本', perspective: '每股', to: code => `/stock/${code}/finance-cost`, hook: '借錢要付的利息。想知道負債壓力多大，從這裡看', brief: '借錢要付的利息，每一股分到多少' },
       { label: '每股其他收入', perspective: '每股', to: code => `/stock/${code}/other-income`, hook: '零星的其他進帳' },
       { label: '每股其他利益及損失', perspective: '每股', to: code => `/stock/${code}/other-gains-losses`, hook: '匯兌、資產評價、處分這些一次性的損益' },
       { label: '每股權益法投資損益', perspective: '每股', to: code => `/stock/${code}/equity-method-income`, hook: '轉投資的公司分回來的損益' }
@@ -255,12 +257,12 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
     answer: '公司賺了多少，以及那些錢分到每一股是多少。成長率那一頁同時畫總額與每股兩條線，差額就是股數稀釋。',
     children: [
       { label: '每股盈餘', perspective: '每股', to: code => `/stock/${code}/eps`, hook: '每一股賺多少，新聞上最常講的那個數字' },
-      { label: '淨利成長年增率', perspective: '成長率', to: code => `/stock/${code}/net-income-growth`, hook: '營收成長不一定等於獲利成長，這一項看的是後者' },
+      { label: '淨利成長年增率', perspective: '成長率', to: code => `/stock/${code}/net-income-growth`, hook: '營收成長不一定等於獲利成長，這一項看的是後者', brief: '獲利比去年同一季多還是少' },
       // 個股輪廓的組成指標（2026-12-22，#factor-pages）
-      { label: '標準化未預期盈餘', to: code => `/stock/${code}/sue`, hook: '這一季淨利比去年同季的變化，是過去八季這類變化的幾個標準差' },
+      { label: '標準化未預期盈餘', to: code => `/stock/${code}/sue`, hook: '這一季淨利比去年同季的變化，是過去八季這類變化的幾個標準差', brief: '淨利的年增減，是平常起伏的幾倍' },
       { label: '稅後淨利率', perspective: '占比', to: code => `/stock/${code}/net-profit-margin`, hook: '營業額最後有幾成變成獲利' },
       { label: '每股稅前淨利', perspective: '每股', to: code => `/stock/${code}/pretax-income`, hook: '繳稅之前的獲利' },
-      { label: '每股所得稅費用', perspective: '每股', to: code => `/stock/${code}/income-tax-expense`, hook: '這一年繳了多少稅。有時候是負的，那是所得稅利益' }
+      { label: '每股所得稅費用', perspective: '每股', to: code => `/stock/${code}/income-tax-expense`, hook: '這一年繳了多少稅。有時候是負的，那是所得稅利益', brief: '繳的稅，每一股分到多少' }
     ]
   },
   // 現金流：組成以外全是占比，分母各不相同，寫在 label 與 hook 裡。資本支出占營收比的分子是現金流量表科目，掛在這裡（METRIC_PAGES 記錄
@@ -273,15 +275,15 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
     answer: '帳上的獲利有多少變成真的現金，收到的現金有沒有變多、發完股利還剩多少。利潤是算出來的，現金是收到的。',
     children: [
       { label: '營業現金流對淨利比', perspective: '占比', to: code => `/stock/${code}/ocf-to-net-income`, hook: '帳面賺一元，實際收到幾元現金' },
-      { label: '現金流量的組成', perspective: '組成', to: code => `/stock/${code}/cash-flow-composition`, hook: '現金從哪裡來、花到哪裡去：營業、借錢、買設備、發股利各占多少' },
-      { label: '自由現金流轉換率', perspective: '占比', to: code => `/stock/${code}/fcf-conversion-rate`, hook: '扣掉買設備的錢之後，還剩多少可以自由運用' },
+      { label: '現金流量的組成', perspective: '組成', to: code => `/stock/${code}/cash-flow-composition`, hook: '現金從哪裡來、花到哪裡去：營業、借錢、買設備、發股利各占多少', brief: '現金從哪裡來、花到哪裡去' },
+      { label: '自由現金流轉換率', perspective: '占比', to: code => `/stock/${code}/fcf-conversion-rate`, hook: '扣掉買設備的錢之後，還剩多少可以自由運用', brief: '賺到的錢，有多少能自由運用' },
       { label: '營業現金流利潤率', perspective: '占比', to: code => `/stock/${code}/ocf-margin`, hook: '每一百元營業額，變成本業現金的有幾元' },
-      { label: '自由現金流利潤率', perspective: '占比', to: code => `/stock/${code}/fcf-margin`, hook: '每一百元營業額，扣掉買設備的錢還剩幾元現金' },
-      { label: '應計項目比率', perspective: '占比', to: code => `/stock/${code}/accruals-ratio`, hook: '獲利裡有多少還只是帳上的數字，錢沒真的收到' },
-      { label: '資本支出占營收比', perspective: '占比', to: code => `/stock/${code}/capex-to-revenue`, hook: '把多少錢拿去買設備蓋廠房。那些錢就不會變成股利' },
+      { label: '自由現金流利潤率', perspective: '占比', to: code => `/stock/${code}/fcf-margin`, hook: '每一百元營業額，扣掉買設備的錢還剩幾元現金', brief: '每百元營業額，扣掉設備剩幾元現金' },
+      { label: '應計項目比率', perspective: '占比', to: code => `/stock/${code}/accruals-ratio`, hook: '獲利裡有多少還只是帳上的數字，錢沒真的收到', brief: '獲利有多少只在帳上，錢還沒收到' },
+      { label: '資本支出占營收比', perspective: '占比', to: code => `/stock/${code}/capex-to-revenue`, hook: '把多少錢拿去買設備蓋廠房。那些錢就不會變成股利', brief: '營業額有多少拿去買設備蓋廠房' },
       // 個股輪廓的組成指標（2026-12-22，#factor-pages）
-      { label: '每股營業現金流成長年增率', perspective: '成長率', to: code => `/stock/${code}/ocf-per-share-growth`, hook: '近四季每一股收到的本業現金，比一年前多了幾 %' },
-      { label: '現金再投資比率', perspective: '占比', to: code => `/stock/${code}/cash-reinvestment-ratio`, hook: '一年的本業現金發完股利還剩多少，占長期資本幾 %' }
+      { label: '每股營業現金流成長年增率', perspective: '成長率', to: code => `/stock/${code}/ocf-per-share-growth`, hook: '近四季每一股收到的本業現金，比一年前多了幾 %', brief: '每股本業現金比一年前多了幾 %' },
+      { label: '現金再投資比率', perspective: '占比', to: code => `/stock/${code}/cash-reinvestment-ratio`, hook: '一年的本業現金發完股利還剩多少，占長期資本幾 %', brief: '發完股利剩的現金，占長期資本幾 %' }
     ]
   },
   // 營運資金。六支是一條恆等鏈，可以自己驗算（2330 TTM 實測閉合到分）：
@@ -296,20 +298,20 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
     section: '現金與週轉',
     answer: '貨進來、賣掉、收到錢，這一趟叫營運週期。扣掉可以晚點再付給供應商的那幾天，剩下的才是公司自己要墊的。',
     children: [
-      { label: '現金循環的組成', perspective: '組成', to: code => `/stock/${code}/cash-cycle`, hook: '三個天數怎麼加減出營運週期和現金轉換循環' },
+      { label: '現金循環的組成', perspective: '組成', to: code => `/stock/${code}/cash-cycle`, hook: '三個天數怎麼加減出營運週期和現金轉換循環', brief: '三個天數怎麼算出現金轉換循環' },
       { label: '存貨週轉天數', perspective: '天數', to: code => `/stock/${code}/inventory-days`, hook: '貨平均要在倉庫放幾天才賣出去' },
       { label: '應收帳款收現天數', perspective: '天數', to: code => `/stock/${code}/receivables-days`, hook: '東西賣出去之後，平均等幾天才收到錢' },
       { label: '應付帳款付現天數', perspective: '天數', to: code => `/stock/${code}/payables-days`, hook: '跟供應商買了東西，平均過幾天才付錢' },
       { label: '營運週期', perspective: '天數', to: code => `/stock/${code}/operating-cycle`, hook: '從進貨、賣出去到收回貨款，整趟要幾天' },
-      { label: '現金轉換循環', perspective: '天數', to: code => `/stock/${code}/cash-conversion-cycle`, hook: '錢被卡住幾天。營運週期減掉可以晚一點付的那幾天' },
+      { label: '現金轉換循環', perspective: '天數', to: code => `/stock/${code}/cash-conversion-cycle`, hook: '錢被卡住幾天。營運週期減掉可以晚一點付的那幾天', brief: '錢被卡住幾天，扣掉可以晚付的天數' },
       { label: '存貨占營收比', perspective: '占比', to: code => `/stock/${code}/inventory-to-revenue`, hook: '倉庫裡的貨，大約等於一年營收的幾成' },
       // 2026-11-22（數據中台 B 批第 7 項）：財報附註的應收帳款帳齡
-      { label: '應收帳款帳齡', perspective: '組成', to: code => `/stock/${code}/receivables-aging`, hook: '應收帳款有多少還沒逾期，逾期的拖了多久' },
+      { label: '應收帳款帳齡', perspective: '組成', to: code => `/stock/${code}/receivables-aging`, hook: '應收帳款有多少還沒逾期，逾期的拖了多久', brief: '應收帳款有多少逾期、拖了多久' },
       // 2026-11-15（建材營造選股指南）：合約資產是公司先墊、合約負債是客戶先付，是同一個「誰先墊錢」的問題
-      { label: '合約資產占總資產比', perspective: '占比', to: code => `/stock/${code}/contract-assets-to-assets`, hook: '工程做了、營收認了，卻還不能請款的錢，占總資產多少' },
-      { label: '合約負債占總資產比', perspective: '占比', to: code => `/stock/${code}/contract-liabilities-to-assets`, hook: '客戶先付、還沒交貨的預收款，占總資產多少' },
-      { label: '合約負債占股本比', perspective: '占比', to: code => `/stock/${code}/contract-liabilities-to-share-capital`, hook: '客戶先付、還沒認列成營收的預收款，有幾個股本大' },
-      { label: '每股現金及約當現金', perspective: '每股', to: code => `/stock/${code}/cash-per-share`, hook: '季末那一天，每一股背後公司手上有多少現金' }
+      { label: '合約資產占總資產比', perspective: '占比', to: code => `/stock/${code}/contract-assets-to-assets`, hook: '工程做了、營收認了，卻還不能請款的錢，占總資產多少', brief: '做了還不能請款的錢，占總資產多少' },
+      { label: '合約負債占總資產比', perspective: '占比', to: code => `/stock/${code}/contract-liabilities-to-assets`, hook: '客戶先付、還沒交貨的預收款，占總資產多少', brief: '客戶先付的預收款，占總資產多少' },
+      { label: '合約負債占股本比', perspective: '占比', to: code => `/stock/${code}/contract-liabilities-to-share-capital`, hook: '客戶先付、還沒認列成營收的預收款，有幾個股本大', brief: '客戶先付的預收款，有幾個股本大' },
+      { label: '每股現金及約當現金', perspective: '每股', to: code => `/stock/${code}/cash-per-share`, hook: '季末那一天，每一股背後公司手上有多少現金', brief: '每一股背後，公司手上有多少現金' }
     ]
   },
   // 淨值。這一組剛好就是 2026-09-27 那句話舉的例子（「以淨值為母項，底下再區分出 組成 成長率 每股
@@ -324,8 +326,8 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
     children: [
       { label: '每股淨值', perspective: '每股', to: code => `/stock/${code}/bvps`, hook: '每一股背後有多少帳面家底' },
       // 股本是這一頁五塊裡的一塊、逐期畫出來，說明寫出名字才搜得到（同上）
-      { label: '淨值組成', perspective: '組成', to: code => `/stock/${code}/equity-composition`, hook: '淨值裡多少是股東投的（股本、資本公積）、多少是公司賺來留下的' },
-      { label: '淨值從哪來', perspective: '組成', to: code => `/stock/${code}/equity-source`, hook: '每股淨值一年變多變少，是賺的、配掉的，還是股數變了' },
+      { label: '淨值組成', perspective: '組成', to: code => `/stock/${code}/equity-composition`, hook: '淨值裡多少是股東投的（股本、資本公積）、多少是公司賺來留下的', brief: '股東投的和公司賺來的各占多少' },
+      { label: '淨值從哪來', perspective: '組成', to: code => `/stock/${code}/equity-source`, hook: '每股淨值一年變多變少，是賺的、配掉的，還是股數變了', brief: '每股淨值一年變多變少的原因' },
       { label: '淨值成長年增率', perspective: '成長率', to: code => `/stock/${code}/equity-growth`, hook: '賺來的錢留在公司多少，會累積在這裡' }
     ]
   },
@@ -339,24 +341,24 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
     children: [
       { label: '負債比率', perspective: '占比', to: code => `/stock/${code}/debt-ratio`, hook: '公司的資產裡，有幾成是借來的' },
       // 2026-11-23 從「安全韌性的組成」改名（使用者選的）：這一組 9/28 已改叫償債能力，這頁也沒有把哪個總數拆成幾塊，不是組成
-      { label: '償債能力比率', perspective: '組成', to: code => `/stock/${code}/solvency`, hook: '這幾個比率一起看，公司的還債能力長什麼樣' },
-      { label: '流動比率', perspective: '倍數', to: code => `/stock/${code}/current-ratio`, hook: '一年內要還的錢，手上一年內能變現的資產夠不夠' },
+      { label: '償債能力比率', perspective: '組成', to: code => `/stock/${code}/solvency`, hook: '這幾個比率一起看，公司的還債能力長什麼樣', brief: '幾個比率一起看公司的還債能力' },
+      { label: '流動比率', perspective: '倍數', to: code => `/stock/${code}/current-ratio`, hook: '一年內要還的錢，手上一年內能變現的資產夠不夠', brief: '一年內能變現的，夠不夠還一年內的債' },
       { label: '速動比率', perspective: '倍數', to: code => `/stock/${code}/quick-ratio`, hook: '同上，但不把還沒賣掉的存貨算進去' },
       { label: '利息保障倍數', perspective: '倍數', to: code => `/stock/${code}/interest-coverage`, hook: '一年賺的錢，夠付幾次利息' },
       { label: '有息負債權益比', perspective: '倍數', to: code => `/stock/${code}/interest-bearing-debt-to-equity`, hook: '要付利息的債，相當於股東資本的幾倍' },
-      { label: '長期負債對淨流動資產比', perspective: '倍數', to: code => `/stock/${code}/long-term-debt-to-net-current-assets`, hook: '長期的債，是短期資產扣掉短期負債的幾倍' },
-      { label: '負債組成', perspective: '組成', to: code => `/stock/${code}/debt-composition`, hook: '借來的錢裡，一年內要還的占多少；銀行與金控是存款、債券與負債準備各占多少' },
-      { label: '流動資產組成', perspective: '組成', to: code => `/stock/${code}/current-asset-composition`, hook: '一年內能變現的資產，是現金、應收帳款還是存貨' },
-      { label: '非流動資產組成', perspective: '組成', to: code => `/stock/${code}/non-current-asset-composition`, hook: '長期資產是廠房設備、轉投資還是無形資產' },
+      { label: '長期負債對淨流動資產比', perspective: '倍數', to: code => `/stock/${code}/long-term-debt-to-net-current-assets`, hook: '長期的債，是短期資產扣掉短期負債的幾倍', brief: '長期的債，是淨流動資產的幾倍' },
+      { label: '負債組成', perspective: '組成', to: code => `/stock/${code}/debt-composition`, hook: '借來的錢裡，一年內要還的占多少；銀行與金控是存款、債券與負債準備各占多少', brief: '借來的錢，一年內要還的占多少' },
+      { label: '流動資產組成', perspective: '組成', to: code => `/stock/${code}/current-asset-composition`, hook: '一年內能變現的資產，是現金、應收帳款還是存貨', brief: '現金、應收帳款、存貨各占多少' },
+      { label: '非流動資產組成', perspective: '組成', to: code => `/stock/${code}/non-current-asset-composition`, hook: '長期資產是廠房設備、轉投資還是無形資產', brief: '廠房設備、轉投資、無形資產各多少' },
       // 銀行與金控的資產（2026-11-21）：其他公司點進去是不適用的說明，hook 先講清楚
-      { label: '資產組成', perspective: '組成', to: code => `/stock/${code}/asset-composition`, hook: '銀行與金控的資產：放款、各種金融資產、現金各占多少' },
+      { label: '資產組成', perspective: '組成', to: code => `/stock/${code}/asset-composition`, hook: '銀行與金控的資產：放款、各種金融資產、現金各占多少', brief: '放款、各種金融資產、現金各占多少' },
       // 沒有 perspective：它是資產負債表上一科的金額（同月營收的理由），占總資產比寫在表格與答句裡
-      { label: '無形資產', to: code => `/stock/${code}/intangible-assets`, hook: '專利、商標、軟體，以及併購時多付的商譽，帳上記了多少' },
+      { label: '無形資產', to: code => `/stock/${code}/intangible-assets`, hook: '專利、商標、軟體，以及併購時多付的商譽，帳上記了多少', brief: '專利、商標、軟體、併購商譽有多少' },
       // 背書保證與資金貸與（2026-11-23，數據中台第 4 項）：財報附註的或有負債與借出去的錢，比率只算集團外
-      { label: '背書保證與資金貸與', perspective: '占比', to: code => `/stock/${code}/guarantees`, hook: '替集團外的人擔保、借錢給別人多少，跟關係人買賣有多大' },
+      { label: '背書保證與資金貸與', perspective: '占比', to: code => `/stock/${code}/guarantees`, hook: '替集團外的人擔保、借錢給別人多少，跟關係人買賣有多大', brief: '替別人擔保、借錢給別人多少' },
       // 銀行與金控的三個比率（2026-11-22）：其他公司點進去是「不是銀行或金控」，hook 先講清楚。後兩列用型錄的名字（頁名，2026-11-27）；
       // 第一列留「資本適足率」：同一列在銀行是銀行資本適足率、在金控是金控集團資本適足率
-      { label: '資本適足率', perspective: '占比', to: code => `/stock/${code}/capital-adequacy`, hook: '銀行與金控的自有資本，夠不夠吸收放款與投資可能的損失' },
+      { label: '資本適足率', perspective: '占比', to: code => `/stock/${code}/capital-adequacy`, hook: '銀行與金控的自有資本，夠不夠吸收放款與投資可能的損失', brief: '自有資本夠不夠吸收可能的損失' },
       { label: '銀行逾期放款比率', perspective: '占比', to: code => `/stock/${code}/npl-ratio`, hook: '銀行放出去的款，有多少已經逾期沒還' },
       { label: '銀行備抵呆帳覆蓋率', perspective: '占比', to: code => `/stock/${code}/npl-coverage`, hook: '銀行準備的呆帳，是逾期放款的幾倍' }
     ]
@@ -368,11 +370,11 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
     section: '資產與負債',
     answer: '把好幾個財報數字合成一個分數，每一個都是學者提出來的算法。分數怎麼加出來的，點進去看計算依據。',
     children: [
-      { label: 'Piotroski F-Score', to: code => `/stock/${code}/piotroski-fscore`, hook: '獲利、現金流、負債、周轉等九個條件，這一期通過幾個' },
-      { label: 'Altman Z-Score', to: code => `/stock/${code}/altman-zscore`, hook: '五個財報比率合成一個分數，原本用來分辨製造業公司兩年內會不會破產' },
-      { label: 'Beneish M-Score', to: code => `/stock/${code}/beneish-mscore`, hook: '八個會計比率的年度變化合成一個分數，原本用來找財報數字被調整過的跡象' },
-      { label: 'Zmijewski Score', to: code => `/stock/${code}/zmijewski-score`, hook: '資產報酬率、負債比率、流動比率合成一個分數，原本用來估計公司陷入財務困難的可能' },
-      { label: 'Ohlson O-Score', to: code => `/stock/${code}/ohlson-oscore`, hook: '規模、負債、獲利、現金流等九個數字合成一個分數，原本用來估計公司陷入財務困難的可能' }
+      { label: 'Piotroski F-Score', to: code => `/stock/${code}/piotroski-fscore`, hook: '獲利、現金流、負債、周轉等九個條件，這一期通過幾個', brief: '九個獲利與財務的條件，通過幾個' },
+      { label: 'Altman Z-Score', to: code => `/stock/${code}/altman-zscore`, hook: '五個財報比率合成一個分數，原本用來分辨製造業公司兩年內會不會破產', brief: '原本用來分辨公司會不會破產' },
+      { label: 'Beneish M-Score', to: code => `/stock/${code}/beneish-mscore`, hook: '八個會計比率的年度變化合成一個分數，原本用來找財報數字被調整過的跡象', brief: '原本用來找財報被調整過的跡象' },
+      { label: 'Zmijewski Score', to: code => `/stock/${code}/zmijewski-score`, hook: '資產報酬率、負債比率、流動比率合成一個分數，原本用來估計公司陷入財務困難的可能', brief: '三個比率估計陷入財務困難的可能' },
+      { label: 'Ohlson O-Score', to: code => `/stock/${code}/ohlson-oscore`, hook: '規模、負債、獲利、現金流等九個數字合成一個分數，原本用來估計公司陷入財務困難的可能', brief: '九個數字估計陷入財務困難的可能' }
     ]
   },
   // 原始財報墊底：上面每一個比率都是從這三張表算出來的，要自己核對從這裡進去。這四頁不是指標，
@@ -385,7 +387,7 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
     answer: '上面那些比率都是從這三張表算出來的。要自己核對，從這裡進去。',
     children: [
       { label: '三大財務報表', perspective: '原始報表', to: code => `/stock/${code}/financial-statements`, hook: '自己挑年度和季別，三張表一起核對' },
-      { label: '資產負債表', perspective: '原始報表', to: code => `/stock/${code}/balance-sheet`, hook: '公司當下有什麼、欠什麼，剩下多少是股東的' },
+      { label: '資產負債表', perspective: '原始報表', to: code => `/stock/${code}/balance-sheet`, hook: '公司當下有什麼、欠什麼，剩下多少是股東的', brief: '公司有什麼、欠什麼，股東剩多少' },
       { label: '損益表', perspective: '原始報表', to: code => `/stock/${code}/income-statement`, hook: '這一期賣了多少、花了多少，最後賺多少' },
       { label: '現金流量表', perspective: '原始報表', to: code => `/stock/${code}/cash-flow-statement`, hook: '錢實際從哪裡進來、往哪裡出去' }
     ]
@@ -469,7 +471,9 @@ export function stockPageSequence(code: string, path: string, hidden: ReadonlySe
 // 指標總覽的版面（2026-11-29）：藏掉這家公司用不到的（hidden），空掉的組與類整個不畫；相鄰、section 相同的母項併成一類。
 // id 用母項原本的位置，藏掉一組也不會讓後面的錨點換號
 export interface MetricIndexGroup { id: string; label: string; answer: string | null; links: StockNavNode[] }
-export interface MetricIndexSection { id: string; label: string; groups: MetricIndexGroup[] }
+export interface MetricIndexSection { id: string; slug: string; label: string; groups: MetricIndexGroup[] }
+// 手機版一次看一類（2026-12-23），看的是哪一類寫在網址 ?section=：從指標頁按返回，還在同一類
+const METRIC_SECTION_SLUGS: Record<string, string> = { 公司與交易: 'company', 股價與股利: 'price', 獲利: 'profit', 現金與週轉: 'cash', 資產與負債: 'balance', 原始財報: 'statements' }
 export function metricIndexSections(index: StockNavNode[], hidden: ReadonlySet<string>): MetricIndexSection[] {
   const sections: MetricIndexSection[] = []
   index.forEach((group, position) => {
@@ -479,7 +483,7 @@ export function metricIndexSections(index: StockNavNode[], hidden: ReadonlySet<s
     const entry = { id: `stock-metric-group-${position}`, label: group.label, answer: group.answer ?? null, links }
     const last = sections.at(-1)
     if (last?.label === label) last.groups.push(entry)
-    else sections.push({ id: `stock-metric-section-${position}`, label, groups: [entry] })
+    else sections.push({ id: `stock-metric-section-${position}`, slug: METRIC_SECTION_SLUGS[label] ?? String(position), label, groups: [entry] })
   })
   return sections
 }
