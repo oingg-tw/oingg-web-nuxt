@@ -23,12 +23,12 @@ const footerLinks = computed(() => [
 const amount = (thousands: number | null) => monthlyRevenueAmountText(monthlyRevenueHundredMillion(thousands))
 const tableText = computed(() => historyTableText({ shortName: stockShortName.value, code: code.value, topic: '月營收', count: ascending.value.length, countUnit: '個月', from: ascending.value[0]?.yearMonth ?? '', to: latest.value?.yearMonth ?? '' }))
 
-// 最近一個月賣多少、今年到這個月累計多少；年增率在另一頁，這裡不寫
+// 最近一個月賣多少、當年到這個月累計多少（不寫「今年」：1 月初最新的是去年 12 月，已經下市的公司是好幾年前）；年增率在另一頁
 const answer = computed(() => {
   const entry = latest.value
   if (!entry) return ''
   const month = Number(entry.yearMonth.slice(5))
-  return `${stockShortName.value}（${code.value}）${entry.yearMonth} 月營收 ${amount(entry.currentMonthRevenue)}，今年${month > 1 ? ` 1～${month} 月` : ' 1 月'}累計 ${amount(entry.cumulativeRevenue)}。`
+  return `${stockShortName.value}（${code.value}）${entry.yearMonth} 月營收 ${amount(entry.currentMonthRevenue)}，${month > 1 ? `1～${month} 月` : '1 月'}累計 ${amount(entry.cumulativeRevenue)}。`
 })
 
 const { breadcrumbs } = useStockPageSeo({
@@ -41,7 +41,7 @@ const { breadcrumbs } = useStockPageSeo({
   description: computed(() =>
     clampDescription(
       hasData.value
-        ? `${stockShortName.value}（${code.value}）近 ${ascending.value.length} 個月的月營收、月增率與今年累計營收，配月均價對照，資料來自公開資訊觀測站每月申報。`
+        ? `${stockShortName.value}（${code.value}）近 ${ascending.value.length} 個月的月營收、月增率與當年累計營收，配月均價對照，資料來自公開資訊觀測站每月申報。`
         : `${stockShortName.value}（${code.value}）目前沒有月營收申報資料。`
     )
   ),
@@ -64,7 +64,7 @@ const { breadcrumbs } = useStockPageSeo({
       id="stock-monthly-revenue"
       :question="`${stockShortName}（${code}）每個月的營收是多少？`"
       :answer="answer"
-      :answer-skeleton="pending ? `${stockShortName}（${code}）2026 年 9 月營收 0,000 億元，比去年同月多 00.00%、今年累計 0,000 億元。` : null"
+      :answer-skeleton="pending ? `${stockShortName}（${code}）2026-09 月營收 0,000億元，1～9 月累計 0,000 億元。` : null"
     >
       <StockMonthlyRevenueChart v-if="hasData && data" measure="amount" :entries="ascending" :monthly-prices="data.monthlyPrices" :price-break-months="data.priceBreakMonths" />
       <SharedChartCard v-else-if="pending"><div class="app-skeleton app-skeleton--chart" aria-hidden="true" /></SharedChartCard>
@@ -87,7 +87,7 @@ const { breadcrumbs } = useStockPageSeo({
             <th scope="col">月份</th>
             <th scope="col" class="seo-table__num">月營收</th>
             <th scope="col" class="seo-table__num">月增率（%）</th>
-            <th scope="col" class="seo-table__num">今年累計營收</th>
+            <th scope="col" class="seo-table__num">當年累計營收</th>
           </tr>
         </thead>
         <tbody>

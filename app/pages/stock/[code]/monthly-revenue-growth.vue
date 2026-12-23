@@ -74,7 +74,8 @@ const tableText = computed(() => historyTableText({ shortName: stockShortName.va
 const answer = computed(() => {
   const entry = latest.value
   if (!entry) return ''
-  return `${stockShortName.value}（${code.value}）${entry.yearMonth} 月營收年增率 ${monthlyRevenueRateText(entry.yoyChangePct, entry.yoyChangePctNullReason)}、今年累計營收年增率 ${monthlyRevenueRateText(entry.cumulativeChangePct, entry.cumulativeChangePctNullReason)}。`
+  const month = Number(entry.yearMonth.slice(5))
+  return `${stockShortName.value}（${code.value}）${entry.yearMonth} 月營收年增率 ${monthlyRevenueRateText(entry.yoyChangePct, entry.yoyChangePctNullReason)}、${month > 1 ? `1～${month} 月` : '1 月'}累計營收年增率 ${monthlyRevenueRateText(entry.cumulativeChangePct, entry.cumulativeChangePctNullReason)}。`
 })
 
 // The company's OWN filed explanation, shown verbatim and attributed. 「無」is a real answer — the company said nothing was unusual —
@@ -95,7 +96,7 @@ const { breadcrumbs } = useStockPageSeo({
   description: computed(() =>
     clampDescription(
       hasData.value
-        ? `${stockShortName.value}（${code.value}）近 ${ascending.value.length} 個月的月營收年增率與今年累計營收年增率，含公司自行說明的營收變動原因，資料來自公開資訊觀測站每月申報。`
+        ? `${stockShortName.value}（${code.value}）近 ${ascending.value.length} 個月的月營收年增率與當年累計營收年增率，含公司自行說明的營收變動原因，資料來自公開資訊觀測站每月申報。`
         : `${stockShortName.value}（${code.value}）目前沒有月營收申報資料。`
     )
   ),
@@ -118,7 +119,7 @@ const { breadcrumbs } = useStockPageSeo({
       id="stock-monthly-revenue-growth"
       :question="`${stockShortName}（${code}）的月營收比去年同月多還是少？`"
       :answer="answer"
-      :answer-skeleton="pending ? `${stockShortName}（${code}）2026-09 月營收年增率 00.00%、今年累計營收年增率 00.00%。` : null"
+      :answer-skeleton="pending ? `${stockShortName}（${code}）2026-09 月營收年增率 00.00%、1～9 月累計營收年增率 00.00%。` : null"
     >
       <StockMonthlyRevenueChart v-if="hasData && data" measure="yoy" :entries="ascending" :monthly-prices="data.monthlyPrices" :price-break-months="data.priceBreakMonths" />
       <SharedChartCard v-else-if="pending"><div class="app-skeleton app-skeleton--chart" aria-hidden="true" /></SharedChartCard>
@@ -156,7 +157,7 @@ const { breadcrumbs } = useStockPageSeo({
           <tr>
             <th scope="col">月份</th>
             <th scope="col" class="seo-table__num">年增率（%）</th>
-            <th scope="col" class="seo-table__num">今年累計年增率（%）</th>
+            <th scope="col" class="seo-table__num">當年累計年增率（%）</th>
           </tr>
         </thead>
         <tbody>

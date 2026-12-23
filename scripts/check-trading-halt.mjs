@@ -22,7 +22,7 @@ assert.equal(tradingHaltText(undefined), null)
 assert.equal(delistingText({ status: 'announced', date: '2026-11-18' }), '已公告 11/18 下市')
 assert.equal(delistingText({ status: 'effective', date: '2026-11-18' }), '已於 2026/11/18 下市')
 assert.equal(delistingText({ status: 'effective', date: '2026-12-22', market: 'rotc' }), '已於 2026/12/22 終止興櫃買賣')
-assert.equal(delistingText({ status: 'effective', date: '2026-11-18', market: 'otc' }), '已於 2026/11/18 下市')
+assert.equal(delistingText({ status: 'effective', date: '2026-11-18', market: 'otc' }), '已於 2026/11/18 下櫃')
 assert.equal(delistingText({ status: 'cancelled', date: '2026-11-18' }), null)
 assert.equal(delistingText(null), null)
 
