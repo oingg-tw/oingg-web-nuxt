@@ -170,7 +170,7 @@ function fromElOrder(order: 'ascending' | 'descending' | null): 'asc' | 'desc' |
                  窄的時候它自己一行、寬的時候接在檔數後面 -->
             <p class="screener-shell__count" role="status"><template v-if="countParts"><span class="screener-shell__count-prefix">{{ countParts.prefix }}</span>{{ countParts.main }}<span v-if="countParts.note" class="visually-hidden">；{{ countParts.note }}</span></template></p>
             <p v-if="countParts?.note" class="screener-shell__count-note" aria-hidden="true">{{ countParts.note }}</p>
-            <p v-if="screener.dataDate" class="screener-shell__date">資料日期 {{ screener.dataDate }}</p>
+            <p v-if="screener.dataDate" class="screener-shell__date">最新收盤 {{ screener.dataDate }}</p>
             <!-- 普通股的期別（TTM、單季…）與每格各自的資料日期；ETF 是基金月報的月份（2026-12-22 比照普通股） -->
             <div v-if="screener.periodToggle && !blankConditions.length" class="screener-shell__result-meta">
               <label class="screener-shell__period-toggle">
