@@ -71,11 +71,17 @@ const GUIDE = [
           </tr>
         </thead>
         <tbody>
-          <tr v-for="day in recent" :key="day.tradeDate">
-            <th scope="row">{{ day.tradeDate }}</th>
-            <td class="seo-table__num">{{ volumeNumber(day.volume === null ? null : day.volume / 1000) }}</td>
-            <td class="seo-table__num">{{ day.close === null ? '－' : groupThousands(day.close.toFixed(2)) }}</td>
-          </tr>
+          <template v-for="(day, index) in recent" :key="day.tradeDate">
+            <tr>
+              <th scope="row">{{ day.tradeDate }}</th>
+              <td class="seo-table__num">{{ volumeNumber(day.volume === null ? null : day.volume / 1000) }}</td>
+              <td class="seo-table__num">{{ day.close === null ? '－' : groupThousands(day.close.toFixed(2)) }}</td>
+            </tr>
+            <!-- 上市的收盤價 14:10 就有，量要到 17:50（證交所 2026-12-24 起） -->
+            <tr v-if="index === 0 && day.volume === null && day.close !== null" class="seo-table__remark">
+              <td colspan="3"><span class="seo-table__remark-text">這一天的成交量還沒公布，傍晚才有。</span></td>
+            </tr>
+          </template>
         </tbody>
       </SharedTable>
     </StockQuestionSection>
