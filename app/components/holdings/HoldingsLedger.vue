@@ -85,7 +85,7 @@ function priceText(transaction: Transaction): string {
 </script>
 
 <template>
-  <div class="ledger">
+  <div class="ledger" :class="{ 'ledger--editable': !readonly }">
     <div v-if="entries === undefined" v-loading="true" class="ledger__loading" />
     <!-- 讀不到：彈窗會說明並自動重讀；留空佔住這一支 -->
     <template v-else-if="entries === 'failed'" />
@@ -205,7 +205,8 @@ function priceText(transaction: Transaction): string {
 }
 
 /* 跟持股表同一個門檻、量同一個容器（HoldingsSymbolTable 的 722px；交易紀錄只出現在持股表的明細裡）。清單是基本樣式（卡片模式），
-   持股表是表格時換成表格 */
+   持股表是表格時換成表格。帶編輯、刪除的多一欄，欄寬加起來 790，要 816 才放得下：窄一點時最右邊那兩顆按鈕會被切掉、又捲不過去
+   （2026-12-24，1024 的平板），所以還是清單 */
 .ledger__table {
   display: none;
 }
@@ -216,6 +217,24 @@ function priceText(transaction: Transaction): string {
   }
 
   .ledger__list {
+    display: none;
+  }
+
+  .ledger--editable .ledger__table {
+    display: none;
+  }
+
+  .ledger--editable .ledger__list {
+    display: block;
+  }
+}
+
+@container (min-width: 816px) {
+  .ledger--editable .ledger__table {
+    display: block;
+  }
+
+  .ledger--editable .ledger__list {
     display: none;
   }
 }

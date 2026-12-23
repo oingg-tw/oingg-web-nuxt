@@ -1,7 +1,7 @@
 // 持股明細的兩種檢視（2026-11-14，使用者：「持股管理 也要有地方可以切換顯示的欄位，共用欄位設定」，看過設計圖選方案 A：「A很好，請這樣做」）：
 //   - 標題列有「損益／指標」切換與傳給朋友；選了哪一個記在 cookie，重新整理還是那一個
 //   - 損益：一張持股表、全部類別一起；寬螢幕名稱下面一行是代號與類別（00878・ETF），「明細」是無框文字鈕；市值下面是股數
-//     （2026-11-14「合併成兩行的格子」），損益與報酬率各一欄（2026-11-19）、報酬率下面是今日漲跌（2026-11-26）；這個檢視不問指標（不呼叫 /etf-screener）
+//     （2026-11-14「合併成兩行的格子」），損益、報酬率、今日漲跌各一欄（2026-12-24「不要疊在一起」）；這個檢視不問指標（不呼叫 /etf-screener）
 //   - 損益與指標同一條斷點（使用者：「「損益」和「指標」我認為可以用同樣斷點」）：持股明細這一塊 722 起兩個都是表格、721 兩個都是卡片（表格本身在卡片框線裡滿 720，2026-12-06）；
 //     722 的損益表也放得下、不左右捲
 //   - 切換損益／指標時順序沿用（2026-11-19，使用者：「切換膠囊的時候 在上面的還是要在上面 不然對不到位置」）：指標每一段照損益的先後，
@@ -129,8 +129,8 @@ const saveWithout = async (page, section, column) => {
   await dialog.getByRole('button', { name: '儲存' }).click()
   await page.waitForTimeout(2000)
 }
-// 2026-11-19 報酬率自己一欄（「我主要希望把報酬率與損益拆開」）；股數在市值下面，今日漲跌在報酬率下面（2026-11-26 放回來，使用者「1 要」）
-// 表格 805 寬起名稱後面多一格收盤價／平均成本（2026-12-21，使用者「都按照建議實作」）；1440 的表格 1145 寬
+// 2026-11-19 報酬率自己一欄（「我主要希望把報酬率與損益拆開」）；股數在市值下面，今日漲跌自己一欄（2026-12-24）
+// 表格 899 寬起名稱後面多一格收盤價／平均成本（2026-12-21，使用者「都按照建議實作」）；1440 的表格 1145 寬
 const HOLDING_HEADERS = ['名稱', '收盤價', '平均成本', '市值', '股數', '未實現損益', '報酬率', '今日漲跌', '預估年股利']
 // 表頭黏在頁首下面，同篩選（2026-11-14「為什麼股票篩選表格可以貼頂表頭 但是 持股明細表格沒有貼頂」）：捲到表格裡 40px，量表頭離頁首下緣多遠。
 // 量的時候視窗矮一點：四檔的頁面在 900 高時捲不到那麼深
@@ -327,13 +327,28 @@ console.log('損益與指標同一條斷點（持股明細這一塊 722）')
       check(overflow <= 0, `pnl：722 放得下、不左右捲（${overflow}）`)
     }
     if (view === 'pnl') {
-      // 收盤價／平均成本：這一塊 807（表格 805）起才有，806 沒有；807 也放得下、不左右捲
+      const narrowHeaders = await pnlHeaders(page)
+      check(['報酬率', '今日漲跌'].every(name => narrowHeaders.includes(name)) && !narrowHeaders.includes('預估年股利'), `pnl：722 今日漲跌自己一欄、預估年股利在明細（${narrowHeaders.join(',')}）`)
+      // 展開的交易紀錄：編輯、刪除都在表格裡面，沒有被切掉（2026-12-24，722～815 時交易表比框寬又捲不過去）
+      await page.locator('.view-table').getByRole('button', { name: /^明細/ }).first().click()
+      await page.waitForTimeout(1200)
+      for (const width of [722, 815, 816]) {
+        await fitTo(page, width)
+        const cut = await page.evaluate(() => {
+          const right = document.querySelector('.view-table').getBoundingClientRect().right
+          const buttons = [...document.querySelectorAll('.view-table .ledger__actions button')].filter(button => button.offsetParent)
+          return { shown: buttons.length, cut: buttons.filter(button => button.getBoundingClientRect().right > right).length }
+        })
+        check(cut.shown === 2 && cut.cut === 0, `pnl：${width} 展開後的編輯、刪除都看得到（${cut.shown} 顆、切掉 ${cut.cut}）`)
+      }
+      await page.locator('.view-table').getByRole('button', { name: /^收合/ }).first().click()
+      // 收盤價／平均成本與預估年股利：這一塊 901（表格 899）起才有，900 沒有；901 也放得下、不左右捲
       const hasPrice = () => pnlHeaders(page).then(list => list.includes('收盤價'))
-      const at806 = await fitTo(page, 806)
-      check(at806 === 806 && !await hasPrice(), `pnl：806 沒有收盤價那一欄（${at806}）`)
-      const at807 = await fitTo(page, 807)
-      const overflow807 = await page.evaluate(() => { const wrap = document.querySelector('.view-table .el-scrollbar__wrap'); return wrap.scrollWidth - wrap.clientWidth })
-      check(at807 === 807 && await hasPrice() && overflow807 <= 0, `pnl：807 有收盤價那一欄、不左右捲（${at807}，${overflow807}）`)
+      const at900 = await fitTo(page, 900)
+      check(at900 === 900 && !await hasPrice(), `pnl：900 沒有收盤價那一欄（${at900}）`)
+      const at901 = await fitTo(page, 901)
+      const overflow901 = await page.evaluate(() => { const wrap = document.querySelector('.view-table .el-scrollbar__wrap'); return wrap.scrollWidth - wrap.clientWidth })
+      check(at901 === 901 && await hasPrice() && overflow901 <= 0, `pnl：901 有收盤價那一欄、不左右捲（${at901}，${overflow901}）`)
     }
     const narrow = await fitTo(page, 721)
     check(narrow === 721 && !await visible(page, table), `${view}：721 是卡片（${narrow}）`)

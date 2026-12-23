@@ -17,6 +17,8 @@ const props = defineProps<{
   // 已格式化的平均成本與收盤價（從持股表搬進來：表格減到 7 欄，放大 200% 才不會跑版）。null＝表格夠寬、那一欄已經寫了（2026-12-21），這裡不重複
   averageCost: string | null
   price: string | null
+  // 預估年股利：只有窄的表格要在這裡列（2026-12-24，欄位讓給今日漲跌）；夠寬的表格與卡片自己有
+  annualDividend: string | null
   // 例如「台積電 2330」
   label: string
   entries: Transaction[] | 'failed' | undefined
@@ -41,6 +43,7 @@ const count = computed(() => (Array.isArray(props.entries) ? props.entries.lengt
     <dl class="detail__facts">
       <div v-if="averageCost !== null"><dt>平均成本</dt><dd>{{ averageCost }}</dd></div>
       <div v-if="price !== null"><dt>收盤價</dt><dd>{{ price }}</dd></div>
+      <div v-if="annualDividend !== null"><dt>預估年股利</dt><dd>{{ annualDividend }}</dd></div>
       <div><dt>總成本</dt><dd>{{ holding.averageCost === null ? '成本不明' : `${holdingsMoney(holding.totalCost)} 元` }}</dd></div>
       <div>
         <dt>已實現損益</dt>

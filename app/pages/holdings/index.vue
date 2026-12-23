@@ -100,13 +100,17 @@ const dayTotals = computed(() => summarizeDayChange(baseRows.value.map(row => ro
 const shortDate = (date: string) => date.slice(5).replace('-', '/')
 // 收盤還停在更早那一天的那一檔：漲跌照樣顯示，但標出是哪一天，不讓人當成今天。表格的第二行窄，日期寫在前面、不加括號（「11/25 +1.23%」）；
 // 卡片有一整列，寫金額與漲跌幅，日期在後面
+// 收盤還停在比較早那天的寫日期（「12/23」），已經更新的是 null
+function staleDate(row: HoldingRow): string | null {
+  const date = row.dayInput.date
+  return date && dayDate.value && date < dayDate.value ? shortDate(date) : null
+}
+
 function dayChangeText(row: HoldingRow, card: boolean): string {
   const change = dayChange(row.dayInput)
   if (change.pct === null) return '－'
-  const date = row.dayInput.date
-  const stale = date && dayDate.value && date < dayDate.value ? shortDate(date) : null
-  if (card) return `${signedMoney(change.amount)} ${signedPct(change.pct)}${stale ? `（${stale}）` : ''}`
-  return stale ? `${stale} ${signedPct(change.pct)}` : signedPct(change.pct)
+  const stale = staleDate(row)
+  return card ? `${signedMoney(change.amount)} ${signedPct(change.pct)}${stale ? `（${stale}）` : ''}` : signedPct(change.pct)
 }
 
 // 明細表（寬螢幕表格、窄的是卡片、排序、展開）在 HoldingsSymbolTable.vue，已實現損益頁共用。
@@ -190,15 +194,15 @@ const pnlLabel = computed(() => (withDividends.value ? '含息損益' : '未實�
 const pnlPctLabel = computed(() => (withDividends.value ? '含息報酬率' : '報酬率'))
 
 // 明細表的數字欄。卡片上一眼看到市值與未實現損益（帶報酬率），展開後才看到股數與預估年股利。表格裡股數在市值下面（under，2026-11-14
-//「合併成兩行的格子」）；損益與報酬率各一欄（2026-11-19，使用者：「我主要希望把報酬率與損益拆開」）。今日漲跌在報酬率下面一行
-//（2026-11-26，使用者問「holdings 損益 塞的下 當日漲跌嗎」，量過之後「1 要」；11-19 的「holdings 移除今日漲跌」之後表格與卡片都沒有，
-// 同分享出去的持股的排法）：自己一欄要 773px，表格只有 718。股數也自己一欄同樣放不進 720 寬的表格（跟指標檢視同一條斷點），
-// 欄寬照 720 寬量到的最寬數字（16px）：損益 150 放得下「▲ +60,600,000 元」、報酬率 128 放得下第一行的「+1011.11%」（長期持有的四位數
-// 報酬率常見）與第二行（14px）收盤還沒更新的「11/25 +12.34%」、預估年股利 96 放得下七位數。放不下時 el-table 會在數字中間折行。
+//「合併成兩行的格子」）；損益、報酬率、今日漲跌各一欄（2026-11-19，使用者：「我主要希望把報酬率與損益拆開」；2026-12-24：「持股明細電腦版的報酬率與今日漲跌
+// 不要疊再一起」，11-26 起今日漲跌在報酬率下面一行）。720 寬的表格（跟指標檢視同一條斷點）放不下全部，所以預估年股利夠寬才有（wide），
+// 窄的在明細裡，同收盤價與平均成本；股數也沒有位置自己一欄。欄寬照量到的最寬數字（16px）：損益 150 放得下「▲ +60,600,000 元」、
+// 報酬率 118 放得下表頭「含息報酬率」一行與「+1011.11%」、今日漲跌 104（收盤還沒更新的日期在下面一行小字）、預估年股利 96 放得下七位數。
+// 放不下時 el-table 會在數字中間折行。
 // 市值寫萬／億（2026-11-19，使用者看設計圖選 F1）：同篩選頁的市值欄，4 位有效數字（8,700萬、7.404萬），排序照精確的數字。
 // 欄寬 84：最寬的是下面一行的股數「1,234,567」（14px 約 59px）
 // 收盤價與平均成本（2026-12-21，使用者：「持股明細 損益的部分 可以看到平均持股成本 與 當天 收盤價嗎?」「我容許手機版本與電腦版本欄位顯示數量不同」，
-// 看了設計圖「都按照建議實作」：電腦甲、手機甲）：名稱後面一格兩行，上面收盤價、下面平均成本，都寫到小數 2 位好比大小；表格 805 寬起才有（wide），
+// 看了設計圖「都按照建議實作」：電腦甲、手機甲）：名稱後面一格兩行，上面收盤價、下面平均成本，都寫到小數 2 位好比大小；表格 899 寬起才有（wide），
 // 窄的表格與卡片照舊在明細裡。收盤價是算市值的那一個（最近有成交那天）；平均成本只算成本已知的股數，幾股成本不明寫在明細
 const closePrice = (row: HoldingRow) => (row.figures.marketValue === null ? null : row.input.price ?? null)
 const columns = computed<HoldingsSymbolColumn<HoldingRow>[]>(() => [
@@ -217,7 +221,7 @@ const columns = computed<HoldingsSymbolColumn<HoldingRow>[]>(() => [
     }
   },
   {
-    key: 'pnlPct', label: pnlPctLabel.value, minWidth: 128,
+    key: 'pnlPct', label: pnlPctLabel.value, minWidth: 118,
     text: row => signedPct(pnlPctOf(row.figures)) || '－',
     sortValue: row => pnlPctOf(row.figures),
     tone: (row) => {
@@ -225,10 +229,11 @@ const columns = computed<HoldingsSymbolColumn<HoldingRow>[]>(() => [
       return pct === null ? null : Number(pct.toFixed(2))
     }
   },
-  // 表格只放漲跌幅（報酬率下面一行），卡片一列寫金額與漲跌幅（同未實現損益的寫法）；組合的金額在總覽
+  // 表格只放漲跌幅，卡片一列寫金額與漲跌幅（同未實現損益的寫法）；組合的金額在總覽
   {
-    key: 'dayChange', label: '今日漲跌', minWidth: 90, card: 'summary', under: 'pnlPct',
+    key: 'dayChange', label: '今日漲跌', minWidth: 104, card: 'summary',
     text: row => dayChangeText(row, false),
+    note: staleDate,
     cardText: row => dayChangeText(row, true),
     sortValue: row => dayChange(row.dayInput).pct,
     tone: (row) => {
@@ -236,7 +241,7 @@ const columns = computed<HoldingsSymbolColumn<HoldingRow>[]>(() => [
       return pct === null ? null : Number(pct.toFixed(2))
     }
   },
-  { key: 'annualDividend', label: '預估年股利', minWidth: 96, card: 'detail', text: row => row.figures.annualDividend === null ? '－' : money(row.figures.annualDividend), sortValue: row => row.figures.annualDividend }
+  { key: 'annualDividend', label: '預估年股利', minWidth: 96, wide: true, card: 'detail', text: row => row.figures.annualDividend === null ? '－' : money(row.figures.annualDividend), sortValue: row => row.figures.annualDividend }
 ])
 
 // ---- 持股明細的兩種檢視（2026-11-14，使用者：「持股管理 也要有地方可以切換顯示的欄位，共用欄位設定」，看過設計圖選方案 A：「A很好，請這樣做」）----
@@ -612,6 +617,7 @@ async function submit() {
                 :holding="row.holding"
                 :average-cost="wide ? null : averageCostText(row.holding)"
                 :price="wide ? null : row.figures.marketValue === null ? '－' : groupThousands(row.input.price!)"
+                :annual-dividend="wide || variant === 'card' ? null : row.figures.annualDividend === null ? '－' : `${money(row.figures.annualDividend)} 元`"
                 :label="row.label"
                 :entries="transactions[row.symbol]"
                 :symbol-label="symbolLabel"

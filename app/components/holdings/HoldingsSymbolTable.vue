@@ -23,11 +23,12 @@ export interface HoldingsSymbolColumn<T> {
   cardText?: (row: T) => string
   // 表格裡排在哪一欄的第二行（那一欄的 key；那一欄不在就自己一欄）。2026-11-14，使用者：「「損益」和「指標」我認為可以用同樣斷點，
   // 是要去調整設計來配合斷點」，選了「合併成兩行的格子」：市值下面是股數，持股總覽放得進 720 寬的表格。卡片不受影響。
-  // 損益與報酬率 2026-11-19 拆回兩欄（「我主要希望把報酬率與損益拆開」）；今日漲跌在報酬率下面：分享出去的持股（HoldingsSharedView）與
-  // 2026-11-26 起的持股總覽
+  // 損益、報酬率、今日漲跌各自一欄（2026-11-19「我主要希望把報酬率與損益拆開」、2026-12-24「報酬率與今日漲跌不要疊在一起」）
   under?: string
-  // 表格夠寬才畫（表格本身 805 起，見 WIDE_CONTAINER_WIDTH）：窄的表格與卡片都沒有這一欄，卡片的排序也不列。
-  // 2026-12-21 持股總覽的收盤價／平均成本
+  // 表格裡數字下面那一行小灰字（收盤還沒更新的日期）；沒有就回 null
+  note?: (row: T) => string | null
+  // 表格夠寬才畫（表格本身 899 起，見 WIDE_CONTAINER_WIDTH）：窄的表格沒有這一欄，數字在明細裡；卡片看 card，沒給 card 的連排序也不列。
+  // 2026-12-21 持股總覽的收盤價／平均成本，2026-12-24 加上預估年股利（位置讓給今日漲跌）
   wide?: boolean
 }
 </script>
@@ -69,10 +70,10 @@ const expanded = defineModel<string[]>('expanded', { default: () => [] })
 const slots = defineSlots<{ detail?: (props: { row: T; variant: 'table' | 'card'; wide: boolean }) => unknown }>()
 const KIND_SUFFIX: Record<string, string> = { etf: '・ETF', preferred: '・特別股' }
 
-// wide 的欄：這一塊（.symbol-table）寬 807 起才畫，也就是表格本身（卡片框線裡面）805＝原本的 709 加收盤價／平均成本 96（2026-12-21）。
+// wide 的欄：這一塊（.symbol-table）寬 901 起才畫，也就是表格本身（卡片框線裡面）899＝窄的 707 加收盤價／平均成本 96、預估年股利 96。
 // el-table 的欄寬是 JS 分的，所以量這一塊的寬度決定畫不畫；骨架表是伺服器畫的，用同一個寬度的容器查詢切（見檔尾）。
 // 掛上之前當成不夠寬：el-table 在伺服器本來就不畫列
-const WIDE_CONTAINER_WIDTH = 807
+const WIDE_CONTAINER_WIDTH = 901
 const root = ref<HTMLElement | null>(null)
 const tableRef = ref<TableInstance>()
 // 有展開列的那一欄排在名稱前面
@@ -98,7 +99,7 @@ const subOf = (column: HoldingsSymbolColumn<T>) => props.columns.find(other => o
 const stackOf = (column: HoldingsSymbolColumn<T>) => [column, ...props.columns.filter(other => other.under === column.key)]
 
 // 名稱欄與明細欄的 min-width：el-table 與骨架表共用。el-table 把多出來的寬度照 min-width 的比例分給各欄，骨架表用同樣的比例。
-// 名稱欄 140（原本 170、150）：代號在第二行，名稱一行放得下七個字；持股總覽加總 709，放得進 720 寬的表格（見檔尾）
+// 名稱欄 140（原本 170、150）：代號在第二行，名稱一行放得下七個字；持股總覽加總 707，放得進 720 寬的表格（見檔尾）
 const NAME_MIN_WIDTH = 140
 const DETAIL_MIN_WIDTH = 110
 const skeletonShare = (minWidth: number, wide: boolean) => {
@@ -119,10 +120,10 @@ const naturalOrder = (key: string): SortOrder => (key === 'symbol' || key === IN
 const startKey = inheritedIndex.size ? INHERITED : props.defaultSort
 const sort = reactive({ key: startKey, order: naturalOrder(startKey) })
 const labelOf = (key: string) => (key === 'symbol' ? '代號' : key === INHERITED ? props.initialOrderLabel : props.columns.find(column => column.key === key)?.label ?? '')
-// 排序列只在卡片上：卡片沒有 wide 的欄，也不列
+// 排序列只在卡片上：卡片沒有的欄（wide、又沒給 card）不列
 const sortOptions = computed(() => [
   ...(inheritedIndex.size ? [{ value: INHERITED, label: props.initialOrderLabel }] : []),
-  ...props.columns.filter(column => !column.wide).map(column => ({ value: column.key, label: column.label })),
+  ...props.columns.filter(column => !column.wide || column.card).map(column => ({ value: column.key, label: column.label })),
   { value: 'symbol', label: '代號' }
 ])
 function pickSort(key: string, order = naturalOrder(key)) {
@@ -280,6 +281,7 @@ function toggle(symbol: string, event?: MouseEvent) {
           <template #default="{ row }">
             <span :class="toneClass(column, tableRow<T>(row))">{{ column.text(tableRow<T>(row)) }}</span>
             <span v-if="subOf(column)" class="symbol-table__sub"><span :class="toneClass(subOf(column)!, tableRow<T>(row))">{{ subOf(column)!.text(tableRow<T>(row)) }}</span></span>
+            <span v-else-if="column.note?.(tableRow<T>(row))" class="symbol-table__sub">{{ column.note(tableRow<T>(row)) }}</span>
           </template>
         </el-table-column>
         <!-- 每列只留一顆「明細」（2026-10-05 UI 盤點：原本每列三顆按鈕，26 檔就是 78 顆，比數字還搶眼）。 -->
@@ -549,9 +551,9 @@ function toggle(symbol: string, event?: MouseEvent) {
 
 /* 表格或卡片跟全站的表格同一條斷點（使用者 2026-11-14：「「損益」和「指標」我認為可以用同樣斷點，是要去調整設計來配合斷點比較正常」）：
    這一塊寬 720 起是表格，同 SharedMetricTable 換成卡片的門檻：持股的指標檢視在這一塊同樣 720 時切（2026-11-14 量的）。
-   設計配合這條：持股總覽的市值與股數、報酬率與今日漲跌各併成兩行（見 under），min-width 加總 名稱 140＋市值 84（寫萬）＋損益 150
-  ＋報酬率 128＋預估年股利 96＋明細 110＋展開欄 1＝709，720 寬扣表格框線 2 還放得下、不左右捲（使用者 2026-10-05：「a11y 要求放大 200%
-   也不可以跑版」）。2026-11-19 損益與報酬率拆成兩欄；今日漲跌那天拿掉、2026-11-26 放回報酬率下面。已實現損益、分享出去的持股用同一條。
+   設計配合這條：持股總覽的市值與股數併成兩行（見 under），預估年股利夠寬才有，min-width 加總 名稱 140＋市值 84（寫萬）＋損益 150
+  ＋報酬率 118＋今日漲跌 104＋明細 110＋展開欄 1＝707，720 寬扣表格框線 2 還放得下、不左右捲（使用者 2026-10-05：「a11y 要求放大 200%
+   也不可以跑版」）。已實現損益用同一條。
    卡片是基本樣式：手機、不支援容器查詢的舊瀏覽器都是卡片 */
 .view-table {
   display: none;
@@ -573,13 +575,13 @@ function toggle(symbol: string, event?: MouseEvent) {
   }
 }
 
-/* 有 wide 的欄（持股總覽的收盤價／平均成本，2026-12-21）：這一塊 807 起，也就是表格本身 805＝709＋96 起才畫（WIDE_CONTAINER_WIDTH）。
+/* 有 wide 的欄（持股總覽的收盤價／平均成本、預估年股利）：這一塊 901 起，也就是表格本身 899 起才畫（WIDE_CONTAINER_WIDTH）。
    骨架表寬窄各一張，這裡只露出一張；兩個 class 蓋過上面的 .view-table。1280、1440 的螢幕看得到，1024 橫拿的平板（表格 729）沒有 */
 .symbol-table .symbol-table__wide-only {
   display: none;
 }
 
-@container (min-width: 807px) {
+@container (min-width: 901px) {
   .symbol-table .symbol-table__wide-only {
     display: block;
   }
