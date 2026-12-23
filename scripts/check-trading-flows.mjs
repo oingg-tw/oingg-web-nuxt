@@ -2,11 +2,11 @@
 // Run: node scripts/check-trading-flows.mjs
 import assert from 'node:assert/strict'
 import { groupThousands } from '../shared/utils/number-format.ts'
-import { institutionalMonths, liveSuspensions, marginMonths } from '../shared/utils/trading-flows.ts'
+import { VOLUME_AVERAGE_DAYS, averageLots60, institutionalMonths, liveSuspensions, marginMonths } from '../shared/utils/trading-flows.ts'
 import { monthDay } from '../app/utils/dividend-event.ts'
 
-Object.assign(globalThis, { groupThousands, liveSuspensions, monthDay })
-const { institutionalAnswer, marginAnswer, marginStatusText, netBuyText, sblLimitAnswer, shortAnswer, signedLots, suspensionNoticeText } = await import('../app/utils/trading-flows-text.ts')
+Object.assign(globalThis, { VOLUME_AVERAGE_DAYS, groupThousands, liveSuspensions, monthDay })
+const { institutionalAnswer, marginAnswer, marginStatusText, netBuyText, sblLimitAnswer, shortAnswer, signedLots, suspensionNoticeText, volumeAnswer, volumeNumber } = await import('../app/utils/trading-flows-text.ts')
 
 // 每月一列是月底那一天；順序亂的也照日期排
 const day = (tradeDate, marginBalanceLots, marginUtilizationRate) => ({ tradeDate, marginBalanceLots, marginLimitLots: 100000, marginUtilizationRate, shortBalanceLots: 50, shortToMarginRatio: 0.17, sblShortBalanceLots: null, sblShortAvailableLots: null })
@@ -68,4 +68,15 @@ assert.equal(signedLots(-959.867), '−960')
 assert.equal(signedLots(371.137), '+371')
 assert.equal(signedLots(-0.4), '0')
 assert.equal(signedLots(null), '－')
+
+// 成交量：平均是最新一天之前的 60 個交易日、不含最新一天自己；量還沒到（null）的那天不算；不滿 60 天沒有平均、只寫張數
+const volumeDays = Array.from({ length: 61 }, (_, index) => ({ tradeDate: `2026-${String(Math.floor(index / 28) + 1).padStart(2, '0')}-${String((index % 28) + 1).padStart(2, '0')}`, close: 10, volume: index === 60 ? 600_000 : 1_000_000 }))
+assert.equal(averageLots60(volumeDays), 1000)
+assert.equal(averageLots60([...volumeDays, { tradeDate: '2026-12-31', close: 10, volume: null }]), 1000)
+assert.equal(averageLots60(volumeDays.slice(1)), null)
+const volumePage = { recent: [{ tradeDate: '2026-12-31', close: 10, volume: null }, volumeDays.at(-1)], averageLots60: 1000 }
+assert.equal(volumeAnswer(volumePage, '甲'), '2026-03-05 成交 600 張，是前 60 個交易日平均（1,000 張）的 0.6 倍。')
+assert.equal(volumeAnswer({ ...volumePage, averageLots60: null }, '甲'), '2026-03-05 成交 600 張。')
+assert.equal(volumeAnswer({ recent: [], averageLots60: null }, '甲'), '目前沒有甲的成交量資料。')
+assert.deepEqual([null, 0, 0.04, 3.25, 9.96, 23705.4].map(volumeNumber), ['－', '0', '不到 0.1', '3.3', '10.0', '23,705'])
 console.log('PASS: trading flows')

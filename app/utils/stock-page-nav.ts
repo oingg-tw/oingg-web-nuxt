@@ -115,8 +115,9 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
   {
     label: '交易',
     section: '公司與交易',
-    answer: '股價離 52 週高點多遠、從高點回落多深、融資融券用了多少、法人每天買賣多少：看的是股價與誰在買賣這檔股票，不是公司自己的數字。',
+    answer: '每天成交幾張、股價離 52 週高點多遠、從高點回落多深、融資融券用了多少、法人每天買賣多少：看的是股價與誰在買賣這檔股票，不是公司自己的數字。',
     children: [
+      { label: '成交量', to: code => `/stock/${code}/volume`, hook: '每天成交幾張、是平常的幾倍，近 10 年每個月平均一天多少' },
       { label: '信用交易', to: code => `/stock/${code}/margin-trading`, hook: '融資、融券餘額與使用率、券資比，借券賣出餘額' },
       { label: '三大法人', to: code => `/stock/${code}/institutional-trades`, hook: '外資、投信、自營商每天買賣超多少（上櫃公司）' },
       // 潰瘍指數（2026-12-05）：看的是股價本身，不是公司的財報，所以跟信用交易、三大法人同一組

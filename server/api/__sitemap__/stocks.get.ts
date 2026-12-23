@@ -49,7 +49,8 @@
 // is noindex on its page until it has one.
 // /52-week-high（距 52 週高點）joined 2026-12-22: a price statistic like /ulcer-index; one listed less than a year has no value and is noindex.
 // /audit-and-funds（查核與資金）joined 2026-12-22: every company with a report has an auditor's opinion; one with neither that nor a balance sheet is noindex.
-const INDEXABLE_SUFFIXES = ['', '/profile', '/audit-and-funds', '/six-dimensions', '/cyclicality', '/ulcer-index', '/52-week-high', '/holders', '/insider-transfers', '/announcements', '/dividend', '/dividend-fill', '/monthly-revenue', '/monthly-revenue-growth', '/margins', '/solvency', '/cash-cycle', '/receivables-aging', '/guarantees', '/investments', '/margin-trading', '/equity-source', '/equity-composition', '/cash-flow-composition', '/non-operating-composition', '/current-asset-composition', '/non-current-asset-composition', '/intangible-assets', '/debt-composition', '/financial-statements', '/balance-sheet', '/income-statement', '/cash-flow-statement']
+// /volume（成交量）joined 2026-12-23: every company with a daily quote has one.
+const INDEXABLE_SUFFIXES = ['', '/profile', '/audit-and-funds', '/six-dimensions', '/cyclicality', '/ulcer-index', '/52-week-high', '/volume', '/holders', '/insider-transfers', '/announcements', '/dividend', '/dividend-fill', '/monthly-revenue', '/monthly-revenue-growth', '/margins', '/solvency', '/cash-cycle', '/receivables-aging', '/guarantees', '/investments', '/margin-trading', '/equity-source', '/equity-composition', '/cash-flow-composition', '/non-operating-composition', '/current-asset-composition', '/non-current-asset-composition', '/intangible-assets', '/debt-composition', '/financial-statements', '/balance-sheet', '/income-statement', '/cash-flow-statement']
 
 // The METRIC_PAGES entries that are indexable RIGHT NOW. A metric page self-noindexes when its
 // catalog `description` is null (StockMetricDetailPage.vue's own `noindex` computed), and listing

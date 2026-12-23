@@ -109,3 +109,25 @@ export const RECENT_DAYS = 10
 // 由舊到新排好，取最後幾天、新的在前
 export const recentDays = <T extends { tradeDate: string }>(entries: T[]): T[] =>
   [...entries].sort((a, b) => a.tradeDate.localeCompare(b.tradeDate)).slice(-RECENT_DAYS).reverse()
+
+// 成交量頁（/api/stock/{code}/volume）：每月日均給圖（reit-nav.ts 的 reitLiquidityMonths，同 REITs 成交量那一頁的算法），最近 10 個交易日給表。
+// 每日行情的 volume 是股數；量還沒到的那天是 null，不當成 0
+export interface VolumeDay {
+  tradeDate: string
+  close: number | null
+  volume: number | null
+}
+
+export interface StockVolumePage {
+  months: { month: string; averageDailyLots: number }[]
+  recent: VolumeDay[]
+  // 最新一天之前 60 個交易日的日均張數（不含最新一天自己），不滿 60 天是 null
+  averageLots60: number | null
+}
+
+export const VOLUME_AVERAGE_DAYS = 60
+export function averageLots60(entries: VolumeDay[]): number | null {
+  const known = [...entries].sort((a, b) => a.tradeDate.localeCompare(b.tradeDate)).filter(day => day.volume !== null)
+  const before = known.slice(-VOLUME_AVERAGE_DAYS - 1, -1)
+  return before.length < VOLUME_AVERAGE_DAYS ? null : before.reduce((sum, day) => sum + day.volume!, 0) / before.length / 1000
+}

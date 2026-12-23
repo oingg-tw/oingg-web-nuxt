@@ -8,7 +8,7 @@ export const STOCK_DOCUMENTS = ['/audit-and-funds', '/six-dimensions', '/cyclica
   '/current-asset-composition', '/non-current-asset-composition', '/intangible-assets', '/debt-composition', '/monthly-revenue', '/monthly-revenue-growth', '/metrics', '/financial-statements', '/balance-sheet', '/income-statement', '/cash-flow-statement',
   // 照型錄自動開的指標頁（metric-pages.ts 的 findAutoMetric）：同一個版型，兩頁當代表（列數多的一頁、一年一列的一頁）
   '/ev-ebitda', '/revenue-cagr']
-const STOCK_OTHERS = ['/profile', '/holders', '/insider-transfers', '/news', '/announcements', '/margin-trading', '/institutional-trades', '/receivables-aging', '/non-operating-composition']
+const STOCK_OTHERS = ['/profile', '/holders', '/insider-transfers', '/news', '/announcements', '/volume', '/margin-trading', '/institutional-trades', '/receivables-aging', '/non-operating-composition']
 const ETF_FACETS = ['', '/distributions', '/distribution-composition', '/distribution-fill', '/expenses', '/returns', '/size', '/premium-discount', '/liquidity', '/holders', '/profile']
 export const ALL_ROUTES = [
   '/', '/stock/2330', '/stock/2330/roe', '/stock/2330/pe-ratio', '/stock/2330/eps', '/stock/7711/shareholder-yield',

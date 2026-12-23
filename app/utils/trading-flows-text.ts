@@ -1,4 +1,4 @@
-import type { InstitutionalDay, MarginDay, MarginHistory, MarginMonth, MarginSuspension, MarginTradingPage } from '#shared/utils/trading-flows'
+import type { InstitutionalDay, MarginDay, MarginHistory, MarginMonth, MarginSuspension, MarginTradingPage, StockVolumePage } from '#shared/utils/trading-flows'
 
 // 信用交易頁與三大法人頁的答句（2026-11-24）。張數取整數（法人的張帶零股的小數），比率到小數兩位；負數用「−」
 export const lotsNumber = (value: number | null): string => (value === null ? '－' : groupThousands(Math.round(value)))
@@ -76,4 +76,21 @@ export function sblLimitAnswer(last: MarginDay | undefined): string {
 export function institutionalAnswer(last: InstitutionalDay | undefined, name: string): string {
   if (!last) return `目前沒有${name}的三大法人買賣超資料。`
   return `${last.tradeDate} 三大法人合計${netBuyText(last.totalNetBuyLots)}：外資${netBuyText(last.foreignNetBuyLots)}、投信${netBuyText(last.investmentTrustNetBuyLots)}、自營商${netBuyText(last.dealerNetBuyLots)}。`
+}
+
+// 成交張數：不到 10 張留一位小數（興櫃一天常常只有幾張，寫成 0 張會像沒有成交），其餘到個位
+export function volumeNumber(lots: number | null): string {
+  if (lots === null || lots === 0 || lots >= 10) return lotsNumber(lots)
+  return lots < 0.1 ? '不到 0.1' : lots.toFixed(1)
+}
+export const volumeLots = (lots: number | null): string => (lots === null ? '－' : `${volumeNumber(lots)} 張`)
+
+// 「2026-12-22 成交 23,705 張，是前 60 個交易日平均（38,199 張）的 0.6 倍。」只寫是平常的幾倍，不寫量增、量縮代表什麼
+export function volumeAnswer(page: Pick<StockVolumePage, 'recent' | 'averageLots60'>, name: string): string {
+  const latest = page.recent.find(day => day.volume !== null)
+  if (!latest) return `目前沒有${name}的成交量資料。`
+  const lots = latest.volume! / 1000
+  const average = page.averageLots60
+  const compared = average ? `，是前 ${VOLUME_AVERAGE_DAYS} 個交易日平均（${volumeLots(average)}）的 ${(lots / average).toFixed(1)} 倍` : ''
+  return `${latest.tradeDate} 成交 ${volumeLots(lots)}${compared}。`
 }
