@@ -102,10 +102,6 @@ const columns = computed<HoldingsSymbolColumn<RealizedRow>[]>(() => [
   }
 ])
 
-function rowLabelFor(row: RealizedRow) {
-  return (symbol: string) => `${row.name} ${symbol}`
-}
-
 const total = computed(() => realized.value?.totalRealizedProfitLoss ?? null)
 const totalPct = computed(() => (realized.value ? returnOf(realized.value.totalRealizedProfitLoss, realized.value.totalCostBasis) : null))
 
@@ -194,10 +190,12 @@ const tradingRows = computed(() => {
             :toggle-labels="['交易明細', '收合明細']"
             @open="loadTransactions"
           >
-            <template #detail="{ row }">
+            <template #detail="{ row, variant, columns: widths }">
               <HoldingsLedger
+                :variant="variant"
+                :columns="widths"
                 :entries="transactions[row.symbol]"
-                :symbol-label="rowLabelFor(row)"
+                :label="row.label"
                 readonly
                 :range="range"
                 :reload="() => loadTransactions(row.symbol)"

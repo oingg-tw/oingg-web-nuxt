@@ -6,6 +6,8 @@ export interface HoldingsSymbolRow {
   label: string
   link: string
   kind?: string
+  // 代號後面那一段（持股明細的「2,000 股」）；沒給就寫類別（・ETF）
+  sub?: string
 }
 
 // 名稱欄固定在第一欄（連結＋代號＋ETF／特別股標籤，排序依代號），這裡只描述後面的數字欄
@@ -22,7 +24,7 @@ export interface HoldingsSymbolColumn<T> {
   card?: 'summary' | 'detail'
   cardText?: (row: T) => string
   // 表格裡排在哪一欄的第二行（那一欄的 key；那一欄不在就自己一欄）。2026-11-14，使用者：「「損益」和「指標」我認為可以用同樣斷點，
-  // 是要去調整設計來配合斷點」，選了「合併成兩行的格子」：市值下面是股數，持股總覽放得進 720 寬的表格。卡片不受影響。
+  // 是要去調整設計來配合斷點」，選了「合併成兩行的格子」：市值下面是總成本、未實現損益下面是已實現損益（2026-12-24）。卡片不受影響。
   // 損益、報酬率、今日漲跌各自一欄（2026-11-19「我主要希望把報酬率與損益拆開」、2026-12-24「報酬率與今日漲跌不要疊在一起」）
   under?: string
   // 表格裡數字下面那一行小灰字（收盤還沒更新的日期）；沒有就回 null
@@ -30,6 +32,8 @@ export interface HoldingsSymbolColumn<T> {
   // 表格夠寬才畫（表格本身 899 起，見 WIDE_CONTAINER_WIDTH）：窄的表格沒有這一欄，數字在明細裡；卡片看 card，沒給 card 的連排序也不列。
   // 2026-12-21 持股總覽的收盤價／平均成本，2026-12-24 加上預估年股利（位置讓給今日漲跌）
   wide?: boolean
+  // 表格不畫（持股明細的股數，寫在代號後面）：只給卡片的排序與匯出
+  hidden?: boolean
 }
 </script>
 
@@ -67,8 +71,10 @@ const emit = defineEmits<{ open: [symbol: string] }>()
 const expanded = defineModel<string[]>('expanded', { default: () => [] })
 // variant：明細畫在桌機的展開列（table）還是手機卡片裡（card）——卡片裡的排法不同（見 HoldingsDetailPanel）
 // wide：表格畫了 wide 的欄（卡片永遠是 false），明細就不必再列那幾個數字
-const slots = defineSlots<{ detail?: (props: { row: T; variant: 'table' | 'card'; wide: boolean }) => unknown }>()
+// columns：表格前四欄實際的寬度（px），明細的交易照這個寬度排，數字才會在同一欄底下
+const slots = defineSlots<{ detail?: (props: { row: T; variant: 'table' | 'card'; wide: boolean; columns: number[] }) => unknown }>()
 const KIND_SUFFIX: Record<string, string> = { etf: '・ETF', preferred: '・特別股' }
+const codeLine = (row: T) => `${row.symbol}${row.sub ? `・${row.sub}` : KIND_SUFFIX[row.kind ?? ''] ?? ''}`
 
 // wide 的欄：這一塊（.symbol-table）寬 901 起才畫，也就是表格本身（卡片框線裡面）899＝窄的 707 加收盤價／平均成本 96、預估年股利 96。
 // el-table 的欄寬是 JS 分的，所以量這一塊的寬度決定畫不畫；骨架表是伺服器畫的，用同一個寬度的容器查詢切（見檔尾）。
@@ -85,12 +91,25 @@ onMounted(() => {
   resizeObserver.observe(root.value!)
 })
 onUnmounted(() => resizeObserver?.disconnect())
+// 欄寬是 el-table 用 JS 分的，量它排好的表頭（第一格是看不見的展開欄）；表頭變寬變窄時再量一次
+const columnWidths = ref<number[]>([])
+let headerObserver: ResizeObserver | null = null
+watch(tableRef, (table) => {
+  headerObserver?.disconnect()
+  const header = (table?.$el as HTMLElement | undefined)?.querySelector('.el-table__header')
+  if (!slots.detail || !header) return
+  headerObserver = new ResizeObserver(() => {
+    columnWidths.value = [...header.querySelectorAll('thead th')].slice(1, 5).map(th => th.getBoundingClientRect().width)
+  })
+  headerObserver.observe(header)
+}, { flush: 'post' })
+onUnmounted(() => headerObserver?.disconnect())
 const isWide = computed(() => containerWidth.value >= WIDE_CONTAINER_WIDTH)
 const hasWide = computed(() => props.columns.some(column => column.wide))
 
 // 表格的欄：不夠寬時拿掉 wide 的；排到別欄第二行的（under）不自己一欄
 function columnsFor(wide: boolean) {
-  const shown = props.columns.filter(column => wide || !column.wide)
+  const shown = props.columns.filter(column => !column.hidden && (wide || !column.wide))
   return shown.filter(column => !column.under || !shown.some(other => other.key === column.under))
 }
 const tableColumns = computed(() => columnsFor(isWide.value))
@@ -168,10 +187,17 @@ function onMenuAction(action: ColumnMenuAction) {
 }
 
 const summaryColumns = computed(() => props.columns.filter(column => column.card === 'summary'))
-const detailColumns = computed(() => props.columns.filter(column => column.card === 'detail'))
+const cardText = (column: HoldingsSymbolColumn<T>, row: T) => (column.cardText ?? column.text)(row)
+// 沒有值的不列（沒賣過的已實現損益）
+const detailColumns = (row: T) => props.columns.filter(column => column.card === 'detail' && cardText(column, row))
 
 function toneClass(column: HoldingsSymbolColumn<T>, row: T) {
   return column.tone ? priceDirectionClass(column.tone(row)) : ''
+}
+
+// 整列點下去就展開，不用對準「明細」（2026-12-24）；點到連結、按鈕的交給它們自己。鍵盤與讀屏器用「明細」那顆
+function onRowClick(row: unknown, _column: unknown, event: Event) {
+  if (slots.detail && !(event.target as HTMLElement).closest('a, button')) toggle(tableRow<T>(row as T).symbol)
 }
 
 // 卡片的開關在最底下：看完很長的明細才按收合，卡片縮短後連同按鈕可能都已經在畫面上方——捲回到看得到這張卡片
@@ -240,13 +266,13 @@ function toggle(symbol: string, event?: MouseEvent) {
     </template>
 
     <SharedTable v-else custom class="view-table">
-      <el-table ref="tableRef" :data="sortedRows" row-key="symbol" :expand-row-keys="expanded">
+      <el-table ref="tableRef" :data="sortedRows" row-key="symbol" :expand-row-keys="expanded" :class="{ 'symbol-table__openable': slots.detail }" @row-click="onRowClick">
         <!-- 展開列只拿來放明細；開關是「明細」那顆按鈕（aria-expanded）。el-table 自己的展開箭頭藏起來，
              免得同一件事有兩個開關 -->
         <el-table-column v-if="slots.detail" type="expand" label="交易紀錄" width="1" class-name="symbol-table__expand-col" label-class-name="symbol-table__expand-col">
           <template #default="{ row }">
             <!-- el-table 沒展開的列也會畫這一格：不擋的話每一列都掛著看不見的明細（交易紀錄的讀取遮罩） -->
-            <slot v-if="expanded.includes(tableRow<T>(row).symbol)" name="detail" :row="tableRow<T>(row)" :variant="'table'" :wide="isWide" />
+            <slot v-if="expanded.includes(tableRow<T>(row).symbol)" name="detail" :row="tableRow<T>(row)" :variant="'table'" :wide="isWide" :columns="columnWidths" />
           </template>
         </el-table-column>
         <el-table-column label="名稱" prop="symbol" :min-width="NAME_MIN_WIDTH">
@@ -258,7 +284,7 @@ function toggle(symbol: string, event?: MouseEvent) {
           </template>
           <template #default="{ row }">
             <NuxtLink :to="tableRow<T>(row).link" class="stock-name-link">{{ tableRow<T>(row).name }}</NuxtLink>
-            <span class="symbol-table__sub">{{ tableRow<T>(row).symbol }}{{ KIND_SUFFIX[tableRow<T>(row).kind ?? ''] ?? '' }}</span>
+            <span class="symbol-table__sub">{{ codeLine(tableRow<T>(row)) }}</span>
           </template>
         </el-table-column>
         <el-table-column
@@ -285,7 +311,7 @@ function toggle(symbol: string, event?: MouseEvent) {
           </template>
         </el-table-column>
         <!-- 每列只留一顆「明細」（2026-10-05 UI 盤點：原本每列三顆按鈕，26 檔就是 78 顆，比數字還搶眼）。 -->
-        <el-table-column v-if="slots.detail" label="明細" :min-width="DETAIL_MIN_WIDTH" label-class-name="symbol-table__detail-head">
+        <el-table-column v-if="slots.detail" label="明細" align="right" :min-width="DETAIL_MIN_WIDTH" label-class-name="symbol-table__detail-head">
           <template #default="{ row }">
             <!-- 念出來的名稱＝看得到的字＋股票名（WCAG 2.5.3），狀態交給 aria-expanded -->
             <el-button text type="primary" :aria-expanded="expanded.includes(tableRow<T>(row).symbol)" @click="toggle(tableRow<T>(row).symbol)">
@@ -321,22 +347,22 @@ function toggle(symbol: string, event?: MouseEvent) {
       <li v-for="row in sortedRows" v-else :key="row.symbol" class="app-card symbol-table__card holdings-card">
         <div class="symbol-table__name">
           <NuxtLink :to="row.link" class="stock-name-link">{{ row.name }}</NuxtLink>
-          <span class="symbol-table__code">{{ row.symbol }}{{ KIND_SUFFIX[row.kind ?? ''] ?? '' }}</span>
+          <span class="symbol-table__code">{{ codeLine(row) }}</span>
         </div>
         <dl v-if="summaryColumns.length" class="holdings-card__rows">
           <div v-for="column in summaryColumns" :key="column.key" class="holdings-card__row">
             <dt>{{ column.label }}</dt>
-            <dd :class="toneClass(column, row)">{{ (column.cardText ?? column.text)(row) }}</dd>
+            <dd :class="toneClass(column, row)">{{ cardText(column, row) }}</dd>
           </div>
         </dl>
         <div v-if="slots.detail && expanded.includes(row.symbol)" class="symbol-table__more">
-          <dl v-if="detailColumns.length" class="holdings-card__rows">
-            <div v-for="column in detailColumns" :key="column.key" class="holdings-card__row">
+          <dl v-if="detailColumns(row).length" class="holdings-card__rows">
+            <div v-for="column in detailColumns(row)" :key="column.key" class="holdings-card__row">
               <dt>{{ column.label }}</dt>
-              <dd :class="toneClass(column, row)">{{ (column.cardText ?? column.text)(row) }}</dd>
+              <dd :class="toneClass(column, row)">{{ cardText(column, row) }}</dd>
             </div>
           </dl>
-          <slot name="detail" :row="row" :variant="'card'" :wide="false" />
+          <slot name="detail" :row="row" :variant="'card'" :wide="false" :columns="[]" />
         </div>
         <el-button v-if="slots.detail" text type="primary" class="symbol-table__toggle" :aria-expanded="expanded.includes(row.symbol)" @click="toggle(row.symbol, $event)">
           {{ expanded.includes(row.symbol) ? toggleLabels[1] : toggleLabels[0] }}<span class="visually-hidden">：{{ row.label }}</span>
@@ -440,7 +466,8 @@ function toggle(symbol: string, event?: MouseEvent) {
   overflow-wrap: break-word;
 }
 
-.symbol-table__skeleton .symbol-table__skeleton-num {
+.symbol-table__skeleton .symbol-table__skeleton-num,
+.symbol-table__skeleton td:last-child:not(.symbol-table__skeleton-num) {
   text-align: right;
 }
 
@@ -465,6 +492,21 @@ function toggle(symbol: string, event?: MouseEvent) {
    的內距，加上明細區塊自己的圓角與底色，看起來像表格裡又浮著一個盒子。內距歸零，由明細區塊自己決定留白。 */
 .view-table :deep(.el-table__expanded-cell) {
   padding: 0;
+}
+
+/* 全站表格的樣子（main.css）：表頭對齊底部、名稱離邊 16px（第一欄是 1px 看不見的展開欄，名稱是第二欄）。「明細」靠右，跟展開的圖示、
+   按鈕切齊（2026-12-24，使用者：「這個表格元件的風格請一致，他現在看起來是拼裝的」） */
+.view-table :deep(.el-table__header th.el-table__cell) {
+  vertical-align: bottom;
+}
+
+.view-table :deep(.symbol-table__expand-col + .el-table__cell .cell) {
+  padding-left: 15px;
+}
+
+.view-table :deep(.el-table__row td:last-child .el-button),
+.symbol-table__skeleton td:last-child .el-button {
+  padding-inline: 0;
 }
 
 .view-table :deep(td.symbol-table__expand-col .cell) {
@@ -524,13 +566,16 @@ function toggle(symbol: string, event?: MouseEvent) {
 
 /* 所有數字一種排法：名稱靠左、數字靠右，一列一項——.holdings-card__rows（main.css）；欄名灰字、數字粗體同指標卡片 */
 
-/* 展開的部分：一條分隔線之後接著列下去（股數、預估年股利，再來是明細面板的平均成本…），列與列之間跟上面一樣 4px */
+/* 展開的部分接著上面的數字列下去，列與列之間一樣 4px，中間不畫線（2026-12-24）；交易紀錄自己上面有一條 */
 .symbol-table__more {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-top: 12px;
-  border-top: 1px solid var(--app-divider);
+  gap: 12px;
+  margin-top: -4px;
+}
+
+.symbol-table__openable :deep(.el-table__row) {
+  cursor: pointer;
 }
 
 /* 表頭黏在頁首下面，同篩選與指標檢視的表格（SharedMetricTable 的 sticky；2026-11-14，使用者：「為什麼股票篩選表格可以貼頂表頭 但是
@@ -551,7 +596,7 @@ function toggle(symbol: string, event?: MouseEvent) {
 
 /* 表格或卡片跟全站的表格同一條斷點（使用者 2026-11-14：「「損益」和「指標」我認為可以用同樣斷點，是要去調整設計來配合斷點比較正常」）：
    這一塊寬 720 起是表格，同 SharedMetricTable 換成卡片的門檻：持股的指標檢視在這一塊同樣 720 時切（2026-11-14 量的）。
-   設計配合這條：持股總覽的市值與股數併成兩行（見 under），預估年股利夠寬才有，min-width 加總 名稱 140＋市值 84（寫萬）＋損益 150
+   設計配合這條：持股總覽的市值與總成本、未實現與已實現損益各併成兩行（見 under），股數在代號後面，預估年股利夠寬才有，min-width 加總 名稱 140＋市值 84（寫萬）＋損益 150
   ＋報酬率 118＋今日漲跌 104＋明細 110＋展開欄 1＝707，720 寬扣表格框線 2 還放得下、不左右捲（使用者 2026-10-05：「a11y 要求放大 200%
    也不可以跑版」）。已實現損益用同一條。
    卡片是基本樣式：手機、不支援容器查詢的舊瀏覽器都是卡片 */

@@ -86,6 +86,7 @@ const baseRows = computed(() => holdings.value.map((holding) => {
     name: entry?.name ?? holding.symbol,
     label: symbolLabel(holding.symbol),
     kind: entry?.kind ?? 'common',
+    sub: `${groupThousands(holding.quantity)} 股`,
     link: entry ? routeFor(entry) : securityPath(holding.symbol),
     input,
     figures: holdingRowFigures(input),
@@ -193,23 +194,32 @@ const pnlPctOf = (figures: HoldingRowFigures) => (withDividends.value ? figures.
 const pnlLabel = computed(() => (withDividends.value ? '含息損益' : '未實現損益'))
 const pnlPctLabel = computed(() => (withDividends.value ? '含息報酬率' : '報酬率'))
 
-// 明細表的數字欄。卡片上一眼看到市值與未實現損益（帶報酬率），展開後才看到股數與預估年股利。表格裡股數在市值下面（under，2026-11-14
-//「合併成兩行的格子」）；損益、報酬率、今日漲跌各一欄（2026-11-19，使用者：「我主要希望把報酬率與損益拆開」；2026-12-24：「持股明細電腦版的報酬率與今日漲跌
+// 明細表的數字欄。卡片上一眼看到市值與未實現損益（帶報酬率），展開後接著看到其他數字（收盤價、平均成本、總成本…），再來才是交易。
+// 表格裡上下是一對（under，2026-11-14「合併成兩行的格子」）：收盤價／平均成本、市值／總成本、未實現／已實現損益（2026-12-24，使用者看設計圖選丙：
+//「總成本放進上面那張表」，展開之後只剩交易）；股數在代號後面。沒賣過的不寫已實現損益；損益、報酬率、今日漲跌各一欄（2026-11-19，使用者：「我主要希望把報酬率與損益拆開」；2026-12-24：「持股明細電腦版的報酬率與今日漲跌
 // 不要疊再一起」，11-26 起今日漲跌在報酬率下面一行）。720 寬的表格（跟指標檢視同一條斷點）放不下全部，所以預估年股利夠寬才有（wide），
-// 窄的在明細裡，同收盤價與平均成本；股數也沒有位置自己一欄。欄寬照量到的最寬數字（16px）：損益 150 放得下「▲ +60,600,000 元」、
+// 窄的在明細裡，同收盤價與平均成本。欄寬照量到的最寬數字（16px）：損益 150 放得下「▲ +60,600,000 元」、
 // 報酬率 118 放得下表頭「含息報酬率」一行與「+1011.11%」、今日漲跌 104（收盤還沒更新的日期在下面一行小字）、預估年股利 96 放得下七位數。
 // 放不下時 el-table 會在數字中間折行。
 // 市值寫萬／億（2026-11-19，使用者看設計圖選 F1）：同篩選頁的市值欄，4 位有效數字（8,700萬、7.404萬），排序照精確的數字。
-// 欄寬 84：最寬的是下面一行的股數「1,234,567」（14px 約 59px）
 // 收盤價與平均成本（2026-12-21，使用者：「持股明細 損益的部分 可以看到平均持股成本 與 當天 收盤價嗎?」「我容許手機版本與電腦版本欄位顯示數量不同」，
 // 看了設計圖「都按照建議實作」：電腦甲、手機甲）：名稱後面一格兩行，上面收盤價、下面平均成本，都寫到小數 2 位好比大小；表格 899 寬起才有（wide），
-// 窄的表格與卡片照舊在明細裡。收盤價是算市值的那一個（最近有成交那天）；平均成本只算成本已知的股數，幾股成本不明寫在明細
+// 窄的表格與卡片在明細的「現在持有」。收盤價是算市值的那一個（最近有成交那天）；平均成本、總成本只算成本已知的股數，幾股成本不明也寫在那一列
 const closePrice = (row: HoldingRow) => (row.figures.marketValue === null ? null : row.input.price ?? null)
+const priceText = (row: HoldingRow) => (closePrice(row) === null ? '－' : groupThousands(closePrice(row)!))
+// 平均成本只算成本已知的股數；有成本不明的股數時照實寫出來，不讓人以為均價涵蓋全部股數
+function averageCostText({ holding }: HoldingRow): string {
+  if (holding.averageCost === null) return '不明'
+  const text = groupThousands(holding.averageCost)
+  return holding.costUnknownQuantity > 0 ? `${text}（另 ${groupThousands(holding.costUnknownQuantity)} 股成本不明）` : text
+}
+const dividendText = (row: HoldingRow) => (row.figures.annualDividend === null ? '－' : `${money(row.figures.annualDividend)} 元`)
 const columns = computed<HoldingsSymbolColumn<HoldingRow>[]>(() => [
-  { key: 'price', label: '收盤價', minWidth: 96, wide: true, text: row => (closePrice(row) === null ? '－' : groupThousands(closePrice(row)!.toFixed(2))), sortValue: closePrice },
-  { key: 'averageCost', label: '平均成本', minWidth: 96, wide: true, under: 'price', text: row => (row.holding.averageCost === null ? '成本不明' : groupThousands(row.holding.averageCost.toFixed(2))), sortValue: row => row.holding.averageCost },
-  { key: 'quantity', label: '股數', minWidth: 100, card: 'detail', under: 'marketValue', text: row => groupThousands(row.holding.quantity), sortValue: row => row.holding.quantity },
+  { key: 'price', label: '收盤價', minWidth: 96, wide: true, card: 'detail', cardText: priceText, text: row => (closePrice(row) === null ? '－' : groupThousands(closePrice(row)!.toFixed(2))), sortValue: closePrice },
+  { key: 'averageCost', label: '平均成本', minWidth: 96, wide: true, under: 'price', card: 'detail', cardText: averageCostText, text: row => (row.holding.averageCost === null ? '成本不明' : groupThousands(row.holding.averageCost.toFixed(2))), sortValue: row => row.holding.averageCost },
+  { key: 'quantity', label: '股數', minWidth: 100, hidden: true, text: row => groupThousands(row.holding.quantity), sortValue: row => row.holding.quantity },
   { key: 'marketValue', label: '市值', minWidth: 84, card: 'summary', text: row => row.figures.marketValue === null ? '－' : formatSignificantDigits(row.figures.marketValue, 4), sortValue: row => row.figures.marketValue },
+  { key: 'totalCost', label: '總成本', minWidth: 84, under: 'marketValue', card: 'detail', cardText: row => (row.holding.averageCost === null ? '不明' : `${money(row.holding.totalCost)} 元`), text: row => (row.holding.averageCost === null ? '不明' : formatSignificantDigits(row.holding.totalCost, 4)), sortValue: row => (row.holding.averageCost === null ? null : row.holding.totalCost) },
   {
     key: 'pnl', label: pnlLabel.value, minWidth: 150, card: 'summary',
     text: row => signedMoney(pnlOf(row.figures)),
@@ -219,6 +229,12 @@ const columns = computed<HoldingsSymbolColumn<HoldingRow>[]>(() => [
       const pnl = pnlOf(row.figures)
       return pnl === null ? null : Math.round(pnl)
     }
+  },
+  {
+    key: 'realized', label: '已實現損益', minWidth: 150, under: 'pnl', card: 'detail',
+    text: row => (row.holding.realizedProfitLoss ? signedMoney(row.holding.realizedProfitLoss) : ''),
+    sortValue: row => row.holding.realizedProfitLoss,
+    tone: row => Math.round(row.holding.realizedProfitLoss)
   },
   {
     key: 'pnlPct', label: pnlPctLabel.value, minWidth: 118,
@@ -315,12 +331,6 @@ function metricSections(loading: boolean) {
 }
 
 // 平均成本只算成本已知的股數；有成本不明的股數時照實寫出來，不讓人以為均價涵蓋全部股數
-function averageCostText(holding: Holding): string {
-  if (holding.averageCost === null) return '成本不明'
-  const text = groupThousands(holding.averageCost)
-  return holding.costUnknownQuantity > 0 ? `${text}（另 ${groupThousands(holding.costUnknownQuantity)} 股成本不明）` : text
-}
-
 function clearEverything() {
   expanded.value = []
   clearAll()
@@ -340,7 +350,7 @@ watch(importVisible, (open) => { if (open) importAccountId.value = defaultAccoun
 // ---- 匯出 CSV（2026-12-08，使用者：「持股明細 可以匯出為csv檔案嗎」，選「畫面是哪個就匯哪個」、免費版也能用）----
 // 損益：畫面的排序與欄，數字是原始值（市值不寫萬、億），表頭帶單位，加上平均成本；指標：每一類一段（同畫面），多類時段落前一列寫類別、段落之間空一列。
 // 全部帳戶的持股是跨帳戶加總、沒有帳戶這一欄，帳戶寫在檔名。檔案在瀏覽器裡產生（toCsv），不經過伺服器
-const PNL_UNITS: Record<string, string> = { price: '元', marketValue: '元', pnl: '元', pnlPct: '%', dayChange: '%', annualDividend: '元' }
+const PNL_UNITS: Record<string, string> = { price: '元', marketValue: '元', totalCost: '元', realized: '元', pnl: '元', pnlPct: '%', dayChange: '%', annualDividend: '元' }
 // 算出來的比率與金額帶浮點尾數（今日漲跌 2.0408163265306145）：百分比留 4 位、金額 2 位；股數照原數
 const csvNumber = (value: number | string | null, unit: string | undefined) => (typeof value !== 'number' || !unit ? value : Number(value.toFixed(unit === '%' ? 4 : 2)))
 function exportMatrix(): SheetCopyValue[][] {
@@ -464,6 +474,13 @@ function openEditTransaction(transaction: Transaction) {
   notice.value = ''
   dialogVisible.value = true
   nextTick(() => formRef.value?.clearValidate())
+}
+
+function removeEditing() {
+  const transaction = editing.value
+  if (!transaction) return
+  dialogVisible.value = false
+  removeTransaction(transaction, ledgerEntryLabel(transaction, symbolLabel(transaction.symbol)))
 }
 
 async function submit() {
@@ -611,21 +628,19 @@ async function submit() {
             :toggle-labels="['明細', '收合']"
             @open="loadTransactions"
           >
-            <template #detail="{ row, variant, wide }">
-              <HoldingsDetailPanel
+            <template #detail="{ row, variant, wide, columns: widths }">
+              <HoldingsLedger
                 :variant="variant"
+                :columns="widths"
                 :holding="row.holding"
-                :average-cost="wide ? null : averageCostText(row.holding)"
-                :price="wide ? null : row.figures.marketValue === null ? '－' : groupThousands(row.input.price!)"
-                :annual-dividend="wide || variant === 'card' ? null : row.figures.annualDividend === null ? '－' : `${money(row.figures.annualDividend)} 元`"
+                :facts="wide ? [] : [{ label: '收盤價', value: priceText(row) }, { label: '預估年股利', value: dividendText(row) }]"
                 :label="row.label"
                 :entries="transactions[row.symbol]"
-                :symbol-label="symbolLabel"
+                :reload="() => loadTransactions(row.symbol)"
                 @record="openRecord(row.symbol)"
                 @remove-holding="removeHolding(row.holding, row.label)"
-                :reload="() => loadTransactions(row.symbol)"
                 @edit="openEditTransaction"
-                @remove-transaction="removeTransaction"
+                @remove="removeTransaction"
               />
             </template>
           </HoldingsSymbolTable>
@@ -755,6 +770,8 @@ async function submit() {
           </el-form-item>
         </el-form>
         <template #footer>
+          <!-- 手機的交易紀錄放不下刪除那顆（2026-12-24），在這裡刪；一樣延後送出、可以復原 -->
+          <el-button v-if="editing" type="danger" text size="large" class="holdings-form__remove" @click="removeEditing">刪除這一筆</el-button>
           <el-button size="large" @click="dialogVisible = false">取消</el-button>
           <el-button type="primary" size="large" :loading="saving" @click="submit">儲存</el-button>
         </template>
@@ -1111,6 +1128,13 @@ async function submit() {
 
 .holdings-form__notice {
   margin-bottom: 16px;
+}
+
+/* 刪除這一筆在按鈕列的最左邊，離儲存遠一點；字貼齊表單左緣 */
+.holdings-form__remove {
+  float: left;
+  margin-left: -8px;
+  padding-inline: 8px;
 }
 
 .holdings-form__full {

@@ -1,6 +1,6 @@
 // 持股明細的兩種檢視（2026-11-14，使用者：「持股管理 也要有地方可以切換顯示的欄位，共用欄位設定」，看過設計圖選方案 A：「A很好，請這樣做」）：
 //   - 標題列有「損益／指標」切換與傳給朋友；選了哪一個記在 cookie，重新整理還是那一個
-//   - 損益：一張持股表、全部類別一起；寬螢幕名稱下面一行是代號與類別（00878・ETF），「明細」是無框文字鈕；市值下面是股數
+//   - 損益：一張持股表、全部類別一起；寬螢幕名稱下面一行是代號與股數（00878・1,000 股），「明細」是無框文字鈕；市值下面是總成本、未實現損益下面是已實現損益
 //     （2026-11-14「合併成兩行的格子」），損益、報酬率、今日漲跌各一欄（2026-12-24「不要疊在一起」）；這個檢視不問指標（不呼叫 /etf-screener）
 //   - 損益與指標同一條斷點（使用者：「「損益」和「指標」我認為可以用同樣斷點」）：持股明細這一塊 722 起兩個都是表格、721 兩個都是卡片（表格本身在卡片框線裡滿 720，2026-12-06）；
 //     722 的損益表也放得下、不左右捲
@@ -43,7 +43,7 @@ const newState = symbols => ({
   delayMs: 0
 })
 const holding = symbol => ({ symbol, quantity: 1000, costUnknownQuantity: 0, averageCost: 50, totalCost: 50000, realizedProfitLoss: 0, close: 100, tradeDate: '2026-11-13', dayClose: 100, dayCloseTradeDate: '2026-11-13', priceChange: 2 })
-const tx = symbol => ({ id: `t-${symbol}`, portfolioId: 'p-a', symbol, action: 'BUY', quantity: 1000, price: '50', fee: '20', tax: '0', tradeDate: '2024-01-12', note: null, source: null, externalRef: null, importId: null, costUnknown: false })
+const tx = symbol => ({ id: `t-${symbol}`, portfolioId: 'p-a', symbol, action: 'BUY', quantity: 1000, price: 50, fee: 20, tax: 0, tradeDate: '2024-01-12', note: null, source: null, externalRef: null, importId: null, costUnknown: false })
 
 const mock = (ctx, state) => ctx.route('**/*', async (route) => {
   const req = route.request(); const url = new URL(req.url()); const p = url.pathname; const m = req.method()
@@ -129,9 +129,9 @@ const saveWithout = async (page, section, column) => {
   await dialog.getByRole('button', { name: '儲存' }).click()
   await page.waitForTimeout(2000)
 }
-// 2026-11-19 報酬率自己一欄（「我主要希望把報酬率與損益拆開」）；股數在市值下面，今日漲跌自己一欄（2026-12-24）
+// 2026-11-19 報酬率自己一欄（「我主要希望把報酬率與損益拆開」）；2026-12-24 今日漲跌自己一欄；總成本在市值下面、已實現損益在未實現損益下面，股數在代號後面（使用者選丙）
 // 表格 899 寬起名稱後面多一格收盤價／平均成本（2026-12-21，使用者「都按照建議實作」）；1440 的表格 1145 寬
-const HOLDING_HEADERS = ['名稱', '收盤價', '平均成本', '市值', '股數', '未實現損益', '報酬率', '今日漲跌', '預估年股利']
+const HOLDING_HEADERS = ['名稱', '收盤價', '平均成本', '市值', '總成本', '未實現損益', '已實現損益', '報酬率', '今日漲跌', '預估年股利']
 // 表頭黏在頁首下面，同篩選（2026-11-14「為什麼股票篩選表格可以貼頂表頭 但是 持股明細表格沒有貼頂」）：捲到表格裡 40px，量表頭離頁首下緣多遠。
 // 量的時候視窗矮一點：四檔的頁面在 900 高時捲不到那麼深
 const stuckGap = async (page, selector) => {
@@ -160,7 +160,7 @@ console.log('損益（1440，預設）')
   const headers = await pnlHeaders(page)
   check(HOLDING_HEADERS.every((header, i) => headers[i] === header), `持股的欄：${headers.join(',')}`)
   const subs = await page.locator('.view-table .el-table__body .symbol-table__sub').allInnerTexts()
-  check(['2330', '0050・ETF', '00878・ETF', '2881A・特別股'].every(text => subs.includes(text)), `名稱下面是代號與類別：${subs.join('、')}`)
+  check(['2330', '0050', '00878', '2881A'].every(code => subs.includes(`${code}・1,000 股`)), `名稱下面是代號與股數：${subs.join('、')}`)
   check(await page.locator('.view-table .el-tag').count() === 0, '表格裡不再有類別標籤')
   check(await page.locator('.view-table .el-table__body td .el-button.is-text[aria-expanded]').count() === 4, '「明細」是無框文字鈕')
   // 名稱後面那一格：收盤價在上、平均成本在下，都寫到小數 2 位；表格寫了，展開的明細就不再列這兩個（td 0 是隱藏的展開欄）
@@ -168,17 +168,28 @@ console.log('損益（1440，預設）')
   const priceCell = (await topRow.locator('td').nth(2).innerText()).replace(/\s+/g, ' ').trim()
   check(priceCell === '100.00 50.00', `收盤價在上、平均成本在下，小數 2 位（${priceCell}）`)
   await topRow.getByRole('button', { name: /明細/ }).click()
-  // 讀屏器（2026-12-22）：持股與展開的交易紀錄，資料那張表都有名字、欄名、列標題（useElTableA11y）
-  await page.locator('.view-table .ledger__table tbody tr').first().waitFor({ timeout: 10000 }).catch(() => {})
+  // 讀屏器（2026-12-22）：資料那張表有名字、欄名、列標題（useElTableA11y）；展開的交易紀錄是一般的表格
+  await page.locator('.view-table .ledger tbody tr').first().waitFor({ timeout: 10000 }).catch(() => {})
   const readable = await page.locator('.view-table .el-table').evaluateAll(tables => tables.map((table) => {
     const body = table.querySelector('.el-table__body')
     const names = [...body.tHead?.rows[0].cells ?? []].map(th => th.textContent)
     return { label: body.getAttribute('aria-label'), names, ok: names.every(Boolean) && names.length === table.querySelector('.el-table__header').rows[0].cells.length && [...body.tBodies[0].rows].filter(row => row.cells.length === names.length).every(row => [...row.cells].some(cell => cell.getAttribute('role') === 'rowheader')) }
   }))
-  check(readable.map(table => table.label).join('、') === '持股、交易紀錄' && readable.every(table => table.ok), `讀屏器：兩張表都有名字、欄名、列標題（${JSON.stringify(readable)}）`)
+  check(readable.map(table => table.label).join('、') === '持股' && readable.every(table => table.ok), `讀屏器：表格有名字、欄名、列標題（${JSON.stringify(readable)}）`)
   await page.waitForTimeout(500)
-  const facts = await page.locator('.view-table .detail__facts dt').allInnerTexts()
-  check(facts.length > 0 && !facts.includes('平均成本') && !facts.includes('收盤價'), `展開的明細不再列這兩個（${facts.join('、')}）`)
+  // 展開只有交易（總成本這些在上面那張表），數字排在上面同一欄底下
+  const ledger = await page.locator('.view-table .ledger').evaluate((el) => {
+    const rights = cells => [...cells].map(cell => Math.round(cell.getBoundingClientRect().right))
+    return { text: el.innerText.replace(/\s+/g, ' '), own: rights(el.querySelectorAll('thead th')), above: rights([...document.querySelectorAll('.view-table .el-table__header thead th')].slice(1, 5)) }
+  })
+  check(ledger.text.includes('1 筆交易 成交價 股數 費稅') && !ledger.text.includes('現在持有'), `展開只有交易（${ledger.text}）`)
+  check(ledger.own.every((right, i) => Math.abs(right - ledger.above[i]) <= 1), `交易的欄跟上面同寬（${ledger.own.join('、')}／${ledger.above.join('、')}）`)
+  // 整列點下去也能收合
+  await topRow.locator('td').nth(4).click()
+  await page.waitForTimeout(400)
+  check(await page.locator('.view-table .ledger').count() === 0, '點持股那一列就收合')
+  await topRow.locator('td').nth(4).click()
+  await page.waitForTimeout(400)
   await topRow.getByRole('button', { name: /收合/ }).click()
   // 最後一列沒有底線（全站表格），少 1px，不算
   const heights = await page.locator('.view-table .el-table__body tr.el-table__row').evaluateAll(rows => rows.slice(0, -1).map(row => Math.round(row.getBoundingClientRect().height)))
@@ -289,10 +300,10 @@ console.log('匯出 CSV（1440）')
   const pnlLines = pnl.text.replace(/^\uFEFF/, '').split('\r\n')
   check(pnl.text.startsWith('\uFEFF'), 'CSV 開頭有 BOM（Excel 才認得 UTF-8）')
   check(/^持股明細（損益）_.+_\d{4}-\d{2}-\d{2}\.csv$/.test(pnl.name), `檔名寫檢視、帳戶、日期：${pnl.name}`)
-  check(pnlLines[0].startsWith('代號,名稱,類別,平均成本（元）,收盤價（元）,股數,市值（元）,'), `損益的表頭照畫面的欄、帶單位：${pnlLines[0]}`)
+  check(pnlLines[0].startsWith('代號,名稱,類別,平均成本（元）,收盤價（元）,股數,市值（元）,總成本（元）,'), `損益的表頭照畫面的欄、帶單位：${pnlLines[0]}`)
   check(pnlLines.length === 1 + MIXED.length, `一檔一列（${pnlLines.length - 1} 列）`)
   const tsmc = pnlLines.find(line => line.startsWith('2330,'))
-  check(!!tsmc && tsmc.startsWith('2330,台積電,普通股,50,100,1000,100000,'), `數字是原始值，不寫萬、億：${tsmc}`)
+  check(!!tsmc && tsmc.startsWith('2330,台積電,普通股,50,100,1000,100000,50000,'), `數字是原始值，不寫萬、億：${tsmc}`)
   await page.getByRole('radio', { name: '指標' }).click({ force: true })
   await settled(page)
   const metrics = await exportFile()
@@ -336,7 +347,7 @@ console.log('損益與指標同一條斷點（持股明細這一塊 722）')
         await fitTo(page, width)
         const cut = await page.evaluate(() => {
           const right = document.querySelector('.view-table').getBoundingClientRect().right
-          const buttons = [...document.querySelectorAll('.view-table .ledger__actions button')].filter(button => button.offsetParent)
+          const buttons = [...document.querySelectorAll('.view-table .ledger__tools button')].filter(button => button.offsetParent)
           return { shown: buttons.length, cut: buttons.filter(button => button.getBoundingClientRect().right > right).length }
         })
         check(cut.shown === 2 && cut.cut === 0, `pnl：${width} 展開後的編輯、刪除都看得到（${cut.shown} 顆、切掉 ${cut.cut}）`)

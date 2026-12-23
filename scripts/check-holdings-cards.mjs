@@ -1,9 +1,10 @@
 // 持股的手機卡片（HoldingsSymbolTable 的 view-card，2026-10-20 改版，使用者：「不展開還好，一展開看起來有夠髒」「明細按鈕放在右上角
 // 不太順，放在下面反而比較合理」）：
 //   - 開關是卡片的頁尾：最後一個元素、整張卡片寬；展開的內容長在它上面
-//   - 數字一種排法：卡片的列、明細面板（HoldingsDetailPanel card）、交易紀錄（HoldingsLedger 清單）的數字右緣切齊
+//   - 數字一種排法：卡片的列右緣切齊，交易紀錄的股數、成交價各自切齊一欄（2026-12-24）；點一筆開編輯，刪除在編輯視窗左下；
+//     系統記的列沒有箭頭、放說明圖示
 //   - 看完長明細才按收合，卡片要捲回看得到的地方（不躲在頁首底下）
-//   - 已實現損益頁：「賣出（期間內）」不會被切成兩半；最後一筆不跟頁尾疊兩條線；報酬率（已實現損益 ÷ costBasis）在卡片與答句上
+//   - 已實現損益頁：「賣出（期間內）」不會被切成兩半；報酬率（已實現損益 ÷ costBasis）在卡片與答句上
 //   - 沒有橫向捲動、axe 0
 //   - 記一筆交易（2026-11-10，使用者：「手機版的 記一筆交易跑版了」）：交易日期的外框跟裡面的框一樣高（不伸出去蓋住下一行）、跟其他欄一樣寬；
 //     日期面板的箭頭跟年月字同一列，320 寬也放得下。預設日期是最近一個交易日（同一天，「由系統自動設定為最近一個交易日就好」），
@@ -20,7 +21,7 @@ const dir = process.env.DIR
 let failures = 0
 const check = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
 
-const tx = (id, symbol, action, quantity, price, tradeDate, note = null) => ({ id, portfolioId: 'p-a', symbol, action, quantity, price, fee: '20', tax: action === 'SELL' ? '150' : '0', tradeDate, note, source: null, externalRef: null, importId: null, costUnknown: false })
+const tx = (id, symbol, action, quantity, price, tradeDate, note = null) => ({ id, portfolioId: 'p-a', symbol, action, quantity, price, fee: 20, tax: action === 'SELL' ? 150 : 0, tradeDate, note, source: null, externalRef: null, importId: null, costUnknown: false })
 // 2330 的紀錄夠多，展開後比 700px 的畫面高——收合時卡片頂已經捲出畫面
 const transactions = {
   2330: [tx('t1', '2330', 'SELL', 500, '1050', '2026-06-20'), ...Array.from({ length: 8 }, (_, i) => tx(`b${i}`, '2330', 'BUY', 100, String(500 + i * 10), `2024-0${i + 1}-12`, i === 0 ? '第一次買' : null))],
@@ -39,7 +40,7 @@ const mock = async (ctx) => {
     const req = route.request(); const url = new URL(req.url()); const p = url.pathname; const m = req.method()
     if (p === '/api/cached/market/calendar') return route.fulfill({ json: { dates: calendarDates, coverage: { from: `${taipeiToday.slice(0, 4)}-01-01`, to: `${taipeiToday.slice(0, 4)}-12-31` } } })
     if (p === '/api/core/portfolios' && m === 'GET') return route.fulfill({ json: { portfolios: [{ id: 'p-a', name: '元大', brokerCode: null, position: 0, createdAt: '2026-10-01T00:00:00Z' }] } })
-    if (p === '/api/core/holdings' && m === 'GET') return route.fulfill({ json: { holdings: [{ symbol: '2330', quantity: 300, costUnknownQuantity: 0, averageCost: '660.0000', totalCost: '198000', realizedProfitLoss: '230000', close: '100', tradeDate: '2026-10-16', dayClose: '100', dayCloseTradeDate: '2026-10-16', priceChange: '2' }, { symbol: '0056', quantity: 2000, costUnknownQuantity: 0, averageCost: '36.5100', totalCost: '73020', realizedProfitLoss: '0', close: '100', tradeDate: '2026-10-16', dayClose: '100', dayCloseTradeDate: '2026-10-16', priceChange: '2' }] } })
+    if (p === '/api/core/holdings' && m === 'GET') return route.fulfill({ json: { holdings: [{ symbol: '2330', quantity: 300, costUnknownQuantity: 0, averageCost: 660, totalCost: 198000, realizedProfitLoss: 230000, close: 100, tradeDate: '2026-10-16', dayClose: 100, dayCloseTradeDate: '2026-10-16', priceChange: 2 }, { symbol: '0056', quantity: 2000, costUnknownQuantity: 0, averageCost: 36.51, totalCost: 73020, realizedProfitLoss: 0, close: 100, tradeDate: '2026-10-16', dayClose: 100, dayCloseTradeDate: '2026-10-16', priceChange: 2 }] } })
     if (p === '/api/core/transactions' && m === 'GET') return route.fulfill({ json: { transactions: transactions[url.searchParams.get('symbol')] ?? [] } })
     if (p === '/api/core/shares' && m === 'GET') return route.fulfill({ json: { shares: [] } })
     if (p === '/api/core/holdings/realized' && m === 'GET') return route.fulfill({ json: { from: null, to: null, symbols: [{ symbol: '2330', realizedProfitLoss: '230000', costBasis: '294830', excludedSellCount: 0, excludedShares: 0 }], tradeStats: { sellCount: 1, winCount: 1, lossCount: 0, winRate: '1', averageWin: '230000', averageLoss: null, profitFactor: null, averageHoldingDays: '700' }, totalRealizedProfitLoss: '230000', totalCostBasis: '294830', excludedSellCount: 0, excludedShares: 0 } })
@@ -81,8 +82,17 @@ if (dir) await page.locator('.symbol-table__cards').screenshot({ path: `${dir}/c
 await toggle.click(); await page.waitForTimeout(1500)
 state = await foot()
 check(state.last && state.expanded === 'true', '展開：明細還在最底下（內容長在它上面），aria-expanded=true')
-const rights = await card.evaluate(el => [...el.querySelectorAll('.holdings-card__row dd, .detail__facts dd, .ledger__end')].map(node => Math.round(node.getBoundingClientRect().right)))
-check(rights.length >= 10 && new Set(rights).size === 1, `卡片的列、明細、交易紀錄的數字右緣切齊（${[...new Set(rights)].join('／')}，${rights.length} 個）`)
+const rights = await card.evaluate(el => [...el.querySelectorAll('.holdings-card__row dd')].map(node => Math.round(node.getBoundingClientRect().right)))
+check(rights.length >= 5 && new Set(rights).size === 1, `卡片的列數字右緣切齊（${[...new Set(rights)].join('／')}，${rights.length} 個）`)
+const ledgerText = (await card.locator('.ledger').innerText()).replace(/\s+/g, ' ')
+check(ledgerText.includes('9 筆交易 股數 成交價') && !/現在持有|已經賣出/.test(ledgerText), `下面只有交易（${ledgerText.slice(0, 40)}…）`)
+const cardText = (await card.innerText()).replace(/\s+/g, ' ')
+check(cardText.startsWith('台積電 2330・300 股') && cardText.includes('平均成本 660 總成本 198,000 元 已實現損益 ▲ +230,000 元'), `股數在代號後面，成本與已實現損益在上面那一串（${cardText.slice(0, 150)}）`)
+// 點一筆就開那一筆的編輯，刪除在視窗的左下角；不改就關掉
+await card.locator('.ledger tbody tr').first().click(); await page.waitForTimeout(800)
+const editDialog = page.getByRole('dialog', { name: '編輯交易' })
+check(await editDialog.isVisible() && await editDialog.getByRole('button', { name: '刪除這一筆' }).isVisible(), '點一筆開編輯，視窗裡有「刪除這一筆」')
+await editDialog.getByRole('button', { name: '取消' }).click(); await page.waitForTimeout(600)
 check(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) === 0, '沒有橫向捲動')
 await page.mouse.move(0, 0); await page.waitForTimeout(800)
 const violations = await axe(page)
@@ -98,10 +108,14 @@ check(before < 0 && after.top >= after.header && after.bottom <= 700, `捲到底
 // 分割自動入帳的列（業務中台 source "split-event"）：寫出是哪一種、前後股數，不能改也不能刪
 const splitCard = page.locator('.symbol-table__card', { hasText: '0056' })
 await splitCard.locator('.symbol-table__toggle').click(); await page.waitForTimeout(1500)
-const ledgerRows = await splitCard.locator('.ledger__item').allInnerTexts()
-check(ledgerRows.some(text => text.includes('分割（自動）') && text.includes('1,000 → 2,000 股')), '分割列寫出類型與前後股數')
-check(ledgerRows.some(text => text.includes('面額變更（自動）') && text.includes('800 → 1,000 股')), '面額變更列寫出類型與前後股數')
-check(await splitCard.locator('.ledger__item', { hasText: '（自動）' }).getByRole('button').count() === 0, '自動入帳的列沒有編輯、刪除')
+const ledgerRows = (await splitCard.locator('.ledger tbody tr').allInnerTexts()).map(text => text.replace(/\s+/g, ' '))
+check(ledgerRows.some(text => text.includes('分割') && text.includes('1,000 → 2,000')), '分割列寫出類型與前後股數')
+check(ledgerRows.some(text => text.includes('面額變更') && text.includes('800 → 1,000')), '面額變更列寫出類型與前後股數')
+const systemRow = splitCard.locator('.ledger tbody tr', { hasText: '面額變更' })
+check(await systemRow.getByRole('button').count() === 1 && await systemRow.getByRole('button', { name: /^說明：/ }).count() === 1, '系統記的列沒有編輯、刪除，只有說明')
+await systemRow.getByRole('button', { name: /^說明：/ }).click(); await page.waitForTimeout(500)
+check(await page.getByText('系統自動記的').filter({ visible: true }).count() === 1, '點說明寫出是系統記的')
+await page.keyboard.press('Escape')
 
 console.log('已實現損益 375')
 await open('/holdings/realized')
@@ -110,9 +124,8 @@ const rcard = page.locator('.symbol-table__card', { hasText: '2330' })
 check((await rcard.innerText()).includes('▲ +230,000 元 +78.01%'), '卡片：已實現損益後面寫報酬率 +78.01%')
 check((await page.locator('.realized-page__answer').innerText()).includes('報酬率 +78.01%'), '答句寫出合計報酬率')
 await rcard.locator('.symbol-table__toggle').click(); await page.waitForTimeout(1500)
-const word = await rcard.locator('.ledger__action', { hasText: '期間內' }).evaluate(el => el.getClientRects().length)
+const word = await rcard.locator('.ledger__word', { hasText: '期間內' }).evaluate(el => el.getClientRects().length)
 check(word === 1, '「賣出（期間內）」整段在同一行')
-check(await rcard.locator('.ledger__item').last().evaluate(el => getComputedStyle(el).borderBottomWidth) === '0px', '最後一筆不畫底線（不跟頁尾的線疊在一起）')
 const realizedViolations = await axe(page)
 check(realizedViolations === '0', `axe 0（${realizedViolations}）`)
 
