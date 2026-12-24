@@ -1,0 +1,23 @@
+diff --git a/lib/core/dom.js b/lib/core/dom.js
+index 46c121c..86c2015 100644
+--- a/lib/core/dom.js
++++ b/lib/core/dom.js
+@@ -71,7 +71,8 @@ function prepareCoordMarkers(el, saved) {
+ function preparePointerTransformer(markers, saved, inverse) {
+     var transformerName = inverse ? 'invTrans' : 'trans';
+     var transformer = saved[transformerName];
+-    var oldSrcCoords = saved.srcCoords;
++    // oingg: trans and invTrans keep their own source coords; sharing one made invTrans stale after a touch (tooltip off by the scroll distance)
++    var oldSrcCoords = saved[transformerName + 'Src'];
+     var srcCoords = [];
+     var destCoords = [];
+     var oldCoordTheSame = true;
+@@ -86,7 +87,7 @@ function preparePointerTransformer(markers, saved, inverse) {
+     }
+     return (oldCoordTheSame && transformer)
+         ? transformer
+-        : (saved.srcCoords = srcCoords,
++        : (saved[transformerName + 'Src'] = srcCoords,
+             saved[transformerName] = inverse
+                 ? buildTransformer(destCoords, srcCoords)
+                 : buildTransformer(srcCoords, destCoords));

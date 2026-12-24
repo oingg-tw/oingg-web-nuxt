@@ -13,6 +13,7 @@ overrides:
 
 patchedDependencies:
   nitropack@2: e30c4fcffee0e4bf854c0f2a7714abfa48d2e59e4927876f2e881043859682d7
+  zrender@6: 7a7426718dae7f1268d4419610ddc036cc5a0b16e27819abf6f06287cba37635
 
 importers:
 
@@ -6720,7 +6721,7 @@ snapshots:
   echarts@6.1.0:
     dependencies:
       tslib: 2.3.0
-      zrender: 6.1.0
+      zrender: 6.1.0(patch_hash=7a7426718dae7f1268d4419610ddc036cc5a0b16e27819abf6f06287cba37635)
 
   ee-first@1.1.1: {}
 
@@ -8967,6 +8968,6 @@ snapshots:
   zod@4.6.7:
     optional: true
 
-  zrender@6.1.0:
+  zrender@6.1.0(patch_hash=7a7426718dae7f1268d4419610ddc036cc5a0b16e27819abf6f06287cba37635):
     dependencies:
       tslib: 2.3.0
