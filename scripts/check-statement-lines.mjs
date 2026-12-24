@@ -6,10 +6,10 @@
 // Run: node scripts/check-statement-lines.mjs
 import { STATEMENT_DEFINITIONS, buildStatementLines, statementChangePercent, statementPeriodLabel } from '../app/utils/financial-statement-rows.ts'
 import { yearAgoClause } from '../app/utils/stock-answers.ts'
-import { fixedRateText } from '../shared/utils/number-format.ts'
+import { fixedRateText, groupThousands } from '../shared/utils/number-format.ts'
 
-Object.assign(globalThis, { STATEMENT_DEFINITIONS, fixedRateText })
-const { opensFullYear, opensStatement, provenanceGroups, provenanceSourceText } = await import('../app/utils/metric-provenance-format.ts')
+Object.assign(globalThis, { STATEMENT_DEFINITIONS, fixedRateText, groupThousands, formatSignificantDigits: value => `約${value}` })
+const { formatProvenanceValue, opensFullYear, opensStatement, provenanceGroups, provenanceSourceText } = await import('../app/utils/metric-provenance-format.ts')
 
 let failures = 0
 const assert = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
@@ -141,6 +141,12 @@ for (const [role, opens, source, extra] of [
 }
 
 assert(opensFullYear({ role: '每股盈餘（2025 年年報，元）' }, false) && !opensFullYear({ role: '近四季淨利（2025 年第 4 季）' }, false) && opensFullYear({ role: '營業現金流（2025 年全年）' }, true), '年報與年度的列開全年那一份，單季的開那一季')
+console.log('計算依據的數值：一百萬以下寫完整的數字，讀者驗算得出來（2026-12-25）')
+{
+  const texts = [27988, 2113.6706, -34.7, 0.0227, 1200000, null].map(value => formatProvenanceValue({ type: 'other', value }))
+  assert(texts.join('、') === '27,988、2,113.67、−34.7、0.0227、約1200000、－', `實得 ${texts.join('、')}`)
+}
+
 console.log('計算依據分組：同一個項目的好幾期收成一組、只寫季別；分不出是哪一期的不收（2026-12-22）')
 {
   const row = (role, fiscalYear, fiscalQuarter) => ({ role, fiscalYear, fiscalQuarter, value: 1, type: 'statementField', statementType: 'incomeStatement', fieldKey: 'x' })

@@ -84,6 +84,10 @@ export function provenanceGroups(entries: MetricProvenanceEntry[], annual = fals
 }
 
 // 沒有數值寫「－」，不是 0（2026-10-21：6741 那幾季財報根本沒有存貨科目，計算過程原本寫存貨 0）
+// 一百萬以下寫完整的數字、最多兩位小數（不到 1 的四位）：讀者會拿這些數字驗算，四位有效數字把兩條均線都取成整數，相減就對不上結果，
+// 融資餘額 27,988 張也寫成 2.799萬（2026-12-25）
 export function formatProvenanceValue(item: MetricProvenanceEntry): string {
-  return item.value === null ? '－' : formatSignificantDigits(item.value * provenanceScale(item), 4)
+  if (item.value === null) return '－'
+  const value = item.value * provenanceScale(item)
+  return Math.abs(value) >= 1e6 ? formatSignificantDigits(value, 4) : groupThousands(Number(value.toFixed(Math.abs(value) < 1 ? 4 : 2)))
 }

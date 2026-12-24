@@ -17,7 +17,8 @@ function valueText(row: StockCalculation): string {
   const unit = row.options || row.unit === '%' || row.unit === '分' ? '' : (row.unit ?? '').replace('千元', '元')
   return unit ? `${text}${/\d$/.test(text) ? ' ' : ''}${unit}` : text
 }
-const nameText = (row: StockCalculation) => (/^\d+Y_/.test(row.timeframe) ? `${row.label}（${timeframeLabel(row.timeframe)}）` : row.label)
+// 「52 週」的名稱已經說了多久，不再接（1年）
+const nameText = (row: StockCalculation) => (/^\d+Y_/.test(row.timeframe) && !row.label.includes('52 週') ? `${row.label}（${timeframeLabel(row.timeframe)}）` : row.label)
 // 財報與月營收的寫是哪一期；逐日的日期在計算過程裡
 const periodText = (row: StockCalculation) => (row.fiscalYear !== null ? formatProvenancePeriod(row.fiscalYear, row.timeframe === 'FY' ? null : row.fiscalQuarter) : row.yearMonth)
 
