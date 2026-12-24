@@ -40,7 +40,7 @@ export const REPLACED_METRICS: Record<string, string> = {
 // 買進價算的）：挑選器不列，存過的條件與欄位照舊能用（型錄裡還在）。不放進上面那張表：那張表會把存過的換成右邊，3 年換 5 年意思就變了
 // 單位是「分」的分數同樣只藏（2026-11-10，使用者：「普查類似這種分數決定的 都從篩選指標中移除」，起因是三率三升：「如果用範圍也看不出來
 // 是篩選哪一個數字 畢竟他有三組」）：型錄裡 10 支全藏，用到它們的官方範本請業務中台拿掉（安全韌性、獲利品質、轉機股、成長動能，欄位範本
-// 存股與股利的 Chowder Number）。新範本等數據中台有上一輪景氣循環的完整資料再設計
+// 存股與股利的 Chowder Number）
 // 2026-11-24 官方篩選範本可以用分數了（使用者在業務中台：「開放分數型指標給新範本用」，新範本照數據中台回測第三輪）：套用後的條件照樣能看、
 // 能改範圍、能刪。挑選器：使用者同日改成「挑選器也可以，但是要請數據中臺研究是否有範圍選項可以選」，型錄裡帶 rangePresets 的那一支就放回挑選器
 //（下面的 pickerHides），設定範圍那一步可以點選（ScreenerRangeEditor）。欄位範本照舊不能用（scripts/check-replaced-metrics.mjs）
@@ -66,7 +66,7 @@ export const PICKER_UNLISTED_METRICS = ['yieldOnCost', ...SCORE_METRICS, 'foreig
 //（2026-12-21：個股輪廓新組成的週 DIF 為正、營收年增連四季 20% 以上是 0／1、單位「分」，進型錄時沒有常用範圍，照表判斷就漏進了挑選器）。
 // 有常用範圍的分數就列（11-24）：三支雙升各有一個
 // 一律不列，有常用範圍也一樣（2026-12-22，使用者：「希望三率三升從篩選型錄中移除 怎麼看怎麼怪」）。存檔裡的條件與欄位照舊畫；
-// /stock/{code}/margins 的三率三升那一段讀的是徽章，不受影響。官方篩選範本也不能用（check-replaced-metrics）
+// /stock/{code}/margins 的三率三升那一段直接讀這支指標，不受影響。官方篩選範本也不能用（check-replaced-metrics）
 export const PICKER_REMOVED_METRICS = ['threeMarginsRising']
 export const pickerHides = (metric: { key: string; unit?: string | null; rangePresets?: readonly unknown[] | null }): boolean =>
   PICKER_REMOVED_METRICS.includes(metric.key) ? true : metric.unit === '分' || SCORE_METRICS.includes(metric.key) ? !metric.rangePresets?.length : metric.key in REPLACED_METRICS || PICKER_UNLISTED_METRICS.includes(metric.key)

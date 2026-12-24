@@ -55,7 +55,7 @@ const FIXED_ROUTES = ['', ...STOCK_DOCUMENTS]
 const BANK_ONLY_ROUTES = new Set(['/net-revenue', '/net-revenue-composition', '/asset-composition', ...METRIC_PAGES.filter(page => page.bankOnly).map(page => `/${page.slug}`)])
 const BANK_SYMBOLS = new Set(['2801', '2834', '2881', '2882', '2891'])
 const ALL_ROUTES = [...FIXED_ROUTES, '/net-revenue-composition', '/asset-composition', ...registrySlugs].filter(route => !BANK_ONLY_ROUTES.has(route) || BANK_SYMBOLS.has(symbol))
-// 掛 StockMetricGuide 的路由：四個關係頁加上所有指標／徽章頁（2026-10-12）
+// 掛 StockMetricGuide 的路由：四個關係頁加上所有指標頁（2026-10-12）
 const GUIDE_ROUTES = new Set(['/audit-and-funds', '/dupont', '/cash-cycle', '/margins', '/dividend-fill', '/guarantees', '/investments', '/six-dimensions', '/cyclicality', '/ulcer-index', '/52-week-high', ...registrySlugs])
 const routeFilter = (process.env.STOCK_PAGES_ROUTES ?? '')
   .split(',')
@@ -101,8 +101,7 @@ function footerBlocks(html) {
 }
 
 // 表格標題（2026-10-13 統一，使用者：「每個表格的標題文字內容都不太一樣」，選了 caption 一律藏起來）：每張 data-ssr-table
-// 都有 visually-hidden 的 caption；包在 SharedTable 裡的，捲動區的名稱就是 caption 的開頭（徽章表的 caption 在表名後
-// 多一段給螢幕閱讀器的結構說明）。回傳不合格的說明，空陣列＝全部合格。
+// 都有 visually-hidden 的 caption；包在 SharedTable 裡的，捲動區的名稱就是 caption 的開頭。回傳不合格的說明，空陣列＝全部合格。
 function tableTitleProblems(html) {
   const text = value => value.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim()
   const problems = []
@@ -205,13 +204,7 @@ for (const route of ROUTES) {
     // clauses）; the 90 ceiling is the hard one.
     descriptionLength: ownNoindex || (cjkLength(description) >= 50 && cjkLength(description) <= 90),
     // Three question-form <h2>s for most pages — the question → answer document shape the SEO
-    // build established. The index route is the exception from 2026-09-20: four of its five
-    // sections were removed by direct instruction over that one day（是什麼公司／同業有哪些／
-    // 在全市場排第幾／常見問題）, leaving one question plus the 資料摘要與來源 appendix.
-    // It is now a single-topic page BY DECISION, not a thin one — it still server-renders the
-    // full badge table and the digest. Raising it back to 3 would mean inventing headings to
-    // satisfy a number, which is the same anti-pattern the ssrTables comment below rejects.
-    // If more sections ever return here, put this back to a flat 3.
+    // build established. If a page has fewer, that is a decision; don't invent headings to satisfy a number.
     // /metrics 同樣是決定不是變薄（2026-10-07「釘選的指標會跟著我的帳號嗎？ 這個區塊拿掉」），剩
     // 「有哪些數字可以看？」與「是哪一期的？」兩問；理由同上，不發明第三個標題。
     // 首頁（''）2026-10-18 起是指標速覽：兩問（自選指標最新是多少、是哪一期的），表格由預設釘選在伺服器端畫出來
@@ -227,7 +220,7 @@ for (const route of ROUTES) {
     ssrTables: ownNoindex || route === '/ulcer-index' || route === '/52-week-high' || (ssr.match(/<table[^>]*data-ssr-table/g) ?? []).length >= 1,
     // /dividend 原本要兩張表（每季配息＋歷年股利）；2026-10-15 改成一頁一張表（使用者：「一個指標只能留一個表」），跟其他頁同一個下限
     // 每頁恰好一個頁尾，且有免責（2026-10-11 使用者：「個股瀏覽頁面的底部希望可以統一元件去管理」，免責每頁都放）。
-    // 兩句免責都含「不代表本站對」：個股頁的那句與徽章頁的那句。資料來源那一行不強制——/metrics 是連結目錄，沒有數字就不列來源。
+    // 免責都含「不代表本站對」。資料來源那一行不強制——/metrics 是連結目錄，沒有數字就不列來源。
     footer: footerBlocks(ssrHtml).length === 1 && footerBlocks(ssrHtml)[0].includes('不代表本站對'),
     // 通則區（StockMetricGuide：定義／變大或變小／怎麼看會看錯）緊接在頁尾前面（2026-10-12「抓出來統一的是 "指標定義"
     // "怎麼看"，這邊要讓頁尾的連結有意義」）：頁尾前最後一個 h2 必須是通則區的段落。只看有通則區的路由。
@@ -236,7 +229,7 @@ for (const route of ROUTES) {
     noGuideTeaching: !/id="stock-[a-z-]+-(howto|reading)-heading"/.test(ssr),
     tableTitles: tableTitleProblems(ssr).length === 0,
     // 指標頁一圖一表（2026-10-15，使用者：「請加入測試 確保指標頁面 一圖 一表」）。圖＝SharedChartCard（個股頁的圖只能由它包，見 CLAUDE.md），
-    // 表＝不是審計的 data-ssr-table（計算依據標 data-ssr-table="audit"，2026-10-14 決定保留，不算在內）。徽章頁沒有歷年表（「徽章頁不用歷史」）。
+    // 表＝不是審計的 data-ssr-table（計算依據標 data-ssr-table="audit"，2026-10-14 決定保留，不算在內）。
     // 至多各一；有歷年表就一定要有那張圖（資料不夠畫圖的公司兩者都不出現，不算失敗）。
     oneChartOneTable: !METRIC_ROUTES.has(route) || isOneChartOneTable(pageShape(ssr), 1),
     noTabQuery: !ssr.includes('?tab='),
@@ -245,9 +238,8 @@ for (const route of ROUTES) {
   }
   if (!checks.provenance) console.log(`${route || '/'}: provenance: ${provenanceProblem(ssr, route)}`)
   // Reported, not failed: on these pages a banned word can only come from a backend-owned string
-  //（a badge's summary/detail, a group name）— this app's own copy is built by the pure builders in
-  // app/utils/stock-*.ts. The list goes to analysis-ts in one batch（the user is revising the badge
-  // texts anyway）; the hub-page check, whose copy is all ours, fails on them.
+  //（a metric name or description）— this app's own copy is built by the pure builders in
+  // app/utils/stock-*.ts. The list goes to 數據中台; the hub-page check, whose copy is all ours, fails on them.
   if (banned.length) console.log(`${route || '/'}: WARNING banned words in SSR text: ${banned.join(',')}`)
   for (const problem of tableTitleProblems(ssr)) console.log(`${route || '/'}: table title: ${problem}`)
   if (!checks.oneChartOneTable) console.log(`${route || '/'}: one chart one table: ${JSON.stringify(pageShape(ssr))}`)

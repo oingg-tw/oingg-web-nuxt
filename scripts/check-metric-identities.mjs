@@ -91,11 +91,8 @@ async function getJson(url, init, attempt = 0) {
 async function universe() {
   const explicit = value('--symbols')
   if (explicit) return explicit.split(',').map(s => s.trim()).filter(Boolean)
-  // 走我們自己的 directory：它已經排除了興櫃，而興櫃的財報稀疏、比值沒有判別力。
-  const directory = await getJson(`${SITE}/api/hub/directory`)
-  const all = [...(directory.sectors ?? []).flatMap(s => s.companies ?? []), ...(directory.others ?? [])]
-    .filter(company => !company.isEmerging)
-    .map(company => company.symbol)
+  // 走 sitemap 的來源：它已經排除了興櫃，而興櫃的財報稀疏、比值沒有判別力。
+  const all = (await getJson(`${SITE}/api/__sitemap__/stocks`)).flatMap(({ loc }) => loc.match(/^\/stock\/(\d{4})$/)?.[1] ?? [])
   if (flag('--all')) return all
   // 均勻抽樣，不是取前 N 家：代號有產業順序，取前段會系統性地漏掉電子股以外的公司，而這種偏誤
   // 正是 2026-09-26 那天讓一次全市場量測得出「0 筆異常」的原因。

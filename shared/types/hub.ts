@@ -28,11 +28,9 @@ export interface DirectorySector extends HubSector {
   companies: DirectoryCompany[]
 }
 
-// /api/hub/directory — every four-digit listed symbol grouped by 證交所類股 from GET /stocks'
-// sectorCode (2026-09-19); `others` are the ~51 symbols 業務中台 lists under a non-industry code.
+// getMarketDirectory — every four-digit listed symbol grouped by 證交所類股 from GET /stocks' sectorCode (2026-09-19)
 export interface MarketDirectory {
   sectors: DirectorySector[]
-  others: DirectoryCompany[]
 }
 
 // One row of a sector's company table — POST /screener columns parsed to numbers on the server

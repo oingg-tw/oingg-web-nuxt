@@ -1,9 +1,7 @@
 // Crawl-path check for the 2026-09-19 SEO build: a JavaScript-free breadth-first walk over the
 // server-rendered HTML from `/`, following only same-site <a href> values, to depth 3. Asserts
 // that every /stock/{code} URL the stocks sitemap source lists is reached, and prints the depth
-// histogram plus how many「其他證券」directory entries resolve to a noindex（soft-404）stock page —
-// the number that decides whether the directory and the sitemap should be narrowed to symbols
-// with a quote. Run with `node scripts/check-click-depth.mjs` against `pnpm run dev`
+// histogram. Run with `node scripts/check-click-depth.mjs` against `pnpm run dev`
 // (BASE to override). Only hub/listing pages are expanded（stock pages are leaves）so
 // the walk stays at a few hundred requests.
 // 產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」）：個股頁經 /industries → 類股頁的這條路斷了，這支會 FAIL，
@@ -15,7 +13,6 @@ const STOCK_PAGE = /^\/stock\/\d{4}$/
 // 類股頁 2026-10-21 起分面向：個股連結在 /industry/{code}-{slug}/companies 與 /dividend。首頁的類股膠囊 2026-11-17 拿掉後，爬蟲走
 // 首頁便當格 → /industries（殖利率分析，每列連到該類股的殖利率）→ 個股
 const EXPANDABLE = [/^\/$/, /^\/stock$/, /^\/industry\/[^/]+(\/(companies|dividend))?$/, /^\/rank(\/[^/]+)?$/, /^\/screener(\/[^/]+){0,2}$/, /^\/learn(\/[^/]+)?$/, /^\/industries$/, /^\/sitemap$/, /^\/preferred\/[^/]+$/, /^\/etf\/[^/]+$/]
-const SOFT_404_SAMPLE = 25
 
 function links(html) {
   const cleaned = html.replace(/<!--[\s\S]*?-->/g, '')
@@ -66,17 +63,6 @@ for (const [path, depth] of depthOf) {
 console.log(`pages fetched: ${requests}; urls discovered: ${depthOf.size}`)
 console.log(`stock pages reached: ${reachedStocks.length} / sitemap ${sitemapStocks.size}; depth histogram ${JSON.stringify(histogram)}`)
 console.log(`home links: ${['/screener/common', '/industries', '/rank'].map(path => `${path}=${depthOf.get(path) === 1}`).join(' ')}`)
-
-// Soft-404 sample among the「其他證券」directory entries（no sector）: how many of those stock
-// pages answer with `noindex`.
-const directory = await (await fetch(`${baseUrl}/api/hub/directory`)).json()
-const others = directory.others.slice(0, SOFT_404_SAMPLE)
-let noindex = 0
-for (const company of others) {
-  const { html } = await fetchHtml(`/stock/${company.symbol}`)
-  if (/name="robots" content="noindex(?!, nofollow)/.test(html) || html.includes('找不到這檔股票')) noindex += 1
-}
-console.log(`其他證券 sample: ${noindex} / ${others.length} stock pages are soft-404 (noindex)`)
 
 if (missing.length) {
   console.log(`FAIL: ${missing.length} sitemap stock URLs not reachable within depth ${MAX_DEPTH}: ${missing.slice(0, 5).join(' ')}`)

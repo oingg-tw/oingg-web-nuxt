@@ -10,7 +10,7 @@ import type { UniverseSource } from '~/composables/screener/useUniverseScreener'
 //     每一個型錄欄位（固定的本益比等與使用者自己加的）。估值用交易所公布的 exchange*，不是
 //     /stocks/{code} 的 live*——後者是數據中台自算、虧損公司是負的本益比（1101 = -21.49，交易所
 //     為空值；業務中台 2026-10-06 確認兩者不同指標）。排行與產業頁也都用 exchange*。
-//   - 「除息／發放」那一欄（GET /stocks/ex-dividend-notices 算的下一次事件）2026-12-08 拿掉，等數據中台的型錄欄位（使用者「請數據中台做，先拿掉」）
+//   - 「除息／發放」那一欄（GET /stocks/ex-dividend-notices 算的下一次事件）2026-12-08 拿掉，12-15 起改用型錄的「下一次股利事件日」三欄
 //
 // 漲跌讀數據中台對交易所參考價算的漲跌與漲跌幅（2026-11-22，69bd3d3）：普通股是型錄的 livePriceChange、livePriceChangeRate，ETF 與特別股是
 // 各自來源的 priceChange、priceChangeRate，跟券商 App 一樣，除息、除權那天不算成下跌。原本用 stock.previousClose 自己算，那是原始收盤價，

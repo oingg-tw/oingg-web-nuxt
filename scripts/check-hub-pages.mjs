@@ -137,7 +137,7 @@ const STATUS_CASES = [
   { path: '/learn/dividend-source/2330', status: 301, location: '/learn/lessons/earnings/real/2330' },
   // 2026-10-12 搬到 /learn，沒有對外發布所以不轉址
   { path: '/metrics', status: 404 },
-  // The badge-page catch-all (app/pages/stock/[code]/[slug].vue, 2026-09-20) must throw a real
+  // The metric-page catch-all (app/pages/stock/[code]/[slug].vue, 2026-09-20) must throw a real
   // 404 on an unrecognized slug, not render an empty page — this is what stops it from silently
   // swallowing a typo'd URL the same way the named sub-routes' own 404s work.
   { path: '/stock/2330/nope', status: 404 }

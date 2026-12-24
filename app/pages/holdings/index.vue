@@ -2,7 +2,7 @@
 import type { FormInstance, FormRules } from 'element-plus'
 import { Delete, Download, Plus, Upload } from '@element-plus/icons-vue'
 import type { StockSuggestion } from '~/composables/stock/useStockSearch'
-import type { Holding, OpeningPosition, Transaction } from '~/composables/holdings/holdings-model'
+import type { OpeningPosition, Transaction } from '~/composables/holdings/holdings-model'
 import type { ImportedTrade } from '~/utils/broker-trade-csv'
 import type { HoldingsSymbolColumn } from '~/components/holdings/HoldingsSymbolTable.vue'
 import type { HoldingRowFigures } from '~/utils/holdings-summary'

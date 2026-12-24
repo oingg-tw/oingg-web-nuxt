@@ -10,7 +10,7 @@ import type { PresetSelectItem } from '~/components/screener/ScreenerPresetSelec
 //   - 每一類用哪一組記在組合的 isDefault（業務中台每個 universe 各一組），所有清單共用（2026-10-19 的決定不變），不另外存
 //   - 改名、刪除、複製只在篩選做，這裡只選與設定欄位：沒有組合時設定欄位會新增一組
 //   - 沒有固定欄（2026-12-08，使用者：「觀察清單 欄位邏輯是否可以跟篩選相同就好」，選「拿掉固定欄」）：收盤價、收盤價漲跌、收盤價漲跌幅是型錄的
-//     一般欄位，跟篩選一樣能加、移、刪；除息／發放先拿掉（使用者「請數據中台做，先拿掉」），等數據中台的型錄欄位
+//     一般欄位，跟篩選一樣能加、移、刪；除息／發放 2026-12-15 起也是型錄欄位（下一次股利事件日、事件、每股現金）
 
 export const WATCHLIST_KINDS = ['common', 'etf', 'preferred'] as const
 export const WATCHLIST_KIND_LABELS: Record<WatchlistKind, string> = { common: '普通股', etf: 'ETF', preferred: '特別股' }

@@ -1,7 +1,7 @@
 // Dynamic sitemap source for the per-stock pages (2026-09-19) — @nuxtjs/sitemap can only
 // auto-discover static routes from app/pages/, so /stock/{code}/… has to be enumerated here.
 // Runs in Nitro and reads the cached market directory（getMarketDirectory, the same GET /stocks
-// paging /api/hub/directory and the industry pages use）.
+// paging the industry pages use）.
 //
 // A plain defineEventHandler returning `{ loc }` objects: the module's own
 // defineSitemapEventHandler is literally an alias of defineEventHandler and asSitemapUrl an

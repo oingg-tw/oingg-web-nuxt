@@ -151,7 +151,7 @@ export const cachedFinancialCard = defineCachedFunction(
   { name: 'stock-financial-card', getKey: (symbol: string) => symbol, ...swrCache(TTL_FUNDAMENTALS, TTL_STATIC) }
 )
 
-// 河流圖的最後一點（2026-11-01，使用者選「摘要用圖的最新一點」）：指標頁、徽章頁的答句跟圖同一個數字。只要 current，抓 1 年最省；
+// 河流圖的最後一點（2026-11-01，使用者選「摘要用圖的最新一點」）：指標頁的答句跟圖同一個數字。只要 current，抓 1 年最省；
 // current 是最新交易日的「股價 ÷ 每股基數」，跟回溯幾年無關。股價每天變，快取 15 分鐘（同 /api/cached 的 quote）；頁面載入後圖自己的
 // 那份到了會蓋過這一份（StockMetricDetailPage 的 riverLive），所以盤後這 15 分鐘的落差只在伺服器畫的那一瞬間
 export const cachedRiverLatest = defineCachedFunction(
@@ -169,7 +169,7 @@ export const cachedRiverLatest = defineCachedFunction(
   // -v2：2026-11-12 沒有比值時從 null 改成帶原因的 { nullReason }
   { name: 'stock-river-latest-v2', getKey: (symbol, kind, timeframe) => `${symbol}:${kind}:${timeframe}`, ...swrCache(15 * 60, HOUR) }
 )
-// 一頁要的每一種期別（淨值比兩種）。withReasons：沒有比值的期別也放，帶原因（指標速覽的表格）；預設只放有比值的（指標頁、徽章頁的答句）
+// 一頁要的每一種期別（淨值比兩種）。withReasons：沒有比值的期別也放，帶原因（指標速覽的表格）；預設只放有比值的（指標頁的答句）
 export async function riverLatestOf(symbol: string, kind: RiverKind | undefined): Promise<RiverLatestByTimeframe | null>
 export async function riverLatestOf(symbol: string, kind: RiverKind | undefined, withReasons: true): Promise<RiverCellsByTimeframe | null>
 export async function riverLatestOf(symbol: string, kind: RiverKind | undefined, withReasons = false): Promise<RiverCellsByTimeframe | null> {

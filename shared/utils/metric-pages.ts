@@ -219,7 +219,7 @@ export const METRIC_PAGES: MetricPageDefinition[] = [
   // 有季度歷史的 7 支，加上「企業價值對營業現金流比在最高 1/5 連續 6 個月」看的那個數字。只寫數字與期間，百分位只在個股輪廓頁；
   // 頁尾連回個股輪廓（照這家公司自己的明細，useProfileAxisLink）。月營收算的兩支是月營收年增率頁的兩段、距 52 週高點是交易裡的一頁（factor-history.ts，
   // 不在這張表）；0／1 條件不做頁，連到它看的數字頁（METRIC_PAGE_ALIASES）。
-  // 近 1 年、近 8 季是型錄的名稱後綴（期別是 Q，數字不是單季），模板讀後綴寫期間。估值倍數的三支等數據中台補了型錄說明才開（沒有說明就不開頁，b90dce33）
+  // 近 1 年、近 8 季是型錄的名稱後綴（期別是 Q，數字不是單季），模板讀後綴寫期間。型錄沒有說明的不開頁（b90dce33）
   { slug: 'ocf-per-share-growth', metricCode: 'ocfPerShareGrowthRate', timeframe: 'TTM', topic: '每股營業現金流成長年增率', titleKeywords: '每股營業現金流成長年增率', related: ['ocf-to-net-income'] },
   { slug: 'cash-reinvestment-ratio', metricCode: 'cashReinvestmentRatio', timeframe: 'TTM', topic: '現金再投資比率', titleKeywords: '現金再投資比率逐季數據', related: ['dividend-coverage-ratio', 'capex-to-revenue'] },
   { slug: 'sue', metricCode: 'sue', timeframe: 'Q', topic: '標準化未預期盈餘', titleKeywords: 'SUE 標準化未預期盈餘', related: ['net-income-growth', 'eps'] },

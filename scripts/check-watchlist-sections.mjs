@@ -22,7 +22,7 @@ let failures = 0
 const check = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
 
 const MIXED = ['2330', '0050', '2881A']
-// 2026-12-08 拿掉的固定欄：不該再出現（除息／發放等數據中台的型錄欄位）
+// 2026-12-08 拿掉的固定欄：不該再出現（除息／發放 2026-12-15 起是型錄的「下一次股利事件日」三欄）
 const GONE_FIXED = ['漲跌', '除息／發放']
 const preset = (id, name, isDefault, fields) => ({ id, name, isDefault, columns: fields.map(field => ({ field })), createdAt: 'x', updatedAt: 'y' })
 const newState = (items = MIXED) => ({

@@ -13,7 +13,7 @@ const TTL_CATALOG = 1 * HOUR
 //
 // CROSS-CHECKED AGAINST THE DIRECTORY（2026-09-23）, not taken from the catalog alone. The catalog's
 // own `companyCount` disagrees with it: 業務中台 reports 32 companies under 13 電子工業（舊分類）,
-// while /api/hub/directory has no sector 13 at all（34 sectors against the catalog's 35）. That
+// while getMarketDirectory has no sector 13 at all（34 sectors against the catalog's 35）. That
 // disagreement reached a reader as a BROKEN LINK — the homepage rendered a chip reading
 //「電子工業（舊分類）（32）」whose page answers 404, because industry/[code].get.ts 404s a sector
 // with neither screener rows nor directory members. Measured: 35 chips on the homepage, 34 resolving.
@@ -67,11 +67,10 @@ const STOCKS_PAGE_LIMIT = 1000
 
 // GET /stocks（with market/sectorCode/sectorName since 業務中台 652eb68, 2026-09-19）paged in
 // 1,000s → every four-digit symbol grouped by sector. The ~51 symbols 業務中台 files under a
-// non-industry code（07/91/98/XX → sectorCode null）go to `others`.
+// non-industry code（07/91/98/XX → sectorCode null）are left out.
 export const getMarketDirectory = defineCachedFunction(
   async (): Promise<MarketDirectory> => {
     const bySector = new Map<string, DirectoryCompany[]>()
-    const others: DirectoryCompany[] = []
     let offset = 0
     let total = Infinity
     while (offset < total) {
@@ -91,8 +90,6 @@ export const getMarketDirectory = defineCachedFunction(
           const list = bySector.get(code) ?? []
           list.push(company)
           bySector.set(code, list)
-        } else {
-          others.push(company)
         }
       }
       offset += response.entries.length
@@ -101,7 +98,7 @@ export const getMarketDirectory = defineCachedFunction(
     const sectors: DirectorySector[] = [...bySector.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([code, companies]) => ({ code, name: SECTORS[code]!.name, slug: SECTORS[code]!.slug, companyCount: companies.length, companies: companies.sort(bySymbol) }))
-    return { sectors, others: others.sort(bySymbol) }
+    return { sectors }
   },
   { name: 'hub-market-directory', ...swrCache(TTL_DAILY, TTL_STATIC) }
 )

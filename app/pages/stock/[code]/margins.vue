@@ -249,7 +249,7 @@ const description = computed(() => {
 })
 
 // noindex when this symbol has no rate at all（since 2026-11-20 banks and 金控 have 純益率 and brokers two of
-// the three, so this is a company with no filings yet or a failed history call）. Same rule as the metric/badge templates: the page still renders whatever it has for
+// the three, so this is a company with no filings yet or a failed history call）. Same rule as the metric template: the page still renders whatever it has for
 // a visitor who followed a link here, it just has nothing symbol-specific to be indexed for.
 const noindex = computed(() => !valueAnswer.value)
 
