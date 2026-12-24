@@ -134,6 +134,14 @@ function hideTip() {
   chartRef.value?.dispatchAction({ type: 'hideTip' })
   chartRef.value?.dispatchAction({ type: 'updateAxisPointer', currTrigger: 'leave' })
 }
+// 手指沒有「移開」，滑過的每張圖都留著提示框（2026-12-24，使用者：「指標速覽手機版的各種圖表，可以同時打開tooltip」）：碰到這張圖以外的地方就收。
+// 只有上一次碰的那張圖要收，其他圖不必每次都重畫
+let touched = false
+function onPointerDown(event: PointerEvent) {
+  const inside = (chartRef.value?.$el as HTMLElement | undefined)?.contains(event.target as Node) ?? false
+  if (touched && !inside) hideTip()
+  touched = inside
+}
 
 // 圖進到畫面附近（上下 300px）才掛上 ECharts（2026-10-23，手機換頁延遲：一頁多張圖時，換頁那一刻所有圖一起算，中階手機速覽要 0.9 秒
 // 才換掉舊頁）。2026-11-12 PSI 手機起連 init 都等：原本只延後資料，畫面外的圖照樣 init、掛 ResizeObserver、量尺寸（ETF 首頁 8 張）。
@@ -146,6 +154,7 @@ let disposed = false
 
 onMounted(() => {
   window.addEventListener(HIDE_CHART_TIPS, hideTip)
+  window.addEventListener('pointerdown', onPointerDown, { capture: true, passive: true })
   observer = new IntersectionObserver((entries) => {
     const entry = entries.find(item => item.isIntersecting)
     if (!entry) return
@@ -159,6 +168,7 @@ onMounted(() => {
 onUnmounted(() => {
   disposed = true
   window.removeEventListener(HIDE_CHART_TIPS, hideTip)
+  window.removeEventListener('pointerdown', onPointerDown, { capture: true })
   observer?.disconnect()
 })
 

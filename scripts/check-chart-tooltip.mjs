@@ -1,6 +1,7 @@
 // 手機上圖表的提示框不撐寬頁面（2026-12-06，使用者：「手機版本當圖表tooltip過長，就有整個網站跑板問題，讓我可以把右邊的搜尋頁圖層滑出來」）：
 // 提示框最寬是畫面減左右各 16px、長的那一行換行（app/utils/chart-palette.ts 的 tooltip）；關著的搜尋與選單圖層看不見（AppSlideLayer）。
 // 量的是提示框最寬的三張組成圖（項目名稱長，例如「其他非流動資產（含使用權資產、無形資產、採權益法投資）」，修之前 412～540px），320 與 375 寬
+// 同一頁有好幾張圖時一次只開一個提示框，點別的地方就收起來（2026-12-24，使用者：「指標速覽手機版的各種圖表，可以同時打開tooltip」）
 //
 // Run: 本機 dev（:3000）開著，node scripts/check-chart-tooltip.mjs（BASE= 換伺服器）
 import { chromium } from 'playwright'
@@ -32,6 +33,27 @@ for (const width of [320, 375]) {
     }
     check(worst.shown > 0 && worst.left >= 0 && worst.right <= width && worst.over <= 0, `${width} 寬 ${path} 提示框在畫面裡、頁面沒變寬（右緣 ${worst.right}，多出 ${worst.over}px）`)
   }
+  // 用按著滑，不用輕點：輕點之後瀏覽器會補一組滑鼠事件，上一張的提示框會自己收掉；手指滑過圖表沒有，提示框就留著
+  const openTips = () => page.evaluate(() => [...document.querySelectorAll('body > div')].filter(d => d.style.zIndex === '9999999' && getComputedStyle(d).visibility === 'visible').length)
+  const cdp = await context.newCDPSession(page)
+  await page.goto(base + '/stock/2330', { waitUntil: 'networkidle', timeout: 180000 })
+  const counts = []
+  for (const name of ['本益比', 'ROE', '每股盈餘']) {
+    const chart = page.locator('.stock-quick-view-page__cell').filter({ hasText: name }).filter({ has: page.locator('[role="img"]') }).first().locator('[role="img"]').first()
+    await chart.scrollIntoViewIfNeeded(); await page.waitForTimeout(1500)
+    const box = await chart.boundingBox()
+    const y = box.y + box.height * 0.4
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width * 0.4, y }] })
+    for (const step of [0.45, 0.5, 0.55, 0.6]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: box.x + box.width * step, y }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await page.waitForTimeout(600)
+    counts.push(await openTips())
+  }
+  check(counts.join() === '1,1,1', `${width} 寬 指標速覽手指依序滑過三張圖，一次只開一個提示框（開著 ${counts.join('、')} 個）`)
+  await page.touchscreen.tap(3, 400)
+  await page.waitForTimeout(600)
+  const left = await openTips()
+  check(left === 0, `${width} 寬 點圖表外面，提示框收起來（還開著 ${left} 個）`)
   const hidden = await page.evaluate(() => [...document.querySelectorAll('.slide-layer:not(.slide-layer--open)')].every(layer => getComputedStyle(layer).visibility === 'hidden'))
   check(hidden, `${width} 寬 關著的搜尋與選單圖層看不見`)
   await context.close()
