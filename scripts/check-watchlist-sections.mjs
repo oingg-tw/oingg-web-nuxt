@@ -3,7 +3,7 @@
 //   - 只有一種類別時沒有分段標題；ETF 只問清單上的 ETF，一次 200 檔；不再碰 /users/me/watchlist-columns
 //   - 顯示欄位：選一組＝那一類的 isDefault，選基本欄位＝清掉；欄位設定：有組合就改那一組，基本欄位就新增一組並設成預設，額度滿了開額度彈窗
 //   - ETF 讀不到時只有 ETF 那一段空著，普通股照常顯示
-//   - 訪客沒有選單，欄位設定是登入；手機是對齊的四欄表、沒有橫向捲動；傳給朋友只有代號與名稱
+//   - 訪客沒有選單，欄位設定是登入；手機是對齊的四欄表、沒有橫向捲動；傳給朋友只有代號、名稱與網站首頁的網址
 // 2026-11-07 改版（使用者看過方案頁選 A，再加 B 的「今天」）：每一類的工具收成一顆「欄位」選單（2026-11-14 換成篩選的顯示欄位：下拉＋新增＋管理），
 // 備註與移除收進「編輯」（「今天」那一塊 2026-11-08 拿掉：使用者「觀察清單移除summary」）。
 // 2026-11-11 表格換成篩選的結果表（SharedMetricTable，使用者：「以篩選那邊的表格為主」，電腦版「拿掉，跟篩選一樣」、手機「改成篩選的
@@ -369,8 +369,10 @@ console.log('傳給朋友（2026-12-22 取代分享連結）')
   await page.waitForTimeout(500)
   const lines = (await page.evaluate(() => navigator.clipboard.readText())).split(/\r?\n/)
   check(/^我的觀察清單（\d{4}\/\d\d\/\d\d）$/.test(lines[0]), `第一行是名稱與日期（${lines[0]}）`)
-  const codes = lines.slice(1).map(line => line.split(' ')[0])
-  check(codes.length === state.items.length && codes.join() === [...state.items].sort().join() && lines.slice(1).every(line => /^\S+ \S+$/.test(line)), `每一檔只有代號與名稱，照代號排（${lines.slice(1).join('、')}）`)
+  const listed = lines.slice(1, -2)
+  const codes = listed.map(line => line.split(' ')[0])
+  check(codes.length === state.items.length && codes.join() === [...state.items].sort().join() && listed.every(line => /^\S+ \S+$/.test(line)), `每一檔只有代號與名稱，照代號排（${listed.join('、')}）`)
+  check(lines.at(-2) === '' && lines.at(-1) === `整理工具：安盈選股 ${new URL(base).origin}`, `最後一行是網站的首頁網址，不是名單的連結（${lines.at(-1)}）`)
   check(!state.blocked.length && !state.writes.length, '不經過伺服器')
   await ctx.close()
 }
