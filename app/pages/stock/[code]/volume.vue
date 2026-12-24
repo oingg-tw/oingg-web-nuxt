@@ -77,9 +77,9 @@ const GUIDE = [
               <td class="seo-table__num">{{ volumeNumber(day.volume === null ? null : day.volume / 1000) }}</td>
               <td class="seo-table__num">{{ day.close === null ? '－' : groupThousands(day.close.toFixed(2)) }}</td>
             </tr>
-            <!-- 上市的收盤價 14:10 就有，量要到 17:50（證交所 2026-12-24 起） -->
+            <!-- 收盤價 14:10 就有，量晚一點才到：上市 17:50（2026-12-24 起）、上櫃 14:55（2026-12-28 起） -->
             <tr v-if="index === 0 && day.volume === null && day.close !== null" class="seo-table__remark">
-              <td colspan="3"><span class="seo-table__remark-text">這一天的成交量還沒公布，傍晚才有。</span></td>
+              <td colspan="3"><span class="seo-table__remark-text">這一天的成交量還沒公布，會比收盤價晚一點。</span></td>
             </tr>
           </template>
         </tbody>

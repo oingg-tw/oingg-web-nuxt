@@ -148,8 +148,8 @@ export interface DayChangeInput {
   price: number | null | undefined
   // 每股的收盤減參考價（元，帶正負號），跟 price 同一天
   priceChange: number | null | undefined
-  // 這筆收盤是哪一天。上市與上櫃更新時間不同（twse-ts／tpex-ts 的 scheduler.config.ts）：上市約 14:15 就有當天收盤（2026-12-24 起；
-  // 暫定值，隔天 07:05 用 OpenAPI 定版覆蓋），上櫃約 15:00。所以那段時間的持股會一半是今天、一半是昨天
+  // 這筆收盤是哪一天。各市場更新時間不同（twse-ts／tpex-ts 的 scheduler.config.ts）：上市、上櫃約 14:15 就有當天收盤（2026-12-28 起；上市是
+  // 暫定值，隔天 07:05 用 OpenAPI 定版覆蓋），興櫃約 15:10，其中一邊也可能晚到。所以那段時間的持股會一半是今天、一半是昨天
   date?: string | null
 }
 
