@@ -92,6 +92,33 @@ export function traitText(value: number | null | undefined, unit: 'ratio' | 'pct
   return (unit === 'pct' ? `${value.toFixed(1)}%` : value.toFixed(2)).replace(/^-/, '−')
 }
 
+// 哪幾檔拉低、哪幾檔拉高營收成長（2026-12-24，使用者貼名單問「我的持股被誰拖累營收成長？」，看過設計回「好」）：每檔的影響＝占比 ×
+//（它的成長率 − 整組的成長率）。占比只算有成長率的那幾檔，整組的成長率就跟指標表的「營收成長率」同一個算法，影響加起來是 0。
+// 拉低最多的排最前面。只說數字，不說該不該賣
+export interface GrowthRow { symbol: string; marketValue: number | null; growth: number | null }
+export function growthEffects<T extends GrowthRow>(rows: T[]): (T & { growth: number; share: number; effect: number })[] {
+  const usable = rows.flatMap(row => row.growth !== null && row.marketValue ? [{ ...row, growth: row.growth, marketValue: row.marketValue }] : [])
+  const total = usable.reduce((sum, row) => sum + row.marketValue, 0)
+  const average = usable.reduce((sum, row) => sum + row.marketValue * row.growth, 0) / total
+  return usable
+    .map((row) => { const share = row.marketValue / total * 100; return { ...row, share, effect: share / 100 * (row.growth - average) } })
+    .sort((a, b) => a.effect - b.effect)
+}
+
+// 有正負號的一位小數；四捨五入後是 0 的不帶號（「−0.0」讀起來像拉低了一點）
+export function signedText(value: number): string {
+  const text = Math.abs(value).toFixed(1)
+  return Number(text) === 0 ? text : `${value > 0 ? '+' : '−'}${text}`
+}
+
+// effects 已經照影響排好，至少兩檔
+export function growthEffectAnswer(effects: { name: string; effect: number }[]): string {
+  const [low, high] = [effects[0]!, effects.at(-1)!]
+  const points = (value: number) => Math.abs(value).toFixed(1)
+  if (points(low.effect) === '0.0' && points(high.effect) === '0.0') return '每一檔的影響都不到 0.1 個百分點。'
+  return `拉低最多的是${low.name}，讓整組少 ${points(low.effect)} 個百分點；拉高最多的是${high.name}，多 ${points(high.effect)} 個百分點。`
+}
+
 // 九宮格的一格：寫四捨五入的整數（不到 0.5% 寫「<1%」），底色深淺也照這個整數決定，同樣寫 10% 的兩格不會一深一淺
 export function boxCell(value: number | null | undefined): { text: string; level: 0 | 1 | 2 | 3 } {
   if (value == null) return { text: '－', level: 0 }

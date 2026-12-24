@@ -2,7 +2,7 @@
 // a tag needs ≥50% coverage, market-relative tags wait for the market baseline, nulls never tag. Pure, no network.
 //
 // Run: node scripts/check-holdings-traits.mjs
-import { TAG_RULES, boxCell, traitTags, traitText } from '../app/utils/holdings-traits.ts'
+import { TAG_RULES, boxCell, growthEffectAnswer, growthEffects, signedText, traitTags, traitText } from '../app/utils/holdings-traits.ts'
 
 let failures = 0
 const assert = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
@@ -67,6 +67,19 @@ console.log('寫法與措辭')
 assert(traitText(30.804155, 'pct') === '30.8%' && traitText(0.937223, 'ratio') === '0.94' && traitText(null, 'ratio') === '－', '百分比一位小數、倍數兩位、null 是「－」')
 const EVALUATIVE = /便宜|昂貴|穩健|優質|安全|推薦|適合|建議|好|差/
 assert(TAG_RULES.every(rule => !EVALUATIVE.test(rule.label) && !EVALUATIVE.test(rule.rule)), '標籤與規則沒有評價字眼（只寫高／低與門檻）')
+
+console.log('哪幾檔拉低、拉高營收成長')
+// 甲占 50%、成長 0；乙占 30%、成長 10；丙占 20%、成長 40 → 整組 11。沒有成長率（ETF）與沒有報價的不算
+const effects = growthEffects([
+  { symbol: '丙', name: '丙', marketValue: 200, growth: 40 }, { symbol: 'ETF', name: 'ETF', marketValue: 900, growth: null },
+  { symbol: '甲', name: '甲', marketValue: 500, growth: 0 }, { symbol: '無報價', name: '無報價', marketValue: null, growth: 99 }, { symbol: '乙', name: '乙', marketValue: 300, growth: 10 }
+])
+assert(effects.map(row => `${row.symbol}${row.share.toFixed(0)}/${row.effect.toFixed(2)}`).join(' ') === '甲50/-5.50 乙30/-0.30 丙20/5.80', '占比只算有成長率的三檔，影響由低到高')
+assert(Math.abs(effects.reduce((sum, row) => sum + row.effect, 0)) < 1e-9, '影響加起來是 0')
+assert(growthEffectAnswer(effects) === '拉低最多的是甲，讓整組少 5.5 個百分點；拉高最多的是丙，多 5.8 個百分點。', '答句點名兩檔')
+assert(growthEffectAnswer([{ name: '甲', effect: -0.01 }, { name: '乙', effect: 0.01 }]) === '每一檔的影響都不到 0.1 個百分點。', '都差不多時不點名')
+assert(growthEffects([{ symbol: 'ETF', marketValue: 900, growth: null }]).length === 0, '全部沒有成長率：空的，不除以 0')
+assert(signedText(-2.93) === '−2.9' && signedText(3.5) === '+3.5' && signedText(-0.04) === '0.0', '負號是減號，四捨五入後是 0 的不帶號')
 
 if (failures) {
   console.log(`\n${failures} 項失敗`)
