@@ -518,15 +518,15 @@ const CALCULATED_TOGETHER: Record<string, { label: string; codes: string[] }> = 
   weeklyKdD: { label: '週 KD（K 值、D 值）', codes: ['weeklyKdK', 'weeklyKdD'] },
   macdHistogram: { label: 'MACD（DIF、9 日平均、柱狀體）', codes: ['macdDif', 'macdDifEma9', 'macdHistogram'] }
 }
-// 公司申報、交易所公布的數字：有出處，但不是算出來的，不列
-const PUBLISHED_AS_IS = /^(?:exchangePeRatio|exchangePbRatio|dividendYield|keyManagementCompensation|keyManagementShareBasedPayment|nonManagerial\w+)$/
+// 不列的：公司申報、交易所公布的數字（有出處，但不是算出來的）；個股輪廓與景氣循環度的百分位（那兩頁的表就是它們的計算過程，逐項的數字與百分位都在）
+const NOT_LISTED = /^(?:exchangePeRatio|exchangePbRatio|dividendYield|keyManagementCompensation|keyManagementShareBasedPayment|nonManagerial\w+|\w+Percentile)$/
 const TOGETHER_MEMBERS = new Set(Object.entries(CALCULATED_TOGETHER).flatMap(([lead, { codes }]) => codes.filter(code => code !== lead)))
 const PROVENANCE_WINDOW: Record<string, string> = { beta: '5Y_1M', peRatioRiverBand: '5Y_1D', pbRatioRiverBand: '5Y_1D', psrRiverBand: '5Y_1D' }
 export interface PageCalculation { code: string; timeframe: string; codes: string[]; label?: string }
 export function pageCalculations(slug: string, support: Record<string, { timeframes: string[]; provenance: boolean } | undefined>): PageCalculation[] {
   return Object.entries(METRIC_PAGE_ALIASES).flatMap(([code, page]) => {
     const metric = support[code]
-    if (page !== slug || !metric?.provenance || TOGETHER_MEMBERS.has(code) || PUBLISHED_AS_IS.test(code)) return []
+    if (page !== slug || !metric?.provenance || TOGETHER_MEMBERS.has(code) || NOT_LISTED.test(code)) return []
     const together = CALCULATED_TOGETHER[code]
     const timeframes = metric.timeframes.every(timeframe => timeframe.endsWith('Y_EOD')) ? metric.timeframes : [PROVENANCE_WINDOW[code] ?? metric.timeframes[0]!]
     return timeframes.map(timeframe => ({ code, timeframe, codes: together?.codes ?? [code], ...(together ? { label: together.label } : {}) }))

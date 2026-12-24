@@ -50,13 +50,15 @@ assert.equal(findAutoMetric('revenue-cagr', [cagr], '5Y_FY').timeframe, '5Y_FY')
 assert.equal(findAutoMetric('revenue-cagr', [cagr], '7Y_FY').timeframe, '3Y_FY')
 assert.equal(findAutoMetric('no-such-metric', [support('debtToFcf', ['TTM'])]), null)
 // 個股頁「數字怎麼算出來的」列哪幾支（2026-12-25）：連到那一頁、型錄說有溯源的；一起算的合成一列，公司申報與交易所公布的不列，N 年前買進的每個年期一列
-const calculated = { dailyKdK: ['EOD'], dailyKdD: ['EOD'], rsi14: ['EOD'], macdDif: ['EOD'], livePeRatio: ['EOD'], exchangePeRatio: ['EOD'], peRatioRiverBand: ['1Y_1D', '3Y_1D', '5Y_1D', '10Y_1D'], holdingDividendGrowthRate: ['1Y_EOD', '3Y_EOD'], nonManagerialEmployeeSalaryMean: ['FY'], peRatio: ['TTM'] }
+const calculated = { dailyKdK: ['EOD'], dailyKdD: ['EOD'], rsi14: ['EOD'], macdDif: ['EOD'], livePeRatio: ['EOD'], exchangePeRatio: ['EOD'], peRatioRiverBand: ['1Y_1D', '3Y_1D', '5Y_1D', '10Y_1D'], holdingDividendGrowthRate: ['1Y_EOD', '3Y_EOD'], nonManagerialEmployeeSalaryMean: ['FY'], peRatio: ['TTM'], cyclicalityPercentile: ['EOD'], revenueMaxDrawdown: ['EOD'], profileTotalPercentile: ['EOD'] }
 const calculations = (slug, off = []) => pageCalculations(slug, Object.fromEntries(Object.entries(calculated).map(([code, timeframes]) => [code, { timeframes, provenance: !off.includes(code) }]))).map(item => `${item.codes.join('+')}.${item.timeframe}`).join(' ')
 assert.equal(calculations('technical-indicators'), 'dailyKdK+dailyKdD.EOD rsi14.EOD')
 assert.equal(calculations('technical-indicators', ['rsi14']), 'dailyKdK+dailyKdD.EOD')
 assert.equal(calculations('pe-ratio'), 'livePeRatio.EOD peRatioRiverBand.5Y_1D')
 assert.equal(calculations('dividend'), 'holdingDividendGrowthRate.1Y_EOD holdingDividendGrowthRate.3Y_EOD')
 assert.equal(calculations('profile'), '')
+assert.equal(calculations('cyclicality'), 'revenueMaxDrawdown.EOD')
+assert.equal(calculations('six-dimensions'), '')
 assert.deepEqual(['EOD', '1Y_1D', 'M', 'TTM', '5Y_FY', '10Y_EOD'].map(provenanceTimeframe), [undefined, undefined, undefined, 'TTM', '5Y_FY', '10Y_EOD'])
 assert.equal(stockMetricPath('2330', 'beta.1Y_1D'), '/stock/2330/ulcer-index#calc-beta')
 assert.equal(stockMetricPath('2330', 'holdingDividendGrowthRate.5Y_EOD'), '/stock/2330/dividend#calc-holdingDividendGrowthRate-5Y_EOD')
