@@ -32,7 +32,7 @@ const facts = computed<FactItem[]>(() => {
       { label: '經理人', value: profile.value.manager ?? '－' },
       { label: '保管機構', value: profile.value.custodianBank ?? '－' }
     ] : []),
-    { label: '成立日', value: text('establishedDate') ?? '－', note: years ? `成立 ${years} 年` : undefined },
+    { label: '成立日', value: text('establishedDate') ?? '－', note: years && !etf.value.lastTradeDate ? `成立 ${years} 年` : undefined },
     { label: '管理方式', value: item.trackingIndex ? `被動式，追蹤「${item.trackingIndex}」` : values.value.isActive === true ? '主動式，由經理人選股、不追蹤指數' : '－' },
     { label: '風險等級', value: etfRiskText(num('riskLevel')), note: profile.value ? `資料日期 ${profile.value.asOfDate}` : undefined },
     // 公開說明書與 PCF（2026-11-24，使用者「公開說明書連結要接上並顯示給用戶」、PCF「加連結」）：外部網址，另開新視窗、寫出會開到哪個網站。

@@ -77,12 +77,12 @@ export function useCompanyIndex() {
 // （useStockSearch 的 history）。讀不到就只是少了這些公司，搜尋照常，不跳載入失敗
 const LEFT_VERBS: Record<string, string> = { sii: '下市', otc: '下櫃', rotc: '終止興櫃' }
 // 名稱可能是 null（2013～2014 年初離開的幾家，來源沒有簡稱），寫代號。
-// type 跟 /securities 同一欄（2026-12-24，數據中台要把下市的 ETF 也放進來，讀者先行）：沒有這欄的都是公司。ETF 的下市日可能是 null
-type DepartedSecurity = { symbol: string; companyName: string | null; market: string; delistingDate: string; type?: string }
+// type 跟 /securities 同一欄（2026-12-24，數據中台要把下市的 ETF 也放進來，讀者先行）：沒有這欄的都是公司。ETF 的下市日可能是 null（兩所沒有公布）
+type DepartedSecurity = { symbol: string; companyName: string | null; market: string; delistingDate: string | null; type?: string }
 async function fetchDeparted(): Promise<DepartedSecurity[]> {
   return (await apiFetch<{ companies: DepartedSecurity[] }>('/stocks/delisted', { baseURL: BUSINESS_CACHED_BASE })).companies
 }
-// 搜尋與個股頁只要公司：下市的 ETF 還沒有打得開的頁面，只給 useCompanyLookup 查名稱
+// 個股頁（/stock/{code}）只認公司
 export async function fetchDepartedCompanies(): Promise<DepartedSecurity[]> {
   return (await fetchDeparted()).filter(entry => (entry.type ?? 'common') === 'common')
 }
@@ -91,7 +91,11 @@ export function useDepartedCompanies() {
     'departed-companies',
     async () => {
       try {
-        return (await fetchDepartedCompanies()).map(entry => ({ code: entry.symbol, name: entry.companyName ?? entry.symbol, kind: 'common', left: `${entry.delistingDate.slice(0, 4)} 年${LEFT_VERBS[entry.market] ?? '下市'}` }))
+        // ETF 也列（2026-12-24，使用者同意「開放已下市 ETF 的搜尋和歷史頁」）：名單上的每一檔 /etf/{code} 都打得開
+        return (await fetchDeparted()).map((entry) => {
+          const verb = LEFT_VERBS[entry.market] ?? '下市'
+          return { code: entry.symbol, name: entry.companyName ?? entry.symbol, kind: entry.type === 'etf' ? 'etf' : 'common', left: entry.delistingDate ? `${entry.delistingDate.slice(0, 4)} 年${verb}` : `已${verb}` }
+        })
       } catch (error) {
         devWarn('departed-companies', 'GET /stocks/delisted unavailable', error)
         return []

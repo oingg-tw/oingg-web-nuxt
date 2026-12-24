@@ -26,7 +26,7 @@ const facts = computed<FactItem[]>(() => {
     { label: '發行投信', value: etf.value.issuerName },
     { label: '基金類型', value: text('fundType') ?? '－' },
     { label: '市場', value: MARKETS[text('market') ?? ''] ?? '－' },
-    { label: '成立日', value: text('establishedDate') ?? '－', note: years ? `成立 ${years} 年` : undefined },
+    { label: '成立日', value: text('establishedDate') ?? '－', note: years && !etf.value.lastTradeDate ? `成立 ${years} 年` : undefined },
     { label: '配息頻率', value: text('distributionFrequency') ?? '－' },
     // 風險等級（2026-11-21）：其餘集保的欄位（經理人、保管機構、收益分配原文）在基本資料那一頁，卡片不加高
     { label: '風險等級', value: etfRiskText(num('riskLevel')) },

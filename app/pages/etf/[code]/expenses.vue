@@ -5,7 +5,7 @@ import type { ExpenseRatioYear } from '#shared/types/screener-detail'
 // ETF 面向：費用（2026-10-18）。歷年總費用率的折線＋逐年的表，加上目前各項費率的拆解。近 12 個月是估算（analysis-ts 803f6cd9：月底淨資產
 // 平均當分母，官方用每日平均；上游要求標「估算」），未滿 12 個月的已換算成一年
 const etfData = await useEtf()
-const { code, data, values, num, shortName } = etfData
+const { code, data, values, num, shortName, monthlyGap } = etfData
 
 // 新的年份在上面；上游的陣列由舊到新
 const years = computed(() => {
@@ -30,6 +30,7 @@ const fees = computed<FactItem[]>(() => [
 
 const answer = computed(() => {
   const latest = years.value[0]
+  if (!latest && monthlyGap.value) return `目前沒有總費用率的資料：${monthlyGap.value}。`
   if (!latest) return `${shortName.value}（${code.value}）還沒有完整年度的總費用率${trailing.value === null ? '' : `；近 12 個月估算 ${etfPct(trailing.value)}`}。`
   const parts = [`${shortName.value}（${code.value}）${latest.year} 年總費用率 ${etfPct(latest.value)}`]
   if (trailing.value !== null) parts.push(`近 12 個月估算 ${etfPct(trailing.value)}`)
@@ -40,7 +41,7 @@ const answer = computed(() => {
 </script>
 
 <template>
-  <EtfPage :etf-data="etfData" facet="expenses" :description="answer">
+  <EtfPage :etf-data="etfData" facet="expenses" :description="!years.length && monthlyGap ? `${shortName}（${code}）${answer}` : answer">
     <StockQuestionSection id="etf-expenses" :question="`${shortName}（${code}）一年被收多少費用？`" :answer="answer">
       <EtfFacetChart v-if="data" :data="data" facet="expenses" />
       <SharedTable v-if="years.length" :label="`${shortName}歷年總費用率`" :caption="`${shortName} ${code} 歷年總費用率（新的在上）`">

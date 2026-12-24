@@ -82,9 +82,6 @@ export const NULL_REASON_LABELS: Record<string, string> = {
   //（多一個月給年配的除息日誤差）。使用者要「讓用戶知道這段不在 MOPS 範圍」，但同一個代碼也包含掛牌後還沒開始分配的月份，分不出是哪一種，
   // 所以兩種都寫。目前是 01001T 2006-03～2008-04、01004T 2007-04～2007-09 與 2008-11～2009-09、01007T 2007-10。格子寫尚無資料
   no_distribution_records: '這段期間查不到分配紀錄（可能還沒開始分配，或公開資訊觀測站沒有收錄）',
-  // 新掛牌的 ETF（數據中台 2026-12-24，讀者先行）：公會月報次月 10～22 日才出，還沒收錄這一檔，出來就會有值。
-  // 期貨 ETF 不在公會月報裡，永遠等不到，數據中台會另給一個碼
-  monthly_report_pending: '剛掛牌，投信投顧公會的月報還沒收錄這一檔，要等下個月的月報',
   // Not a real 數據中台 value — a period with literally no computation record for this
   // metric (the whole chunk came back empty), distinct from a real null-with-reason.
   __no_record__: '這一期沒有數值'

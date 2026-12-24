@@ -2,7 +2,7 @@
 // ETF 面向：規模與受益人數（2026-10-18 第二批）。每月的規模柱＋受益人數線，法定下市門檻是虛線；表列每月的規模、受益人數、淨申購贖回、
 // 定期定額。基金月報 2024-01 起。「規模低於法定下市門檻」照基本資料的寫法，只陳述事實
 const etfData = await useEtf()
-const { code, data, etf, num, shortName } = etfData
+const { code, data, etf, num, shortName, monthlyGap } = etfData
 
 const months = computed(() => [...(data.value?.monthly ?? [])].reverse())
 const monthText = (yearMonth: string) => `${yearMonth.slice(0, 4)} 年 ${Number(yearMonth.slice(5))} 月`
@@ -21,7 +21,7 @@ const units = (value: number | null | undefined) => (value === null || value ===
 const answer = computed(() => {
   const latest = months.value[0]
   const first = months.value.at(-1)
-  if (!latest || !first) return null
+  if (!latest || !first) return monthlyGap.value && `目前沒有規模與受益人數的資料：${monthlyGap.value}。`
   const parts = [`${monthText(latest.yearMonth)}規模 ${money(latest.aum)}、受益人數 ${people(latest.holders)}`]
   if (first !== latest && first.aum !== null && latest.aum !== null) parts.push(`${monthText(first.yearMonth)}是 ${money(first.aum)}、${people(first.holders)}`)
   const below = latest.belowStatutoryThreshold === true && latest.statutoryAumThreshold !== null
@@ -75,7 +75,7 @@ const custodyAnswer = computed(() => {
           </tr>
         </tbody>
       </SharedTable>
-      <p class="hub-answer">規模跌破法定門檻、而且一段時間沒有回升，ETF 可能依規定下市清算（以發行投信的公告為準）。基金月報的資料從 2024 年 1 月起。</p>
+      <p v-if="months.length" class="hub-answer">規模跌破法定門檻、而且一段時間沒有回升，ETF 可能依規定下市清算（以發行投信的公告為準）。基金月報的資料從 2024 年 1 月起。</p>
     </StockQuestionSection>
     <StockQuestionSection v-if="custodyAnswer" id="etf-custody" :question="`${shortName}（${code}）的集保戶數有多少？`" :answer="custodyAnswer">
       <SharedTable v-if="custodyMonths.length > 1" :label="`${shortName}每月集保戶數`" :caption="`${shortName} ${code} 每月集保戶數（臺灣集中保管結算所，新的在上）`">

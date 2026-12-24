@@ -9,7 +9,8 @@ const signed = (value: number | null) => (value === null ? '－' : minusSign(`${
 
 const answer = computed(() => {
   const latest = months.value[0]
-  if (!latest) return null
+  // 沒有淨值才這樣寫（期貨 ETF）；有淨值卻沒有每月資料是這次讀不到
+  if (!latest) return num('nav') === null ? '目前沒有它的每日淨值，算不出折溢價。' : null
   const today = num('premiumDiscountPct')
   const [year, month] = latest.month.split('-')
   const lastYear = months.value.slice(0, 12)

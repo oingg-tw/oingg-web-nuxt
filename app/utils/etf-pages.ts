@@ -27,6 +27,14 @@ export type EtfFacetKey = typeof ETF_FACETS[number]['key']
 // 風險等級寫成 RR1～RR5（投信投顧公會的寫法，使用者 11-12 定的）
 export const etfRiskText = (level: number | null | undefined): string => (typeof level === 'number' ? `RR${level}` : '－')
 
+// 沒有公會月報的那幾檔為什麼沒有規模、報酬率與費用（2026-12-24：ETF 名單改用每週的產品清單，新掛牌不必等月報，期貨 ETF 與已下市的也收）
+const MONTHLY_REPORT_GAPS: Record<string, string> = {
+  monthly_report_pending: '剛掛牌，投信投顧公會的月報還沒收錄',
+  not_in_monthly_report_scope: '它是期貨信託基金，不在投信投顧公會的月報裡',
+  before_monthly_report_coverage: '月報的資料從 2024 年 1 月起，它在那之前就下市了'
+}
+export const etfMonthlyGap = (reason: string | null | undefined): string | null => (reason ? MONTHLY_REPORT_GAPS[reason] ?? '投信投顧公會的月報沒有這一檔' : null)
+
 export const etfFacetPath = (code: string, key: EtfFacetKey) => `${etfPath(code)}${ETF_FACETS.find(facet => facet.key === key)!.suffix}`
 
 // ETF 篩選結果表的一格連到這檔那個面向的頁（2026-10-30，使用者要篩選每一格都能點進對應的頁）。基本資料那幾欄（成立年數、市場、基金類型…）

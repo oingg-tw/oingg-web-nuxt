@@ -18,6 +18,8 @@ export async function useEtf() {
   const text = (field: string): string | null => (typeof values.value[field] === 'string' ? values.value[field] as string : null)
   // 簡稱是 companyName（ETF 的發行投信是 issuerName）
   // 沒有簡稱（原本 ""、之後 null）就用代號
+  // 沒有月報的原因，頁面的答句用（規模、報酬率、費用）；有月報是 null
+  const monthlyGap = computed(() => etfMonthlyGap(etf.value?.monthlyReportNullReason))
   const shortName = computed(() => etf.value?.companyName || code.value)
   const stock = computed<Stock | null>(() => (etf.value
     ? {
@@ -26,12 +28,13 @@ export async function useEtf() {
         price: data.value?.quote?.price ?? null,
         change: data.value?.quote?.change ?? null,
         changePercent: data.value?.quote?.changePercent ?? null,
+        delisting: etf.value.lastTradeDate ? { status: 'effective', date: etf.value.delistingDate ?? null, lastTradeDate: etf.value.lastTradeDate, market: text('market') } : null,
         issuer: etf.value.issuerCode ? { code: etf.value.issuerCode, name: etf.value.issuerName } : null
       }
     : null))
 
   await request
-  return { code, data, pending, error, notFound, etf, values, num, text, stock, shortName }
+  return { code, data, pending, error, notFound, etf, values, num, text, stock, shortName, monthlyGap }
 }
 
 export type Etf = Awaited<ReturnType<typeof useEtf>>

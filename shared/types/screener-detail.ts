@@ -22,8 +22,12 @@ export interface EtfDetail {
   pcfUrl?: string | null
   category: string | null
   trackingIndex: string | null
-  // 月報年月 "YYYY-MM"
-  yearMonth: string
+  // 月報年月 "YYYY-MM"；下市的是它最後一期。沒有月報是 null，原因在 monthlyReportNullReason（數據中台 2026-12-24，讀者先行，見 etfMonthlyGap）
+  yearMonth: string | null
+  monthlyReportNullReason?: string | null
+  // 已經下市的才有最後成交日，看它不看 delistingDate：兩所都沒有公布 ETF 的下市日，查得到時才有（同一天，讀者先行）
+  lastTradeDate?: string | null
+  delistingDate?: string | null
   // 集保戶數與月增率的年月（集保結算所，2026-12-14 起；跟月報誰先出不一定，見 etfFieldMonth）
   custodyYearMonth?: string | null
   // expenseRatioHistory、annualReturnHistory 是陣列，其他都是單一值

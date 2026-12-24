@@ -38,7 +38,9 @@ export function tradingHaltText(halt: TradingHalt | null | undefined): string | 
 export interface Delisting {
   // 'announced' 已公告、還沒到；'effective' 已生效；其他值不顯示
   status: string
-  date: string
+  // ETF 查不到下市日時是 null，改寫最後成交日（2026-12-24）：兩所的下市公告沒有 ETF，不拿最後成交日冒充
+  date: string | null
+  lastTradeDate?: string | null
   // sii 上市、otc 上櫃、rotc 興櫃（2026-12-23，數據中台加的欄位）：上櫃寫下櫃、興櫃是終止興櫃買賣，同搜尋與基本資料頁的說法
   market?: string | null
 }
@@ -47,6 +49,7 @@ export interface Delisting {
 export function delistingText(delisting: Delisting | null | undefined): string | null {
   if (!delisting) return null
   const what = { otc: '下櫃', rotc: '終止興櫃買賣' }[delisting.market ?? ''] ?? '下市'
+  if (!delisting.date) return delisting.status === 'effective' ? `已${what}${delisting.lastTradeDate ? `（最後成交日 ${monthDay(delisting.lastTradeDate, true)}）` : ''}` : null
   if (delisting.status === 'announced') return `已公告 ${monthDay(delisting.date, false)} ${what}`
   if (delisting.status === 'effective') return `已於 ${monthDay(delisting.date, true)} ${what}`
   return null

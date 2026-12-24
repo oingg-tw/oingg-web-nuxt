@@ -259,7 +259,7 @@ console.log('ETF 讀不到')
 
 console.log('已經離開市場的')
 {
-  // 2026-12-24：目錄（/securities）沒有的，名稱與種類從離開市場的名單補，下市的 ETF 不能變成只有代號的普通股；搜尋框先不列它（還沒有打得開的頁面）
+  // 2026-12-24：目錄（/securities）沒有的，名稱與種類從離開市場的名單補，下市的 ETF 不能變成只有代號的普通股；搜尋框找得到它，沒有下市日的只寫「已下櫃」
   const state = newState(['2330', '2311', '00847B'])
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState })
   await mock(ctx, state)
@@ -280,7 +280,8 @@ console.log('已經離開市場的')
   const input = page.locator('.app-header-menu__input input')
   await input.fill('00847')
   await page.waitForTimeout(800)
-  check(!(await page.locator('.app-header-menu__popper li:visible').allInnerTexts()).join('').includes('中信美國市政債'), '搜尋框不列下市的 ETF')
+  const found = (await page.locator('.app-header-menu__popper li:visible').allInnerTexts()).join('')
+  check(found.includes('中信美國市政債') && found.includes('已下櫃'), `搜尋框找得到下市的 ETF（${found.replace(/\s+/g, ' ')}）`)
   await input.fill('2311')
   await page.waitForTimeout(800)
   check((await page.locator('.app-header-menu__popper li:visible').allInnerTexts()).join('').includes('2018 年下市'), '搜尋框照樣找得到下市的公司')
