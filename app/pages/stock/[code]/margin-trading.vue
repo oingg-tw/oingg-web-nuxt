@@ -17,8 +17,8 @@ watchLoadFailure(() => `stock-margin-trading:${code.value}`, () => error.value, 
 const months = computed(() => data.value?.months ?? [])
 const last = computed(() => months.value.at(-1))
 const recent = computed(() => data.value?.recent ?? [])
-// 每天的增減與買賣：上游給了才寫（2026-12-24 起，數據中台的六欄）
-const hasChange = computed(() => recent.value.some(day => day.marginBalanceChangeLots !== undefined))
+// 每天的增減與買賣：有數字才寫（2026-12-24 起，數據中台的六欄；它還沒給值時業務中台送 null，不是沒有這個鍵）
+const hasChange = computed(() => recent.value.some(day => typeof day.marginBalanceChangeLots === 'number' || typeof day.shortBalanceChangeLots === 'number'))
 const tradesText = computed(() => marginTradesAnswer(recent.value[0]))
 const hasSbl = computed(() => data.value?.sblShortBalanceSource === 'tpex' && months.value.some(month => month.sblShortBalanceLots !== null))
 const history = computed(() => ({ latest: data.value?.latest ?? null }))

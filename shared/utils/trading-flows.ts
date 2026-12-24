@@ -15,7 +15,7 @@ export interface MarginDay {
   // 借券賣出上限（證交所 TWT96U，數據中台 dddb66f、業務中台 56a5d67）：那一天可以借券賣出的額度，上市、上櫃都有，2026-11-12 起，零股留小數
   sblShortAvailableLots: number | null
   // 每天的買賣與餘額比前一天增減幾張（2026-12-24，使用者：「融資融券餘額變化前端看得到了嗎」「該數據中臺算的就給它算」）：上游用交易所那一列的
-  // 今日減前日，減資、分割也對；前一天不在名單上是 null。買進減賣出不等於增減（還有現金償還、現券償還）。上游還沒給時沒有這六個鍵
+  // 今日減前日，減資、分割也對；前一天不在名單上是 null。買進減賣出不等於增減（還有現金償還、現券償還）。上游還沒給值時沒有這六個鍵，或都是 null
   marginBuyLots?: number | null
   marginSellLots?: number | null
   shortSellLots?: number | null
