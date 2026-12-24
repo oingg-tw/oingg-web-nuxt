@@ -662,7 +662,7 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
           <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="cyclicalityHead" @remove="removeRow(item.slug, item.label)" /></template>
         </StockCyclicalityCard>
         <!-- 指標頁那一張歷史圖（每個月底的近 1 年潰瘍指數），同其他指標的卡片畫指標頁的圖（2026-12-07，原本畫回落曲線） -->
-        <StockUlcerHistoryChart v-else-if="item.spec.kind === 'ulcer-index' && !pageLoading('ulcer-index') && ulcerHistoryEntries(ulcer, 'ulcerIndex').length > 1" :breakdown="ulcer" :years="1">
+        <StockUlcerHistoryChart v-else-if="item.spec.kind === 'ulcer-index' && !pageLoading('ulcer-index') && ulcerHistoryEntries(ulcer, 'ulcerIndex').length > 1" compact :code="code" :breakdown="ulcer" :years="1">
           <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="ulcerHead" @remove="removeRow(item.slug, item.label)" /></template>
         </StockUlcerHistoryChart>
         <SharedChartCard v-else-if="item.spec.kind === 'ulcer-index' && !pageLoading('ulcer-index')">

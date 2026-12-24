@@ -4,7 +4,8 @@ export interface MovingAverageHistory {
   symbol: string
   // 計算日：不晚於今天的最後一個成交日
   tradeDate: string
-  current: { maAlignment: number | null; maAlignmentSince: string | null; closeAboveMa60Months: number | null }
+  // ma5 與 bias（收盤價比均線高低幾 %，含正負號）2026-12-25 起由數據中台給
+  current: { maAlignment: number | null; maAlignmentSince: string | null; closeAboveMa60Months: number | null } & Record<'ma5' | 'bias5d' | 'bias20d' | 'bias60d' | 'bias120d', number | null>
   daily: { dates: string[]; adjustedClose: (number | null)[]; ma20: (number | null)[]; ma60: (number | null)[]; ma120: (number | null)[] }
   // 每週最後一個成交日；計算日還在一週中間時那一週不出點
   weeklyDif: { dates: string[]; dif: (number | null)[] }
@@ -30,10 +31,20 @@ const dayNumber = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.
 // 週一到週日算同一週（1970-01-01 是週四）
 const weekOf = (iso: string) => Math.floor((dayNumber(iso) + 3) / 7)
 
+// 十年的日資料，圖只要最近一年的每一天、更早的每週最後一天（同技術指標頁）：回傳兩組位置
+export function recentDaysAndWeekEnds(dates: string[]): { days: number[]; weeks: number[] } {
+  const all = dates.map((_, index) => index)
+  const last = dates.at(-1) ?? ''
+  const yearAgo = `${Number(last.slice(0, 4)) - 1}${last.slice(4)}`
+  return {
+    days: all.filter(index => dates[index]! >= yearAgo),
+    weeks: all.filter(index => index === dates.length - 1 || weekOf(dates[index]!) !== weekOf(dates[index + 1]!))
+  }
+}
+
 export function movingAveragePageOf(history: MovingAverageHistory): MovingAveragePage | null {
   const { daily, weeklyDif, ma60Checkpoints } = history
-  const count = daily.dates.length
-  if (!count) return null
+  if (!daily.dates.length) return null
   const pick = (indexes: number[]): MovingAverageColumns => ({
     dates: indexes.map(index => daily.dates[index]!),
     close: indexes.map(index => daily.adjustedClose[index] ?? null),
@@ -41,15 +52,13 @@ export function movingAveragePageOf(history: MovingAverageHistory): MovingAverag
     ma60: indexes.map(index => daily.ma60[index] ?? null),
     ma120: indexes.map(index => daily.ma120[index] ?? null)
   })
-  const all = daily.dates.map((_, index) => index)
-  const last = daily.dates[count - 1]!
-  const yearAgo = `${Number(last.slice(0, 4)) - 1}${last.slice(4)}`
+  const { days, weeks } = recentDaysAndWeekEnds(daily.dates)
   const difAt = weeklyDif.dif.findLastIndex(value => value !== null)
   return {
     tradeDate: history.tradeDate,
     current: history.current,
-    days: pick(all.filter(index => daily.dates[index]! >= yearAgo)),
-    weeks: pick(all.filter(index => index === count - 1 || weekOf(daily.dates[index]!) !== weekOf(daily.dates[index + 1]!))),
+    days: pick(days),
+    weeks: pick(weeks),
     checks: ma60Checkpoints.dates.flatMap((date, index) => (ma60Checkpoints.above[index] == null ? [] : [{ date, above: ma60Checkpoints.above[index]! }])).slice(-12),
     dif: difAt < 0 ? null : { date: weeklyDif.dates[difAt]!, value: weeklyDif.dif[difAt]! }
   }

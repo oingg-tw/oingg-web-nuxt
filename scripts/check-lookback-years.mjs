@@ -10,7 +10,7 @@ const base = process.env.BASE ?? 'http://localhost:3000'
 const code = process.env.CODE ?? '2330'
 const YEARS = ['近1年', '近3年', '近5年', '近10年']
 // 有近N年的頁面（# 後面是只看哪一段）；三張歷史表截在 20 列的頁面另外量表格
-const PAGES = ['', 'dupont', 'margins', 'solvency', 'guarantees', 'investments', 'audit-and-funds', 'dividend', 'monthly-revenue', 'monthly-revenue-growth', 'current-asset-composition', 'non-current-asset-composition', 'debt-composition', 'equity-composition', 'cash-flow-composition', 'equity-source', 'roe', 'eps', 'gross-margin', 'holders#stock-pledge']
+const PAGES = ['', 'dupont', 'margins', 'solvency', 'guarantees', 'investments', 'audit-and-funds', 'dividend', 'monthly-revenue', 'monthly-revenue-growth', 'current-asset-composition', 'non-current-asset-composition', 'debt-composition', 'equity-composition', 'cash-flow-composition', 'equity-source', 'roe', 'eps', 'gross-margin', 'technical-indicators', 'holders#stock-pledge']
 const TABLE_PAGES = new Set(['dupont', 'margins', 'solvency'])
 
 let failures = 0

@@ -16,6 +16,8 @@ import type { LookbackWindow } from '~/utils/lookback-window'
 
 // SharedChartCard 需要的那一半
 export interface ChartPeriod {
+  // 選單上有哪幾個近N年（日線的圖多近3個月、近6個月）
+  choices: readonly number[]
   // 選單顯示的近N年（收斂後；連一年都沒有時是讀者的選擇）
   // 收斂後的近N年；連一年都沒有時是 null，選單顯示「全部」（2026-10-18，使用者：「如果歷史資料長度不夠 就自動縮短 不要硬要抓五年」——
   // 原本退回讀者的選擇，剛成立四個月的 00400A 右上角寫「近5年」）
@@ -42,7 +44,9 @@ export function useChartPeriod<T>(options: {
   total?: MaybeRefOrGetter<number | null>
   // 讀者的近N年選擇。不給就是這張圖自己的一份（預設近5年）；河流圖要在讀資料之前就用到它，所以自己建好傳進來
   window?: Ref<LookbackWindow>
+  choices?: readonly number[]
 }) {
+  const choices = options.choices ?? LOOKBACK_YEARS
   const chosen = options.window ?? ref<LookbackWindow>('近5年')
   const perYear = () => toValue(options.perYear) ?? 4
   // 日曆序號（calendarIndexes，2026-11-24）：讀得出來就照日曆切、跨度當總數；讀不出來（或端點只回一段、呼叫端給了 total）照舊照期數
@@ -54,9 +58,9 @@ export function useChartPeriod<T>(options: {
   }
   const labelOf = options.labelOf ?? ((key: string) => key)
 
-  const insufficientYears = computed(() => insufficientLookbackYears(total(), perYear()))
+  const insufficientYears = computed(() => insufficientLookbackYears(total(), perYear(), choices))
   // null＝連一年都沒有，呼叫端改說「未滿一年」
-  const fittedWindow = computed(() => fitLookbackWindow(chosen.value, total(), perYear()))
+  const fittedWindow = computed(() => fitLookbackWindow(chosen.value, total(), perYear(), choices))
   const windowed = computed(() => (calendar.value
     ? options.all.value.slice(calendarWindowStart(calendar.value, fittedWindow.value, perYear()))
     : sliceToLookbackWindow(options.all.value, fittedWindow.value, perYear())))
@@ -125,6 +129,7 @@ export function useChartPeriod<T>(options: {
   })
 
   const period: ChartPeriod = {
+    choices,
     window: fittedWindow,
     insufficientYears,
     setWindow,

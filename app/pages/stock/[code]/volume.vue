@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import type { StockVolumePage } from '#shared/utils/trading-flows'
-import type { LineSeriesSpec } from '~/components/stock/StockMultiSeriesLineChart.vue'
 
-// 成交量（2026-12-23，使用者：「量很有用啊」，設計待選頁 #new-data 選甲）：每月日均的柱、最近 10 個交易日的表。只寫張數與是平常的幾倍，
+// 成交量（2026-12-23，使用者：「量很有用啊」，設計待選頁 #new-data 選甲）：每月日均的柱（2026-12-25 起上面一格是股價，StockPriceIndicatorChart）、最近 10 個交易日的表。只寫張數與是平常的幾倍，
 // 不寫量增量縮代表什麼。盤後定價與盤後零股不放（使用者：「盤後定價量太小就不要放」，零股一樣小：2330 一天 20～140 張），當沖只有市場合計
 const route = useRoute()
 const code = computed(() => String(route.params.code))
@@ -16,9 +15,8 @@ watchLoadFailure(() => `stock-volume:${code.value}`, () => error.value, refresh)
 const recent = computed(() => data.value?.recent ?? [])
 const answer = computed(() => (data.value ? volumeAnswer(data.value, stockShortName.value) : ''))
 
-const plotted = computed(() => (data.value?.months ?? []).map(month => ({ label: month.month, values: { volume: { value: month.averageDailyLots } } })))
-const SERIES: LineSeriesSpec[] = [{ code: 'volume', name: '每月日均成交量', type: 'bar', lineType: 'solid', symbol: 'rect', format: volumeLots }]
-const { period, shown } = useChartPeriod({ all: plotted, keyOf: entry => entry.label, perYear: 12 })
+const months = computed(() => data.value?.months ?? [])
+const { period, shown } = useChartPeriod({ all: months, keyOf: month => month.month, perYear: 12 })
 
 const { breadcrumbs } = useStockPageSeo({
   code,
@@ -39,7 +37,7 @@ const footer = {
 }
 const GUIDE = [
   '成交量是一天裡買賣成交的股數，1 張是 1,000 股。一筆成交有一個買方和一個賣方，只算一次。',
-  '圖是每個月平均一個交易日成交幾張，這個月還沒過完的算到最新一天；表是最近 10 個交易日。',
+  '圖下面那格是每個月平均一個交易日成交幾張，這個月還沒過完的算到最新一天；上面那格是每個月最後一個交易日的收盤價，除息、除權、分割、減資之前的股價換算成今天的基準。表是最近 10 個交易日，收盤價是當天的價格，沒有換算。',
   '當天的成交量要到傍晚才算完整：鉅額交易那時候才併進去，數字可能會再更正。',
   '股票分割或減資之後股數會變，前後的張數不能直接比。'
 ]
@@ -56,8 +54,8 @@ const GUIDE = [
     :footer="footer"
   >
     <StockQuestionSection id="stock-volume" :question="`${stockShortName}一天成交多少？`" :answer="answer">
-      <SharedChartCard v-if="plotted.length" :period="period">
-        <StockMultiSeriesLineChart :entries="shown" :series="SERIES" palette="accent" unit="張" :format="volumeLots" />
+      <SharedChartCard v-if="months.length" :period="period">
+        <StockPriceIndicatorChart unit="張" :dates="shown.map(month => month.month)" :close="shown.map(month => month.close)" :lines="[{ name: '每月日均成交量', data: shown.map(month => month.averageDailyLots), bar: true }]" :format="volumeLots" />
       </SharedChartCard>
     </StockQuestionSection>
 

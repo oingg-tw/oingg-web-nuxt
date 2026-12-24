@@ -14,7 +14,7 @@ const close = dates.map((_, index) => 100 + index)
 const average = size => close.map((_, index) => (index + 1 < size ? null : close.slice(index + 1 - size, index + 1).reduce((a, b) => a + b, 0) / size))
 const history = {
   symbol: '2330', tradeDate: '2026-12-22',
-  current: { maAlignment: 1, maAlignmentSince: '2024-06-06', closeAboveMa60Months: 12 },
+  current: { maAlignment: 1, maAlignmentSince: '2024-06-06', closeAboveMa60Months: 12, ma5: 881.5, bias5d: 0.34, bias20d: 1.09, bias60d: 3.46, bias120d: 7.23 },
   daily: { dates, adjustedClose: close, ma20: average(20), ma60: average(60), ma120: average(120) },
   weeklyDif: { dates: ['2026-12-11', '2026-12-18', '2026-12-25'], dif: [null, 12.3456, null] },
   ma60Checkpoints: { dates: Array.from({ length: 14 }, (_, index) => `2025-${String(index + 1).padStart(2, '0')}-10`), above: [null, ...Array(13).fill(true)] }
@@ -31,10 +31,12 @@ assert.deepEqual(page.dif, { date: '2026-12-18', value: 12.3456 })
 assert.equal(pages.movingAveragePageOf({ ...history, daily: { dates: [], adjustedClose: [], ma20: [], ma60: [], ma120: [] } }), null)
 
 assert.equal(movingAverageAnswer('台積電', page), `台積電 2026-12-22 收盤 ${close.at(-1)}.00 元，高於 20、60、120 日均線。`)
-assert.deepEqual(movingAverageRows(page).map(row => row.alias), ['月線', '季線', '半年線'])
-const mixed = { ...page, days: { dates: ['2026-12-22'], close: [2145], ma20: [2149], ma60: [2100], ma120: [null] } }
+assert.deepEqual(movingAverageRows(page).map(row => row.alias), ['週線', '月線', '季線', '半年線'])
+assert.deepEqual(movingAverageRows(page).map(row => row.gapPct), [0.34, 1.09, 3.46, 7.23])
+assert.equal(movingAverageRows(page)[0].value, 881.5)
+const mixed = { ...page, current: { ...page.current, bias5d: 0.5, bias20d: -0.19, bias60d: 2.14, bias120d: null }, days: { dates: ['2026-12-22'], close: [2145], ma20: [2149], ma60: [2100], ma120: [null] } }
 assert.equal(movingAverageAnswer('台積電', mixed), '台積電 2026-12-22 收盤 2,145 元，高於 60 日均線，低於 20 日均線。')
-assert.equal(movingAverageAnswer('新股', { ...page, days: { dates: ['2026-12-22'], close: [50], ma20: [null], ma60: [null], ma120: [null] } }), '新股 2026-12-22 收盤 50.00 元。上市未滿 20 個交易日，還沒有均線。')
+assert.equal(movingAverageAnswer('新股', { ...page, current: { ...page.current, bias20d: null, bias60d: null, bias120d: null }, days: { dates: ['2026-12-22'], close: [50], ma20: [null], ma60: [null], ma120: [null] } }), '新股 2026-12-22 收盤 50.00 元。上市未滿 20 個交易日，還沒有 20 日以上的均線。')
 assert.equal(alignmentAnswer('台積電', { maAlignment: -1, maAlignmentSince: '2026-12-22' }), '台積電是空頭排列，從 2026-12-22 開始。收盤價、20 日、60 日、120 日均線由低到高排。')
 assert.equal(alignmentAnswer('台積電', { maAlignment: 0, maAlignmentSince: null }), '台積電未形成排列。收盤價、20 日、60 日、120 日均線沒有照順序排。')
 assert.equal(alignmentAnswer('台積電', { maAlignment: null, maAlignmentSince: null }), null)

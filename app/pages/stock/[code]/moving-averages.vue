@@ -40,7 +40,7 @@ const profileAxisLink = useProfileAxisLink(code, 'moving-averages')
 const footer = computed(() => ({
   sources: ['收盤價：臺灣證券交易所、證券櫃檯買賣中心（除息、除權、分割、減資之前的收盤價換算成今天的基準）'],
   freshness: page.value ? `資料日期 ${page.value.tradeDate}` : null,
-  links: [{ to: `/stock/${code.value}/52-week-high`, label: '距 52 週高點' }, { to: `/stock/${code.value}/ulcer-index`, label: '潰瘍指數' }, ...profileAxisLink.value],
+  links: [{ to: `/stock/${code.value}/52-week-high`, label: '距 52 週高點' }, { to: `/stock/${code.value}/technical-indicators`, label: '技術指標' }, { to: `/stock/${code.value}/ulcer-index`, label: '潰瘍指數' }, ...profileAxisLink.value],
   disclaimer: '均線是過去股價的平均，不代表本站對此個股之評等或投資建議。'
 }))
 </script>
@@ -52,7 +52,7 @@ const footer = computed(() => ({
         <SharedChartCard v-if="days.length > 1" :period="period">
           <StockMultiSeriesLineChart hero fit-data :entries="shown" :series="SERIES" unit="元" :format="format" />
         </SharedChartCard>
-        <SharedTable :label="`${stockShortName}的收盤價跟三條均線差多少（${page.tradeDate}）`">
+        <SharedTable :label="`${stockShortName}的收盤價跟均線差多少（${page.tradeDate}）`">
           <thead>
             <tr>
               <th scope="col">均線</th>
@@ -84,7 +84,7 @@ const footer = computed(() => ({
         id-prefix="stock-moving-averages"
         :topic="TOPIC"
         :definition="[
-          '均線是最近幾個交易日收盤價的平均，每天往前移一天重算。20、60、120 日大約是一個月、一季、半年，所以也叫月線、季線、半年線。',
+          '均線是最近幾個交易日收盤價的平均，每天往前移一天重算。5、20、60、120 日大約是一週、一個月、一季、半年，所以也叫週線、月線、季線、半年線。',
           '多頭排列是收盤價、20 日、60 日、120 日均線由高到低排，空頭排列是由低到高排，其他都是未形成排列。這是目前的順序，不是預測。',
           '週 DIF 是最近 12 週收盤價的平均減掉最近 26 週的平均，越近的週比重越大；正的代表近期的平均比較高。'
         ]"

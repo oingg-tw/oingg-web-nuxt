@@ -2,18 +2,23 @@
 // from 2026-09-14 until then). Auto-imported (app/utils convention, same as getChartInk/CHART_TOOLTIP
 // etc.), so no explicit import needed at call sites.
 export const LOOKBACK_WINDOW_YEARS = {
+  近3個月: 0.25,
+  近6個月: 0.5,
   近1年: 1,
   近3年: 3,
   近5年: 5,
   近10年: 10
 }
 
-export type LookbackWindow = '近1年' | '近3年' | '近5年' | '近10年'
+export type LookbackWindow = keyof typeof LOOKBACK_WINDOW_YEARS
 
 // 全站每張圖同一組（2026-10-15，使用者：「圖表右上年期選項請統一 1 年 2年 3年 5年 8年 自定義」）。2026-11-25 改成 1／3／5／10 年
 //（使用者在數據中台那邊定「前端的時間範圍選項全部統一成 1／3／5／10 年，2 年、8 年不要了」，這邊問過「全站都改」）：上游的河流圖、Beta、
 // 殖利率歷史也是這四個窗口。近10年要 40 季（上游一次最多給 40 季，剛好）、120 個月（月營收讀 132 個月）；更早的用自訂區間。
 export const LOOKBACK_YEARS: readonly number[] = [1, 3, 5, 10]
+// 日線的圖才多這兩個（技術指標頁，2026-12-25）：一年的 KD 有 245 個點、上下跳動，手機上看不出形狀
+export const DAILY_LOOKBACK_YEARS: readonly number[] = [0.25, 0.5, ...LOOKBACK_YEARS]
+export const lookbackWindowName = (years: number) => (years < 1 ? `近${years * 12}個月` : `近${years}年`) as LookbackWindow
 
 // Which windows this symbol cannot fill.
 //
@@ -25,8 +30,8 @@ export const LOOKBACK_YEARS: readonly number[] = [1, 3, 5, 10]
 //
 // 而且現在讀者根本不會落在填不滿的視窗上：fitLookbackWindow() 會自動往下找得到的最大區間。
 // perYear 預設 4（季）。月頻率的頁面傳 12——月營收那一頁的「近5年」是 60 個月不是 20 個月。
-export function insufficientLookbackYears(total: number | null, perYear = 4): number[] {
-  return total === null ? [] : LOOKBACK_YEARS.filter(years => total < years * perYear)
+export function insufficientLookbackYears(total: number | null, perYear = 4, choices = LOOKBACK_YEARS): number[] {
+  return total === null ? [] : choices.filter(years => total < years * perYear)
 }
 
 // 把讀者選的區間收斂成這一檔真的填得滿的最大區間（2026-09-30「預設如果不足五年歷史就往下調整，
@@ -34,13 +39,13 @@ export function insufficientLookbackYears(total: number | null, perYear = 4): nu
 //
 // **收斂而不是覆寫讀者的選擇**：選擇留著，只有渲染時取 min(選擇, 這一檔的上限)——切換期別讓可用深度變淺又變深時，讀者原本選的
 // 會回來。選擇是每張圖自己的（2026-10-15「唯一要共用的只有選項本身，選出來的值不要共用」），共用的只有 LOOKBACK_YEARS。
-export function fitLookbackWindow(chosen: LookbackWindow, total: number | null, perYear = 4): LookbackWindow | null {
-  const fits = LOOKBACK_YEARS.filter(years => years <= LOOKBACK_WINDOW_YEARS[chosen] && (total === null || total >= years * perYear))
+export function fitLookbackWindow(chosen: LookbackWindow, total: number | null, perYear = 4, choices = LOOKBACK_YEARS): LookbackWindow | null {
+  const fits = choices.filter(years => years <= LOOKBACK_WINDOW_YEARS[chosen] && (total === null || total >= years * perYear))
   const best = fits[fits.length - 1]
   // 年度資料只有兩期：縮成近1年只剩一根柱子，圖會寫「沒有足夠的資料」，其實兩期都畫得出來（2026-12-15，7711 的股東總回饋率）。
   // 不縮，兩期都畫；讀者自己選近1年照舊
   if (perYear === 1 && total === 2 && chosen !== '近1年') return null
-  return best === undefined ? null : (`近${best}年` as LookbackWindow)
+  return best === undefined ? null : lookbackWindowName(best)
 }
 
 // 把一段由舊到新的資料切成選定的視窗。fittedWindow 是 null（連一年都沒有）時回傳原本那一段——

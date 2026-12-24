@@ -361,6 +361,8 @@ const RELATIONSHIP_PAGES: Record<string, { topic: string; chart?: QuickViewChart
   '52-week-high': { topic: '距 52 週高點' },
   // 均線（2026-12-23）：不能釘，同上
   'moving-averages': { topic: '均線' },
+  // 技術指標（2026-12-25）：不能釘，同上
+  'technical-indicators': { topic: '技術指標' },
   // 持有人結構（2026-11-12）：集保股權分散的堆疊柱，跟那一頁同一張圖
   holders: { topic: '持有人結構', chart: { kind: 'holders' } },
   // 近期新聞（2026-11-16，使用者選「先不放預設，只做成可以釘」）：不是圖，是最新 5 則標題的卡片（StockNewsCard），跟基本資料一樣能釘
@@ -494,8 +496,10 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   shortToMarginRatio: 'margin-trading', marginUtilizationRate: 'margin-trading', marginBalanceChange1m: 'margin-trading',
   custodyRatioOver400Lots: 'holders', custodyRatioOver1000Lots: 'holders',
   yearsSinceListing: 'profile', isGovernmentControlled: 'profile',
-  // 河流圖本益比是本益比頁答句那個數字；流通股數在股本變化頁的計算依據；乖離率 20、60 日是均線頁「收盤價高低」那一欄（5 日那頁沒有）
-  riverPeRatio: 'pe-ratio', outstandingCommonShares: 'share-count-growth', bias20d: 'moving-averages', bias60d: 'moving-averages',
+  // 河流圖本益比是本益比頁答句那個數字；流通股數在股本變化頁的計算依據；乖離率三支是均線頁「收盤價高低」那一欄
+  riverPeRatio: 'pe-ratio', outstandingCommonShares: 'share-count-growth', bias5d: 'moving-averages', bias20d: 'moving-averages', bias60d: 'moving-averages',
+  // 日、週技術指標八支（2026-12-25）
+  dailyKdK: 'technical-indicators', dailyKdD: 'technical-indicators', weeklyKdK: 'technical-indicators', weeklyKdD: 'technical-indicators', rsi14: 'technical-indicators', macdDif: 'technical-indicators', macdDifEma9: 'technical-indicators', macdHistogram: 'technical-indicators',
   exDividendMonths: 'dividend-fill'
 }
 
@@ -508,7 +512,9 @@ const METRIC_SECTIONS: Record<string, string> = {
   foreignHoldingChange3m: 'stock-foreign-holding',
   maAlignment: 'stock-ma-alignment',
   closeAboveMa60Months: 'stock-above-ma60',
-  weeklyMacdDifPositive: 'stock-weekly-dif'
+  weeklyMacdDifPositive: 'stock-weekly-dif',
+  rsi14: 'stock-rsi',
+  macdDif: 'stock-macd', macdDifEma9: 'stock-macd', macdHistogram: 'stock-macd'
 }
 
 // 併進母頁的頁：舊網址 301 到母頁（[slug].vue），釘在速覽的卡片換成母頁（useStockPinnedMetrics）。股東回饋組成、營業費用組成 2026-12-08

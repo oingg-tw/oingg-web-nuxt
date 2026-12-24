@@ -23,8 +23,8 @@ const CUSTOM = '__custom__'
 // 連一年都沒有（period.window 是 null）：選單寫「全部」，畫的本來就是全部（sliceToLookbackWindow），不寫一個比資料長的近N年
 const ALL = '__all__'
 const selected = computed(() => (props.period?.active.value ? CUSTOM : props.period?.window.value ?? ALL))
-// 選項全站同一組 LOOKBACK_YEARS（1／3／5／10 年）＋自訂區間
-const options = LOOKBACK_YEARS.map(years => ({ value: `近${years}年` as LookbackWindow, years }))
+// 選項全站同一組 LOOKBACK_YEARS（1／3／5／10 年）＋自訂區間；日線的圖多近3個月、近6個月（DAILY_LOOKBACK_YEARS）
+const options = computed(() => (props.period?.choices ?? LOOKBACK_YEARS).map(years => ({ value: lookbackWindowName(years), years })))
 function select(value: string) {
   if (!props.period) return
   if (value === CUSTOM) props.period.start()

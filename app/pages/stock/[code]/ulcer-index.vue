@@ -64,7 +64,7 @@ const footer = computed(() => ({
 const guide = computed(() => [
   ulcerText.value?.description ?? '',
   performanceText.value?.description ?? '',
-  '回落用含息還原的收盤價算，除息那天的缺口不算回落。計算期間（頁首的 1、3、5、10 年）是指數用哪一段時間算，同篩選欄位的期別；歷史圖的「近N年」只是圖要畫哪幾年。'
+  '回落用含息還原的收盤價算，除息那天的缺口不算回落。計算期間（頁首的 1、3、5、10 年）是指數用哪一段時間算，同篩選欄位的期別；歷史圖的「近N年」只是圖要畫哪幾年，上面那格是每個月最後一個交易日的收盤價，同樣換算成今天的基準。'
 ].filter(Boolean))
 </script>
 
@@ -86,7 +86,7 @@ const guide = computed(() => [
       </el-radio-group>
     </div>
     <StockQuestionSection v-if="hasValue && historyEntries.length > 1" id="stock-ulcer-history" :question="`${stockShortName}的潰瘍指數這幾年怎麼變？`" :answer="historyAnswer">
-      <StockUlcerHistoryChart :breakdown="data ?? null" :years="years" />
+      <StockUlcerHistoryChart :code="code" :breakdown="data ?? null" :years="years" />
     </StockQuestionSection>
     <StockQuestionSection id="stock-ulcer" :question="`${stockShortName}近 ${years} 年的回落有多深？`" :answer="answer">
       <SharedChartCard v-if="hasValue">
@@ -94,7 +94,7 @@ const guide = computed(() => [
       </SharedChartCard>
     </StockQuestionSection>
     <StockQuestionSection v-if="hasValue && performanceEntries.length > 1" id="stock-ulcer-performance" :question="`${stockShortName}的潰瘍表現指數這幾年怎麼變？`" :answer="performanceAnswer">
-      <StockUlcerHistoryChart kind="ulcerPerformanceIndex" :breakdown="data ?? null" :years="years" />
+      <StockUlcerHistoryChart :code="code" kind="ulcerPerformanceIndex" :breakdown="data ?? null" :years="years" />
     </StockQuestionSection>
     <template #guide>
       <StockMetricGuide id-prefix="stock-ulcer" :topic="TOPIC" definition-question="潰瘍指數與潰瘍表現指數是什麼？" :definition="guide" />

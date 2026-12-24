@@ -22,6 +22,7 @@ const failure = computed(() => (error.value && error.value.statusCode !== 404 ? 
 watchLoadFailure(() => `stock-52-week-high:${code.value}`, () => failure.value, refresh)
 watchLoadFailure(() => `stock-52-week-return:${code.value}`, () => (yearReturn.error.value && yearReturn.error.value.statusCode !== 404 ? yearReturn.error.value : null), yearReturn.refresh)
 
+const closes = useMonthCloses(code)
 const entries = computed(() => factorHistoryEntries(data.value, 'distanceFrom52wHigh'))
 const latest = computed(() => factorLatest(data.value))
 const hasValue = computed(() => typeof latest.value?.value === 'number')
@@ -66,17 +67,17 @@ const footer = computed(() => ({
   >
     <StockQuestionSection id="stock-52-week-high" :question="`${stockShortName}（${code}）的股價離 52 週高點多遠？`" :answer="answer" />
     <StockQuestionSection v-if="entries.length > 1" id="stock-52-week-high-history" :question="`${stockShortName}這幾年每個月底離 52 週高點多遠？`" :answer="historyAnswer">
-      <StockFactorHistoryChart :entries="entries" code="distanceFrom52wHigh" name="每個月底的距 52 週高點" unit="%" />
+      <StockFactorHistoryChart :entries="entries" code="distanceFrom52wHigh" name="每個月底的距 52 週高點" unit="%" :closes="closes" />
     </StockQuestionSection>
     <StockQuestionSection v-if="returnEntries.length > 1" id="stock-52-week-return" :question="`${stockShortName}（${code}）的股價比一年前漲跌多少？`" :answer="returnAnswer">
-      <StockFactorHistoryChart :entries="returnEntries" code="priceReturn52w" name="每個月底的 52 週股價漲跌幅" unit="%" fence-cap />
+      <StockFactorHistoryChart :entries="returnEntries" code="priceReturn52w" name="每個月底的 52 週股價漲跌幅" unit="%" fence-cap :closes="closes" />
     </StockQuestionSection>
     <template #guide>
       <StockMetricGuide
         id-prefix="stock-52-week-high"
         :topic="TOPIC"
         :definition-question="returnEntries.length > 1 ? `${TOPIC}、${FACTOR_HISTORY.priceReturn52w.topic}是什麼？` : undefined"
-        :definition="[metricText?.description, returnEntries.length > 1 ? returnText?.description : null].filter(text => !!text) as string[]"
+        :definition="[metricText?.description, returnEntries.length > 1 ? returnText?.description : null, entries.length > 1 ? '圖上面那格是每個月最後一個交易日的收盤價，除息、除權、分割、減資之前的股價換算成今天的基準；下面的數字不算現金股利，所以有配息的公司兩格的漲跌會差一點。' : null].filter(text => !!text) as string[]"
       />
     </template>
   </StockPageShell>

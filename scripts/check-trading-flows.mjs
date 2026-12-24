@@ -2,7 +2,7 @@
 // Run: node scripts/check-trading-flows.mjs
 import assert from 'node:assert/strict'
 import { groupThousands } from '../shared/utils/number-format.ts'
-import { VOLUME_AVERAGE_DAYS, averageLots60, dailyRowsBack, institutionalMonths, liveSuspensions, marginMonths } from '../shared/utils/trading-flows.ts'
+import { VOLUME_AVERAGE_DAYS, averageLots60, dailyRowsBack, institutionalMonths, liveSuspensions, marginMonths, monthCloses } from '../shared/utils/trading-flows.ts'
 import { monthDay } from '../app/utils/dividend-event.ts'
 
 Object.assign(globalThis, { VOLUME_AVERAGE_DAYS, groupThousands, liveSuspensions, monthDay })
@@ -98,6 +98,8 @@ assert.equal(signedLots(null), '－')
 
 // 成交量：平均是最新一天之前的 60 個交易日、不含最新一天自己；量還沒到（null）的那天不算；不滿 60 天沒有平均、只寫張數
 const volumeDays = Array.from({ length: 61 }, (_, index) => ({ tradeDate: `2026-${String(Math.floor(index / 28) + 1).padStart(2, '0')}-${String((index % 28) + 1).padStart(2, '0')}`, close: 10, volume: index === 60 ? 600_000 : 1_000_000 }))
+// 每個月留最後一個有還原收盤的交易日
+assert.deepEqual([...monthCloses([{ tradeDate: '2026-02-26', adjustedClose: 12 }, { tradeDate: '2026-01-30', adjustedClose: 11 }, { tradeDate: '2026-02-03', adjustedClose: 10 }, { tradeDate: '2026-02-27', adjustedClose: null }])], [['2026-01', 11], ['2026-02', 12]])
 assert.equal(averageLots60(volumeDays), 1000)
 assert.equal(averageLots60([...volumeDays, { tradeDate: '2026-12-31', close: 10, volume: null }]), 1000)
 assert.equal(averageLots60(volumeDays.slice(1)), null)

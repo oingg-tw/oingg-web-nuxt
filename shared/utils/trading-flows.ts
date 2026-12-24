@@ -136,13 +136,19 @@ export interface VolumeDay {
   tradeDate: string
   close: number | null
   volume: number | null
+  adjustedClose?: number | null
 }
 
 export interface StockVolumePage {
-  months: { month: string; averageDailyLots: number }[]
+  // close：那個月最後一個交易日的還原收盤價（技術面的圖上面那格，useMonthCloses 也讀這一份）
+  months: { month: string; averageDailyLots: number; close: number | null }[]
   recent: VolumeDay[]
   // 最新一天之前 60 個交易日的日均張數（不含最新一天自己），不滿 60 天是 null
   averageLots60: number | null
+}
+
+export function monthCloses(entries: VolumeDay[]): Map<string, number> {
+  return new Map([...entries].sort((a, b) => a.tradeDate.localeCompare(b.tradeDate)).flatMap(day => (day.adjustedClose ? [[day.tradeDate.slice(0, 7), day.adjustedClose] as const] : [])))
 }
 
 export const VOLUME_AVERAGE_DAYS = 60

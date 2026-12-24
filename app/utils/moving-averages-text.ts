@@ -2,8 +2,13 @@ import type { LineChartEntry } from '~/components/stock/StockMultiSeriesLineChar
 
 // 均線頁的文字與圖的整理（2026-12-23）。只寫位置、順序與日期，不寫黃金交叉、支撐、壓力，也不說接下來會怎樣
 export const MOVING_AVERAGE_NAMES = { close: '收盤價', ma20: '20 日均線', ma60: '60 日均線', ma120: '120 日均線' } as const
-export const MOVING_AVERAGE_ALIASES = { ma20: '月線', ma60: '季線', ma120: '半年線' } as const
-const AVERAGES = ['ma20', 'ma60', 'ma120'] as const
+// 表上的四列：5 日線（週線）只在表上，圖維持四條線（2026-12-25，數據中台的 ma5；篩選的 5 日乖離率連到這裡）
+const AVERAGES = [
+  { code: 'ma5', name: '5 日均線', alias: '週線', gap: 'bias5d' },
+  { code: 'ma20', name: MOVING_AVERAGE_NAMES.ma20, alias: '月線', gap: 'bias20d' },
+  { code: 'ma60', name: MOVING_AVERAGE_NAMES.ma60, alias: '季線', gap: 'bias60d' },
+  { code: 'ma120', name: MOVING_AVERAGE_NAMES.ma120, alias: '半年線', gap: 'bias120d' }
+] as const
 
 // 1,000 元以上不寫小數（股價的升降單位是 5 元），同圖的刻度
 export const averagePriceText = (value: number | null | undefined): string => (value == null ? '－' : groupThousands(value >= 1000 ? Math.round(value) : value.toFixed(2)))
@@ -12,19 +17,16 @@ export function movingAverageEntries(columns: MovingAverageColumns): LineChartEn
   return columns.dates.map((date, index) => ({ label: date, values: Object.fromEntries(MOVING_AVERAGE_LINES.map(line => [line, { value: columns[line][index] ?? null }])) }))
 }
 
-export interface MovingAverageRow { code: typeof AVERAGES[number]; name: string; alias: string; value: number | null; gapPct: number | null }
+export interface MovingAverageRow { code: typeof AVERAGES[number]['code']; name: string; alias: string; value: number | null; gapPct: number | null }
 export function movingAverageRows(page: MovingAveragePage): MovingAverageRow[] {
-  const close = page.days.close.at(-1) ?? null
-  return AVERAGES.map((code) => {
-    const value = page.days[code].at(-1) ?? null
-    return { code, name: MOVING_AVERAGE_NAMES[code], alias: MOVING_AVERAGE_ALIASES[code], value, gapPct: value && close !== null ? (close / value - 1) * 100 : null }
-  })
+  return AVERAGES.map(({ code, name, alias, gap }) => ({ code, name, alias, value: (code === 'ma5' ? page.current.ma5 : page.days[code].at(-1)) ?? null, gapPct: page.current[gap] ?? null }))
 }
 
 export function movingAverageAnswer(shortName: string, page: MovingAveragePage): string {
-  const rows = movingAverageRows(page).filter(row => row.gapPct !== null)
+  // 答句照圖上的三條均線；5 日線在表上
+  const rows = movingAverageRows(page).filter(row => row.code !== 'ma5' && row.gapPct !== null)
   const start = `${shortName} ${page.tradeDate} 收盤 ${averagePriceText(page.days.close.at(-1))} 元`
-  if (!rows.length) return `${start}。上市未滿 20 個交易日，還沒有均線。`
+  if (!rows.length) return `${start}。上市未滿 20 個交易日，還沒有 20 日以上的均線。`
   const days = (list: MovingAverageRow[]) => `${list.map(row => row.code.slice(2)).join('、')} 日均線`
   const sides = [['高於', rows.filter(row => row.gapPct! > 0)], ['低於', rows.filter(row => row.gapPct! < 0)], ['等於', rows.filter(row => row.gapPct === 0)]] as const
   return `${start}，${sides.filter(([, list]) => list.length).map(([word, list]) => `${word} ${days(list)}`).join('，')}。`
