@@ -81,11 +81,11 @@ const GUIDE = [
         </thead>
         <tbody>
           <tr v-for="day in recent" :key="day.tradeDate">
-            <th scope="row">{{ day.tradeDate }}</th>
-            <td class="seo-table__num">{{ signedLots(day.foreignNetBuyLots) }}</td>
-            <td class="seo-table__num">{{ signedLots(day.investmentTrustNetBuyLots) }}</td>
-            <td class="seo-table__num">{{ signedLots(day.dealerNetBuyLots) }}</td>
-            <td class="seo-table__num">{{ signedLots(day.totalNetBuyLots) }}</td>
+            <th scope="row">{{ monthDay(day.tradeDate) }}</th>
+            <td class="seo-table__num" :class="priceDirectionClass(day.foreignNetBuyLots)">{{ signedLots(day.foreignNetBuyLots) }}</td>
+            <td class="seo-table__num" :class="priceDirectionClass(day.investmentTrustNetBuyLots)">{{ signedLots(day.investmentTrustNetBuyLots) }}</td>
+            <td class="seo-table__num" :class="priceDirectionClass(day.dealerNetBuyLots)">{{ signedLots(day.dealerNetBuyLots) }}</td>
+            <td class="seo-table__num" :class="priceDirectionClass(day.totalNetBuyLots)">{{ signedLots(day.totalNetBuyLots) }}</td>
           </tr>
         </tbody>
       </SharedTable>

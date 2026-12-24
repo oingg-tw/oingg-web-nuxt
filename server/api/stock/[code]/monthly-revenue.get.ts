@@ -21,9 +21,8 @@ interface DailyPriceResponse {
 // 日線用 `from` 取（業務中台 1d61683／analysis-ts，2026-10-11）：從月營收那一段的第一個月月初起，不設筆數上限
 //（實測 2330 from=2016-01-01 回 2,623 筆）。原本 limit 上限 2000 只到 2018-07，月營收的前兩年半沒有月均價。
 // 起點跟 MONTHS 綁在一起：往回 MONTHS−1 個月的月初。from 與 limit 不能同時給。
-function priceFrom(): string {
-  const now = new Date()
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (MONTHS - 1), 1))
+function priceFrom(end: Date): string {
+  const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - (MONTHS - 1), 1))
   return start.toISOString().slice(0, 10)
 }
 
@@ -70,9 +69,9 @@ const cachedMonthlyRevenue = defineCachedFunction(
 // 回傳形狀改過，快取名稱跟著改（v2），不讀到舊形狀的值。
 const cachedMonthlyPrices = defineCachedFunction(
   async (symbol: string): Promise<{ monthlyPrices: MonthlyPrice[]; breakMonths: string[] }> => {
-    const response = await businessFetch<DailyPriceResponse>(`/stocks/${symbol}/daily-price-history`, { query: { from: priceFrom() } })
+    const entries = await dailyRowsBack(async query => (await businessFetch<DailyPriceResponse>(`/stocks/${symbol}/daily-price-history`, { query })).entries ?? [], priceFrom)
     // 無成交日的 close 是 0，會把月均價拉低——見 price-breaks.ts 的 isRealClose 註解。
-    const closes = (response.entries ?? []).filter(isRealClose).sort((a, b) => a.tradeDate.localeCompare(b.tradeDate))
+    const closes = entries.filter(isRealClose).sort((a, b) => a.tradeDate.localeCompare(b.tradeDate))
     return { monthlyPrices: toMonthlyPrices(closes), breakMonths: priceBreakMonths(closes) }
   },
   {

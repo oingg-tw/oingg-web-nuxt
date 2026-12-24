@@ -2,11 +2,11 @@
 // Run: node scripts/check-trading-flows.mjs
 import assert from 'node:assert/strict'
 import { groupThousands } from '../shared/utils/number-format.ts'
-import { VOLUME_AVERAGE_DAYS, averageLots60, institutionalMonths, liveSuspensions, marginMonths } from '../shared/utils/trading-flows.ts'
+import { VOLUME_AVERAGE_DAYS, averageLots60, dailyRowsBack, institutionalMonths, liveSuspensions, marginMonths } from '../shared/utils/trading-flows.ts'
 import { monthDay } from '../app/utils/dividend-event.ts'
 
 Object.assign(globalThis, { VOLUME_AVERAGE_DAYS, groupThousands, liveSuspensions, monthDay })
-const { institutionalAnswer, marginAnswer, marginStatusText, netBuyText, sblLimitAnswer, shortAnswer, signedLots, suspensionNoticeText, volumeAnswer, volumeNumber } = await import('../app/utils/trading-flows-text.ts')
+const { institutionalAnswer, marginAnswer, marginStatusText, marginTradesAnswer, netBuyText, sblLimitAnswer, shortAnswer, signedLots, suspensionNoticeText, volumeAnswer, volumeNumber } = await import('../app/utils/trading-flows-text.ts')
 
 // 每月一列是月底那一天；順序亂的也照日期排
 const day = (tradeDate, marginBalanceLots, marginUtilizationRate) => ({ tradeDate, marginBalanceLots, marginLimitLots: 100000, marginUtilizationRate, shortBalanceLots: 50, shortToMarginRatio: 0.17, sblShortBalanceLots: null, sblShortAvailableLots: null })
@@ -74,6 +74,23 @@ assert.equal(netBuyText(0.4), '買賣相抵')
 assert.equal(netBuyText(null), '沒有資料')
 assert.equal(netBuyText(-1234.5), '賣超 1,235 張')
 assert.equal(institutionalAnswer(undefined, '凌通'), '目前沒有凌通的三大法人買賣超資料。')
+const trades = { ...day('2026-12-22', 27968, 0.43), marginBuyLots: 781, marginSellLots: 188, shortSellLots: 0, shortBuyLots: 2 }
+assert.equal(marginTradesAnswer(trades), '2026-12-22 融資買進 781 張、賣出 188 張；融券賣出 0 張、買進 2 張。')
+assert.equal(marginTradesAnswer({ ...trades, shortBuyLots: null }), '2026-12-22 融資買進 781 張、賣出 188 張。')
+// 上游還沒給這幾欄：不寫，那一段也不畫
+assert.equal(marginTradesAnswer(day('2026-12-22', 27968, 0.43)), '')
+// 每日行情往回 10 年：還在交易的讀一次；離開市場的從最後交易日往回算（建興電 2013 年下市，從今天算整頁是空的）
+const rowsBack = async (days) => {
+  const queries = []
+  const read = async (query) => { queries.push(query); return 'limit' in query ? days.slice(-query.limit) : days.filter(item => item.tradeDate >= query.from) }
+  const rows = await dailyRowsBack(read, end => `${end.getUTCFullYear() - 10}-01-01`, new Date('2026-12-24'))
+  return [rows.map(item => item.tradeDate).join(), queries.length]
+}
+const dates = (...list) => list.map(tradeDate => ({ tradeDate }))
+assert.deepEqual(await rowsBack(dates('2015-12-31', '2016-01-04', '2026-12-23')), ['2016-01-04,2026-12-23', 1])
+assert.deepEqual(await rowsBack(dates('2004-11-05', '2013-07-11')), ['2004-11-05,2013-07-11', 3])
+assert.deepEqual(await rowsBack(dates('2004-02-11', '2008-01-02', '2018-04-17')), ['2008-01-02,2018-04-17', 2])
+assert.deepEqual(await rowsBack([]), ['', 2])
 assert.equal(signedLots(-959.867), '−960')
 assert.equal(signedLots(371.137), '+371')
 assert.equal(signedLots(-0.4), '0')

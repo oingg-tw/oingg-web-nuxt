@@ -65,6 +65,15 @@ export function shortAnswer(last: MarginMonth | undefined, name: string): string
   return `${last.tradeDate} 融券餘額 ${lotsNumber(last.shortBalanceLots)} 張${ratio}。`
 }
 
+// 「2026-12-22 融資買進 781 張、賣出 188 張；融券賣出 0 張、買進 2 張。」缺值的那一半不寫
+export function marginTradesAnswer(day: MarginDay | undefined): string {
+  if (!day) return ''
+  const pair = (name: string, first: [string, number | null | undefined], second: [string, number | null | undefined]) =>
+    (typeof first[1] === 'number' && typeof second[1] === 'number' ? [`${name}${first[0]} ${lotsNumber(first[1])} 張、${second[0]} ${lotsNumber(second[1])} 張`] : [])
+  const parts = [...pair('融資', ['買進', day.marginBuyLots], ['賣出', day.marginSellLots]), ...pair('融券', ['賣出', day.shortSellLots], ['買進', day.shortBuyLots])]
+  return parts.length ? `${day.tradeDate} ${parts.join('；')}。` : ''
+}
+
 // 「2026-11-25 借券賣出的上限是 429 張。」（使用者 11-24 的「收，只放信用交易頁」）：那一天可以借券賣出的額度，不是借券的庫存，也不是已經
 // 賣出的量。寫日期不寫「今天」，最新一天不一定是今天；不到 1 張不寫成 0 張，0 是不能借券賣出
 export function sblLimitAnswer(last: MarginDay | undefined): string {

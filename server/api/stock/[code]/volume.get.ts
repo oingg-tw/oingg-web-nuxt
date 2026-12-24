@@ -4,7 +4,10 @@ import type { StockVolumePage, VolumeDay } from '#shared/utils/trading-flows'
 // 收盤後才更新，快取一小時，最多再用舊的 6 小時
 const cachedStockVolume = defineCachedFunction(
   async (symbol: string): Promise<StockVolumePage> => {
-    const { entries } = await businessFetch<{ entries: VolumeDay[] }>(`/stocks/${symbol}/daily-price-history`, { query: { from: `${new Date().getUTCFullYear() - 10}-01-01` } })
+    const entries = await dailyRowsBack(
+      async query => (await businessFetch<{ entries: VolumeDay[] }>(`/stocks/${symbol}/daily-price-history`, { query })).entries,
+      end => `${end.getUTCFullYear() - 10}-01-01`
+    )
     return {
       months: reitLiquidityMonths(entries).map(({ month, averageDailyLots }) => ({ month, averageDailyLots })),
       recent: recentDays(entries).map(({ tradeDate, close, volume }) => ({ tradeDate, close, volume })),

@@ -17,6 +17,9 @@ watchLoadFailure(() => `stock-margin-trading:${code.value}`, () => error.value, 
 const months = computed(() => data.value?.months ?? [])
 const last = computed(() => months.value.at(-1))
 const recent = computed(() => data.value?.recent ?? [])
+// 每天的增減與買賣：上游給了才寫（2026-12-24 起，數據中台的六欄）
+const hasChange = computed(() => recent.value.some(day => day.marginBalanceChangeLots !== undefined))
+const tradesText = computed(() => marginTradesAnswer(recent.value[0]))
 const hasSbl = computed(() => data.value?.sblShortBalanceSource === 'tpex' && months.value.some(month => month.sblShortBalanceLots !== null))
 const history = computed(() => ({ latest: data.value?.latest ?? null }))
 // 讀不到時不答（彈窗會重讀），免得寫成「不能信用交易」
@@ -62,7 +65,11 @@ const GUIDE = [
   '暫停融資融券的預告取自臺灣證券交易所的停資停券預告表與證券櫃檯買賣中心的暫停融券賣出預告表，原因照交易所寫的列出。上櫃的預告只列融券、不寫原因，也不一定每一段都列；現在有沒有暫停，以每天的融資融券資料為準。'
 ]
 // 有這種預告的公司才說明
-const guide = computed(() => (dayTradeSuspended.value ? [...GUIDE, '暫停先賣後買的當沖，是那幾天不能當天先賣出、再買回來；先買進、當天再賣出不受影響。'] : GUIDE))
+const guide = computed(() => [
+  ...GUIDE,
+  ...(tradesText.value ? ['融資買進是借錢買股票，融資賣出是賣掉股票還錢；融券賣出是借股票來賣，融券買進是買回來還。買進減賣出不一定等於餘額的增減，因為也可以直接拿現金還融資、拿股票還融券。'] : []),
+  ...(dayTradeSuspended.value ? ['暫停先賣後買的當沖，是那幾天不能當天先賣出、再買回來；先買進、當天再賣出不受影響。'] : [])
+])
 </script>
 
 <template>
@@ -97,21 +104,45 @@ const guide = computed(() => (dayTradeSuspended.value ? [...GUIDE, '暫停先賣
         <thead>
           <tr>
             <th scope="col">日期</th>
-            <th scope="col" class="seo-table__num">融資餘額</th>
-            <th scope="col" class="seo-table__num">融資使用率</th>
-            <th scope="col" class="seo-table__num">融券餘額</th>
+            <th scope="col" class="seo-table__num">融資<br>餘額<span v-if="hasChange" class="seo-table__sub">增減</span></th>
+            <th scope="col" class="seo-table__num">融資<br>使用率</th>
+            <th scope="col" class="seo-table__num">融券<br>餘額<span v-if="hasChange" class="seo-table__sub">增減</span></th>
             <th scope="col" class="seo-table__num">券資比</th>
-            <th v-if="hasSbl" scope="col" class="seo-table__num">借券賣出餘額</th>
+            <th v-if="hasSbl" scope="col" class="seo-table__num">借券賣<br>出餘額</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="day in recent" :key="day.tradeDate">
-            <th scope="row">{{ day.tradeDate }}</th>
-            <td class="seo-table__num">{{ lotsNumber(day.marginBalanceLots) }}</td>
+            <th scope="row">{{ monthDay(day.tradeDate) }}</th>
+            <td class="seo-table__num">{{ lotsNumber(day.marginBalanceLots) }}<span v-if="hasChange" class="seo-table__sub"><span :class="priceDirectionClass(day.marginBalanceChangeLots)">{{ signedLots(day.marginBalanceChangeLots ?? null) }}</span></span></td>
             <td class="seo-table__num">{{ ratePct(day.marginUtilizationRate) }}</td>
-            <td class="seo-table__num">{{ lotsNumber(day.shortBalanceLots) }}</td>
+            <td class="seo-table__num">{{ lotsNumber(day.shortBalanceLots) }}<span v-if="hasChange" class="seo-table__sub"><span :class="priceDirectionClass(day.shortBalanceChangeLots)">{{ signedLots(day.shortBalanceChangeLots ?? null) }}</span></span></td>
             <td class="seo-table__num">{{ ratePct(day.shortToMarginRatio) }}</td>
             <td v-if="hasSbl" class="seo-table__num">{{ lotsNumber(day.sblShortBalanceLots) }}</td>
+          </tr>
+        </tbody>
+      </SharedTable>
+    </StockQuestionSection>
+
+    <!-- 買進用漲的顏色、賣出用跌的（2026-12-24，使用者：「買賣請上買賣的顏色」）：台股買紅賣綠，讀者改了漲跌慣例或色盲配色就跟著換 -->
+    <StockQuestionSection v-if="tradesText" id="stock-margin-trades" :question="`${stockShortName}每天融資融券買賣多少？`" :answer="tradesText">
+      <SharedTable :label="`${stockShortName}最近 10 個交易日的融資融券買賣（張）`">
+        <thead>
+          <tr>
+            <th scope="col">日期</th>
+            <th scope="col" class="seo-table__num">融資<br>買進</th>
+            <th scope="col" class="seo-table__num">融資<br>賣出</th>
+            <th scope="col" class="seo-table__num">融券<br>賣出</th>
+            <th scope="col" class="seo-table__num">融券<br>買進</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="day in recent" :key="day.tradeDate">
+            <th scope="row">{{ monthDay(day.tradeDate) }}</th>
+            <td class="seo-table__num" :class="priceDirectionClass(day.marginBuyLots)">{{ lotsNumber(day.marginBuyLots ?? null) }}</td>
+            <td class="seo-table__num" :class="priceDirectionClass(-(day.marginSellLots ?? 0))">{{ lotsNumber(day.marginSellLots ?? null) }}</td>
+            <td class="seo-table__num" :class="priceDirectionClass(-(day.shortSellLots ?? 0))">{{ lotsNumber(day.shortSellLots ?? null) }}</td>
+            <td class="seo-table__num" :class="priceDirectionClass(day.shortBuyLots)">{{ lotsNumber(day.shortBuyLots ?? null) }}</td>
           </tr>
         </tbody>
       </SharedTable>

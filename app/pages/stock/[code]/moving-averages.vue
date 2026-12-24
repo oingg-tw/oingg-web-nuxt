@@ -12,7 +12,7 @@ const { data, error, refresh } = await useFetch<{ page: MovingAveragePage | null
 watchLoadFailure(() => `stock-moving-averages:${code.value}`, () => error.value, refresh)
 const page = computed(() => data.value?.page ?? null)
 
-const answer = computed(() => (page.value ? movingAverageAnswer(stockShortName.value, page.value) : error.value ? '' : `目前沒有${stockShortName.value}的收盤價，算不出均線。`))
+const answer = computed(() => (page.value ? movingAverageAnswer(stockShortName.value, page.value) : error.value ? '' : `目前沒有${stockShortName.value}的均線。`))
 const rows = computed(() => (page.value ? movingAverageRows(page.value) : []))
 const alignment = computed(() => (page.value ? alignmentAnswer(stockShortName.value, page.value.current) : null))
 const above = computed(() => (page.value ? aboveMa60Answer(page.value) : null))

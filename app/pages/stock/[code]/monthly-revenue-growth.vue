@@ -126,7 +126,7 @@ const { breadcrumbs } = useStockPageSeo({
       <!-- 讀不到：彈窗會說明並自動重讀；這裡留空，免得落到下一行「沒有申報資料」 -->
       <template v-else-if="readFailed" />
       <p v-else class="stock-monthly-revenue-page__line">
-        這檔股票目前沒有月營收申報資料。興櫃公司與剛上市的公司可能還沒有紀錄。
+        這檔股票目前沒有月營收申報資料。興櫃、剛上市或很早就下市的公司可能沒有紀錄。
       </p>
     </StockQuestionSection>
 
