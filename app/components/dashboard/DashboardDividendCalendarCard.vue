@@ -363,41 +363,44 @@ watch(view, current => {
       </template>
       <p v-if="detailExAll.length > DETAIL_SEARCH_FROM" role="status" class="dividend-calendar-day__status" :class="{ 'visually-hidden': !searchStatus }">{{ searchStatus }}</p>
 
-      <section v-if="detailShown" class="dividend-calendar-day__section">
-        <div class="dividend-calendar-day__section-head">
-          <span class="dividend-calendar-day__muted">單位：元</span>
-        </div>
-        <SharedTable :label="`${detailLabel} 的除權息`" :ssr="false" table-class="dividend-calendar-day__table">
-          <thead>
-            <tr>
-              <th scope="col">名稱</th>
-              <th scope="col" class="seo-table__num">現金</th>
-              <th v-if="exHasStock" scope="col" class="seo-table__num">每張配股</th>
-              <th scope="col" class="seo-table__num">發放日</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="event in detailRows" :key="`${event.exType}-${event.symbol}`">
-              <th scope="row" class="dividend-calendar-day__name">
-                <NuxtLink :to="securityPath(event.symbol)">{{ event.companyName ?? event.symbol }}</NuxtLink>
-                <span v-if="codeLine(event)" class="dividend-calendar-day__code">{{ codeLine(event) }}</span>
-              </th>
-              <!-- 金額到那一檔歷年配息的頁，名稱到那一檔的頁，發放日不連（2026-12-03，見 DayRow 上面）。0 是「－」，沒有東西可點 -->
-              <td class="seo-table__num">
-                <NuxtLink v-if="event.distributionPerUnit ?? event.cashDividend" :to="dividendPath(event.symbol)" :aria-label="`${event.companyName ?? event.symbol} 現金 ${perShareText(event.distributionPerUnit ?? event.cashDividend)} 元，看歷年配息`">{{ perShareText(event.distributionPerUnit ?? event.cashDividend) }}</NuxtLink>
-                <template v-else>{{ perShareText(null) }}</template>
-              </td>
-              <td v-if="exHasStock" class="seo-table__num">
-                <NuxtLink v-if="event.stockDividendRatio" :to="dividendPath(event.symbol)" :aria-label="`${event.companyName ?? event.symbol} 每張配股 ${sharesPerLotText(event.stockDividendRatio)} 股，看歷年配息`">{{ sharesPerLotText(event.stockDividendRatio) }} 股</NuxtLink>
-                <template v-else>{{ perShareText(null) }}</template>
-              </td>
-              <td class="seo-table__num">
-                <span v-for="line in payLines(event, detailYear)" :key="line" class="dividend-calendar-day__line">{{ line }}</span>
-              </td>
-            </tr>
-          </tbody>
-        </SharedTable>
-      </section>
+      <!-- 有搜尋框時只有這一塊捲、面板不變矮（main.css 的 app-dialog-list） -->
+      <div :class="{ 'app-dialog-list': detailExAll.length > DETAIL_SEARCH_FROM }">
+        <section v-if="detailShown" class="dividend-calendar-day__section">
+          <div class="dividend-calendar-day__section-head">
+            <span class="dividend-calendar-day__muted">單位：元</span>
+          </div>
+          <SharedTable :label="`${detailLabel} 的除權息`" :ssr="false" table-class="dividend-calendar-day__table">
+            <thead>
+              <tr>
+                <th scope="col">名稱</th>
+                <th scope="col" class="seo-table__num">現金</th>
+                <th v-if="exHasStock" scope="col" class="seo-table__num">每張配股</th>
+                <th scope="col" class="seo-table__num">發放日</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="event in detailRows" :key="`${event.exType}-${event.symbol}`">
+                <th scope="row" class="dividend-calendar-day__name">
+                  <NuxtLink :to="securityPath(event.symbol)">{{ event.companyName ?? event.symbol }}</NuxtLink>
+                  <span v-if="codeLine(event)" class="dividend-calendar-day__code">{{ codeLine(event) }}</span>
+                </th>
+                <!-- 金額到那一檔歷年配息的頁，名稱到那一檔的頁，發放日不連（2026-12-03，見 DayRow 上面）。0 是「－」，沒有東西可點 -->
+                <td class="seo-table__num">
+                  <NuxtLink v-if="event.distributionPerUnit ?? event.cashDividend" :to="dividendPath(event.symbol)" :aria-label="`${event.companyName ?? event.symbol} 現金 ${perShareText(event.distributionPerUnit ?? event.cashDividend)} 元，看歷年配息`">{{ perShareText(event.distributionPerUnit ?? event.cashDividend) }}</NuxtLink>
+                  <template v-else>{{ perShareText(null) }}</template>
+                </td>
+                <td v-if="exHasStock" class="seo-table__num">
+                  <NuxtLink v-if="event.stockDividendRatio" :to="dividendPath(event.symbol)" :aria-label="`${event.companyName ?? event.symbol} 每張配股 ${sharesPerLotText(event.stockDividendRatio)} 股，看歷年配息`">{{ sharesPerLotText(event.stockDividendRatio) }} 股</NuxtLink>
+                  <template v-else>{{ perShareText(null) }}</template>
+                </td>
+                <td class="seo-table__num">
+                  <span v-for="line in payLines(event, detailYear)" :key="line" class="dividend-calendar-day__line">{{ line }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </SharedTable>
+        </section>
+      </div>
     </el-dialog>
   </section>
 </template>

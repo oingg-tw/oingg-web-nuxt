@@ -246,7 +246,7 @@ defineExpose({ reset })
           <el-input v-model="optionQuery" :prefix-icon="Search" clearable placeholder="輸入名稱或代號" aria-label="找項目，輸入名稱或代號" class="range-editor__search" @keydown.enter="onOptionSearchEnter" />
           <p role="status" class="range-editor__hint range-editor__search-status">{{ optionStatus }}</p>
         </template>
-        <el-checkbox-group v-model="checkedValues" class="range-editor__option-list" :style="optionWidth" :aria-label="exclude ? '排除這些項目' : '只要這些項目'">
+        <el-checkbox-group v-model="checkedValues" class="range-editor__option-list" :class="{ 'app-dialog-list': searchable }" :style="optionWidth" :aria-label="exclude ? '排除這些項目' : '只要這些項目'">
           <template v-for="{ option, children } in optionRows" :key="option.value">
             <!-- Element 把 aria-checked="mixed" 寫在外層的 label 上（不合規）；裡面的 input 自己帶部分勾選的狀態，讀屏器照樣唸得出來 -->
             <el-checkbox :value="option.value" :indeterminate="partlyChecked(option, children)" :aria-checked="undefined" class="range-editor__option" :class="{ 'range-editor__option--parent': children.length }">{{ option.label }}<span v-if="option.count != null" class="range-editor__count">{{ option.count }}<span class="visually-hidden"> 家</span></span></el-checkbox>
@@ -450,6 +450,22 @@ defineExpose({ reset })
 
 .range-editor__search-status {
   margin: 4px 0 4px;
+}
+
+/* 面板裡有搜尋框時（main.css 的 app-dialog-list）：「項目」那一列吃掉剩下的高度，只有勾選清單捲。這種條件只有「條件」「項目」兩列 */
+.el-dialog .range-editor:has(.app-dialog-list) {
+  flex: 1 1 0px;
+  grid-template-rows: auto 1fr;
+}
+
+.el-dialog .range-editor__options:has(.app-dialog-list) {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+}
+
+.range-editor__option-list.app-dialog-list {
+  align-content: start;
 }
 
 /* 對齊的欄（2026-10-23，使用者先要 flex 自然換行，看過兩版對照後選 grid）：手機兩欄、內容區夠寬自動三欄以上，長名稱在自己的格子裡

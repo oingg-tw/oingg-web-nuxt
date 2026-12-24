@@ -172,6 +172,14 @@ html .condition-panel__footer .condition-panel__reset {
   gap: 8px;
   margin-left: auto;
 }
+
+/* 選擇項目有搜尋框時只有勾選清單捲（main.css 的 app-dialog-list），中間這一層要撐滿 */
+.condition-panel form:has(.app-dialog-list) {
+  flex: 1 1 0px;
+  display: flex;
+  flex-direction: column;
+}
+
 @media (min-width: 768px) {
   /* 選指標本體在大面板裡拿掉 720px 上限、每欄拉高（同 SharedColumnSettings 挑指標那一頁的桌機大小） */
   .el-dialog.condition-panel .indicator-dialog {

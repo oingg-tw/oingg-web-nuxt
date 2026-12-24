@@ -689,26 +689,28 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
           <p class="stock-quick-view-page__picker-status" aria-live="polite">
             已加入 {{ pinnedSlugs.length }} / {{ PINNED_METRIC_LIMIT }} 個{{ isFull ? '，已到上限，先取消一個才能再加' : '' }}
           </p>
-          <div v-if="!shownPickerGroups.length" role="status">
-            <el-empty description="沒有符合的指標" :image-size="60" />
+          <div class="app-dialog-list">
+            <div v-if="!shownPickerGroups.length" role="status">
+              <el-empty description="沒有符合的指標" :image-size="60" />
+            </div>
+            <section v-for="group in shownPickerGroups" :key="group.label" class="stock-quick-view-page__picker-group">
+              <h3 class="stock-quick-view-page__picker-title">{{ group.label }}</h3>
+              <ul class="stock-quick-view-page__picker-list">
+                <li v-for="link in group.children" :key="slugOf(link)">
+                  <button
+                    type="button"
+                    class="hub-chip stock-quick-view-page__picker-item"
+                    :class="{ 'is-pinned': isPinned(slugOf(link)) }"
+                    :aria-pressed="isPinned(slugOf(link))"
+                    :disabled="!isPinned(slugOf(link)) && isFull"
+                    @click="toggle(slugOf(link))"
+                  >
+                    <el-icon aria-hidden="true"><component :is="isPinned(slugOf(link)) ? Check : Plus" /></el-icon>{{ link.label }}
+                  </button>
+                </li>
+              </ul>
+            </section>
           </div>
-          <section v-for="group in shownPickerGroups" :key="group.label" class="stock-quick-view-page__picker-group">
-            <h3 class="stock-quick-view-page__picker-title">{{ group.label }}</h3>
-            <ul class="stock-quick-view-page__picker-list">
-              <li v-for="link in group.children" :key="slugOf(link)">
-                <button
-                  type="button"
-                  class="hub-chip stock-quick-view-page__picker-item"
-                  :class="{ 'is-pinned': isPinned(slugOf(link)) }"
-                  :aria-pressed="isPinned(slugOf(link))"
-                  :disabled="!isPinned(slugOf(link)) && isFull"
-                  @click="toggle(slugOf(link))"
-                >
-                  <el-icon aria-hidden="true"><component :is="isPinned(slugOf(link)) ? Check : Plus" /></el-icon>{{ link.label }}
-                </button>
-              </li>
-            </ul>
-          </section>
         </el-dialog>
         <!-- 接手前（伺服器輸出與 hydration 那一刻）：同一個格子、同樣大小的空卡（每張卡片各自的高度，見 bodyVars），標題照畫。原本這裡什麼都沒有，圖到了才整片出現，
              把下面的表格推出畫面——2026-10-18 全站量測 /stock/2330 1440 寬 0.227、375 寬 0.289 -->

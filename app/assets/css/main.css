@@ -76,6 +76,29 @@ html {
   margin-left: 8px;
 }
 
+/* 彈窗與面板裡有搜尋框的長清單（加入指標、選擇項目、股東月曆的一天；2026-12-24，使用者：「加入指標在手機版的搜尋框不可以被滑走」）：
+   清單掛 app-dialog-list，只有它捲，搜尋框留在它上面。高度固定（各自的 max-height 照舊是上限），結果變少時面板不變矮，打字時搜尋框
+   不會跟著跳。清單至少留兩列高：鍵盤打開還放不下時，整塊內容照舊能捲。內容區與清單各留 4px 給焦點框、用負的 margin 退回去（同下面的面板） */
+.el-dialog:has(.app-dialog-list) {
+  height: 48rem;
+}
+
+.el-dialog:has(.app-dialog-list) .el-dialog__body {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  margin: -4px;
+}
+
+.el-dialog .app-dialog-list {
+  flex: 1 1 0px;
+  min-height: 5.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  margin: -4px;
+}
+
 /* 面板（CLAUDE.md「篩選頁的面板」，2026-11-02）：手機是貼底的面板（全寬、最高 92dvh、可見的關閉鈕），768px 起是置中對話框，只靠 CSS。
    el-dialog 掛 class="condition-panel"（窄的再加 condition-panel--narrow）、modal-class="condition-panel-overlay"。原本寫在
    ScreenerConditionPanel.vue（篩選頁一定掛著）；2026-11-24 配息月曆一天的彈窗也用，搬來這裡，不掛那個元件的頁面也讀得到 */
