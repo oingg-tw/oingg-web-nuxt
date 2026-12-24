@@ -363,8 +363,10 @@ export function useFilterSchema() {
 // 精簡目錄拿掉的長文字（2026-11-13，PageSpeed 第二階段；server/utils/hub-data.ts 的 getMetricTexts）。每一頁的 payload 都帶它們
 // 有 70 KB，讀的卻只有挑指標的面板與幾頁的定義段、參考連結
 export interface MetricText {
-  // 照型錄自動開頁的指標的名稱（指標總覽的搜尋列得出來）；目錄裡有的、沒有頁的都沒有
-  autoPage?: string
+  // 篩選與個股輪廓上顯示的名稱（「近 1 年 綜合股份發行」）
+  name?: string
+  // 照型錄自動開頁的（指標總覽的搜尋才列）；目錄裡有的、沒有頁的都沒有
+  autoPage?: boolean
   nameEn?: string
   searchAliases?: string[]
   description?: string | null

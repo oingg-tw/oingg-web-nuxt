@@ -2,8 +2,9 @@
 // 判斷不適用的 notApplicableSlugs（shared/utils/metric-pages.ts）用 DEV 量到的三種公司（金控、一般公司、金控集團資本適足率只有半年報），
 // 版面的 metricIndexSections、上市櫃別的 marketHiddenSlugs 與手機底部條照它走的前後頁 stockPageSequence（app/utils/stock-page-nav.ts）。Run: node scripts/check-metric-index.mjs（pnpm selfcheck 會跑）
 import assert from 'node:assert/strict'
-import { APPLICABILITY_PROBES, METRIC_PAGES, notApplicableSlugs } from '../shared/utils/metric-pages.ts'
-import { METRIC_INDEX_BY_SLUG, STOCK_METRIC_INDEX, marketHiddenSlugs, metricIndexSections, navSlug, pageNeighbours, stockPageSequence } from '../app/utils/stock-page-nav.ts'
+import { APPLICABILITY_PROBES, METRIC_PAGES, metricPageSlug, notApplicableSlugs } from '../shared/utils/metric-pages.ts'
+import { searchKey } from '../app/utils/search-text.ts'
+import { METRIC_INDEX_BY_SLUG, STOCK_METRIC_INDEX, catalogPageSlugs, marketHiddenSlugs, metricIndexSections, navSlug, pageNeighbours, stockPageSequence } from '../app/utils/stock-page-nav.ts'
 
 const slugOf = navSlug
 const indexSlugs = new Set(STOCK_METRIC_INDEX.flatMap(group => group.children.map(slugOf)))
@@ -109,5 +110,22 @@ const dividendPage = at('/stock/2330/dividend')
 assert.deepEqual([dividendPage.current?.label, dividendPage.next?.label], ['現金殖利率', '填權填息'])
 assert.deepEqual(pageNeighbours([{ label: '甲', to: '/a' }, { label: '乙', to: '/b' }], -1), { prev: null, next: null })
 assert.deepEqual(pageNeighbours([{ label: '甲', to: '/a' }, { label: '乙', to: '/b' }], 1), { prev: { label: '甲', to: '/a' }, next: null })
+
+// 搜尋：篩選與個股輪廓上看到的名稱、型錄的俗稱都找得到那一格連去的頁；找不到的回空的（2026-12-24）
+Object.assign(globalThis, { searchKey, metricPageSlug })
+const texts = {
+  compositeShareIssuance1y: { name: '近 1 年 綜合股份發行' },
+  nonManagerialEmployeeSalaryMean: { name: '非主管全時員工薪資平均數' },
+  currentRatio: { name: '流動比率', searchAliases: ['流動比', 'CR'] },
+  liveMarketCap: { name: '即時 市值' }
+}
+const found = text => [...catalogPageSlugs(texts, searchKey(text))]
+assert.deepEqual(found('近 1 年 綜合股份發行'), ['composite-share-issuance'])
+assert.deepEqual(found('近1年綜合股份發行'), ['composite-share-issuance'])
+assert.deepEqual(found('員工薪資'), ['profile'])
+assert.deepEqual(found('CR'), ['current-ratio'])
+assert.deepEqual(found('市值'), [])
+assert.deepEqual([...catalogPageSlugs(null, '本益比')], [])
+for (const slug of [metricPageSlug('shortToMarginRatio'), metricPageSlug('custodyRatioOver1000Lots'), metricPageSlug('yearsSinceListing')]) assert.ok(indexSlugs.has(slug), `${slug} 不在指標總覽`)
 
 console.log('check-metric-index: ok')

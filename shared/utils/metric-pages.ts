@@ -489,7 +489,11 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   sus: 'monthly-revenue-growth', revenueYoy3m: 'monthly-revenue-growth', revenueYoy3mChange3m: 'monthly-revenue-growth',
   distanceFrom52wHigh: '52-week-high', priceReturn52w: '52-week-high',
   // 三支技術指標（2026-12-23）：均線頁
-  maAlignment: 'moving-averages', closeAboveMa60Months: 'moving-averages', weeklyMacdDifPositive: 'moving-averages'
+  maAlignment: 'moving-averages', closeAboveMa60Months: 'moving-averages', weeklyMacdDifPositive: 'moving-averages',
+  // 數字本來就畫在那一頁、一直沒接上的（2026-12-24 照型錄逐支對出來）：信用交易、股東結構的張數級距、基本資料的上市年數與公股
+  shortToMarginRatio: 'margin-trading', marginUtilizationRate: 'margin-trading', marginBalanceChange1m: 'margin-trading',
+  custodyRatioOver400Lots: 'holders', custodyRatioOver1000Lots: 'holders',
+  yearsSinceListing: 'profile', isGovernmentControlled: 'profile'
 }
 
 // 畫在一頁其中一段的指標：格子點過去直接到那一段（2026-12-22，同 ETF 集保戶數的 #etf-custody），不用從頁首往下找

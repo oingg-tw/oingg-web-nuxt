@@ -405,18 +405,25 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
 // 縮寫），加上那一頁 <title> 長尾片語裡的英文縮寫（titleKeywords 的 PER、PBR、ROE…；本益比的網址是 pe-ratio，打 PER 對不到）。
 // 多個字的代號是描述（revenue-per-share）不比：打 per 會對到一串每股的頁。比字的開頭。指標總覽與速覽「加入指標」的搜尋共用；
 // query 是 searchKey 過的。
-// 型錄的搜尋別名（數據中台的 searchAliases，篩選挑指標也讀它；2026-11-19，使用者：「加入指標 輸入 流速動比 沒東西跑出來」）：中文俗稱
-// 比對整串，英文只比對全大寫的縮寫（CR、QR）的開頭，同上：英文寫法（Working Capital Ratio）的一般單字會讓打 per 撈出一串頁
-export function matchesStockNavKeyword(node: StockNavNode, query: string, aliasesOf?: (metricCode: string) => string[] | undefined): boolean {
+export function matchesStockNavKeyword(node: StockNavNode, query: string): boolean {
   const slug = navSlug(node)
-  const page = findMetricPage(slug)
-  const aliases = (page && aliasesOf?.(page.metricCode)) || []
   const words = [
     ...(slug.includes('-') ? [] : [slug]),
-    ...(page?.titleKeywords.match(/[A-Za-z][A-Za-z0-9]*/g) ?? [])
+    ...(findMetricPage(slug)?.titleKeywords.match(/[A-Za-z][A-Za-z0-9]*/g) ?? [])
   ]
-  return words.some(word => word.toLowerCase().startsWith(query)) || aliasMatches(aliases, query)
+  return words.some(word => word.toLowerCase().startsWith(query))
 }
+
+// 型錄的名稱或搜尋別名比中的頁（2026-12-24，使用者：「近 1 年 綜合股份發行 台積電 沒有相關頁面？」：目錄寫「綜合股份發行」，照篩選與個股輪廓
+// 上的名稱打就找不到）：那一格連到哪一頁（metricPageSlug），搜它的名稱就找得到哪一頁，畫在別頁裡的指標也算（員工薪資 → 基本資料）。
+// 每次查詢算一次，不是每個節點各掃一遍型錄
+export function catalogPageSlugs(texts: Record<string, { name?: string, searchAliases?: string[] }> | null | undefined, query: string): Set<string> {
+  return new Set(Object.entries(texts ?? {})
+    .filter(([, { name, searchAliases }]) => searchKey(name ?? '').includes(query) || aliasMatches(searchAliases ?? [], query))
+    .flatMap(([metricCode]) => metricPageSlug(metricCode) ?? []))
+}
+// 數據中台的 searchAliases，篩選挑指標也讀它（2026-11-19，使用者：「加入指標 輸入 流速動比 沒東西跑出來」）：中文俗稱比對整串，英文只比對
+// 全大寫的縮寫（CR、QR）的開頭，同上：英文寫法（Working Capital Ratio）的一般單字會讓打 per 撈出一串頁
 export const aliasMatches = (aliases: string[], query: string) =>
   aliases.some(alias => (/^[A-Z][A-Z0-9]+$/.test(alias) ? alias.toLowerCase().startsWith(query) : /\p{Script=Han}/u.test(alias) && searchKey(alias).includes(query)))
 

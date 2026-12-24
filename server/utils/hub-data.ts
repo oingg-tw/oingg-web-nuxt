@@ -700,16 +700,18 @@ export const getMetricTexts = defineCachedFunction(
         texts[metric.key as string] = {
           ...pickKeys(metric, ['nameEn', 'searchAliases', 'description', 'referenceUrl']),
           ...(Object.keys(fields).length ? { fields } : {}),
-          // 照型錄自動開頁的（不在指標總覽的目錄裡）：指標總覽搜尋時要名稱才列得出來
-          ...(auto ? { autoPage: [metric.nameSuffix, metric.name].filter(Boolean).join(' ') } : {})
+          // 篩選與個股輪廓上顯示的名稱（後綴在前）：指標總覽與「加入指標」照它搜得到那一支的頁
+          name: [metric.nameSuffix, metric.name].filter(Boolean).join(' '),
+          // 照型錄自動開頁的（不在指標總覽的目錄裡）
+          ...(auto ? { autoPage: true } : {})
         }
       }
     }
     return texts
   },
   // -v2：2026-12-09 跟著 hub-metrics-catalog-v6 換（合成的 6 支要有說明與別名）
-  // -v3：2026-12-22 多帶 autoPage
-  { name: 'hub-metric-texts-v3', ...swrCache(TTL_CATALOG, TTL_STATIC) }
+  // -v3：2026-12-22 多帶 autoPage；-v4：2026-12-24 每一支都帶 name
+  { name: 'hub-metric-texts-v4', ...swrCache(TTL_CATALOG, TTL_STATIC) }
 )
 
 // 每支指標有哪些期別、有沒有計算依據（2026-12-20 只有單季那一半，12-22 補齊）：指標頁先看這份再讀，沒有的不打（上游回 400，管理站記成一筆

@@ -342,15 +342,15 @@ const pickerGroups = STOCK_METRIC_INDEX
 // 搜尋（2026-11-15，使用者：「加入指標彈窗 這邊要放搜尋欄位」）：名稱、英文縮寫或型錄別名裡有就列，沒有的分組整組不畫；比對同篩選挑指標（searchKey：全形、
 // 大小寫、臺／台）。每次打開清空
 const pickerQuery = ref('')
-// 型錄的搜尋別名（流速動比、CR）在長文字那一份裡：打開彈窗才抓，到之前只比對名稱
+// 型錄的名稱與搜尋別名（流速動比、CR）在長文字那一份裡：打開彈窗才抓，到之前只比對頁名
 const { texts: metricTexts, load: loadMetricTexts } = useMetricTexts()
-const aliasesOf = (metricCode: string) => metricTexts.value?.[metricCode]?.searchAliases
 const shownPickerGroups = computed(() => {
   const query = searchKey(pickerQuery.value)
   // 沒打字時不列只有搜尋才出現的（searchOnly，個股輪廓）；已經釘了的照列，才取消得了
   if (!query) return pickerGroups.map(group => ({ ...group, children: group.children.filter(link => !link.searchOnly || isPinned(slugOf(link))) }))
+  const catalogSlugs = catalogPageSlugs(metricTexts.value, query)
   return pickerGroups
-    .map(group => ({ ...group, children: group.children.filter(link => searchKey(link.label).includes(query) || matchesStockNavKeyword(link, query, aliasesOf)) }))
+    .map(group => ({ ...group, children: group.children.filter(link => searchKey(link.label).includes(query) || matchesStockNavKeyword(link, query) || catalogSlugs.has(slugOf(link))) }))
     .filter(group => group.children.length)
 })
 watch(pickerOpen, (open) => {
