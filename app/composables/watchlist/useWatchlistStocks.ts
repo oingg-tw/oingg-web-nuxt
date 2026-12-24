@@ -44,10 +44,10 @@ const QUOTE_MAX = 200
 
 // fields：每一類表格上的欄位。普通股的全部擠在同一次 /screener/values，多一欄不多一個請求。
 export function useWatchlistStocks(codes: Ref<string[]>, fields: Ref<Record<WatchlistKind, string[]>>, sources: WatchlistSources) {
-  const { data: companies } = useCompanyIndex()
+  const companyByCode = useCompanyLookup(() => codes.value)
   // 分段看這份目錄：讀到之前分不出 ETF，畫出來會在普通股段，目錄一到就跳到別段
   const kindsReady = useCompanyNamesReady()
-  const kindOf = (code: string) => companies.value.find(entry => entry.code === code)?.kind
+  const kindOf = (code: string) => companyByCode.value.get(code)?.kind
 
   type Quote = Pick<WatchlistRow, 'values'>
   const quotes = ref<Record<string, Quote>>({})
@@ -133,7 +133,7 @@ export function useWatchlistStocks(codes: Ref<string[]>, fields: Ref<Record<Watc
 
   const rows = computed<WatchlistRow[]>(() =>
     codes.value.map(code => {
-      const company = companies.value.find(entry => entry.code === code)
+      const company = companyByCode.value.get(code)
       return {
         code,
         name: company?.name ?? code,

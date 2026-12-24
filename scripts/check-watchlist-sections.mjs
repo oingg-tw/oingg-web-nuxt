@@ -257,6 +257,36 @@ console.log('ETF 讀不到')
   await ctx.close()
 }
 
+console.log('已經離開市場的')
+{
+  // 2026-12-24：目錄（/securities）沒有的，名稱與種類從離開市場的名單補，下市的 ETF 不能變成只有代號的普通股；搜尋框先不列它（還沒有打得開的頁面）
+  const state = newState(['2330', '2311', '00847B'])
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState })
+  await mock(ctx, state)
+  await ctx.route('**/api/cached/securities*', async (route) => {
+    const response = await route.fetch()
+    const list = await response.json()
+    await route.fulfill({ response, json: { ...list, entries: list.entries.filter(entry => entry.symbol !== '00847B') } })
+  })
+  await ctx.route('**/api/cached/stocks/delisted', async (route) => {
+    const response = await route.fetch()
+    const list = await response.json()
+    await route.fulfill({ response, json: { companies: [...list.companies.filter(entry => entry.symbol !== '00847B'), { symbol: '00847B', companyName: '中信美國市政債', market: 'otc', delistingDate: null, type: 'etf' }] } })
+  })
+  const page = await open(ctx, '/watchlist')
+  const rowsOf = async name => (await sectionOf(page, name).locator('.smt-table-view .el-table__body tr.el-table__row').allInnerTexts()).join('｜')
+  check((await rowsOf('ETF')).includes('中信美國市政債'), `下市的 ETF 在 ETF 那一段、有名稱（${(await rowsOf('ETF')).slice(0, 60)}）`)
+  check((await rowsOf('普通股')).includes('日月光'), '下市的公司有名稱')
+  const input = page.locator('.app-header-menu__input input')
+  await input.fill('00847')
+  await page.waitForTimeout(800)
+  check(!(await page.locator('.app-header-menu__popper li:visible').allInnerTexts()).join('').includes('中信美國市政債'), '搜尋框不列下市的 ETF')
+  await input.fill('2311')
+  await page.waitForTimeout(800)
+  check((await page.locator('.app-header-menu__popper li:visible').allInnerTexts()).join('').includes('2018 年下市'), '搜尋框照樣找得到下市的公司')
+  await ctx.close()
+}
+
 console.log('只有一種類別')
 {
   const state = newState(['2330', '2317'])

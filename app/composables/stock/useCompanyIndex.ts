@@ -76,9 +76,15 @@ export function useCompanyIndex() {
 // 歷史的。跟上面那份分開：觀察清單的匯入與加入、持股表單、課程的換公司都讀上面那份，那些地方選了下市的只會被業務中台退回。只給「去看那一檔」的搜尋框
 // （useStockSearch 的 history）。讀不到就只是少了這些公司，搜尋照常，不跳載入失敗
 const LEFT_VERBS: Record<string, string> = { sii: '下市', otc: '下櫃', rotc: '終止興櫃' }
-// 名稱可能是 null（2013～2014 年初離開的幾家，來源沒有簡稱），寫代號
-export async function fetchDepartedCompanies(): Promise<{ symbol: string; companyName: string | null; market: string; delistingDate: string }[]> {
-  return (await apiFetch<{ companies: { symbol: string; companyName: string | null; market: string; delistingDate: string }[] }>('/stocks/delisted', { baseURL: BUSINESS_CACHED_BASE })).companies
+// 名稱可能是 null（2013～2014 年初離開的幾家，來源沒有簡稱），寫代號。
+// type 跟 /securities 同一欄（2026-12-24，數據中台要把下市的 ETF 也放進來，讀者先行）：沒有這欄的都是公司。ETF 的下市日可能是 null
+type DepartedSecurity = { symbol: string; companyName: string | null; market: string; delistingDate: string; type?: string }
+async function fetchDeparted(): Promise<DepartedSecurity[]> {
+  return (await apiFetch<{ companies: DepartedSecurity[] }>('/stocks/delisted', { baseURL: BUSINESS_CACHED_BASE })).companies
+}
+// 搜尋與個股頁只要公司：下市的 ETF 還沒有打得開的頁面，只給 useCompanyLookup 查名稱
+export async function fetchDepartedCompanies(): Promise<DepartedSecurity[]> {
+  return (await fetchDeparted()).filter(entry => (entry.type ?? 'common') === 'common')
 }
 export function useDepartedCompanies() {
   return useAsyncData<CompanyIndexEntry[]>(
@@ -103,31 +109,38 @@ export function useCompanyNamesReady() {
   return computed(() => data.value.length > 0 || status.value === 'success' || status.value === 'error')
 }
 
-// 持股頁的「代號 → 公司」對照（2026-10-17：5 頁原本各自從目錄建一份）。目錄查不到的代號會逐檔打 GET /stocks/{code}/profile 補簡稱，
-// 這是業務中台的建議（已下市的也查得到）。查不到的情況有兩種：
-// - 已下市。
+// 持股頁與觀察清單的「代號 → 公司」對照（2026-10-17：5 頁原本各自從目錄建一份；觀察清單 2026-12-24 起也用，原本下市的只剩代號）。目錄查不到的
+// 代號先看離開市場的名單，再逐檔打 GET /stocks/{code}/profile 補簡稱，後者是業務中台的建議（已下市的也查得到）。查不到的情況有兩種：
+// - 已下市：ETF 只有名單上有（它沒有 profile）。
 // - 轉上市的空窗：從轉板當天到隔天 07:50 證交所名單更新，上市、上櫃兩邊的目錄都查不到這家公司。8908 欣雄 2026-10-16 轉上市時發現，
 //   上游說每次轉上市都會這樣。
 // 本機實測，當時目錄缺的 7 檔 profile 都有簡稱。
-// 每檔在一個 session 裡只問一次，問不到的也不重試，就照舊只顯示代號。補來的都當普通股：只有普通股有 profile（ETF／特別股是 404）。
+// 每檔在一個 session 裡只問一次，問不到的也不重試，就照舊只顯示代號。profile 補來的都當普通股：只有普通股有（ETF／特別股是 404）。
 export function useCompanyLookup(codes: () => string[]) {
   const { data, status } = useCompanyIndex()
-  const profileNames = useState<Record<string, string | null>>('company-profile-names', () => ({}))
-  watch([codes, status], ([list, state]) => {
+  const found = useState<Record<string, CompanyIndexEntry | null>>('company-lookup-found', () => ({}))
+  watch([codes, status], async ([list, state]) => {
     // 目錄還沒讀到（讀取中或失敗）時不補，否則每一檔都會被當成缺的
     if (state !== 'success') return
     const known = new Set(data.value.map(entry => entry.code))
-    for (const code of list) {
-      if (known.has(code) || code in profileNames.value) continue
-      profileNames.value[code] = null
+    const missing = list.filter(code => !known.has(code) && !(code in found.value))
+    if (!missing.length) return
+    for (const code of missing) found.value[code] = null
+    const departed = new Map((await fetchDeparted().catch(() => [])).map(entry => [entry.symbol, entry]))
+    for (const code of missing) {
+      const left = departed.get(code)
+      if (left?.companyName) {
+        found.value[code] = { code, name: left.companyName, kind: left.type === 'etf' ? 'etf' : 'common' }
+        continue
+      }
       apiFetch<{ companyName: string | null }>(`/stocks/${code}/profile`, { baseURL: BUSINESS_CACHED_BASE })
-        .then((profile) => { profileNames.value[code] = profile.companyName })
+        .then((profile) => { if (profile.companyName) found.value[code] = { code, name: profile.companyName, kind: 'common' } })
         .catch(() => {})
     }
   }, { immediate: true })
   return computed(() => {
     const byCode = new Map(data.value.map(entry => [entry.code, entry]))
-    for (const [code, name] of Object.entries(profileNames.value)) if (name && !byCode.has(code)) byCode.set(code, { code, name, kind: 'common' })
+    for (const entry of Object.values(found.value)) if (entry && !byCode.has(entry.code)) byCode.set(entry.code, entry)
     return byCode
   })
 }
