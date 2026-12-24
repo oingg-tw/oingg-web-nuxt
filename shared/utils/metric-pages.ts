@@ -493,7 +493,10 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   // 數字本來就畫在那一頁、一直沒接上的（2026-12-24 照型錄逐支對出來）：信用交易、股東結構的張數級距、基本資料的上市年數與公股
   shortToMarginRatio: 'margin-trading', marginUtilizationRate: 'margin-trading', marginBalanceChange1m: 'margin-trading',
   custodyRatioOver400Lots: 'holders', custodyRatioOver1000Lots: 'holders',
-  yearsSinceListing: 'profile', isGovernmentControlled: 'profile'
+  yearsSinceListing: 'profile', isGovernmentControlled: 'profile',
+  // 河流圖本益比是本益比頁答句那個數字；流通股數在股本變化頁的計算依據；乖離率 20、60 日是均線頁「收盤價高低」那一欄（5 日那頁沒有）
+  riverPeRatio: 'pe-ratio', outstandingCommonShares: 'share-count-growth', bias20d: 'moving-averages', bias60d: 'moving-averages',
+  exDividendMonths: 'dividend-fill'
 }
 
 // 畫在一頁其中一段的指標：格子點過去直接到那一段（2026-12-22，同 ETF 集保戶數的 #etf-custody），不用從頁首往下找

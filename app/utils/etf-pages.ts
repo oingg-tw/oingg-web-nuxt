@@ -44,7 +44,7 @@ const FIELD_FACETS: [RegExp, EtfFacetKey][] = [
   [/^(nav|navDate|close|premiumDiscountPct|tradeDate)$/, 'premium'],
   // 風險等級（2026-11-21）連到基本資料，日期與其他集保欄位都在那一頁
   [/^riskLevel$/, 'profile'],
-  [/^(return|annualizedReturn)/, 'returns'],
+  [/^(return|annualizedReturn|annualReturnHistory)/, 'returns'],
   [/^(trailing12MonthDistributionYieldPct|distributionFrequency|exDividendMonths)$|^nextDividend/, 'distributions'],
   [/^(expenseRatio|trailing12MonthExpenseRatio)|FeeRate$|^(commissionRate|transactionTaxRate)$/, 'expenses']
 ]
