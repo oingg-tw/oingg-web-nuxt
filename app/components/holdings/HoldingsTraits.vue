@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Share } from '@element-plus/icons-vue'
 import type { HoldingsTraitsResult, Traits } from '~/utils/holdings-traits'
 
 // 「這組持股有什麼特色？」（2026-10-19）：持股分析頁的一段。
@@ -28,8 +29,9 @@ const BOX_KEYS = STYLE_BOX_ROWS.flatMap(row => STYLE_BOX_COLUMNS.map(column => s
 const hasBox = (values: Traits | null) => !!values && BOX_KEYS.some(key => values[key]?.value != null)
 const boxRows = (values: Traits) => STYLE_BOX_ROWS.map(row => ({
   label: row.label,
-  cells: STYLE_BOX_COLUMNS.map(column => ({ key: column.key, ...boxCell(values[styleBoxKey(row.key, column.key)]?.value) }))
+  cells: STYLE_BOX_COLUMNS.map(column => ({ key: column.key, label: column.label, ...boxCell(values[styleBoxKey(row.key, column.key)]?.value) }))
 }))
+const sendBox = () => props.traits && shareText(styleBoxText(boxRows(props.traits.portfolio), taipeiDate(new Date().toISOString()), window.location.origin))
 // 讀的時候兩張都畫、格子是空的淺色塊
 const emptyBoxRows = () => STYLE_BOX_ROWS.map(row => ({ label: row.label, cells: STYLE_BOX_COLUMNS.map(column => ({ key: column.key, text: '', level: 0 })) }))
 const boxes = computed(() => {
@@ -91,7 +93,10 @@ const methodGroups = computed(() => [
     <div class="app-card holdings-traits__panel">
       <!-- 上層：九宮格「這組持股 vs 大盤」，各占一半寬、在自己那一半置中；放不下時上下疊，vs 夾在中間 -->
       <figure v-if="boxes.length" class="holdings-traits__boxes">
-        <figcaption>規模與風格九宮格（占市值）</figcaption>
+        <figcaption>
+          規模與風格九宮格（占市值）
+          <el-button text type="primary" class="holdings-traits__send" :icon="Share" :disabled="loading" aria-label="傳給朋友：規模與風格九宮格" @click="sendBox">傳給朋友</el-button>
+        </figcaption>
         <!-- vs（使用者：「中間希望加上 vs，也就是對比的意思」）只是裝飾，報讀器靠兩張表的標題分辨 -->
         <div class="holdings-traits__box-row" :class="{ 'holdings-traits__box-row--pair': boxes.length > 1 }">
           <template v-for="(box, index) in boxes" :key="box.caption">
@@ -211,9 +216,20 @@ const methodGroups = computed(() => [
 }
 
 .holdings-traits__boxes > figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
   margin-bottom: 8px;
   font-weight: 600;
   color: var(--el-text-color-primary);
+}
+
+/* 沒有框的文字按鈕，手機上才排得進標題同一行（375 寬）；字的右緣對齊卡片內容 */
+.holdings-traits__send {
+  padding-inline: 4px;
+  margin-right: -4px;
 }
 
 /* 上層：一欄、各張置中；兩張時中間夾一個 vs（窄的上下疊）。夠寬時排成「這組持股 vs 大盤」三欄，兩張各占一半、在自己那一半置中 */

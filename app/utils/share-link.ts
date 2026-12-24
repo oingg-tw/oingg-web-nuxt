@@ -21,13 +21,13 @@ export async function shareLink(title: string, url: string): Promise<void> {
   }
 }
 
-// 傳一段純文字（「傳給朋友」，SharedFriendList）：觸控裝置開系統的分享選單，選 LINE 就送出去；電腦的分享選單沒有 LINE，直接複製
+// 傳一段純文字（「傳給朋友」：SharedFriendList 的名單、HoldingsTraits 的九宮格）：觸控裝置開系統的分享選單，選 LINE 就送出去；電腦的分享選單沒有 LINE，直接複製
 export async function shareText(text: string): Promise<void> {
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) return await navigator.share({ text })
     await navigator.clipboard.writeText(text)
-    ElMessage.success('名單已複製，貼到聊天室就能傳')
+    ElMessage.success('已複製，貼到聊天室就能傳')
   } catch (error) {
-    if ((error as Error).name !== 'AbortError') showErrorMessage('名單沒有複製到，請再按一次')
+    if ((error as Error).name !== 'AbortError') showErrorMessage('沒有複製到，請再按一次')
   }
 }

@@ -4,7 +4,15 @@
 // 同日跟管理站核對過投顧法：寫「整理工具」，名單是會員自己的，不寫「由本站提供」「推薦」；網址不帶推薦碼、會員編號、追蹤參數，後面不接標語，
 // 也沒有推薦獎勵；每種身分按出來的都一樣。
 // scripts/check-friend-list.mjs 直接讀這個檔案，所以不寫 import
+const message = (title: string, lines: string[], date: string, siteUrl: string) => [`${title}（${date.replaceAll('-', '/')}）`, ...lines, '', `整理工具：安盈選股 ${siteUrl}`].join('\n')
+
 export function friendListText(title: string, items: readonly { code: string, name: string }[], date: string, siteUrl: string): string {
   const lines = [...items].sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0)).map(item => `${item.code} ${item.name}`)
-  return [`${title}（${date.replaceAll('-', '/')}）`, ...lines, '', `整理工具：安盈選股 ${siteUrl}`].join('\n')
+  return message(title, lines, date, siteUrl)
+}
+
+// 規模與風格九宮格（2026-12-24，使用者：「那把九宮格功能找回」，12-22 前跟著分享連結一起給人看）：同日跟管理站核對過，跟股票名單分開傳
+//（持股少的時候一格只有一檔，配上名單就推得出占比），只寫九格的占比，「價值型為主」這類標籤不放，並寫明不含 ETF
+export function styleBoxText(rows: readonly { label: string, cells: readonly { label: string, text: string }[] }[], date: string, siteUrl: string): string {
+  return message('我的持股分布', [...rows.map(row => `${row.label}：${row.cells.map(cell => `${cell.label} ${cell.text}`).join('、')}`), '只算個股，不含 ETF'], date, siteUrl)
 }
