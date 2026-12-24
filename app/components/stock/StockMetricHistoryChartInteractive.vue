@@ -65,7 +65,7 @@ const props = defineProps<{
   holdingMetricCode?: string
   holdingTopic?: string
   // 一期都沒有值時取代圖的那一句（指標速覽的銀行指標：「台產沒有資本適足率：只有銀行與金控申報資本適足率。」，同指標頁的 bankOnly）。
-  // 不給的話是「還沒有可以畫圖的歷史」，那是新上市的公司，不是這類公司本來就沒有
+  // 不給的話是「沒有可以畫圖的歷史」，那是新上市或 2013 年財報之前就離開的公司，不是這類公司本來就沒有
   noValueText?: string
 }>()
 

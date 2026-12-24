@@ -88,5 +88,5 @@ export function calendarWindowStart(indexes: number[], fitted: LookbackWindow | 
 
 // 連一年都沒有時取代圖表的那一句。不寫「資料不足」——那是站上的禁用詞，而且它沒有回答「差多少」。
 export function lessThanAYearText(total: number | null): string {
-  return total === null || total <= 0 ? '這一檔還沒有可以畫圖的歷史。' : `這一檔目前只有 ${total} 季，未滿一年。`
+  return total === null || total <= 0 ? '這一檔沒有可以畫圖的歷史。' : `這一檔目前只有 ${total} 季，未滿一年。`
 }
