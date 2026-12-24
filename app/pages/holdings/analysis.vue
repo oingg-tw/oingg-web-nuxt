@@ -21,7 +21,7 @@ watchLoadFailure('holdings', () => loadFailed.value, load)
 const rows = computed(() => holdings.value.map((holding) => {
   const quote = market.value[holding.symbol]
   const figures = holdingRowFigures({ quantity: holding.quantity, costUnknownQuantity: holding.costUnknownQuantity, averageCost: holding.averageCost, price: quote?.price, dividendPerShare: quote?.dividendPerShare })
-  return { symbol: holding.symbol, sector: sectorOfHolding(holding.symbol, holding.sectorName), marketValue: figures.marketValue }
+  return { sector: sectorOfHolding(holding.symbol, holding.sectorName), marketValue: figures.marketValue }
 }))
 
 const totalValue = computed(() => rows.value.reduce((sum, row) => sum + (row.marketValue ?? 0), 0))
@@ -72,7 +72,8 @@ async function loadTraits() {
   traits.value = result
   traitsFailed.value = result === null
 }
-watchLoadFailure('holdings-traits', () => traitsFailed.value, () => loadTraits(), { scope: 'section' })
+// 營收影響那一欄是 null 也是讀不到：特色照畫，彈窗重讀同一支（useHoldingsReports 不快取這種回應）
+watchLoadFailure('holdings-traits', () => traitsFailed.value || traits.value?.revenueGrowthContributions === null, () => loadTraits(), { scope: 'section' })
 // 持股與特色到齊才一起畫（2026-10-20，使用者：「卡片的部分顯示閃動」）：特色晚到的話，產業那段先畫好、特色的面板才從下面
 // 長出來。讀不到的不等，交給全站彈窗
 const firstPaintPending = computed(() => (pending.value && !holdings.value.length)
@@ -81,41 +82,18 @@ watch([sectorTableRows, firstPaintPending], ([rows, waiting]) => {
   if (rows.length && !waiting) sectorCountHint.value = rows.length
 })
 
-// 哪幾檔拉低、拉高營收成長（2026-12-24，規則在 growthEffects）：成長率要等持股到了才知道問哪幾檔，這一段在頁尾，晚到不推動別的，所以自己畫骨架
-// shortcut: 在瀏覽器算、用 /screener/values 補成長率；業務中台的 GET /holdings/traits 附上每檔的影響之後改讀它的
-type GrowthValue = { value: number | null; fiscalYear: number | null; fiscalQuarter: number | null }
-const GROWTH_FIELD = 'revenueGrowthRate.TTM'
-const growthValues = ref<Record<string, GrowthValue | undefined> | null>(null)
-const growthFailed = ref(false)
-const symbolKey = computed(() => holdings.value.map(holding => holding.symbol).join(','))
-async function loadGrowth() {
-  const key = symbolKey.value
-  growthFailed.value = false
-  try {
-    const response = await fetchScreenerValues<GrowthValue>(key.split(',').slice(0, 200), [GROWTH_FIELD])
-    if (key === symbolKey.value) growthValues.value = Object.fromEntries(response.results.map(row => [row.symbol, row.values[GROWTH_FIELD]]))
-  } catch (error) {
-    if (key === symbolKey.value) growthFailed.value = true
-    devWarn('holdings', 'POST /screener/values unavailable', error)
-  }
-}
-watch(symbolKey, (key) => {
-  growthValues.value = null
-  if (key) loadGrowth()
-}, { immediate: true })
-watchLoadFailure('holdings-growth', () => growthFailed.value, loadGrowth, { scope: 'section' })
-const companyByCode = useCompanyLookup(() => holdings.value.map(holding => holding.symbol))
+// 哪幾檔拉低、拉高營收成長（2026-12-24，算法在 growthEffects 上面）
+const growthItems = computed(() => traits.value?.revenueGrowthContributions ?? [])
+const companyByCode = useCompanyLookup(() => growthItems.value.map(item => item.symbol))
 const namesReady = useCompanyNamesReady()
-const growthLoading = computed(() => !growthValues.value || !namesReady.value)
-const growthRows = computed(() => growthEffects(rows.value.map(row => ({ ...row, name: companyByCode.value.get(row.symbol)?.name ?? row.symbol, growth: growthValues.value?.[row.symbol]?.value ?? null }))))
+const growthRows = computed(() => growthEffects(growthItems.value).map(row => ({ ...row, name: companyByCode.value.get(row.symbol)?.name ?? row.symbol, quarter: `${row.fiscalYear} Q${row.fiscalQuarter}` })))
 // 期別只在跟最新一季不同的那幾檔寫
-const quarterOf = (symbol: string) => { const value = growthValues.value?.[symbol]; return value?.fiscalYear ? `${value.fiscalYear} Q${value.fiscalQuarter}` : '' }
-const latestQuarter = computed(() => growthRows.value.map(row => quarterOf(row.symbol)).sort().at(-1))
-const withoutGrowth = computed(() => rows.value.length - growthRows.value.length)
+const latestQuarter = computed(() => growthRows.value.map(row => row.quarter).sort().at(-1))
+const withoutGrowth = computed(() => growthItems.value.length - growthRows.value.length)
 // 只有一檔算得出來就沒有誰拉低誰，整段不畫；0 也記下來，下次重新整理不先畫骨架再收掉
 const growthCountHint = useLayoutHint('analysis-growth', 5)
-watch([growthRows, growthLoading], ([list, waiting]) => {
-  if (!waiting) growthCountHint.value = list.length > 1 ? list.length : 0
+watch([growthRows, traits], ([rows, result]) => {
+  if (result?.revenueGrowthContributions) growthCountHint.value = rows.length > 1 ? rows.length : 0
 })
 
 // 誰＋哪個帳戶（2026-10-19）：換帳戶就跟換人一樣重新載入
@@ -164,17 +142,17 @@ watch([authResolved, holdingsScope, ledgerVersion], ([resolved, uid]) => {
 
         <HoldingsTraits v-if="loading || traits" :traits="loading ? null : traits" heading-id="analysis-traits-title" />
 
-        <section v-if="!growthFailed && (loading || growthLoading ? growthCountHint : growthRows.length > 1)" aria-labelledby="analysis-growth-title" :aria-busy="loading || growthLoading">
+        <section v-if="loading ? growthCountHint : growthRows.length > 1" aria-labelledby="analysis-growth-title" :aria-busy="loading || !namesReady">
           <h2 id="analysis-growth-title" class="analysis-page__section-title">哪幾檔拉低、哪幾檔拉高營收成長？</h2>
           <p class="analysis-page__answer">
-            <span v-if="loading || growthLoading" class="app-skeleton app-skeleton--flow" aria-hidden="true">拉低最多的是中華電，讓整組少 2.9 個百分點；拉高最多的是台積電，多 3.5 個百分點。</span>
+            <span v-if="loading || !namesReady" class="app-skeleton app-skeleton--flow" aria-hidden="true">拉低最多的是中華電，讓整組少 2.9 個百分點；拉高最多的是台積電，多 3.5 個百分點。</span>
             <template v-else>{{ growthEffectAnswer(growthRows) }}</template>
           </p>
           <SharedTable caption="每檔持股對整組營收成長率的影響">
             <thead>
               <tr><th scope="col">名稱</th><th scope="col" class="seo-table__num">營收成長率</th><th scope="col" class="seo-table__num">影響<br>（百分點）</th></tr>
             </thead>
-            <tbody v-if="loading || growthLoading" aria-hidden="true">
+            <tbody v-if="loading || !namesReady" aria-hidden="true">
               <tr v-for="index in growthCountHint" :key="index">
                 <th scope="row"><span class="seo-table__name"><span class="app-skeleton app-skeleton--flow">台積電</span></span><span class="seo-table__sub"><span class="app-skeleton app-skeleton--flow">占 31.4%</span></span></th>
                 <td class="seo-table__num"><span class="app-skeleton app-skeleton--flow">+36.2%</span></td>
@@ -183,14 +161,14 @@ watch([authResolved, holdingsScope, ledgerVersion], ([resolved, uid]) => {
             </tbody>
             <tbody v-else>
               <tr v-for="row in growthRows" :key="row.symbol">
-                <th scope="row"><NuxtLink :to="`/stock/${row.symbol}/revenue-growth`" class="seo-table__name">{{ row.name }}</NuxtLink><span class="seo-table__sub">占 {{ row.share.toFixed(1) }}%<template v-if="quarterOf(row.symbol) !== latestQuarter">・{{ quarterOf(row.symbol) }}</template></span></th>
-                <td class="seo-table__num">{{ signedText(row.growth) }}%</td>
-                <td class="seo-table__num">{{ signedText(row.effect) }}</td>
+                <th scope="row"><NuxtLink :to="`/stock/${row.symbol}/revenue-growth`" class="seo-table__name">{{ row.name }}</NuxtLink><span class="seo-table__sub">占 {{ (row.weight * 100).toFixed(1) }}%<template v-if="row.quarter !== latestQuarter">・{{ row.quarter }}</template></span></th>
+                <td class="seo-table__num">{{ signedText(row.revenueGrowthRate) }}%</td>
+                <td class="seo-table__num">{{ signedText(row.relativeContribution) }}</td>
               </tr>
             </tbody>
           </SharedTable>
           <p class="analysis-page__footnote">
-            影響＝占比 ×（它的成長率 − 整組的成長率），全部加起來是 0。營收成長率是近四季跟前一年同期比。<template v-if="!loading && !growthLoading && withoutGrowth">另外 {{ withoutGrowth }} 檔沒有營收成長率（例如 ETF、特別股、金融業），不算在內，占比也只算表上這幾檔。</template>
+            影響＝占比 ×（它的成長率 − 整組的成長率），全部加起來是 0。營收成長率是近四季跟前一年同期比。<template v-if="!loading && withoutGrowth">另外 {{ withoutGrowth }} 檔沒有營收成長率（例如 ETF、特別股、金融業），不算在內，占比也只算表上這幾檔。</template>
           </p>
         </section>
       </div>

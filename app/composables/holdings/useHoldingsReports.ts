@@ -76,7 +76,7 @@ export function useHoldingsReports() {
   }
 
   // 不分期間的報表（配息日程、持股特色）。帳本寫入後跟其他報表一起清快取。null ＝ 讀不到
-  function scopedReport<T extends object>(name: 'dividends' | 'traits'): Promise<T | null> {
+  function scopedReport<T extends object>(name: 'dividends' | 'traits', whole: (result: T) => boolean = () => true): Promise<T | null> {
     return cachedPeriod(name, async () => {
       try {
         return await request<T>(`/holdings/${name}`, { query: scopeQuery.value })
@@ -84,7 +84,7 @@ export function useHoldingsReports() {
         devWarn('holdings', `GET /holdings/${name} unavailable`, error)
         return null
       }
-    }, result => result !== null)
+    }, result => result !== null && whole(result))
   }
 
   // ---- 配息日程（GET /holdings/dividends，業務中台 97bd1e2） ----
@@ -95,7 +95,8 @@ export function useHoldingsReports() {
   // ---- 持股特色（GET /holdings/traits，業務中台 bd8a4e9，2026-10-19） ----
   // 組合依市值占比加權（本益比、股價淨值比調和平均），Beta 是近一年回推、跟 /holdings/risk 同一支；benchmark 是全市場同一套算法，
   // 大盤沒有資料時是 null。怎麼寫、怎麼貼標籤在 utils/holdings-traits.ts。
-  const fetchTraits = () => scopedReport<HoldingsTraitsResult>('traits')
+  // revenueGrowthContributions 是 null 時上游只給了一半，不留著，重讀才讀得到
+  const fetchTraits = () => scopedReport<HoldingsTraitsResult>('traits', result => result.revenueGrowthContributions !== null)
 
   return { fetchPerformance, fetchRisk, fetchRealized, fetchDividends, fetchTraits, clearPeriodCache, ledgerVersion }
 }

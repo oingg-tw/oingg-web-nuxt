@@ -69,16 +69,12 @@ const EVALUATIVE = /便宜|昂貴|穩健|優質|安全|推薦|適合|建議|好|
 assert(TAG_RULES.every(rule => !EVALUATIVE.test(rule.label) && !EVALUATIVE.test(rule.rule)), '標籤與規則沒有評價字眼（只寫高／低與門檻）')
 
 console.log('哪幾檔拉低、拉高營收成長')
-// 甲占 50%、成長 0；乙占 30%、成長 10；丙占 20%、成長 40 → 整組 11。沒有成長率（ETF）與沒有報價的不算
-const effects = growthEffects([
-  { symbol: '丙', name: '丙', marketValue: 200, growth: 40 }, { symbol: 'ETF', name: 'ETF', marketValue: 900, growth: null },
-  { symbol: '甲', name: '甲', marketValue: 500, growth: 0 }, { symbol: '無報價', name: '無報價', marketValue: null, growth: 99 }, { symbol: '乙', name: '乙', marketValue: 300, growth: 10 }
-])
-assert(effects.map(row => `${row.symbol}${row.share.toFixed(0)}/${row.effect.toFixed(2)}`).join(' ') === '甲50/-5.50 乙30/-0.30 丙20/5.80', '占比只算有成長率的三檔，影響由低到高')
-assert(Math.abs(effects.reduce((sum, row) => sum + row.effect, 0)) < 1e-9, '影響加起來是 0')
-assert(growthEffectAnswer(effects) === '拉低最多的是甲，讓整組少 5.5 個百分點；拉高最多的是丙，多 5.8 個百分點。', '答句點名兩檔')
-assert(growthEffectAnswer([{ name: '甲', effect: -0.01 }, { name: '乙', effect: 0.01 }]) === '每一檔的影響都不到 0.1 個百分點。', '都差不多時不點名')
-assert(growthEffects([{ symbol: 'ETF', marketValue: 900, growth: null }]).length === 0, '全部沒有成長率：空的，不除以 0')
+// 沒有成長率的持股（ETF、金融）上游也列，三個數字都是 null
+const item = (symbol, weight, revenueGrowthRate, relativeContribution) => ({ symbol, weight, revenueGrowthRate, relativeContribution, fiscalYear: 2026, fiscalQuarter: 3 })
+const effects = growthEffects([item('丙', 0.2, 40, 5.8), item('ETF', null, null, null), item('甲', 0.5, 0, -5.5), item('乙', 0.3, 10, -0.3)])
+assert(effects.map(row => row.symbol).join('') === '甲乙丙', '沒有成長率的不列，影響由低到高；成長率 0 的照列')
+assert(growthEffectAnswer(effects.map(row => ({ ...row, name: row.symbol }))) === '拉低最多的是甲，讓整組少 5.5 個百分點；拉高最多的是丙，多 5.8 個百分點。', '答句點名兩檔')
+assert(growthEffectAnswer([{ name: '甲', relativeContribution: -0.01 }, { name: '乙', relativeContribution: 0.01 }]) === '每一檔的影響都不到 0.1 個百分點。', '都差不多時不點名')
 assert(signedText(-2.93) === '−2.9' && signedText(3.5) === '+3.5' && signedText(-0.04) === '0.0', '負號是減號，四捨五入後是 0 的不帶號')
 
 if (failures) {
