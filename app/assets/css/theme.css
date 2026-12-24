@@ -52,6 +52,8 @@ html.dark {
   --app-tonal-hover: rgba(255, 255, 255, 0.12);
   --app-tonal-active: rgba(255, 255, 255, 0.16);
   --app-tonal-disabled: rgba(255, 255, 255, 0.04);
+  --app-alert-bg: #4a3524;
+  --app-alert-ink: #ffb877;
 
   /* 見淺色那一組的說明。卡片是 el-card 一直以來的深色底 #2a2a2a，表頭與分隔線比它亮一階才看得出來 */
   --app-card-bg: #2a2a2a;
@@ -139,6 +141,10 @@ html:not(.dark) {
   --app-tonal-hover: rgba(120, 90, 30, 0.17);
   --app-tonal-active: rgba(120, 90, 30, 0.22);
   --app-tonal-disabled: rgba(120, 90, 30, 0.06);
+  /* 要留意的狀態標籤（處置中、注意股，2026-12-24 使用者選淡橘底小方標）：--el-color-warning 跟主色同一個金棕，標籤看起來像裝飾；橘色跟主色、跟
+     漲跌的紅綠都分得開。字對底 6.22:1，深色 6.78:1 */
+  --app-alert-bg: #fdead7;
+  --app-alert-ink: #8a4300;
 
   /* 2026-10-23（使用者看篩選頁電腦版：「顏色與背景似乎對比不足」，配色方案頁選 A）：上面那組 3:1 是給輸入框、按鈕這類元件外框的，
      條件清單與表格的列線也跟著用，整片像試算表格線。分隔線不是元件外框（看對齊就分得出列），另外三個暖色、淡的：

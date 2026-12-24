@@ -45,6 +45,15 @@ const logo = computed(() => logoData.value?.logo ?? null)
 const haltText = computed(() => tradingHaltText(props.stock.tradingHalt))
 const delistText = computed(() => delistingText(props.stock.delisting))
 const statusItems = computed(() => tradingStatusItems(props.stock.tradingStatuses))
+// 點標籤：電腦是標籤旁邊的小框，手機是從底部滑上來的面板（2026-12-24：小框在手機上貼到螢幕右緣、字小又擠）
+const isDesktop = useIsDesktop()
+const statusShown = ref<TradingStatusItem | null>(null)
+const statusPanelOpen = ref(false)
+function openStatus(item: TradingStatusItem) {
+  if (isDesktop.value) return
+  statusShown.value = item
+  statusPanelOpen.value = true
+}
 const auditText = computed(() => auditorWarningText(props.stock.auditOpinions))
 
 // 加入觀察清單（2026-10-19 多組觀察清單）：星號按下去跳出勾選選單（WatchlistPickerPanel），這張卡就是唯一的負責者——原本 25 個頁面
@@ -88,7 +97,7 @@ function shareStock(): void {
 // 容錯 H：正中間蓋著網站標誌（約 5% 面積，H 補得回 30%）
 const qrSrc = ref<string | null>(null)
 const qrFailed = ref(false)
-async function openQr() {
+async function openShare() {
   qrDialogVisible.value = true
   qrFailed.value = false
   try {
@@ -206,13 +215,14 @@ const qrDialogVisible = ref(false)
           全額交割、處置、可能達處置、注意股（2026-11-24，使用者選「名稱旁加小標籤」：「因為底下多出一兩行文字實在破壞排版」）：簡稱後面的短標籤，
           同一列、不多一行（手機的主題本來就自己一行）。顏色只是加強（琥珀色框，跟漲跌色無關；只靠顏色色盲與朗讀器看不出、紅色在台股是漲），
           字才是內容，所以標籤在 h1 裡、朗讀時跟名稱一起念。點開是帶日期的那一句與證交所要求的資料來源，頁尾的資料來源也有一行（StockPageShell）
-        --><el-popover v-for="item in statusItems" :key="item.label" trigger="click" placement="bottom-start" :width="280" :teleported="true">
+        --><el-popover v-for="item in statusItems" :key="item.label" trigger="click" placement="bottom-start" :width="280" :teleported="true" :disabled="!isDesktop">
           <template #reference>
-            <button type="button" class="summary-card__flag">{{ item.label }}</button>
+            <button type="button" class="summary-card__flag" aria-haspopup="dialog" @click="openStatus(item)"><span class="summary-card__flag-label">{{ item.label }}</span></button>
           </template>
           <p class="summary-card__flag-text">{{ item.text }}</p>
           <!-- 處置的原因、措施與交易所公告（2026-12-09，使用者選「原因＋措施＋交易所連結」）：公告是兩所自己的網站，另開新視窗 -->
-          <p v-for="line in item.details" :key="line" class="summary-card__flag-detail">{{ line }}</p>
+          <!-- 期間已經在上面那一句裡 -->
+          <p v-for="row in item.details?.filter(row => row.label !== '期間')" :key="row.label" class="summary-card__flag-detail">{{ row.label }}：{{ row.value }}</p>
           <p v-if="item.link" class="summary-card__flag-detail">
             <a :href="item.link.href" target="_blank" rel="noopener noreferrer" class="hub-inline-link">{{ item.link.text }}<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden">（另開新視窗）</span></a>
           </p>
@@ -235,41 +245,44 @@ const qrDialogVisible = ref(false)
       <p v-if="delistText" class="summary-card__status">{{ delistText }}</p>
       <!-- 會計師示警（2026-11-22，使用者「按照建議執行」）：最近一期是繼續經營疑慮、無法表示意見或年報保留意見，帶期別的狀態 -->
       <p v-if="auditText" class="summary-card__status">{{ auditText }}</p>
+      <!-- 手機的兩顆圖示在右上角（2026-12-24 設計待選頁 #summary-phone，使用者「都照建議」選甲）：卡片從 163px 降到 119px。原本是卡片底部一排三顆
+           （2026-10-22 的 2B），QR 碼併進「分享」。圖示沒有字，名字在 aria-label。電腦不顯示這兩顆，最愛是右上角的文字按鈕
+           （.summary-card__corner-right），「電腦版不會有 share 與 QR Code」 -->
+      <div class="summary-card__phone-actions">
+        <el-button text class="summary-card__icon-btn" aria-label="分享" aria-haspopup="dialog" @click="openShare">
+          <el-icon aria-hidden="true"><Share /></el-icon>
+        </el-button>
+        <el-popover
+          v-if="canFavorite"
+          :visible="pickerOpen === 'mobile'"
+          trigger="click"
+          placement="bottom-end"
+          :width="300"
+          :teleported="false"
+          :disabled="isGuest"
+          @update:visible="(open: boolean) => { pickerOpen = open ? 'mobile' : null }"
+        >
+          <template #reference>
+            <el-button ref="mobileStar" text type="warning" class="summary-card__icon-btn" :aria-label="isFavorite ? '已加最愛' : '加入最愛'" :aria-expanded="pickerOpen === 'mobile'" aria-haspopup="true" @click="onFavoriteClick">
+              <el-icon aria-hidden="true"><component :is="isFavorite ? StarFilled : Star" /></el-icon>
+            </el-button>
+          </template>
+          <WatchlistPickerPanel :code="stock.code" :name="shortName" @close="closePicker" />
+        </el-popover>
+      </div>
     </div>
 
-    <!-- 手機的三顆按鈕是卡片的頁尾（2026-10-22，使用者：「summary-card 也一起設計吧」，方案頁選 2B）：沒有框、整排平分、上面一條線，
-         同持股卡片的「明細」。原本是卡片最上面一整列有框的按鈕（加入最愛還是黃框黃底），手機上整張卡片 242px 高。
-         2026-09-19 起圖示＋可見文字（介面複雜度檢討：單一圖示圓鈕不合「圖示＋文字」的規則）。桌機不顯示這一列，最愛是右上角那一顆
-         （.summary-card__corner-right），「電腦版不會有 share 與 QR Code」 -->
-    <div class="summary-card__mobile-actions">
-      <el-button text class="summary-card__action-btn" @click="shareStock">
-        <el-icon aria-hidden="true"><Share /></el-icon>分享
-      </el-button>
-      <!-- 真正的 QR 圖示（2026-09-15，「請找真正的qr code icon」）：@element-plus/icons-vue 沒有 QR 字形（Grid 看起來只是格子），
-           用一個內嵌 SVG（三個定位角＋散點，QR 閱讀器圖示的通用語法），不打網路、不加套件。 -->
-      <el-button text class="summary-card__action-btn" @click="openQr">
-        <svg class="summary-card__qr-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true">
-          <path d="M3 3h7v7H3V3zm2 2v3h3V5H5zM3 14h7v7H3v-7zm2 2v3h3v-3H5zM14 3h7v7h-7V3zm2 2v3h3V5h-3zM14 14h3v3h-3v-3zM19 14h2v2h-2v-2zM14 19h2v2h-2v-2zM19 19h2v2h-2v-2zM17 17h2v2h-2v-2z" />
-        </svg>QR 碼
-      </el-button>
-      <el-popover
-        v-if="canFavorite"
-        :visible="pickerOpen === 'mobile'"
-        trigger="click"
-        placement="bottom-end"
-        :width="300"
-        :teleported="false"
-        :disabled="isGuest"
-        @update:visible="(open: boolean) => { pickerOpen = open ? 'mobile' : null }"
-      >
-        <template #reference>
-          <el-button ref="mobileStar" text type="warning" class="summary-card__action-btn" :aria-expanded="pickerOpen === 'mobile'" aria-haspopup="true" @click="onFavoriteClick">
-            <el-icon aria-hidden="true"><component :is="isFavorite ? StarFilled : Star" /></el-icon>{{ isFavorite ? '已加最愛' : '加入最愛' }}
-          </el-button>
-        </template>
-        <WatchlistPickerPanel :code="stock.code" :name="shortName" @close="closePicker" />
-      </el-popover>
-    </div>
+    <!-- 標籤的說明，手機版（.condition-panel：手機從底部滑上來，同篩選與股東月曆的面板） -->
+    <el-dialog v-model="statusPanelOpen" class="condition-panel condition-panel--narrow" modal-class="condition-panel-overlay" :title="statusShown ? `${shortName}（${stock.code}）${statusShown.label}` : ''" :align-center="false" append-to-body>
+      <template v-if="statusShown">
+        <SharedFactList v-if="statusShown.details?.length" class="summary-card__facts" :label="`${shortName}${statusShown.label}`" :items="statusShown.details" />
+        <p v-else class="summary-card__flag-text">{{ statusShown.text }}</p>
+        <p v-if="statusShown.link" class="summary-card__flag-link">
+          <a :href="statusShown.link.href" target="_blank" rel="noopener noreferrer" class="hub-inline-link">{{ statusShown.link.text }}<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden">（另開新視窗）</span></a>
+        </p>
+        <p class="summary-card__flag-source">資料來源：臺灣證券交易所、證券櫃檯買賣中心</p>
+      </template>
+    </el-dialog>
 
     <!-- Dimmed backdrop 2026-09-15 per direct follow-up ("QR Code打開時 要讓背景是灰色壟罩。避免
          視覺失焦") — replaces an earlier el-popover, which has no mask/backdrop at all (the rest
@@ -303,7 +316,7 @@ const qrDialogVisible = ref(false)
           <span class="summary-qr__name">{{ stock.code }} <strong>{{ shortName }}</strong></span>
           <span class="summary-qr__topic">{{ topic }}</span>
         </p>
-        <p v-if="qrFailed" class="summary-qr__failed">QR 碼暫時產生不了，請改用「分享」傳連結。</p>
+        <p v-if="qrFailed" class="summary-qr__failed">QR 碼暫時產生不了，請按「傳送連結」。</p>
         <!-- 固定大小的白底：深色模式也是白底黑格，相機才掃得到；QR 碼還沒畫好時先佔住位置 -->
         <div v-else class="app-card summary-qr__tile app-keep-colors">
           <template v-if="qrSrc">
@@ -315,7 +328,9 @@ const qrDialogVisible = ref(false)
       <!-- Visible "關閉" button (2026-09-19, interface-complexity review) — see element-plus.css's own
            .dialog-close-button comment. -->
       <template #footer>
-        <el-button class="dialog-close-button summary-qr__done" @click="qrDialogVisible = false">關閉</el-button>
+        <el-button class="dialog-close-button" @click="qrDialogVisible = false">關閉</el-button>
+        <!-- 手機系統的分享選單（傳到 LINE 等）；沒有分享選單的瀏覽器是複製連結 -->
+        <el-button type="primary" @click="shareStock">傳送連結</el-button>
       </template>
     </el-dialog>
   </el-card>
@@ -348,38 +363,25 @@ const qrDialogVisible = ref(false)
    so the thing the bar was a shortcut PAST is now barely taller than the bar itself was.
    Restore from git if a taller card ever comes back; nothing else in the app referenced it. */
 
-/* 手機的卡片頁尾（2026-10-22 方案頁 2B）：貼齊卡片左右與底邊（抵掉 body 的 12px 20px 內距），三顆平分、沒有框，上面一條線。線用內陰影畫：
-   文字按鈕的框被 main.css 的高對比模式規則蓋掉。不設 overflow: hidden——最愛的清單選單（不搬到 body）會被裁掉，圓角改由兩端的按鈕自己帶 */
-.summary-card__mobile-actions {
+/* 手機的兩顆圖示：控制項的高度（觸控 44px）見方、圖示 22px。右邊抵掉 11px，圖示的右緣才跟卡片內容（16px）對齊；上面抵掉 4px，跟名稱、主題兩行的中間對齊 */
+.summary-card__phone-actions {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: start;
   display: flex;
-  margin: 12px calc(-1 * var(--el-card-padding)) -12px;
-  box-shadow: inset 0 1px 0 var(--el-border-color-lighter);
+  margin: -4px -11px 0 0;
 }
 
-/* margin 歸零：Element Plus 的 `.el-button + .el-button { margin-left: 12px }` */
-.summary-card__mobile-actions .summary-card__action-btn {
-  flex: 1;
+.summary-card__phone-actions .summary-card__icon-btn {
+  width: var(--app-control-height);
   min-height: var(--app-control-height);
   margin: 0;
-  padding: 0 8px;
-  border-radius: 0;
-  font-size: 1rem;
-}
-
-.summary-card__mobile-actions .summary-card__action-btn + .summary-card__action-btn {
-  box-shadow: inset 1px 0 0 var(--el-border-color-lighter);
-}
-
-.summary-card__mobile-actions .summary-card__action-btn:first-child {
-  border-bottom-left-radius: 12px;
-}
-
-.summary-card__mobile-actions .summary-card__action-btn:last-of-type {
-  border-bottom-right-radius: 12px;
+  padding: 0;
+  font-size: 1.375rem;
 }
 
 /* Desktop-only absolutely-positioned 最愛 button (2026-09-19) — the mobile-width equivalent now
-   lives in .summary-card__mobile-actions above instead; kept as a separate element (not just a
+   lives in .summary-card__phone-actions above instead; kept as a separate element (not just a
    CSS-repositioned copy of the same one) so it can stay absolutely positioned in the corner at
    desktop without also having to solve the mobile-width overlap the in-flow row above exists to
    avoid. display:none is the mobile default; the ≥768px media query below turns it back on.
@@ -400,12 +402,9 @@ const qrDialogVisible = ref(false)
   font-size: 1rem;
 }
 
-/* 圖示跟字之間 6px，同 Element 用 icon 屬性時的間距：這幾顆的圖示寫在按鈕字裡，Element 不會自己留，原本貼在一起。
-   只加在圖示框（.el-icon）與自己畫的 QR 碼上：原本寫 `.summary-card__action-btn svg` 也選到 .el-icon 裡面的 svg，6px 塞進 16px 的框，
-   分享與星星被擠成 10px（2026-11-14，使用者：「個股summary 按鈕icon視覺大小異常」） */
-.summary-card__favorite-btn .el-icon,
-.summary-card__action-btn .el-icon,
-.summary-card__qr-icon {
+/* 圖示跟字之間 6px，同 Element 用 icon 屬性時的間距：圖示寫在按鈕字裡，Element 不會自己留。只加在圖示框（.el-icon）上，不選到裡面的 svg
+   （2026-11-14，使用者：「個股summary 按鈕icon視覺大小異常」） */
+.summary-card__favorite-btn .el-icon {
   margin-right: 6px;
 }
 
@@ -450,7 +449,7 @@ const qrDialogVisible = ref(false)
    沒有 logo 的公司（約三分之一）第一欄量起來是 0、標題貼齊左邊——logo 自己帶右邊距，不用 column-gap */
 .summary-card__body {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto 1fr auto;
   justify-items: start;
   align-items: center;
   row-gap: 8px;
@@ -498,31 +497,68 @@ const qrDialogVisible = ref(false)
   color: var(--el-text-color-secondary);
 }
 
-/* 名稱旁的狀態標籤：字是一般文字色（對比照文字標準），琥珀色框與淡底只是加強；高度不撐高標題那一列 */
+/* 名稱旁的狀態標籤（2026-12-24，使用者：「處置中 標籤 醜 希望連同再設計」，選淡橘底小方標）：跟站上其他標籤一樣 24px 高、小圓角，顏色讀 --app-alert-*。
+   看得到的是裡面那個 span；觸控時按鈕是 44px（element-plus.css 給每個原生按鈕的下限，標籤原本被撐成一顆圓泡泡），多出來的高度用負的 margin
+   收回，不把名稱那一列撐高。透明的框在 Windows 高對比會畫出來 */
 .summary-card__flag {
   display: inline-flex;
   align-items: center;
-  min-height: 1.75rem;
-  padding: 0 8px;
-  border: 1px solid var(--el-color-warning);
-  border-radius: 999px;
-  background: var(--el-color-warning-light-9);
-  color: var(--el-text-color-primary);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 400;
-  line-height: 1.2;
-  cursor: pointer;
   align-self: center;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .summary-card__flag {
+    margin-block: calc((1.5rem - 44px) / 2);
+  }
+}
+
+.summary-card__flag-label {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 1.5rem;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--app-alert-bg);
+  color: var(--app-alert-ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1;
 }
 
 .summary-card__flag:focus-visible {
+  outline: none;
+}
+
+.summary-card__flag:focus-visible .summary-card__flag-label {
   outline: 2px solid var(--el-color-primary);
   outline-offset: 2px;
 }
 
 .summary-card__flag-text {
   margin: 0 0 8px;
+}
+
+/* 手機面板：名稱欄只有兩個字，不用 SharedFactList 的 7em */
+.summary-card__facts :deep(.fact-list__label) {
+  flex-basis: 3em;
+}
+
+.summary-card__flag-link {
+  margin: 4px 0;
+}
+
+.summary-card__flag-link a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .summary-card__flag-detail {
@@ -570,7 +606,7 @@ const qrDialogVisible = ref(false)
    (per "電腦版不會有 share 與 QR Code" — the desktop-only 最愛 button below takes over), which
    stays top-right. Phone and desktop split at the site's 768px, like the rest of the page around it. */
 @media (min-width: 768px) {
-  .summary-card__mobile-actions {
+  .summary-card__phone-actions {
     display: none;
   }
 
@@ -810,9 +846,6 @@ const qrDialogVisible = ref(false)
   text-align: center;
 }
 
-.summary-qr__done {
-  width: 100%;
-}
 </style>
 
 <style>
@@ -827,7 +860,13 @@ const qrDialogVisible = ref(false)
   padding: 0;
 }
 
+/* 關閉與傳送連結各占一半 */
 .el-dialog.summary-qr .el-dialog__footer {
+  display: flex;
   padding: 16px;
+}
+
+.el-dialog.summary-qr .el-dialog__footer .el-button {
+  flex: 1;
 }
 </style>

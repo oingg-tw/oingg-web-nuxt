@@ -72,8 +72,8 @@ export interface TradingStatuses {
 // 一個狀態一筆，重的在前：label 是名稱旁的短標籤（2026-11-24，使用者：「注意股票 可以不用文字而是用顏色的方式呈現」→ 選「名稱旁加小標籤」，
 // 「因為底下多出一兩行文字實在破壞排版」），text 是點標籤看到的那一句（帶日期）。注意股票只在沒有處置、可能達處置時寫：可能達處置那句的次數
 // 已經算進這一次的注意
-// details：說明框裡那一句底下的幾行（處置的原因、措施）；link：另開新視窗的交易所公告
-export interface TradingStatusItem { label: string; text: string; details?: string[]; link?: { href: string; text: string } }
+// details：處置的期間、原因、措施（電腦的小框在那一句底下寫原因與措施，手機的面板一格一格列）；link：另開新視窗的交易所公告
+export interface TradingStatusItem { label: string; text: string; details?: { label: string; value: string }[]; link?: { href: string; text: string } }
 
 // 第二次處置櫃買叫「再次處置」，兩所都寫「第二次處置」（2026-12-09）：讀者看到的是同一件事
 const DISPOSITION_ROUND: Record<number, string> = { 1: '第一次處置', 2: '第二次處置' }
@@ -97,7 +97,11 @@ export function tradingStatusItems(statuses: TradingStatuses | null | undefined)
     items.push({
       label: state,
       text: `${state}（${dateSpan(disposition.startDate, disposition.endDate)}）${round ? `・${round}` : ''}`,
-      details: [disposition.reasonSummary ? `原因：${disposition.reasonSummary}` : null, disposition.measuresSummary ? `措施：${disposition.measuresSummary}` : null].filter((line): line is string => !!line),
+      details: [
+        { label: '期間', value: `${dateSpan(disposition.startDate, disposition.endDate)}${round ? `，${round}` : ''}` },
+        { label: '原因', value: disposition.reasonSummary },
+        { label: '措施', value: disposition.measuresSummary }
+      ].filter((row): row is { label: string; value: string } => !!row.value),
       link: href ? { href, text: href.split('/')[2]?.endsWith('tpex.org.tw') ? '櫃買處置公告' : '證交所處置公告' } : undefined
     })
   }
