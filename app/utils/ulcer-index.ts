@@ -58,7 +58,8 @@ export function ulcerAnswer(shortName: string, years: UlcerYears, breakdown: Ulc
   }
   if (current.maxDrawdownPct === 0) return `${span}${shortName}沒有從高點回落過。`
   const peak = ulcerDateText(current.peakDate, today)
-  const trough = ulcerDateText(current.troughDate, today)
+  // 高點寫了年份，低點也寫：「2025/9/10 高點到 8/25」讀起來像低點在前（優你康，2026-12-24）
+  const trough = ulcerDateText(current.troughDate, current.peakDate?.slice(0, 4) === today.slice(0, 4) ? today : null)
   const when = peak && trough ? `（${peak} 高點到 ${trough}）` : ''
   const drop = typeof current.maxDrawdownPct === 'number' ? `最深一次跌 ${ulcerPercentText(Math.abs(current.maxDrawdownPct))}${when}` : ''
   const latest = ulcerLatestDrawdown(breakdown)

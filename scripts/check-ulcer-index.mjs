@@ -40,6 +40,7 @@ assert.equal(ulcerAnswer('台積電', 1, { ...tsmc, current: { ...current, ulcer
 assert.equal(ulcerAnswer('新上市', 3, { ...tsmc, current: { ...current, ulcerIndex: null, ulcerIndexNullReason: 'insufficient_history' } }, '2026-12-04'), '新上市 近 3 年的潰瘍指數無法計算：可比較的歷史資料深度不足。')
 // 已經下市的公司最新一天是好幾年前，也要寫年份（日月光，2026-12-24）
 assert.equal(ulcerAnswer('日月光', 1, { ...tsmc, current: { ...current, tradeDate: '2018-04-17', maxDrawdownPct: -10.54, peakDate: '2017-11-27', troughDate: '2017-12-27' } }, '2026-12-24'), '近 1 年最深一次跌 10.54%（2017/11/27 高點到 2017/12/27），2018/4/17 收盤離高點 12.57%。')
+assert.equal(ulcerAnswer('優你康', 1, { ...tsmc, current: { ...current, tradeDate: '2026-09-02', maxDrawdownPct: -89.22, peakDate: '2025-09-10', troughDate: '2026-08-25' } }, '2026-12-24'), '近 1 年最深一次跌 89.22%（2025/9/10 高點到 2026/8/25），9/2 收盤離高點 12.57%。')
 assert.equal(ulcerAnswer('台積電', 1, null, '2026-12-04'), '目前沒有台積電的潰瘍指數。')
 
 // 回落曲線：每天一點，最大回落那一段是灰底；最新一天離高點多少
