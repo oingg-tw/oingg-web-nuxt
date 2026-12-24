@@ -701,7 +701,7 @@ async function submit() {
           <!-- 清除全部放在最後（2026-10-21，使用者：「底下的 "清除按鈕" 還有計算方式看起來就像是沒設計過」）：很少用、又會刪資料的動作，
                不擋在讀完表格的路上；分隔線下一顆文字按鈕，不再是一整塊粉紅底。按下去有 10 秒可以復原（clearAll 的 undoToast）。
                讀的時候照上次有沒有這顆，畫一顆不能按的（2026-10-20）：有沒有要等帳戶清單（全部帳戶、又不只一個時沒有） -->
-          <div v-if="loading ? clearButtonHint : writeTarget" class="holdings-page__clear">
+          <div v-if="loading ? clearButtonHint : writeTarget" class="app-clear-all">
             <el-button type="danger" link :icon="Delete" :disabled="loading" @click="clearEverything">{{ !loading && writeTarget && portfolios.length > 1 ? `清除「${writeTarget.name}」的全部持股與交易紀錄` : '清除全部持股與交易紀錄' }}</el-button>
           </div>
         </section>
@@ -1105,16 +1105,6 @@ async function submit() {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-
-.holdings-page__clear {
-  margin-top: 24px;
-  padding-top: 8px;
-  border-top: 1px solid var(--app-divider);
-}
-
-.holdings-page__clear .el-button {
-  min-height: var(--app-control-height);
 }
 
 .holding-actions--center {

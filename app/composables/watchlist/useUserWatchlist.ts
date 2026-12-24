@@ -86,6 +86,20 @@ export function useUserWatchlist() {
     }
   }
 
+  // 一次清空一組（清單本身留著）。兩個參數都要，少了回 400（業務中台的保險，同 DELETE /transactions?all=true）
+  async function removeAllFromWatchlist(watchlistId: string): Promise<boolean> {
+    if (!currentUser.value) return false
+    try {
+      await authedFetch('/watchlist', { method: 'DELETE', query: { all: 'true', watchlistId } })
+      return true
+    } catch (error) {
+      // 404：這一組已經在別處刪掉了，結果一樣
+      if (businessErrorStatus(error) === 404) return true
+      devWarn('user-watchlist', 'DELETE /watchlist?all=true failed', error)
+      return false
+    }
+  }
+
   // ---- 清單本身（/watchlists）----
   async function fetchWatchlists(): Promise<Watchlist[] | undefined> {
     if (!currentUser.value) return undefined
@@ -174,5 +188,5 @@ export function useUserWatchlist() {
     }
   }
 
-  return { fetchWatchlist, addToWatchlist, removeFromWatchlist, updateNote, fetchWatchlists, saveWatchlistName, createWatchlistWithItems, deleteWatchlist, reorderWatchlists }
+  return { fetchWatchlist, addToWatchlist, removeFromWatchlist, removeAllFromWatchlist, updateNote, fetchWatchlists, saveWatchlistName, createWatchlistWithItems, deleteWatchlist, reorderWatchlists }
 }

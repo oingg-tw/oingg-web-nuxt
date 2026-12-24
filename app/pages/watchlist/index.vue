@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Delete } from '@element-plus/icons-vue'
 import type { WatchlistKind, WatchlistRow } from '~/composables/watchlist/useWatchlistStocks'
 import type { RankingPageData } from '#shared/types/hub'
 // Personal/settings page (2026-09-19): nothing here is content for a crawler — keep it out of the
@@ -10,7 +11,7 @@ useSeoMeta({ title: '觀察清單', robots: 'noindex, nofollow' })
 // 同日：表格比照篩選器——自己加欄位、拖表頭換欄位順序。2026-10-17 表格換成試算表手感的 SharedSheetGrid（使用者選「換成全新
 // 試算表元件」，跟篩選器的 SharedMetricTable 分家）：點格子是選取、Enter 或點名稱進個股頁、框選後 Ctrl+C 貼進 Excel。
 // 欄位設定面板（SharedColumnSettings）兩邊仍共用。卡片模式（1279px 以下）仍是這一頁自己的。
-const { watchlistItems, activeWatchlist, activeWatchlistId, watchlistCodes, watchlistIds, watchlistNotes, addStock, removeStock, saveNote } = useStocks()
+const { watchlists, watchlistItems, activeWatchlist, activeWatchlistId, watchlistCodes, watchlistIds, watchlistNotes, addStock, removeStock, emptyWatchlist, saveNote } = useStocks()
 
 // ---- 多組清單（2026-10-19，使用者：「可以有多組 watchlist」）----
 // 切換在側欄最下面（WatchlistNav 的 SharedScopeSwitch，兩組以上才有），新增、改名、排序、刪除在「清單管理」頁——同日使用者要觀察清單
@@ -53,6 +54,10 @@ const openGuestColumnSettings = () => openLogin('免費註冊或登入後，就�
 
 // 備註與移除收進「編輯」（2026-11-07 方案 A）：原本每一列都有紅字「移除」，最危險的動作最搶眼；平常點名稱就進個股頁
 const editing = ref(false)
+function emptyList() {
+  editing.value = false
+  emptyWatchlist()
+}
 
 // 訪客（確定沒登入）先看市值最大的 10 家（2026-10-16 使用者：「未註冊用戶看到的觀察清單可不可以就選市場上最知名的幾間公司?」，
 // 選了「市值前 10 大（自動）」；「2330 一定有」——它的市值是第二名的 9 倍（2026-10-14 收盤的市值排行），依市值一定排第一）。用客觀規則、不人工挑選：跟 /rank 的
@@ -250,6 +255,10 @@ async function submitNote() {
           </WatchlistTable>
         </section>
       </template>
+    </div>
+    <!-- 清空這一組（2026-12-25），位置與樣子同持股總覽的「清除全部」：很少用、又會刪資料的動作放在最後；讀的時候畫一顆不能按的 -->
+    <div v-if="member && (firstPaintPending ? rowCountHint : listCodes.length)" class="app-clear-all">
+      <el-button type="danger" link :icon="Delete" :disabled="firstPaintPending" @click="emptyList">{{ watchlists.length > 1 && activeWatchlist ? `清空「${activeWatchlist.name}」` : '清空觀察清單' }}</el-button>
     </div>
     <!-- 訪客說明在清單下面（2026-10-18）：要等登入狀態確定才知道該不該顯示，原本放在清單上面，出現時把清單往下推（全站量測手機 0.030）；
          反過來先顯示的話換成登入的人看到它閃一下再被收走。清單下面只剩頁尾，而頁尾一開始就在畫面外，這裡晚出現不推動任何看得到的東西。

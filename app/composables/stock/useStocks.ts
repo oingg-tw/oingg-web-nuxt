@@ -54,7 +54,7 @@ export function useStocks() {
   const authResolved = useAuthResolved()
   const { open: openLogin } = useLoginDialog()
   const { quotaOf } = useEntitlement()
-  const { fetchWatchlist, addToWatchlist, removeFromWatchlist, updateNote, fetchWatchlists, saveWatchlistName, createWatchlistWithItems, deleteWatchlist, reorderWatchlists } = useUserWatchlist()
+  const { fetchWatchlist, addToWatchlist, removeFromWatchlist, removeAllFromWatchlist, updateNote, fetchWatchlists, saveWatchlistName, createWatchlistWithItems, deleteWatchlist, reorderWatchlists } = useUserWatchlist()
 
   // currentUser 在 Firebase 的 onAuthStateChanged 首次觸發前是 null，而「確定沒登入」也是 null——
   // 只看它的話，已登入的人在頁面剛可互動的那幾百毫秒內按☆會被要求登入。所以先等解析完再判斷。
@@ -181,6 +181,27 @@ export function useStocks() {
     }, 'watchlist')
   }
 
+  // 清空目前那一組（2026-12-25，使用者：「觀察清單不給全面刪除嗎」）：同持股的清除全部，先從畫面拿掉、10 秒內可以復原，時間到才送一個請求。
+  // 清單本身留著；沒清成就放回去。復原期間要加股票時 addStock 會先送出，所以放回去時這一組裡不會有新的
+  function emptyWatchlist() {
+    const list = activeWatchlist.value
+    const items = itemsOf(list?.id)
+    if (!list || !items.length) return
+    // 前面單檔移除的還能復原的話，復原回來的那一檔會被這裡的清空一起刪掉：先送出，不再能復原
+    void commitUndoToasts('watchlist')
+    const restore = () => { watchlistItems.value = [...watchlistItems.value, ...items] }
+    watchlistItems.value = watchlistItems.value.filter(item => item.watchlistId !== list.id)
+    let undone = false
+    undoToast(`已清空「${list.name}」的 ${items.length} 檔`, () => {
+      undone = true
+      restore()
+    }, async () => {
+      if (undone || !currentUser.value || await removeAllFromWatchlist(list.id)) return
+      restore()
+      showErrorMessage('觀察清單沒有清空，請稍後再試')
+    }, 'watchlist')
+  }
+
   // 回傳 false ＝ 沒存到（呼叫端要把對話框留著，使用者打的字不能丟）。改的是目前那一組裡的那一筆
   async function saveNote(code: string, note: string): Promise<boolean> {
     const item = itemIn(activeWatchlist.value?.id, code)
@@ -291,6 +312,7 @@ export function useStocks() {
     clearWatchlists,
     addStock,
     removeStock,
+    emptyWatchlist,
     saveNote,
     createWatchlist,
     importToWatchlist,

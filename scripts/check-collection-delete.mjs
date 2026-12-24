@@ -35,6 +35,12 @@ const stub = context => context.route('**/*', (route) => {
     writes.push(`DELETE ${path}`)
     return route.fulfill({ status: deleteStatus, body: deleteStatus === 204 ? '' : '{"title":"Server Error","status":500}', contentType: 'application/problem+json' })
   }
+  if (method === 'DELETE' && path === '/api/core/watchlist') {
+    const query = new URL(request.url()).searchParams
+    writes.push(`DELETE ${path}?${query}`)
+    if (deleteStatus === 204 && query.get('all') === 'true') serverItems = serverItems.filter(item => item.watchlistId !== query.get('watchlistId'))
+    return route.fulfill({ status: deleteStatus, body: deleteStatus === 204 ? '' : '{"title":"Server Error","status":500}', contentType: 'application/problem+json' })
+  }
   if (method === 'DELETE' && path.startsWith('/api/core/watchlist/')) {
     writes.push(`DELETE ${path}`)
     serverItems = serverItems.filter(item => `/api/core/watchlist/${item.id}` !== path)
@@ -145,6 +151,48 @@ await deleteThenAdd('/watchlist/lists', '成長股', '新清單')
   check(rows === 1, '/watchlist 畫面上只有新加的那一檔，移除的沒有被重抓回來', `${rows} 列`)
   await context.close()
 }
+
+// 清空一組（2026-12-25，使用者：「觀察清單不給全面刪除嗎」）：馬上清空，復原照原本順序回來，10 秒後送一個請求，另一組不動；
+// 前面單檔移除的先送出；清不成就放回去
+async function emptyList(fails) {
+  deleteStatus = fails ? 500 : 204
+  serverItems = [...TEN.map(symbol => ({ id: `i-${symbol}`, watchlistId: 'w-a', symbol, note: null })), { id: 'i-b', watchlistId: 'w-b', symbol: '2603', note: null }]
+  writes.length = 0
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState })
+  await stub(context)
+  const page = await context.newPage()
+  await page.goto(`${base}/watchlist?list=w-a`, { waitUntil: 'networkidle', timeout: 180000 })
+  const button = page.getByRole('button', { name: '清空「存股名單」' })
+  await page.waitForFunction(() => document.querySelector('button.watchlist-page__edit:not([disabled])'), null, { timeout: 60000 })
+  const order = async () => (await page.locator('main a[href^="/stock/"]').evaluateAll(links => [...new Set(links.map(link => link.getAttribute('href').split('/')[2]))])).join(',')
+  await page.locator('main a[href="/stock/2330"]').first().waitFor({ timeout: 30000 })
+  if (fails) {
+    await button.click()
+    await page.mouse.move(5, 890)
+    await page.evaluate(() => (document.activeElement)?.blur?.())
+    await page.waitForTimeout(12000)
+    check(await order() === TEN.join(','), '/watchlist 清空失敗時整組放回來', await order())
+    check((await page.locator('.el-message').allInnerTexts()).some(text => text.includes('沒有清空')), '/watchlist 清空失敗時有提示')
+    return context.close()
+  }
+  await button.click()
+  await page.waitForTimeout(500)
+  check((await page.getByText('還沒有追蹤任何股票').count()) > 0 && !(await button.isVisible()), '/watchlist 按清空後馬上是空的')
+  await page.getByRole('button', { name: '復原' }).click()
+  await page.waitForTimeout(800)
+  check(await order() === TEN.join(',') && !writes.length, '/watchlist 復原後照原本順序回來，沒有送出刪除', await order())
+  await page.locator('button.watchlist-page__edit').click()
+  await page.getByRole('button', { name: /^從觀察清單移除/ }).first().click()
+  await button.dispatchEvent('click')
+  await page.mouse.move(5, 890)
+  await page.evaluate(() => (document.activeElement)?.blur?.())
+  await page.waitForTimeout(12000)
+  check(writes.join(' ') === 'DELETE /api/core/watchlist/i-2330 DELETE /api/core/watchlist?all=true&watchlistId=w-a', '/watchlist 先送出前面移除的那一檔，10 秒後只送一個清空', writes.join(' → '))
+  check(serverItems.map(item => item.symbol).join() === '2603', '/watchlist 另一組清單不動')
+  await context.close()
+}
+await emptyList(false)
+await emptyList(true)
 
 // 伺服器刪除失敗：放回去
 deleteStatus = 500
