@@ -23,9 +23,9 @@ import type { ColumnPresetOption, ScreenerTab, ResultColumnChoice } from '~/comp
 // `useCurrentUser()`／`useLoginDialog()`／`useScreenerPresets()`／`useScreenerColumnPresets()` 都在這裡
 // 自己呼叫，不經 ctx——它們是 composable，不是核心擁有的狀態。
 //
-// **注意 `lastErrorMessage` 是 `ref()` 而不是 `useState()`**，所以核心與這裡各拿到自己的一份。那沒有
+// **注意 `lastErrorCode` 是 `ref()` 而不是 `useState()`**，所以核心與這裡各拿到自己的一份。那沒有
 // 問題（各自的 API 呼叫設自己的、各自讀自己的），但不要「順手」把它們改成共用——那會讓一邊的錯誤
-// 訊息蓋掉另一邊正在顯示的。
+// 蓋掉另一邊正在處理的。
 export function useScreenerTabColumnPresets(ctx: {
   // 刪掉一個欄位預設時，其他也指著它的頁籤要一起改指到替補的那一個——所以這裡需要看得到全部頁籤，
   // 不只是當下操作的那一個。核心擁有這個 useState，用 ctx 傳進來而不是在這裡再 useState 同一個 key：
@@ -53,7 +53,6 @@ export function useScreenerTabColumnPresets(ctx: {
     reorder: reorderColumnPresetsApi,
     listTemplates: listColumnPresetTemplates,
     applyTemplate: applyColumnPresetTemplateApi,
-    lastErrorMessage: columnLastErrorMessage,
     lastErrorCode: columnLastErrorCode
   } = useScreenerColumnPresets()
 
@@ -203,7 +202,7 @@ export function useScreenerTabColumnPresets(ctx: {
     const created = await createColumnPreset(name, fields)
     if (!created) {
       if (columnLastErrorCode.value === 'quota_exceeded') showQuotaReached('columnPresets')
-      else showErrorMessage(columnLastErrorMessage.value ?? failedText)
+      else showErrorMessage(failedText)
       return null
     }
     columnPresetOptions.value.push(toColumnPresetOption(created))
@@ -292,7 +291,7 @@ export function useScreenerTabColumnPresets(ctx: {
     const applied = await applyColumnPresetTemplateApi(key)
     if (!applied) {
       if (columnLastErrorCode.value === 'quota_exceeded') showQuotaReached('columnPresets')
-      else showErrorMessage(columnLastErrorMessage.value ?? '套用欄位組合失敗')
+      else showErrorMessage('套用欄位組合失敗')
       return
     }
     // Applying an official template is a strong "this is what I want to see" signal — mark
@@ -335,7 +334,7 @@ export function useScreenerTabColumnPresets(ctx: {
     const updated = await updateColumnPreset(id, { name })
     if (!updated) {
       if (option && previousName !== undefined) option.name = previousName
-      showErrorMessage(columnLastErrorMessage.value ?? '重新命名失敗')
+      showErrorMessage('重新命名失敗')
       return
     }
     if (option) option.name = updated.name
@@ -359,14 +358,14 @@ export function useScreenerTabColumnPresets(ctx: {
     const ok = await reorderColumnPresetsApi(columnPresetOptions.value.map(option => option.id))
     if (!ok) {
       columnPresetOptions.value = previous
-      showErrorMessage(columnLastErrorMessage.value ?? '排序欄位組合失敗')
+      showErrorMessage('排序欄位組合失敗')
     }
   }
 
   async function removeColumnPresetOption(tab: ScreenerTab, id: string) {
     const ok = await removeColumnPresetApi(id)
     if (!ok) {
-      showErrorMessage(columnLastErrorMessage.value ?? '刪除欄位組合失敗')
+      showErrorMessage('刪除欄位組合失敗')
       return
     }
     await dropColumnPresetOption(tab, id)

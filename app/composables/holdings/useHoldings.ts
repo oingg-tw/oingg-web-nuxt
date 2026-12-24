@@ -139,17 +139,15 @@ export function useHoldings() {
       return { ok: true }
     } catch (error) {
       const status = businessErrorStatus(error)
-      const message = describeBusinessError(error)
-      // 超賣帶原文（英文）：oversoldMessage 從裡面讀日期與股數，自己寫中文
-      if (businessErrorCode(error) === LEDGER_OVERSOLD) return { ok: false, reason: 'oversold', message: businessErrorDetail(error) }
+      if (businessErrorCode(error) === LEDGER_OVERSOLD) return { ok: false, reason: 'oversold', message: oversoldMessage(error) }
       const limit = transactionLimitText(error, '新增')
       if (limit) return { ok: false, reason: 'failed', message: limit }
-      if (status === 404 && !id) return { ok: false, reason: 'unknown', message }
+      if (status === 404 && !id) return { ok: false, reason: 'unknown', message: null }
       if (status === 404) {
         await refreshAfterWrite(input.symbol)
         return { ok: false, reason: 'gone', message: null }
       }
-      return { ok: false, reason: 'failed', message }
+      return { ok: false, reason: 'failed', message: null }
     }
   }
 
@@ -294,7 +292,7 @@ export function useHoldings() {
       // shortfalls 在回應主體最上層（problem+json 的延伸欄位）
       const data = (error as { data?: { shortfalls?: ImportShortfall[] } }).data
       if (businessErrorCode(error) === LEDGER_SHORTFALL && Array.isArray(data?.shortfalls)) return { kind: 'shortfalls', shortfalls: data.shortfalls }
-      return { kind: 'failed', message: transactionLimitText(error, '匯入') ?? describeBusinessError(error) ?? `${failureCause(error)}請稍後再試` }
+      return { kind: 'failed', message: transactionLimitText(error, '匯入') ?? `${failureCause(error)}請稍後再試` }
     }
   }
 

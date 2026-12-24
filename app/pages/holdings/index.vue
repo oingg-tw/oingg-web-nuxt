@@ -506,7 +506,7 @@ async function submit() {
     return
   }
   // 對話框不關、輸入保留——除了「那一筆已經不在了」
-  if (result.reason === 'oversold') notice.value = oversoldMessage(result.message)
+  if (result.reason === 'oversold') notice.value = result.message ?? ''
   else if (result.reason === 'unknown') notice.value = `系統目前無法確認代號 ${form.symbol}，暫時無法記錄。`
   else if (result.reason === 'gone') {
     dialogVisible.value = false

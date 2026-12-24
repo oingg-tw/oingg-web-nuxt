@@ -6,21 +6,8 @@ function problemOf(error: unknown): { detail?: unknown; code?: unknown; field?: 
   return data && typeof data === 'object' ? data : {}
 }
 
-// 原文，給程式讀（超賣的日期與股數，oversoldMessage）；要顯示給使用者的用下面的 describeBusinessError。沒有說明時是 null、不給預設字串：
-// 呼叫端要分得出「上游給了理由」與「這是一次沒有理由的失敗」
-export function businessErrorDetail(error: unknown): string | null {
-  const { detail } = problemOf(error)
-  return typeof detail === 'string' && detail ? detail : null
-}
-
-// 給使用者看的那句，只收中文：業務中台的 detail 都是英文，正式環境的 502 也照帶「Could not reach the analysis service」
-// （2026-11-08 查過；業務中台 同一天起讀不到減資或分割事件時，持股的讀寫也回這個 502），放進提示就是一句看不懂的英文。
-// null 時呼叫端用自己的中文預設句。
-// ponytail: 認的是「有沒有漢字」，業務中台哪天帶了不該給人看的中文也會照顯示；要更嚴就改成依 businessErrorCode 對照中文
-export function describeBusinessError(error: unknown): string | null {
-  const detail = businessErrorDetail(error)
-  return detail && /\p{Script=Han}/u.test(detail) ? detail : null
-}
+// 業務中台的說明（detail）不給使用者看，也不從裡面找字（2026-12-25）：那是寫給接 API 的人看的，語言與措辭都會變。提示用呼叫端自己的中文，
+// 要分支看 businessErrorCode，要數字看回應裡各自的欄位（earliestPriceDate、shortfalls…）
 
 // 同一個錯誤的 HTTP 狀態碼。2026-10-05 從 useUserWatchlist.ts 搬過來：持股管理是第二個需要分辨
 // 409（重複）／404（不存在）的呼叫端。

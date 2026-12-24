@@ -137,7 +137,6 @@ interface ColumnSet {
 interface SavedListApi {
   update(id: string, patch: { name: string }): Promise<{ name: string } | null>
   reorder(ids: string[]): Promise<boolean>
-  lastErrorMessage: Ref<string | null>
 }
 
 const AUTO_SEARCH_DELAY_MS = 600
@@ -346,7 +345,7 @@ export function useUniverseScreener(source: UniverseSource) {
     const filters = filtersOf(tab)
     const saving = tab.saved && currentUser.value
       ? (filterSaves.get(tab.id) ?? Promise.resolve()).then(() => presetsApi.update(tab.id, { filters })).then((updated) => {
-          if (!updated) showErrorMessage(presetsApi.lastErrorMessage.value ?? '條件沒有存進帳號，請稍後再試')
+          if (!updated) showErrorMessage('條件沒有存進帳號，請稍後再試')
         })
       : null
     if (saving) filterSaves.set(tab.id, saving)
@@ -404,12 +403,12 @@ export function useUniverseScreener(source: UniverseSource) {
     const created = await presetsApi.create(filters)
     if (!created) {
       if (presetsApi.lastErrorCode.value === 'quota_exceeded') showQuotaReached('screenerPresets')
-      else showErrorMessage(presetsApi.lastErrorMessage.value ?? '新增篩選失敗，請稍後再試')
+      else showErrorMessage('新增篩選失敗，請稍後再試')
       return null
     }
     // POST 不收名稱（業務中台 自己給一個預設名），建好再改名；改名失敗（例如同名）就留預設名並說明
     const renamed = await presetsApi.update(created.id, { name })
-    if (!renamed) showErrorMessage(presetsApi.lastErrorMessage.value ?? `已新增，但名稱沒有改成「${name}」`)
+    if (!renamed) showErrorMessage(`已新增，但名稱沒有改成「${name}」`)
     return registerTab(presetToTab(renamed ?? created))
   }
 
@@ -494,7 +493,7 @@ export function useUniverseScreener(source: UniverseSource) {
     if (updated) item.name = updated.name
     else {
       item.name = previous
-      showErrorMessage(api.lastErrorMessage.value ?? '改名失敗，請稍後再試')
+      showErrorMessage('改名失敗，請稍後再試')
     }
   }
 
@@ -507,7 +506,7 @@ export function useUniverseScreener(source: UniverseSource) {
     if (!saved.length) return
     if (!await api.reorder(saved)) {
       list.value = previous
-      showErrorMessage(api.lastErrorMessage.value ?? '排序失敗，請稍後再試')
+      showErrorMessage('排序失敗，請稍後再試')
     }
   }
 
@@ -515,7 +514,7 @@ export function useUniverseScreener(source: UniverseSource) {
   async function removePreset(id: string) {
     const ok = await presetsApi.remove(id)
     if (!ok) {
-      showErrorMessage(presetsApi.lastErrorMessage.value ?? '刪除失敗，請稍後再試')
+      showErrorMessage('刪除失敗，請稍後再試')
       return
     }
     pendingEdits.get(id)?.cancel()
@@ -560,7 +559,7 @@ export function useUniverseScreener(source: UniverseSource) {
     if ((sortCleared || refetch) && activeTab.value) search(activeTab.value)
     if (set.saved && currentUser.value) {
       columnsApi.update(set.id, { fields: fieldIds.map(snapshotField) }).then((updated) => {
-        if (!updated) showErrorMessage(columnsApi.lastErrorMessage.value ?? '欄位沒有存進帳號，請稍後再試')
+        if (!updated) showErrorMessage('欄位沒有存進帳號，請稍後再試')
       })
     }
   }
@@ -581,7 +580,7 @@ export function useUniverseScreener(source: UniverseSource) {
     const created = await columnsApi.create(name, fieldIds.map(snapshotField))
     if (!created) {
       if (columnsApi.lastErrorCode.value === 'quota_exceeded') showQuotaReached('columnPresets')
-      else showErrorMessage(columnsApi.lastErrorMessage.value ?? '新增欄位組合失敗，請稍後再試')
+      else showErrorMessage('新增欄位組合失敗，請稍後再試')
       return null
     }
     columnSets.value.push(toColumnSet(created))
@@ -630,7 +629,7 @@ export function useUniverseScreener(source: UniverseSource) {
   async function removeColumnSet(id: string) {
     const ok = await columnsApi.remove(id)
     if (!ok) {
-      showErrorMessage(columnsApi.lastErrorMessage.value ?? '刪除失敗，請稍後再試')
+      showErrorMessage('刪除失敗，請稍後再試')
       return
     }
     columnSets.value = columnSets.value.filter(set => set.id !== id)

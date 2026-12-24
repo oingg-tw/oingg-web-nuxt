@@ -126,16 +126,13 @@ export function useScreenerPresets(universe: ScreenerUniverse = 'common') {
   const currentUser = useCurrentUser()
   const authedFetch = useAuthedFetch()
 
-  // 每次失敗都更新，呼叫端在拿到 falsy 回傳值之後讀：訊息是 業務中台 給的理由（例如「此名稱已被使用」；網路錯誤或逾時是 null，
-  // 呼叫端用自己的文案）；代碼讓 quota_exceeded 顯示「額度已滿＋看方案」而不是通用的失敗訊息（2026-10-06）
-  const lastErrorMessage = ref<string | null>(null)
+  // 每次失敗都更新，呼叫端在拿到 falsy 回傳值之後讀：quota_exceeded 顯示「額度已滿＋看方案」而不是通用的失敗訊息（2026-10-06）
   const lastErrorCode = ref<string | null>(null)
-  // 錯誤物件本身（2026-10-11）：篩選器搜尋讀不到時要交給全站彈窗分類（逾時／忙碌／連不上），只有訊息不夠
+  // 錯誤物件本身（2026-10-11）：篩選器搜尋讀不到時要交給全站彈窗分類（逾時／忙碌／連不上），只有代碼不夠
   const lastError = shallowRef<unknown>(null)
 
   function warn(action: string, error: unknown) {
     lastError.value = error
-    lastErrorMessage.value = describeBusinessError(error)
     lastErrorCode.value = businessErrorCode(error) ?? null
     devWarn('screener-presets', `${action} failed`, error)
   }
@@ -266,5 +263,5 @@ export function useScreenerPresets(universe: ScreenerUniverse = 'common') {
     }
   }
 
-  return { list, create, update, remove, reorder, run, runStateless, lastErrorMessage, lastErrorCode, lastError }
+  return { list, create, update, remove, reorder, run, runStateless, lastErrorCode, lastError }
 }

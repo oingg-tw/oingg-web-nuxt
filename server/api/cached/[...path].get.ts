@@ -144,7 +144,7 @@ const BY_TTL = { minute: cachedMinute, quote: cachedQuote, hourly: cachedHourly,
 export default defineEventHandler(async event => {
   const path = (getRouterParam(event, 'path') ?? '').replace(/^\/+|\/+$/g, '')
   const rule = ALLOW_LIST.find(candidate => candidate.pattern.test(path))
-  if (!rule) throw createError({ statusCode: 404, statusMessage: 'not a proxied 業務中台 endpoint' })
+  if (!rule) throw createError({ statusCode: 404, statusMessage: 'not a proxied upstream endpoint' })
   const query: QueryRecord = {}
   for (const [key, value] of Object.entries(getQuery(event))) {
     const text = Array.isArray(value) ? value.map(String).join(',') : typeof value === 'string' ? value : null
@@ -157,6 +157,6 @@ export default defineEventHandler(async event => {
     event.context.httpErrorReason = upstreamFailureReason(error)
     event.context.httpErrorDetail = failureDetail(error)
     const status = typeof error === 'object' && error && 'statusCode' in error ? Number((error as { statusCode?: number }).statusCode) : 502
-    throw createError({ statusCode: Number.isInteger(status) && status >= 400 ? status : 502, statusMessage: '業務中台 request failed' })
+    throw createError({ statusCode: Number.isInteger(status) && status >= 400 ? status : 502, statusMessage: 'upstream request failed' })
   }
 })

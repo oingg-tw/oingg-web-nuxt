@@ -316,10 +316,12 @@ export function earliestPriceDateOf(error: unknown): string | null {
   return typeof date === 'string' ? date : null
 }
 
+// 超賣的日期與當時股數。shortcut: 業務中台還沒給 tradeDate、heldQuantity 兩個欄位前，從它的英文說明裡讀；給了之後拿掉那一條
 const OVERSOLD_PATTERN = /on (\d{4}-\d{2}-\d{2}) would exceed the (\d+) you hold/
 
-export function oversoldMessage(raw: string | null): string {
-  const match = raw ? OVERSOLD_PATTERN.exec(raw) : null
-  if (!match) return '這筆賣出會超過當時持有的股數。'
-  return `這筆賣出會超過當時持有的股數：${match[1]} 當時持有 ${groupThousands(match[2]!)} 股。`
+export function oversoldMessage(error: unknown): string {
+  const data = (error as { data?: { tradeDate?: unknown; heldQuantity?: unknown; detail?: unknown } } | null)?.data
+  const [, date, held] = typeof data?.tradeDate === 'string' && typeof data.heldQuantity === 'number' ? ['', data.tradeDate, data.heldQuantity] : OVERSOLD_PATTERN.exec(String(data?.detail ?? '')) ?? []
+  if (date === undefined || held === undefined) return '這筆賣出會超過當時持有的股數。'
+  return `這筆賣出會超過當時持有的股數：${date} 當時持有 ${groupThousands(held)} 股。`
 }

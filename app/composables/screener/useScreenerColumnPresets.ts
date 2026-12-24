@@ -31,13 +31,10 @@ export function useScreenerColumnPresets(universe: ScreenerUniverse = 'common') 
   const currentUser = useCurrentUser()
   const authedFetch = useAuthedFetch()
 
-  // 每次失敗都更新，呼叫端在拿到 falsy 回傳值之後讀：訊息是 業務中台 給的理由（沒有就 null，呼叫端用自己的文案）；
-  // 代碼讓 quota_exceeded 顯示「額度已滿＋看方案」而不是通用的失敗訊息（2026-10-06）
-  const lastErrorMessage = ref<string | null>(null)
+  // 每次失敗都更新，呼叫端在拿到 falsy 回傳值之後讀：quota_exceeded 顯示「額度已滿＋看方案」而不是通用的失敗訊息（2026-10-06）
   const lastErrorCode = ref<string | null>(null)
 
   function warn(action: string, error: unknown) {
-    lastErrorMessage.value = describeBusinessError(error)
     lastErrorCode.value = businessErrorCode(error) ?? null
     devWarn('screener-column-presets', `${action} failed`, error)
   }
@@ -141,5 +138,5 @@ export function useScreenerColumnPresets(universe: ScreenerUniverse = 'common') 
     }
   }
 
-  return { list, create, update, remove, reorder, listTemplates, applyTemplate, lastErrorMessage, lastErrorCode }
+  return { list, create, update, remove, reorder, listTemplates, applyTemplate, lastErrorCode }
 }

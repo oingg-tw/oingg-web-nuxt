@@ -53,7 +53,7 @@ export function useScreenerTabCrud(ctx: {
   const { data: schema } = useFilterSchema()
   const currentUser = useCurrentUser()
   const { open: openLogin } = useLoginDialog()
-  const { create, update, remove, reorder: reorderTabsApi, lastErrorMessage, lastErrorCode } = useScreenerPresets()
+  const { create, update, remove, reorder: reorderTabsApi, lastErrorCode } = useScreenerPresets()
 
   // Shared tail of both addTab and addTemplateTab below: turns an already-created (or
   // already-applied) ScreenerPreset into an on-screen tab. Reassigns tabs.value rather than
@@ -144,11 +144,11 @@ export function useScreenerTabCrud(ctx: {
     const created = await create(ctx.filtersOf(tab), scopeFor(tab))
     if (!created) {
       if (lastErrorCode.value === 'quota_exceeded') showQuotaReached('screenerPresets')
-      else showErrorMessage(lastErrorMessage.value ?? '儲存失敗，請稍後再試')
+      else showErrorMessage('儲存失敗，請稍後再試')
       return
     }
     const updated = await update(created.id, { name, ...scopeFor(tab), ...sortPatchOf(tab) })
-    if (!updated) showErrorMessage(lastErrorMessage.value ?? `已儲存，但名稱或範圍（類股、已經持有）沒有一起存進去`)
+    if (!updated) showErrorMessage(`已儲存，但名稱或範圍（類股、已經持有）沒有一起存進去`)
     // 欄位組合也記：/run 才會記，而這裡不再查一次，重新整理就變回預設的那一組。分開送：那一組剛在別處被刪掉時業務中台把整個 PATCH 回 404，
     // 一起送的話名稱與排序也沒存到
     if (tab.columnPresetId) void update(created.id, { lastColumnPresetId: tab.columnPresetId })
@@ -182,7 +182,7 @@ export function useScreenerTabCrud(ctx: {
     const created = await create(ctx.filtersOf(tab), scopeFor(tab))
     if (!created) {
       if (lastErrorCode.value === 'quota_exceeded') showQuotaReached('screenerPresets')
-      else showErrorMessage(lastErrorMessage.value ?? '複製失敗，請稍後再試')
+      else showErrorMessage('複製失敗，請稍後再試')
       return null
     }
     const updated = await update(created.id, { name, ...scopeFor(tab), ...sortPatchOf(tab) })
@@ -212,7 +212,7 @@ export function useScreenerTabCrud(ctx: {
     const preset = await create(initialFilters)
     if (!preset) {
       if (lastErrorCode.value === 'quota_exceeded') showQuotaReached('screenerPresets')
-      else showErrorMessage(lastErrorMessage.value ?? '新增篩選失敗')
+      else showErrorMessage('新增篩選失敗')
       return
     }
 
@@ -291,7 +291,7 @@ export function useScreenerTabCrud(ctx: {
     const updated = await update(tab.id, { name })
     if (!updated) {
       tab.name = previousName
-      showErrorMessage(lastErrorMessage.value ?? '重新命名失敗')
+      showErrorMessage('重新命名失敗')
       return
     }
     tab.name = updated.name
@@ -310,7 +310,7 @@ export function useScreenerTabCrud(ctx: {
     const ok = await reorderTabsApi(saved)
     if (!ok) {
       ctx.tabs.value = previous
-      showErrorMessage(lastErrorMessage.value ?? '排序分頁失敗')
+      showErrorMessage('排序分頁失敗')
     }
   }
 
@@ -321,7 +321,7 @@ export function useScreenerTabCrud(ctx: {
 
     const ok = await remove(id)
     if (!ok) {
-      showErrorMessage(lastErrorMessage.value ?? '刪除分頁失敗')
+      showErrorMessage('刪除分頁失敗')
       return
     }
     const index = ctx.tabs.value.findIndex(tab => tab.id === id)
