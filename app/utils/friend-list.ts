@@ -12,7 +12,7 @@ export function friendListText(title: string, items: readonly { code: string, na
 }
 
 // 規模與風格九宮格（2026-12-24，使用者：「那把九宮格功能找回」，12-22 前跟著分享連結一起給人看）：同日跟管理站核對過，跟股票名單分開傳
-//（持股少的時候一格只有一檔，配上名單就推得出占比），只寫九格的占比，「價值型為主」這類標籤不放，並寫明不含 ETF
+//（持股少的時候一格只有一檔，配上名單就推得出占比），只寫九格的占比，「價值型為主」這類標籤不放，並寫明哪些沒算進去
 export function styleBoxText(rows: readonly { label: string, cells: readonly { label: string, text: string }[] }[], date: string, siteUrl: string): string {
-  return message('我的持股分布', [...rows.map(row => `${row.label}：${row.cells.map(cell => `${cell.label} ${cell.text}`).join('、')}`), '只算個股，不含 ETF'], date, siteUrl)
+  return message('我的持股分布', [...rows.map(row => `${row.label}：${row.cells.map(cell => `${cell.label} ${cell.text}`).join('、')}`), '不含 ETF、特別股和上市不久的股票'], date, siteUrl)
 }
