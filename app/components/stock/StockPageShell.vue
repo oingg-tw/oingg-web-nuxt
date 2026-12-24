@@ -33,6 +33,10 @@ const props = defineProps<{
 
 // 摘要卡名稱旁有全額交割、處置、可能達處置、注意股的標籤時，頁尾的資料來源加一行（證交所 2026-11-21 的要求，CLAUDE.md 的 Exchange data
 // credit）：卡片底下不再多一行字（使用者：「因為底下多出一兩行文字實在破壞排版」），標籤點開也有同一句
+// 這一頁的數字怎麼算出來的（2026-12-25，StockCalculations）：個股頁都有，列哪幾支照指標的登記表。頁面換掉時元件跟著重掛，所以只看一次
+const route = useRoute()
+const slug = route.path.startsWith('/stock/') ? route.path.split('/')[3] : undefined
+
 const footerProps = computed(() => (tradingStatusItems(props.stock?.tradingStatuses).length
   ? { ...props.footer, sources: [...props.footer.sources, '臺灣證券交易所、證券櫃檯買賣中心（注意股票、處置、全額交割、可能達處置）'] }
   : props.footer))
@@ -71,6 +75,7 @@ const footerProps = computed(() => (tradingStatusItems(props.stock?.tradingStatu
         <StockBreadcrumb :items="breadcrumbs" />
       </div>
       <slot />
+      <StockCalculations v-if="slug && hasPageCalculations(slug)" :code="code" :slug="slug" :topic="topic" />
       <slot name="guide" />
       <StockPageFooter v-bind="footerProps" />
     </template>

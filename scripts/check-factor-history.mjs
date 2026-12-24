@@ -70,6 +70,6 @@ assert.equal(stockMetricPath('2330', 'distanceFrom52wHigh.1Y_1D'), '/stock/2330/
 assert.equal(stockMetricPath('2881', 'revenueYoy3m.M'), '/stock/2881/monthly-revenue-growth#stock-revenue-3m')
 assert.equal(stockMetricPath('2330', 'priceReturn52w.1Y_1D'), '/stock/2330/52-week-high#stock-52-week-return')
 assert.equal(stockMetricPath('2330', 'evToOcfTopFifth6m.EOD'), '/stock/2330/ev-to-ocf')
-assert.equal(stockMetricPath('2330', 'consecutiveRevenueGrowthMonths.M'), '/stock/2330/monthly-revenue-growth')
+assert.equal(stockMetricPath('2330', 'consecutiveRevenueGrowthMonths.M'), '/stock/2330/monthly-revenue-growth#calc-consecutiveRevenueGrowthMonths')
 
 console.log('check-factor-history: PASS')

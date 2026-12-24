@@ -500,8 +500,45 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   riverPeRatio: 'pe-ratio', outstandingCommonShares: 'share-count-growth', bias5d: 'moving-averages', bias20d: 'moving-averages', bias60d: 'moving-averages',
   // 日、週技術指標八支（2026-12-25）
   dailyKdK: 'technical-indicators', dailyKdD: 'technical-indicators', weeklyKdK: 'technical-indicators', weeklyKdD: 'technical-indicators', rsi14: 'technical-indicators', macdDif: 'technical-indicators', macdDifEma9: 'technical-indicators', macdHistogram: 'technical-indicators',
-  exDividendMonths: 'dividend-fill'
+  exDividendMonths: 'dividend-fill',
+  // 沒有自己的頁、只在那一頁「數字怎麼算出來的」列出來的（2026-12-25，使用者：「溯源通知 web 補上介面」，pageCalculations）：格子點過去就展開那一列。
+  // 股價波動頁做好後，volatility1y、idiosyncraticVolatility1m、beta 換過去
+  livePegRatio: 'pe-ratio',
+  livePriceChange: '52-week-high', livePriceChangeRate: '52-week-high', totalReturn1m: '52-week-high', totalReturn12m1m: '52-week-high', maxDailyReturn1m: '52-week-high', distanceFrom52wLow: '52-week-high',
+  volatility1y: 'ulcer-index', idiosyncraticVolatility1m: 'ulcer-index', beta: 'ulcer-index',
+  holdingDividendGrowthRate: 'dividend',
+  revenueYoy3mVolatility5y: 'monthly-revenue-growth'
 }
+
+// 個股頁「數字怎麼算出來的」列哪幾支（StockCalculations，由 StockPageShell 畫在每一頁）：連到那一頁、又不是那一頁主要指標的（主要指標有自己的
+// 計算依據），型錄說有溯源就自己出現，不必逐頁登記。一起算出來的合成一列（溯源的內容一樣）；N 年前買進的那支每個年期各自有溯源，其他的多個
+// 年期在同一份溯源裡，只列上游預設的那一個
+const CALCULATED_TOGETHER: Record<string, { label: string; codes: string[] }> = {
+  dailyKdD: { label: '日 KD（K 值、D 值）', codes: ['dailyKdK', 'dailyKdD'] },
+  weeklyKdD: { label: '週 KD（K 值、D 值）', codes: ['weeklyKdK', 'weeklyKdD'] },
+  macdHistogram: { label: 'MACD（DIF、9 日平均、柱狀體）', codes: ['macdDif', 'macdDifEma9', 'macdHistogram'] }
+}
+// 公司申報、交易所公布的數字：有出處，但不是算出來的，不列
+const PUBLISHED_AS_IS = /^(?:exchangePeRatio|exchangePbRatio|dividendYield|keyManagementCompensation|keyManagementShareBasedPayment|nonManagerial\w+)$/
+const TOGETHER_MEMBERS = new Set(Object.entries(CALCULATED_TOGETHER).flatMap(([lead, { codes }]) => codes.filter(code => code !== lead)))
+const PROVENANCE_WINDOW: Record<string, string> = { beta: '5Y_1M', peRatioRiverBand: '5Y_1D', pbRatioRiverBand: '5Y_1D', psrRiverBand: '5Y_1D' }
+export interface PageCalculation { code: string; timeframe: string; codes: string[]; label?: string }
+export function pageCalculations(slug: string, support: Record<string, { timeframes: string[]; provenance: boolean } | undefined>): PageCalculation[] {
+  return Object.entries(METRIC_PAGE_ALIASES).flatMap(([code, page]) => {
+    const metric = support[code]
+    if (page !== slug || !metric?.provenance || TOGETHER_MEMBERS.has(code) || PUBLISHED_AS_IS.test(code)) return []
+    const together = CALCULATED_TOGETHER[code]
+    const timeframes = metric.timeframes.every(timeframe => timeframe.endsWith('Y_EOD')) ? metric.timeframes : [PROVENANCE_WINDOW[code] ?? metric.timeframes[0]!]
+    return timeframes.map(timeframe => ({ code, timeframe, codes: together?.codes ?? [code], ...(together ? { label: together.label } : {}) }))
+  })
+}
+// 有這一段的頁（伺服器路由收的 page，不認得的不查、不寫快取）
+export const hasPageCalculations = (slug: string) => Object.values(METRIC_PAGE_ALIASES).includes(slug)
+// 逐日的指標不能帶期別（上游回 400，不帶就是最新一天）；季、近四季、年度、N 年前買進的要帶
+export const provenanceTimeframe = (timeframe: string): string | undefined => (/^(?:Q|TTM|FY|\d+Y_(?:FY|EOD))$/.test(timeframe) ? timeframe : undefined)
+// 沒有自己的段落、只在那份清單裡的：格子連到那一列（StockCalculations 的 id）
+const LISTED_ONLY = new Set(['livePegRatio', 'livePriceChange', 'livePriceChangeRate', 'totalReturn1m', 'totalReturn12m1m', 'maxDailyReturn1m', 'distanceFrom52wLow', 'volatility1y', 'idiosyncraticVolatility1m', 'beta', 'holdingDividendGrowthRate', 'revenueYoy3mVolatility5y', 'revenueToRecordHigh', 'consecutiveRevenueGrowthMonths'])
+export const calculationId = (code: string, timeframe: string) => `calc-${code}${timeframe.endsWith('Y_EOD') ? `-${timeframe}` : ''}`
 
 // 畫在一頁其中一段的指標：格子點過去直接到那一段（2026-12-22，同 ETF 集保戶數的 #etf-custody），不用從頁首往下找
 const METRIC_SECTIONS: Record<string, string> = {
@@ -539,7 +576,8 @@ export function stockMetricPath(symbol: string, field: string): string | null {
   if (!slug) return null
   // 潰瘍指數頁的計算期間是網址的 ?years=（1／3／5／10，同欄位的 1Y／3Y／5Y／10Y_1D）：篩選結果的「潰瘍指數 3 年」點過去就是近 3 年；近 1 年是預設，不帶
   const years = slug === 'ulcer-index' ? field.match(/\.(3|5|10)Y_1D$/)?.[1] : undefined
-  const section = METRIC_SECTIONS[field.split('.')[0] ?? '']
+  const [code = '', timeframe = ''] = field.split('.')
+  const section = METRIC_SECTIONS[code] ?? (LISTED_ONLY.has(code) ? calculationId(code, timeframe) : undefined)
   return `/stock/${symbol}/${slug}${years ? `?years=${years}` : ''}${section ? `#${section}` : ''}`
 }
 

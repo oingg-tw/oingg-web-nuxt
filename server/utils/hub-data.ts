@@ -717,12 +717,19 @@ export const getMetricTexts = defineCachedFunction(
 // 每支指標有哪些期別、有沒有計算依據（2026-12-20 只有單季那一半，12-22 補齊）：指標頁先看這份再讀，沒有的不打（上游回 400，管理站記成一筆
 // 降級）。整份型錄 530 KB，每開一頁讀一次太重，另存這份小的；跟型錄同一個節奏更新（上游一小時抓一次）
 export const getMetricSupport = defineCachedFunction(
-  async (): Promise<Record<string, { timeframes: string[], provenance: boolean }>> => Object.fromEntries(
-    ((await getMetricsCatalog()).categories as { metrics: { key: string, hasProvenance?: boolean, fields: { period: string }[] }[] }[])
+  async (): Promise<Record<string, { timeframes: string[], provenance: boolean, name: string, unit: string | null, options?: { label: string, value: string | number }[] }>> => Object.fromEntries(
+    ((await getMetricsCatalog()).categories as { metrics: { key: string, name: string, nameSuffix?: string | null, unit?: string | null, options?: { label: string, value: string | number }[] | null, hasProvenance?: boolean, fields: { period: string }[] }[] }[])
       .flatMap(category => category.metrics)
-      .map(metric => [metric.key, { timeframes: metric.fields.map(field => field.period), provenance: metric.hasProvenance !== false }])
+      .map(metric => [metric.key, {
+        timeframes: metric.fields.map(field => field.period),
+        provenance: metric.hasProvenance !== false,
+        name: [metric.nameSuffix, metric.name].filter(Boolean).join(' '),
+        unit: metric.unit ?? null,
+        ...(metric.options?.length ? { options: metric.options } : {})
+      }])
   ),
-  { name: 'hub-metric-support', ...swrCache(TTL_CATALOG, TTL_STATIC) }
+  // -v2：2026-12-25 多帶名稱、單位、選項（個股頁「數字怎麼算出來的」）
+  { name: 'hub-metric-support-v2', ...swrCache(TTL_CATALOG, TTL_STATIC) }
 )
 
 // 型錄裡的幾支，含限制與常見誤讀（精簡版沒有）：/api/hub/metrics?codes=，排行頁與文章的圖表用。只回要的那幾支：原本回整份，
