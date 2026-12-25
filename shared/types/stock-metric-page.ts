@@ -1,3 +1,4 @@
+import type { DisposalGainRow } from '../utils/disposal-gain.ts'
 import type { MetricsHistorySeries } from './metrics-history'
 import type { MetricProvenanceResponse } from './metric-provenance'
 
@@ -31,6 +32,8 @@ export interface StockMetricPageResponse {
   provenance: MetricProvenanceResponse | null
   // 河流圖頁（riverKind）才有：圖每種期別的最後一點，答句用它（2026-11-01，使用者選「摘要用圖的最新一點」）。其他頁、讀不到是 null
   riverLatest: RiverLatestByTimeframe | null
+  // 每股盈餘頁：沒算進每股盈餘的賣股利益，只有近四季不小的公司才有這個鍵（shared/utils/disposal-gain.ts）
+  disposalGain?: DisposalGainRow[]
 }
 
 // 河流圖的最後一點（valuation-river 的 current）。價與每股基數都換算到今天的股數，所以 price 就是那天的實際收盤

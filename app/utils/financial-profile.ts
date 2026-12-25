@@ -71,16 +71,23 @@ function bankScope(profile: FinancialProfile, latest: FinancialLatest | undefine
 export interface FinancialRow { label: string, value: string, period: string | null }
 
 // 卡片的列：逾放比、覆蓋率（銀行資本適足率只給銀行，金控看集團的那一條）、ROE。整支不適用的（沒有銀行的金控、保險公司）不列
+const OPTIONAL_CODES = new Set(['bankCreditCostRatio', 'bankLoanToDepositRatio', 'bankCostToIncomeRatio'])
 export function financialRows(profile: FinancialProfile, metrics: Record<string, FinancialLatest>): FinancialRow[] {
   const codes: [string, string][] = [
     ...(profile.reportingFormat === 'bank' ? [['bankCarRatio', '資本適足率'] as [string, string]] : []),
     // 短名稱（設計圖第 5 版的寫法）：完整名稱在各自的指標頁；長的名稱加上「（旗下銀行合計）」在手機上折成兩行
     ['bankNplRatio', '逾放比'],
     ['bankNplCoverageRatio', '覆蓋率'],
+    // 2026-12-25 使用者選「加」：呆帳花多少、存款借出去多少、賺 100 元花多少費用
+    ['bankCreditCostRatio', '呆帳費用率（近四季）'],
+    ['bankLoanToDepositRatio', '存放比'],
+    ['bankCostToIncomeRatio', '成本收入比（近四季）'],
     ['roe', 'ROE（近四季）']
   ]
   return codes.flatMap(([code, label]) => {
     const latest = metrics[code]
+    // 後來加的三列沒有數字就不列（多數金控 2026 年換會計準則，近四季算不出來；票券公司沒有存款），不多一列「無法計算」
+    if (OPTIONAL_CODES.has(code) && latest?.value == null) return []
     if (!latest || (latest.value === null && (!latest.nullReason || latest.nullReason === 'not_applicable_industry'))) return []
     // 沒有銀行子公司的金控（國票金）：逾放比、覆蓋率沒有 bankNames 也沒有數字，不列，不寫「（旗下銀行）無法計算」
     if (code.startsWith('bankNpl') && profile.reportingFormat === 'financial_holding' && latest.value === null && !latest.bankNames?.length) return []

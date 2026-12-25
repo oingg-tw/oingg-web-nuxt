@@ -40,6 +40,11 @@ assert.deepEqual(financialRows(p2886, metrics).map(row => `${row.label} ${row.va
 const twoBanks = { ...metrics, bankNplRatio: latest(0.2, { bankNames: ['台北富邦銀行', '富邦華一銀行'] }) }
 assert.equal(financialRows(p2886, twoBanks)[0].label, '逾放比（旗下銀行合計）')
 assert.deepEqual(financialRows(p2834, metrics).map(row => row.label), ['資本適足率', '逾放比', '覆蓋率', 'ROE（近四季）'])
+// 新加的三列（2026-12-25）：有數字才列，金控近四季算不出來的只多存放比
+const extended = { ...metrics, bankCreditCostRatio: latest(0.1), bankLoanToDepositRatio: latest(84.44), bankCostToIncomeRatio: latest(48.86) }
+assert.deepEqual(financialRows(p2834, extended).map(row => `${row.label} ${row.value}`).slice(3, 6), ['呆帳費用率（近四季） 0.10%', '存放比 84.44%', '成本收入比（近四季） 48.86%'])
+const unavailable = { value: null, nullReason: 'reporting_basis_changed', period: '2026 Q3' }
+assert.deepEqual(financialRows(p2886, { ...extended, bankCreditCostRatio: unavailable, bankCostToIncomeRatio: unavailable }).map(row => row.label), ['逾放比（旗下銀行）', '覆蓋率（旗下銀行）', '存放比', 'ROE（近四季）'])
 const noBank = { ...metrics, bankNplRatio: { value: null, nullReason: 'not_applicable_industry', period: null }, bankNplCoverageRatio: { value: null, nullReason: null, period: null } }
 assert.deepEqual(financialRows(p2889, noBank).map(row => row.label), ['ROE（近四季）'])
 // 國票金的真實情況：原因是 missing_input 而不是不適用，但沒有 bankNames，也不列

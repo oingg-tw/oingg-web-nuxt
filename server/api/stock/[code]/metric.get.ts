@@ -52,7 +52,13 @@ export default defineEventHandler(async (event): Promise<StockMetricPageResponse
     const metrics = await support
     return metrics && !metrics[metricCode]?.provenance ? null : cachedMetricProvenance(code, metricCode, metricPage.timeframe)
   }
-  const [mainSeries, compareSeries, quarterly, provenance, riverLatest] = await Promise.all([
+  // 沒算進每股盈餘的賣股利益（2026-12-25）：圖讀 40 季，近四季不小的公司才送給頁面
+  const disposalGainOf = async (gainCode: string) => {
+    const codes = await supported([gainCode], 'Q')
+    const rows = codes.length ? disposalGainRows((await cachedMetricsHistory(code, 'Q', [metricPage.metricCode, gainCode], STOCK_CHART_HISTORY_LIMIT)).entries, gainCode) : []
+    return hasDisposalGain(rows) ? rows : null
+  }
+  const [mainSeries, compareSeries, quarterly, provenance, riverLatest, disposalGain] = await Promise.all([
     // 母項與成分同一次取回（2026-09-28 的組成段）。metrics-history 一次最多 10 支，而最長的一組是
     // 營業費用的 1＋4——不設上限檢查是因為登記表就在同一個檔案裡，加到第十支會在這裡 400，當場看得到。
     // 併在同一次還有一個不只是省請求的理由：成分與母項必須是**同一個快取世代**，分兩次取有機會拿到
@@ -71,7 +77,8 @@ export default defineEventHandler(async (event): Promise<StockMetricPageResponse
     // StockMetricProvenanceSection 裡（溯源的值跟頁面講的值對不起來就不渲染），因為只有那裡
     // 同時看得到兩個數字。
     settle(provenanceOf(metricPage.metricCode)),
-    riverLatestOf(code, metricPage.riverKind)
+    riverLatestOf(code, metricPage.riverKind),
+    metricPage.disposalGainMetricCode ? settle(disposalGainOf(metricPage.disposalGainMetricCode)) : null
   ])
 
 
@@ -92,7 +99,7 @@ export default defineEventHandler(async (event): Promise<StockMetricPageResponse
   const drawn = drawnMetricCode(metricPage.metricCode, metricPage.holdingMetricCode, mainSeries?.entries ?? [])
   const drawnProvenance = drawn === metricPage.metricCode ? provenance : await settle(provenanceOf(drawn))
   // 描述的不是這一頁的期別就不用（上游給不了要的期別時會回別的期別）：表格只能描述頁面講的那個數字
-  return { symbol: code, slug: metricPage.slug, series, quarterly, provenance: drawnProvenance?.timeframe === metricPage.timeframe ? drawnProvenance : null, riverLatest }
+  return { symbol: code, slug: metricPage.slug, series, quarterly, provenance: drawnProvenance?.timeframe === metricPage.timeframe ? drawnProvenance : null, riverLatest, ...(disposalGain ? { disposalGain } : {}) }
 })
 
 // 不在登記表的：照型錄自動開的頁（findAutoMetric）。型錄讀不到就往上丟（5xx），不回 404：不知道有沒有這一頁

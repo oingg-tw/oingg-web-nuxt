@@ -83,6 +83,8 @@ export interface MetricPageDefinition {
   chartNote?: string
   // 歷年表後面加「有沒有減資？」一段（2026-11-24，數據中台盤點三，StockCapitalReductionsSection）：只有股本變化年增率頁
   capitalReductions?: boolean
+  // 歷年表後面加「有沒有賺到沒算進每股盈餘的錢？」一段（2026-12-25，StockDisposalGainSection）：這一支跟單季的母項一起讀，只有每股盈餘頁
+  disposalGainMetricCode?: string
   // 拆不出來的時候寫這裡（2026-09-28）：有 partMetricCodes 就畫組成，只有這一欄就用一段話回答「為什麼只有一個數字」，同一個位置、
   // 同一個問句。存在的理由是營業成本：它比營業費用大一個量級（6505 是 53.8 倍），而站上只拆得出小的那一邊。措辭是「看不到，
   // 而且不是暫時的」：mops 掃 55 份 115Q2 文件 0/55 標記那些元素，而 TIFRS taxonomy 的一般業與保險業根本沒有「員工福利費用」
@@ -123,7 +125,7 @@ export const METRIC_PAGES: MetricPageDefinition[] = [
   // quarterlyGrowthMetricCode（2026-09-21「eps 要可以呈現單季與 YOY」）：型錄只有 epsGrowthRate（單季對去年同季）與多年 CAGR，沒有
   // 季增，所以照「YOY」這個字做。related 是這個欄位當初為它加的那一筆：EPS 在獲利能力、淨利成長在成長動能，讀完沒路到
   // 「公司到底有沒有賺更多」；杜邦是另一半（EPS 是每股利潤，杜邦講利潤怎麼來）。
-  { slug: 'eps', metricCode: 'eps', timeframe: 'TTM', topic: '每股盈餘', titleKeywords: 'EPS 每股盈餘逐季數據', quarterlyGrowthMetricCode: 'epsGrowthRate', related: ['net-income-growth', 'roe', 'dupont'] },
+  { slug: 'eps', metricCode: 'eps', timeframe: 'TTM', topic: '每股盈餘', titleKeywords: 'EPS 每股盈餘逐季數據', quarterlyGrowthMetricCode: 'epsGrowthRate', disposalGainMetricCode: 'fvociEquityDisposalGainPerShare', related: ['net-income-growth', 'roe', 'dupont'] },
   // 配股配息三頁 2026-09-21（「sidebar 配股配息底下要拆子項目」）：從資料完整度挑的。殖利率落選——只有 EOD（即時股價快照），
   // metrics-history 拒絕 TTM／Q／FY，當時向 analysis-ts 提了需求（已封存，之後歸數據中台），先留在配股配息頁的區塊。三支都有真的 TTM 歷史＋完整三段文案。
   // 股利這一組預設年度（FY），是「有 TTM 就預設 TTM」通則的例外。盈餘發放率最早（使用者 2026-09-28「這一頁應該用 FY 而不是近四季去計算」，

@@ -478,6 +478,9 @@ const { breadcrumbs } = useStockPageSeo({
       :negated-part-codes="partCodes && metricPage.negatedPartMetricCodes"
     />
 
+    <!-- 沒算進每股盈餘的賣股利益（2026-12-25，使用者選甲）：近四季不小的公司才有 -->
+    <StockDisposalGainSection v-if="metricData?.disposalGain" :code="code" :short-name="stockShortName" :rows="metricData.disposalGain" :slug="autoMetricSlug(metricPage.disposalGainMetricCode!)" />
+
     <!-- 減資（2026-11-24）：股本為什麼變少，接在股數的歷年表後面 -->
     <StockCapitalReductionsSection v-if="metricPage.capitalReductions" :code="code" :short-name="stockShortName" />
 
