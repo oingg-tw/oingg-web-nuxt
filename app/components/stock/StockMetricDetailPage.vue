@@ -378,8 +378,10 @@ const description = computed(() => {
 // uses: no value at all, or a catalog entry so bare that the「是什麼」section can only show a
 // formula and a link. Both degrade the page rather than erroring it — a visitor who followed a
 // link here still gets whatever there is.
-// 照型錄自動開的頁一律不收錄（shared/utils/metric-pages.ts 的 findAutoMetric）
-const noindex = computed(() => !!metricPage.auto || !latest.value || bankless.value || !definition.value)
+// 照型錄自動開的頁同一條規則：有定義就收錄（使用者 2026-12-22「維持不收錄，等定義補齊再開放」，12-25 型錄全部補齊）；格子連到別頁的那幾支
+//（METRIC_PAGE_ALIASES）在那一頁已經有同一個數字，自動開的這一頁不收錄
+const duplicate = !!metricPage.auto && (METRIC_PAGE_ALIASES[metricPage.metricCode] ?? metricPage.slug) !== metricPage.slug
+const noindex = computed(() => duplicate || !latest.value || bankless.value || !definition.value)
 
 const { breadcrumbs } = useStockPageSeo({
   code,

@@ -89,7 +89,7 @@ export interface MetricPageDefinition {
   // 「折舊攤銷」兩個科目——不是沒標，是欄位不存在，重爬無效。tifrs-notes:ShortTermEmployeeBenefits 看起來像員工福利，實際是
   // 主要管理階層薪酬（2330 115Q2 50.8 億）。之後真的拿到成分，就把這一欄換成 partMetricCodes。
   compositionNote?: string
-  // 照型錄自動開的頁（findAutoMetric）：不收錄
+  // 照型錄自動開的頁（findAutoMetric）
   auto?: boolean
   // 組成頁（StockMetricCompositionPage）定義段接在定義後面的一句：組成裡會出現、讀者容易看反的東西
   partsNote?: string
@@ -309,7 +309,7 @@ export function findMetricPage(slug: string): MetricPageDefinition | null {
 
 // 照型錄自動開的指標頁（2026-12-22，使用者：「甚至如果不知道溯源去哪裡，新開發頁面都要把溯源機制做給用戶」）：型錄 318 支裡 248 支有計算依據，
 // 登記表的頁只放得下 68 支。沒有登記、但有計算依據也有歷史的，用同一個版型（是多少＋圖 → 歷年表 → 怎麼算出來的 → 定義），網址是指標代碼
-// 換成連字號；型錄多一支就多一頁。不收錄、不進 sitemap 與指標總覽的目錄：從篩選結果的格子、指標總覽的搜尋、相關頁的頁尾進來。
+// 換成連字號；型錄多一支就多一頁。不進 sitemap 與指標總覽的目錄：從篩選結果的格子、指標總覽的搜尋、相關頁的頁尾進來。
 // 要排進目錄、要收錄的，照舊寫進登記表。伺服器（metric.get.ts）與畫面用同一支判斷
 export interface CatalogMetricSupport { key: string, timeframes: string[], provenance: boolean }
 const HISTORY_TIMEFRAME = /^(TTM|Q|FY|\d+Y_FY)$/
