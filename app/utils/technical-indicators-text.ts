@@ -41,11 +41,26 @@ export function obvSinceStart(obv: (number | null)[]): { data: (number | null)[]
 }
 
 // 近三個月（圖打開時的那一段）增減多少張。只寫增減，不寫代表什麼
-export function obvAnswer(shortName: string, page: TechnicalPage): string {
-  const { dates, obv } = page.days
+function obvChange({ days: { dates, obv } }: TechnicalPage) {
   const since = holdingsMonthsBefore(dates.at(-1)!, 3)
   const { data, unit } = obvSinceStart(obv.filter((_, index) => dates[index]! > since))
-  const change = data.findLast(value => value !== null) ?? 0
+  return { change: data.findLast(value => value !== null) ?? 0, unit }
+}
+export function obvAnswer(shortName: string, page: TechnicalPage): string {
+  const { change, unit } = obvChange(page)
   if (!change) return `${shortName}近三個月的 OBV 沒有增減。`
   return `${shortName}近三個月的 OBV ${change > 0 ? '增加' : '減少'} ${groupThousands(Number(Math.abs(change).toFixed(2)))} ${unit}，上漲日的成交量比下跌日${change > 0 ? '多' : '少'}。`
+}
+
+// 指標速覽卡片標題後面的數字（最新一天；算不出來的留空，圖卡裡看得到）
+export function technicalHead(indicator: TechnicalIndicator, page: TechnicalPage | null | undefined): string {
+  if (!page) return ''
+  const { kdK, kdD, rsi14, macdDif, mfi14 } = page.days
+  const text = (value: number | null | undefined, before = '', after = '') => (value == null ? '' : `${before}${digits(value)}${after}`)
+  if (indicator === 'kd') return [text(lastOf(kdK), 'K 值 '), text(lastOf(kdD), 'D 值 ')].filter(Boolean).join('、')
+  if (indicator === 'rsi') return text(lastOf(rsi14))
+  if (indicator === 'macd') return text(lastOf(macdDif), 'DIF ', ' 元')
+  if (indicator === 'mfi') return text(mfi14.findLast(value => value !== null))
+  const { change, unit } = obvChange(page)
+  return change ? `近三個月 ${change > 0 ? '+' : ''}${minusSign(groupThousands(Number(change.toFixed(2))))} ${unit}` : ''
 }

@@ -332,11 +332,13 @@ export function autoMetricPath(symbol: string, metric: CatalogMetricSupport, per
 }
 
 // 指標速覽畫哪張圖。river／metric 由指標頁的欄位推出來；其餘是有自己路由檔的頁，各自在 RELATIONSHIP_PAGES 宣告
+export type TechnicalIndicator = 'kd' | 'rsi' | 'macd' | 'mfi' | 'obv'
 export type QuickViewChart =
   | { kind: 'river'; river: 'pe' | 'pb' | 'ps' }
   | { kind: 'metric'; metricCode: string; holdingMetricCode?: string; bankOnly?: string; topic: string; timeframe: MetricPageTimeframe; partCodes?: string[]; negatedPartCodes?: string[]; partOthers?: Record<string, string>; partTotals?: Record<string, string>; compareMetricCode?: string; rightMetricCode?: string; rightMetricBar?: boolean; line?: boolean }
   | { kind: 'balance'; part: 'current' | 'noncurrent' | 'debt' | 'bankAssets' | 'equity' | 'intangible' }
-  | { kind: 'dividend' | 'monthly-revenue' | 'monthly-revenue-growth' | 'dupont' | 'book-value-flow' | 'margins' | 'solvency' | 'cash-cycle' | 'cash-flow' | 'profile' | 'holders' | 'news' | 'announcements' | 'six-dimensions' | 'cyclicality' | 'ulcer-index' | 'cash-dividend' | 'audit-and-funds' }
+  | { kind: 'dividend' | 'monthly-revenue' | 'monthly-revenue-growth' | 'dupont' | 'book-value-flow' | 'margins' | 'solvency' | 'cash-cycle' | 'cash-flow' | 'profile' | 'holders' | 'news' | 'announcements' | 'six-dimensions' | 'cyclicality' | 'ulcer-index' | 'cash-dividend' | 'audit-and-funds' | 'volume' | 'moving-averages' }
+  | { kind: 'technical'; indicator: TechnicalIndicator }
 
 // 組成頁的圖＝母項的互動卡片加上成分，StockMetricCompositionPage 畫的就是這張
 function compositionChart(parentSlug: string): QuickViewChart {
@@ -359,10 +361,16 @@ const RELATIONSHIP_PAGES: Record<string, { topic: string; chart?: QuickViewChart
   'ulcer-index': { topic: '潰瘍指數', chart: { kind: 'ulcer-index' } },
   // 距 52 週高點（2026-12-22，#factor-pages 甲）：不能釘（沒有速覽卡片，設計沒有要）
   '52-week-high': { topic: '距 52 週高點' },
-  // 均線（2026-12-23）：不能釘，同上
-  'moving-averages': { topic: '均線' },
-  // 技術指標（2026-12-25）：不能釘，同上
+  // 技術面的卡片（2026-12-25，使用者：「加入指標有技術指標了沒」）：能釘，不在預設裡。技術指標那一頁有五張圖，一支一張卡片，各連到那一頁自己的一段
+  // （stock-page-nav 那五個節點的 slug），所以頁本身不能釘
+  'volume': { topic: '成交量', chart: { kind: 'volume' } },
+  'moving-averages': { topic: '均線', chart: { kind: 'moving-averages' } },
   'technical-indicators': { topic: '技術指標' },
+  'kd': { topic: 'KD', chart: { kind: 'technical', indicator: 'kd' } },
+  'rsi': { topic: 'RSI', chart: { kind: 'technical', indicator: 'rsi' } },
+  'macd': { topic: 'MACD', chart: { kind: 'technical', indicator: 'macd' } },
+  'mfi': { topic: 'MFI', chart: { kind: 'technical', indicator: 'mfi' } },
+  'obv': { topic: 'OBV', chart: { kind: 'technical', indicator: 'obv' } },
   // 持有人結構（2026-11-12）：集保股權分散的堆疊柱，跟那一頁同一張圖
   holders: { topic: '持有人結構', chart: { kind: 'holders' } },
   // 近期新聞（2026-11-16，使用者選「先不放預設，只做成可以釘」）：不是圖，是最新 5 則標題的卡片（StockNewsCard），跟基本資料一樣能釘

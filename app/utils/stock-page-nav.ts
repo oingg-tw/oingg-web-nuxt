@@ -120,17 +120,28 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
   {
     label: '交易',
     section: '公司與交易',
-    answer: '每天成交幾張、股價離 52 週高點多遠、從高點回落多深、融資融券用了多少、法人每天買賣多少：看的是股價與誰在買賣這檔股票，不是公司自己的數字。',
+    answer: '每天成交幾張、融資融券用了多少、法人每天買賣多少：看的是誰在買賣這檔股票，不是公司自己的數字。',
     children: [
       { label: '成交量', to: code => `/stock/${code}/volume`, hook: '每天成交幾張、是平常的幾倍，5 日與 20 日均量線、週轉率', brief: '每天成交幾張、是平常的幾倍' },
       { label: '信用交易', to: code => `/stock/${code}/margin-trading`, hook: '融資、融券餘額與使用率、券資比，借券賣出餘額', brief: '融資、融券用了多少，券資比' },
-      { label: '三大法人', to: code => `/stock/${code}/institutional-trades`, hook: '外資、投信、自營商每天買賣超多少（上櫃公司）', brief: '外資、投信、自營商買賣超多少' },
-      // 潰瘍指數（2026-12-05）：看的是股價本身，不是公司的財報，所以跟信用交易、三大法人同一組
-      { label: '潰瘍指數', to: code => `/stock/${code}/ulcer-index`, hook: '股價從高點回落多深、多久，每承受一單位回落換到多少報酬（潰瘍表現指數）', brief: '股價從高點回落多深、多久' },
-      // 個股輪廓的組成指標（2026-12-22，#factor-pages：股價算的那支，跟潰瘍指數同一組）
+      { label: '三大法人', to: code => `/stock/${code}/institutional-trades`, hook: '外資、投信、自營商每天買賣超多少（上櫃公司）', brief: '外資、投信、自營商買賣超多少' }
+    ]
+  },
+  // 技術面（2026-12-25 從「交易」分出來）：只用股價與成交量算的。KD 到 OBV 是技術指標那一頁的五段，各自能釘成一張速覽卡片（slug）
+  {
+    label: '技術面',
+    section: '公司與交易',
+    answer: '均線、KD、RSI、MACD 現在是多少，股價離 52 週高點多遠、從高點回落多深：都是過去的股價與成交量算出來的。',
+    children: [
       { label: '均線', to: code => `/stock/${code}/moving-averages`, hook: '收盤價在月線、季線、半年線之上還是之下，三條均線怎麼排', brief: '收盤價在三條均線之上還是之下' },
       { label: '技術指標', to: code => `/stock/${code}/technical-indicators`, hook: 'KD、RSI、MACD、MFI、OBV 現在是多少，跟股價畫在一起看近十年', brief: 'KD、RSI、MACD、MFI、OBV' },
-      { label: '距 52 週高點', to: code => `/stock/${code}/52-week-high`, hook: '最新收盤比過去 52 週的最高收盤低多少，跟一年前比漲跌多少', brief: '比過去 52 週的最高收盤低多少' }
+      { label: 'KD', slug: 'kd', to: code => `/stock/${code}/technical-indicators#stock-kd`, hook: '收盤價落在最近 9 天最高與最低價之間的哪個位置，日 KD 與週 KD', brief: '收盤價在最近 9 天高低之間的位置' },
+      { label: 'RSI', slug: 'rsi', to: code => `/stock/${code}/technical-indicators#stock-rsi`, hook: '最近 14 天的漲幅占漲跌合計的比例', brief: '14 天的漲幅占漲跌合計多少' },
+      { label: 'MACD', slug: 'macd', to: code => `/stock/${code}/technical-indicators#stock-macd`, hook: '12 日與 26 日平均股價的差距，與它自己的 9 日平均', brief: '12 日與 26 日平均的差距' },
+      { label: 'MFI', slug: 'mfi', to: code => `/stock/${code}/technical-indicators#stock-mfi`, hook: '最近 14 天上漲日的成交金額占多少，把成交量算進去的 RSI', brief: '把成交量算進去的 RSI' },
+      { label: 'OBV', slug: 'obv', to: code => `/stock/${code}/technical-indicators#stock-obv`, hook: '上漲日加、下跌日減的累計成交量', brief: '上漲日加、下跌日減的成交量' },
+      { label: '距 52 週高點', to: code => `/stock/${code}/52-week-high`, hook: '最新收盤比過去 52 週的最高收盤低多少，跟一年前比漲跌多少', brief: '比過去 52 週的最高收盤低多少' },
+      { label: '潰瘍指數', to: code => `/stock/${code}/ulcer-index`, hook: '股價從高點回落多深、多久，每承受一單位回落換到多少報酬（潰瘍表現指數）', brief: '股價從高點回落多深、多久' }
     ]
   },
   // 分子是**股價**不是財報科目，所以自成一組（它們共用型錄的 EOD-only 資料牆，見 METRIC_PAGES 為何指向 peRatio／pbRatio）。
@@ -407,6 +418,9 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
 // 多個字的代號是描述（revenue-per-share）不比：打 per 會對到一串每股的頁。比字的開頭。指標總覽與速覽「加入指標」的搜尋共用；
 // query 是 searchKey 過的。
 export function matchesStockNavKeyword(node: StockNavNode, query: string): boolean {
+  // 不是自己一頁的卡片（slug）：打它所在那一頁的名字也找得到，「技術指標」列出 KD、RSI、MACD…
+  const page = node.slug ? METRIC_INDEX_BY_SLUG.get(node.to!('_').split('#')[0]!.split('/').pop()!) : undefined
+  if (page && searchKey(page.label).includes(query)) return true
   const slug = navSlug(node)
   const words = [
     ...(slug.includes('-') ? [] : [slug]),

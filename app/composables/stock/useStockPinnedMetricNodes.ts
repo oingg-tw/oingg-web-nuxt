@@ -24,7 +24,14 @@ if (import.meta.dev) {
 
 export function useStockPinnedMetricNodes() {
   const { pinnedSlugs } = useStockPinnedMetrics()
+  const route = useRoute()
+  const hydrated = useHasHydrated()
   return computed<StockNavNode[]>(() =>
-    pinnedSlugs.value.map(slug => METRIC_INDEX_BY_SLUG.get(slug)).filter((node): node is StockNavNode => !!node)
+    pinnedSlugs.value.flatMap((slug) => {
+      const node = METRIC_INDEX_BY_SLUG.get(slug)
+      // 連到同一頁不同段的（KD、RSI…）：路由只看路徑，五列會一起標成目前這一頁。照網址停在哪一段標（# 伺服器看不到，hydration 之後才算）
+      const [page, hash] = node?.to?.('_').split('#') ?? []
+      return node ? [hash ? { ...node, current: hydrated.value && route.path.split('/').pop() === page!.split('/').pop() && route.hash === `#${hash}` } : node] : []
+    })
   )
 }

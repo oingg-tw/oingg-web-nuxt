@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import type { LineSeriesSpec } from '~/components/stock/StockMultiSeriesLineChart.vue'
-
 // 均線（2026-12-23，徽章整套拿掉之後補的頁，使用者選甲「四條線畫在一起」；設計 https://claude.ai/artifact/6x3BSzvKavHYZCdGScT3gL #ma-pages）。
-// 個股輪廓「股價位置」用到的三支技術指標（均線排列、站上 60 日均線連續月數、週 DIF 為正）都在這一頁。近一年畫每一天，更長的畫每週最後一天
+// 個股輪廓「股價位置」用到的三支技術指標（均線排列、站上 60 日均線連續月數、週 DIF 為正）都在這一頁
 const route = useRoute()
 const code = computed(() => String(route.params.code))
 const TOPIC = '均線'
@@ -17,13 +15,6 @@ const rows = computed(() => (page.value ? movingAverageRows(page.value) : []))
 const alignment = computed(() => (page.value ? alignmentAnswer(stockShortName.value, page.value.current) : null))
 const above = computed(() => (page.value ? aboveMa60Answer(page.value) : null))
 const dif = computed(() => weeklyDifAnswer(page.value?.dif ?? null))
-
-const weeks = computed(() => (page.value ? movingAverageEntries(page.value.weeks) : []))
-const days = computed(() => (page.value ? movingAverageEntries(page.value.days) : []))
-const { period, shown: shownWeeks } = useChartPeriod({ all: weeks, keyOf: entry => entry.label!, perYear: 52, window: ref('近1年') })
-const shown = computed(() => (!period.active.value && (period.window.value === '近1年' || period.window.value === null) ? days.value : shownWeeks.value))
-const format = (value: number | null) => (value === null ? '－' : `${averagePriceText(value)} 元`)
-const SERIES: LineSeriesSpec[] = MOVING_AVERAGE_LINES.map((line, index) => ({ code: line, name: MOVING_AVERAGE_NAMES[line], lineType: 'solid', symbol: (['circle', 'triangle', 'rect', 'diamond'] as const)[index]!, format }))
 
 const { breadcrumbs } = useStockPageSeo({
   code,
@@ -49,9 +40,7 @@ const footer = computed(() => ({
   <StockPageShell :code="code" :stock="stock" :pending="stockPending" :short-name="stockShortName" :topic="TOPIC" :breadcrumbs="breadcrumbs" :footer="footer">
     <StockQuestionSection id="stock-moving-averages" :question="`${stockShortName}（${code}）的收盤價在均線之上還是之下？`" :answer="answer">
       <template v-if="page">
-        <SharedChartCard v-if="days.length > 1" :period="period">
-          <StockMultiSeriesLineChart hero fit-data :entries="shown" :series="SERIES" unit="元" :format="format" />
-        </SharedChartCard>
+        <StockMovingAverageChart v-if="page.days.dates.length > 1" :page="page" />
         <SharedTable :label="`${stockShortName}的收盤價跟均線差多少（${page.tradeDate}）`">
           <thead>
             <tr>

@@ -2,9 +2,9 @@
 // 判斷不適用的 notApplicableSlugs（shared/utils/metric-pages.ts）用 DEV 量到的三種公司（金控、一般公司、金控集團資本適足率只有半年報），
 // 版面的 metricIndexSections、上市櫃別的 marketHiddenSlugs 與手機底部條照它走的前後頁 stockPageSequence（app/utils/stock-page-nav.ts）。Run: node scripts/check-metric-index.mjs（pnpm selfcheck 會跑）
 import assert from 'node:assert/strict'
-import { APPLICABILITY_PROBES, METRIC_PAGES, metricPageSlug, notApplicableSlugs } from '../shared/utils/metric-pages.ts'
+import { APPLICABILITY_PROBES, METRIC_PAGES, findMetricPage, hasPinnableChart, metricPageSlug, notApplicableSlugs } from '../shared/utils/metric-pages.ts'
 import { searchKey } from '../app/utils/search-text.ts'
-import { METRIC_INDEX_BY_SLUG, STOCK_METRIC_INDEX, catalogPageSlugs, marketHiddenSlugs, metricIndexSections, navSlug, pageNeighbours, stockPageSequence } from '../app/utils/stock-page-nav.ts'
+import { METRIC_INDEX_BY_SLUG, STOCK_METRIC_INDEX, catalogPageSlugs, marketHiddenSlugs, matchesStockNavKeyword, metricIndexSections, navSlug, pageNeighbours, stockPageSequence } from '../app/utils/stock-page-nav.ts'
 
 const slugOf = navSlug
 const indexSlugs = new Set(STOCK_METRIC_INDEX.flatMap(group => group.children.map(slugOf)))
@@ -55,7 +55,7 @@ assert.deepEqual([...indexSlugs].filter(slug => !slugsIn(sections).includes(slug
 assert.equal(slugsIn(metricIndexSections(STOCK_METRIC_INDEX, new Set(), true)).length, indexSlugs.size)
 const tradeGroup = STOCK_METRIC_INDEX.find(group => group.label === '交易')
 const withoutTrade = metricIndexSections(STOCK_METRIC_INDEX, new Set(tradeGroup.children.map(slugOf)))
-assert.deepEqual(withoutTrade[0].groups.map(group => group.label), ['公司'])
+assert.deepEqual(withoutTrade[0].groups.map(group => group.label), ['公司', '技術面'])
 const statements = STOCK_METRIC_INDEX.find(group => group.label === '原始財報')
 assert.equal(metricIndexSections(STOCK_METRIC_INDEX, new Set(statements.children.map(slugOf))).length, 5)
 assert.equal(sections[2].id, `stock-metric-section-${STOCK_METRIC_INDEX.findIndex(group => group.label === '資本報酬')}`)
@@ -112,7 +112,7 @@ assert.deepEqual(pageNeighbours([{ label: '甲', to: '/a' }, { label: '乙', to:
 assert.deepEqual(pageNeighbours([{ label: '甲', to: '/a' }, { label: '乙', to: '/b' }], 1), { prev: { label: '甲', to: '/a' }, next: null })
 
 // 搜尋：篩選與個股輪廓上看到的名稱、型錄的俗稱都找得到那一格連去的頁；找不到的回空的（2026-12-24）
-Object.assign(globalThis, { searchKey, metricPageSlug })
+Object.assign(globalThis, { findMetricPage, searchKey, metricPageSlug })
 const texts = {
   compositeShareIssuance1y: { name: '近 1 年 綜合股份發行' },
   nonManagerialEmployeeSalaryMean: { name: '非主管全時員工薪資平均數' },
@@ -126,6 +126,12 @@ assert.deepEqual(found('員工薪資'), ['profile'])
 assert.deepEqual(found('CR'), ['current-ratio'])
 assert.deepEqual(found('市值'), [])
 assert.deepEqual([...catalogPageSlugs(null, '本益比')], [])
+// 技術指標那一頁的五段各是一張速覽卡片（2026-12-25）：打那一頁的名字找得到，標題連到自己那一段，頁序只走那一頁一次
+const technicalCards = STOCK_METRIC_INDEX.flatMap(group => group.children).filter(link => matchesStockNavKeyword(link, searchKey('技術指標')))
+assert.deepEqual(technicalCards.map(slugOf), ['kd', 'rsi', 'macd', 'mfi', 'obv'])
+assert.ok(technicalCards.every(link => hasPinnableChart(slugOf(link)) && link.to('2330') === `/stock/2330/technical-indicators#stock-${slugOf(link)}`))
+assert.ok(!hasPinnableChart('technical-indicators'))
+assert.deepEqual([at('/stock/2330/technical-indicators').current?.label, at('/stock/2330/technical-indicators').next?.label], ['技術指標', '距 52 週高點'])
 for (const slug of [metricPageSlug('shortToMarginRatio'), metricPageSlug('custodyRatioOver1000Lots'), metricPageSlug('yearsSinceListing')]) assert.ok(indexSlugs.has(slug), `${slug} 不在指標總覽`)
 
 console.log('check-metric-index: ok')

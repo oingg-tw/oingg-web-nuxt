@@ -45,7 +45,7 @@ export interface Entitlement {
   status: string | null
   currentPeriodEndsAt: string | null
   trialEndsAt: string | null
-  renewalMode: 'AUTOMATIC' | 'MANUAL' | null
+  renewalMode: 'automatic' | 'manual' | null
   quotas: QuotaCounts<number | null>
   // 目前用量，跟額度檢查同一個算法（業務中台 79b4d81）
   usage: QuotaCounts<number>

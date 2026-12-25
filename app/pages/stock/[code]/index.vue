@@ -17,6 +17,7 @@ import type { MaterialAnnouncementsResponse } from '#shared/types/material-annou
 import type { RadarBreakdown } from '~/utils/six-dimensions'
 import type { CyclicalityBreakdown } from '~/utils/cyclicality'
 import type { UlcerBreakdown } from '~/utils/ulcer-index'
+import type { StockVolumePage } from '#shared/utils/trading-flows'
 import type { RiverCellsByTimeframe, RiverLatest, RiverMissing } from '#shared/types/stock-metric-page'
 import type { RiverKind } from '#shared/utils/metric-pages'
 import type { BalanceCompositionKind } from '#shared/utils/balance-composition'
@@ -73,7 +74,10 @@ const SPECIAL_FIELDS: Record<string, string> = {
   'intangible-assets': 'intangibleAssetsToAssets.Q',
   'debt-composition': 'debtRatio.Q',
   'solvency': 'currentRatio.Q',
-  'cash-cycle': 'cashConversionCycle.TTM'
+  'cash-cycle': 'cashConversionCycle.TTM',
+  'kd': 'dailyKdK.EOD',
+  'rsi': 'rsi14.EOD',
+  'macd': 'macdDif.EOD'
 }
 function fieldOf(slug: string): string | null {
   if (SPECIAL_FIELDS[slug]) return SPECIAL_FIELDS[slug]!
@@ -95,7 +99,9 @@ const VALUE_PREFIX: Record<string, string> = {
   'intangible-assets': '無形資產占總資產比 ',
   'debt-composition': '負債比率 ',
   'solvency': '流動比率 ',
-  'cash-cycle': '現金轉換循環 '
+  'cash-cycle': '現金轉換循環 ',
+  'kd': 'K 值 ',
+  'macd': 'DIF '
 }
 // 型錄裡查不到的欄位不送：一個未知欄位會讓整個請求 400
 const isKnownField = (field: string) => !!locateFieldInSchema(schema.value?.categories ?? [], field)
@@ -216,7 +222,9 @@ const CHART_BODY = 'calc(var(--app-control-height) + 356px)'
 // 現金股利卡片七列：保障倍數的名稱折成兩行，那一列兩行字高（3rem）加分隔線，其餘列跟它一樣高（grid-auto-rows 1fr）；2412 在 375 與 1440 都量到 367
 const CASH_DIVIDEND_BODY = 'calc(7 * (3rem + 1px) + 24px)'
 const LINES_BODY: [string, string] = ['calc(var(--app-control-height) + 432px)', CHART_BODY]
-const BODY_DEFAULTS: Partial<Record<QuickViewChart['kind'], [string, string]>> = {
+// 上面股價、下面指標的圖（StockPriceIndicatorChart 的 compact），均線的折線圖也一樣高：2330 在 375 寬量到 468、1440 量到 388（2026-12-25，控制列 36）
+const PRICE_PANE_BODY: [string, string] = ['calc(var(--app-control-height) + 432px)', 'calc(var(--app-control-height) + 352px)']
+const BODY_DEFAULTS: Partial<Record<QuickViewChart['kind'] | 'kd', [string, string]>> = {
   'profile': ['calc(8 * 2.75rem + 24px)', 'calc(8 * 2.75rem + 24px)'],
   'cash-dividend': [CASH_DIVIDEND_BODY, CASH_DIVIDEND_BODY],
   'six-dimensions': ['396px', '384px'],
@@ -231,8 +239,12 @@ const BODY_DEFAULTS: Partial<Record<QuickViewChart['kind'], [string, string]>> =
   'monthly-revenue-growth': LINES_BODY,
   // 杜邦（2026-12-19 加「ROE 三項／淨利率三項」切換）：窄卡片多一列切換鈕（控制項高度加間距 8）；沒有切換的公司（金融業等）圖補上那一列的高度（StockDupontChart），一樣高
   'dupont': ['calc(2 * var(--app-control-height) + 484px)', CHART_BODY],
-  // 潰瘍指數（2026-12-08 甲：只畫潰瘍指數、控制列只有近N年）：2330 在 390 寬量到 476、1440 量到 384（控制列還是 32 的時候）
-  'ulcer-index': ['calc(var(--app-control-height) + 444px)', 'calc(var(--app-control-height) + 352px)']
+  'ulcer-index': PRICE_PANE_BODY,
+  'moving-averages': PRICE_PANE_BODY,
+  'technical': PRICE_PANE_BODY,
+  // 窄卡片上：KD 的「日／週」多一列，成交量的圖例折成兩行
+  'kd': ['calc(2 * var(--app-control-height) + 440px)', PRICE_PANE_BODY[1]],
+  'volume': ['calc(var(--app-control-height) + 456px)', PRICE_PANE_BODY[1]]
 }
 // cookie 是瀏覽器送來的：只收合理的數字，其餘當沒有
 function heightHint(key: 'n' | 'w', slug: string) {
@@ -244,7 +256,7 @@ function bodyVars(item: { slug: string, spec: QuickViewChart }) {
   const twoControlRows = item.spec.kind === 'metric' && timeframesOf(item.spec.metricCode).length > 1
   // 指標圖畫成折線的：單支折線（line：ROE、資產報酬率、投入資本報酬率），右軸是柱子的（股本變化年增率），或比較的那一支也有這個期別的（毛利率的中位數只有單季，近四季仍是長條）
   const lines = item.spec.kind === 'metric' && (item.spec.line || item.spec.rightMetricBar || !!item.spec.compareMetricCode && (timeframesOf(item.spec.compareMetricCode) as string[]).includes(item.spec.timeframe))
-  const [narrow, wide] = BODY_DEFAULTS[item.spec.kind] ?? [`calc(${twoControlRows ? 2 : 1} * var(--app-control-height) + ${(twoControlRows ? 364 : 356) + (lines ? 80 : 0)}px)`, CHART_BODY]
+  const [narrow, wide] = BODY_DEFAULTS[item.slug === 'kd' ? 'kd' : item.spec.kind] ?? [`calc(${twoControlRows ? 2 : 1} * var(--app-control-height) + ${(twoControlRows ? 364 : 356) + (lines ? 80 : 0)}px)`, CHART_BODY]
   return { '--qv-body-narrow': heightHint('n', item.slug) ?? narrow, '--qv-body-wide': heightHint('w', item.slug) ?? wide }
 }
 // 畫好的卡片（內容區有東西、裡面沒有骨架）拿掉上面的高度，照自己的內容；全部畫好、靜下來半秒之後量一次記下來（還有卡片在讀的時候，
@@ -380,7 +392,11 @@ const PAGE_DATA: Record<Exclude<QuickViewChart['kind'], 'river' | 'metric' | 'pr
   'six-dimensions': 'radar-breakdown',
   'cyclicality': 'cyclicality-breakdown',
   // 潰瘍指數（2026-12-05）：同一支快取轉發，卡片固定畫近 1 年（個股頁才換計算期間）
-  'ulcer-index': 'ulcer-breakdown?lookbackYears=1'
+  'ulcer-index': 'ulcer-breakdown?lookbackYears=1',
+  // 技術面（2026-12-25）：KD、RSI、MACD、MFI、OBV 五張讀同一份，釘幾張都只抓一次
+  'technical': 'technical-indicators',
+  'volume': 'volume',
+  'moving-averages': 'moving-averages'
 }
 // 經 /api/cached 讀數據中台個股明細的那幾張（其餘讀 /api/stock）。興櫃有潰瘍指數，所以這一組跟 LISTED_ONLY_KINDS 分開
 const CACHED_KINDS: ReadonlySet<string> = new Set(['six-dimensions', 'cyclicality', 'ulcer-index'])
@@ -449,6 +465,10 @@ const cyclicalityHead = computed(() => (typeof cyclicality.value?.value === 'num
 // 潰瘍指數（2026-12-05，能釘、不在預設）：近 1 年的回落曲線（StockUlcerDrawdownChart，同個股頁第一張），標題後面接近 1 年的潰瘍指數
 const ulcer = usePageData<UlcerBreakdown>('ulcer-index')
 const ulcerHead = computed(() => (typeof ulcer.value?.current?.ulcerIndex === 'number' ? `近 1 年 ${ulcerPercentText(ulcer.value.current.ulcerIndex)}` : ''))
+const technical = usePageData<{ page: TechnicalPage | null }>('technical')
+const volumeData = usePageData<StockVolumePage>('volume')
+const movingAverages = usePageData<{ page: MovingAveragePage | null }>('moving-averages')
+const volumeHead = computed(() => { const day = volumeData.value?.days.findLast(item => item.volume !== null); return day ? volumeLots(day.volume) : '' })
 // 金融業的資產負債表不分流動與非流動，那兩塊沒有可畫的期別：落到下面的空卡，不要整格消失
 const hasBalanceRows = (part: BalanceCompositionKind) => !!balanceComposition.value?.periods.some(period => pickBalanceComposition(part, period))
 const cashCycleEntry = computed(() => latestCashCycleEntry(cashCycleSeries.value?.groups?.TTM_CYCLE_20?.entries ?? []))
@@ -669,6 +689,16 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
           <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="ulcerHead" @remove="removeRow(item.slug, item.label)" /></template>
           <p v-if="ulcer" class="stock-quick-view-page__chart-empty">目前沒有{{ stockShortName }}的潰瘍指數。</p>
         </SharedChartCard>
+        <!-- 技術面（2026-12-25）：各是那一頁的那一張圖 -->
+        <StockTechnicalChart v-else-if="item.spec.kind === 'technical' && technical?.page" compact :indicator="item.spec.indicator" :page="technical.page">
+          <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="technicalHead(item.spec.indicator, technical.page)" @remove="removeRow(item.slug, item.label)" /></template>
+        </StockTechnicalChart>
+        <StockVolumeChart v-else-if="item.spec.kind === 'volume' && volumeData?.months.length" compact :page="volumeData">
+          <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="volumeHead" @remove="removeRow(item.slug, item.label)" /></template>
+        </StockVolumeChart>
+        <StockMovingAverageChart v-else-if="item.spec.kind === 'moving-averages' && (movingAverages?.page?.days.dates.length ?? 0) > 1" :page="movingAverages!.page!">
+          <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" value="" @remove="removeRow(item.slug, item.label)" /></template>
+        </StockMovingAverageChart>
         <SharedChartCard v-else>
           <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="valueText(item.field, item.slug)" @remove="removeRow(item.slug, item.label)" /></template>
           <p v-if="loadedEmpty(item.spec.kind)" class="stock-quick-view-page__chart-empty">目前沒有這張圖的資料。</p>

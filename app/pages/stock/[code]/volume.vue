@@ -16,22 +16,6 @@ watchLoadFailure(() => `stock-volume:${code.value}`, () => error.value, refresh)
 const recent = computed(() => data.value?.recent ?? [])
 const answer = computed(() => (data.value ? volumeAnswer(data.value.days, stockShortName.value) : ''))
 
-const months = computed(() => data.value?.months ?? [])
-const { period, shown } = useChartPeriod({ all: months, keyOf: month => month.month, perYear: 12, choices: DAILY_LOOKBACK_YEARS, window: ref('近3個月') })
-// 一年以內畫每一天、加均量線；更長的（與自訂區間）畫每月日均
-const daily = computed(() => dailyWindowSince(period, data.value?.days.at(-1)?.date))
-const chart = computed(() => {
-  if (daily.value === null) {
-    return { dates: shown.value.map(month => month.month), close: shown.value.map(month => month.close), lines: [{ name: '每月日均成交量', data: shown.value.map(month => month.averageDailyLots), bar: true, directions: shown.value.map(month => month.change), directionNames: ['上漲月的日均成交量', '下跌月'] as [string, string] }] }
-  }
-  const days = data.value!.days.filter(day => day.date > daily.value!)
-  return {
-    dates: days.map(day => day.date),
-    close: days.map(day => day.close),
-    lines: [{ name: '5 日平均', data: days.map(day => day.ma5) }, { name: '20 日平均', data: days.map(day => day.ma20) }, { name: '成交量', data: days.map(day => day.volume), bar: true, directions: days.map(day => day.change), directionNames: ['上漲日成交量', '下跌日'] as [string, string] }]
-  }
-})
-
 const { breadcrumbs } = useStockPageSeo({
   code,
   shortName: stockShortName,
@@ -68,9 +52,7 @@ const GUIDE = [
     :footer="footer"
   >
     <StockQuestionSection id="stock-volume" :question="`${stockShortName}一天成交多少？`" :answer="answer">
-      <SharedChartCard v-if="months.length" :period="period">
-        <StockPriceIndicatorChart unit="張" v-bind="chart" :format="volumeLots" />
-      </SharedChartCard>
+      <StockVolumeChart v-if="data?.months.length" :page="data" />
     </StockQuestionSection>
 
     <StockQuestionSection v-if="recent.length" id="stock-volume-recent" :question="`${stockShortName}最近 10 個交易日成交多少？`">

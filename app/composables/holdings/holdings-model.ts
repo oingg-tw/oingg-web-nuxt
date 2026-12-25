@@ -198,7 +198,7 @@ export interface PerformanceResult {
   series: { tradeDate: string; cumulative: number | null; benchmarkCumulative?: number | null }[]
   // 沒成交、沿用前一個收盤價的天數。刻意不顯示（使用者 2026-10-05：「不用特別寫出來」）——逐檔列出
   // 讀起來像錯誤清單。2026-10-05 量到的大多是上櫃日線停在 9/24 的資料延遲，不是真的沒成交（已回報上游）。
-  missingPrices: { symbol: string; dates: number }[]
+  missingPrices: { symbol: string; missingDayCount: number }[]
   // ---- 2026-10-07 加的實際績效指標（業務中台 c4c5b5a／ddb5023；欄位意義見業務中台 openapi.json 的
   // GET /holdings/performance）。全部是 6 位小數或 null；null 的原因由 utils/holdings-metrics.ts 分開命名。
   // 資金加權報酬，跟 twr 同一個尺度（整段期間）
@@ -269,7 +269,7 @@ export interface RiskReport {
   portfolio: { annualizedVolatility: number | null; beta: number | null; correlation: number | null; maxDrawdown: RiskDrawdown | null; valueAtRisk95Amount: number | null; expectedShortfall95Amount: number | null } & RiskDistribution
   benchmark: { annualizedVolatility: number | null; maxDrawdown: RiskDrawdown | null } & RiskDistribution
   // 只看現在的市值權重，所以除非沒有持股都有值。effectiveHoldingCount（2026-11-16 前叫 effectiveHoldings）＝ 1 ÷ HHI
-  concentration: { hhi: number; effectiveHoldingCount: number; topThreeWeight: number } | null
+  concentration: { hhi: number; effectiveHoldingCount: number; top3HoldingsPct: number } | null
   // Σ wᵢσᵢ ÷ σₚ（≥ 1）；樣本少於 120 個交易日是 null
   diversificationRatio: number | null
   // partial ＝ 期間中才有股價（例如中途上市），firstPriceDate 之前沒有參與。riskContribution 是佔組合變異數的
@@ -278,7 +278,7 @@ export interface RiskReport {
   // 2026-10-07（業務中台 9d691cd）。上游失敗時整個是 null。effectiveSectorCount（2026-11-16 前叫 effectiveSectors）＝ 1 ÷ 產業 HHI
   sectors: { effectiveSectorCount: number; groups: { sectorCode: string | null; sectorName: string | null; weight: number; symbols: string[] }[] } | null
   // 組合本益比／股價淨值比是調和平均；*Coverage ＝ 有這個數字的持股佔市值的比例（虧損公司與 ETF 沒有本益比）。portfolioCashDividendYield 是 %（2026-11-16 起取代 0～1 的 dividendYield）。網站目前沒讀 concentration、sectors、fundamentals
-  fundamentals: { dividendIncome: number | null; portfolioCashDividendYield: number | null; dividendCoverage: number | null; peRatio: number | null; peCoverage: number | null; pbRatio: number | null; pbCoverage: number | null } | null
+  fundamentals: { dividendIncome: number | null; portfolioCashDividendYield: number | null; dividendCoverage: number | null; exchangePeRatio: number | null; peCoverage: number | null; exchangePbRatio: number | null; pbCoverage: number | null } | null
 }
 
 

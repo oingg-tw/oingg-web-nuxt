@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// 技術指標（2026-12-25，使用者 12-24「好照順序」；設計 https://claude.ai/artifact/6x3BSzvKavHYZCdGScT3gL #technicals）：KD、RSI、MACD 三段，每段一張
-// 上面股價、下面指標的圖（StockPriceIndicatorChart）。篩選的八支日、週指標都連到這裡。數字一律讀數據中台，網站不算
+// 技術指標（2026-12-25，使用者 12-24「好照順序」；設計 https://claude.ai/artifact/6x3BSzvKavHYZCdGScT3gL #technicals）：KD、RSI、MACD、MFI、OBV 五段，每段一張
+// 上面股價、下面指標的圖（StockTechnicalChart，指標速覽的卡片也是它）。篩選的八支日、週指標都連到這裡。數字一律讀數據中台，網站不算
 const route = useRoute()
 const code = computed(() => String(route.params.code))
 const TOPIC = '技術指標'
@@ -9,32 +9,6 @@ const { stock, profile, stockShortName, stockPending } = useStockDetailSummary(c
 const { data, error, refresh } = await useFetch<{ page: TechnicalPage | null }>(() => `/api/stock/${code.value}/technical-indicators`, { key: () => `stock-technical-indicators-${code.value}`, watch: [code] })
 watchLoadFailure(() => `stock-technical-indicators:${code.value}`, () => error.value, refresh)
 const page = computed(() => data.value?.page ?? null)
-
-// 一張圖的期間：日指標打開看近3個月（一年 245 個點，KD 上下跳動，手機看不出形狀），一年以內畫每一天、更長的每週一點；週 KD 一律每週一點
-function useView<T extends DailyTechnicalColumns | WeeklyTechnicalColumns>(long: ComputedRef<T | undefined>, days?: ComputedRef<T | undefined>) {
-  const { period, shown } = useChartPeriod({
-    all: computed(() => long.value?.dates.map((_, index) => index) ?? []),
-    keyOf: index => long.value!.dates[index]!,
-    perYear: 52,
-    choices: days && DAILY_LOOKBACK_YEARS,
-    window: ref(days ? '近3個月' : '近1年')
-  })
-  const picked = computed(() => {
-    const since = dailyWindowSince(period, days?.value?.dates.at(-1))
-    if (days?.value && since !== null) return { source: days.value, indexes: days.value.dates.flatMap((date, index) => (date > since ? [index] : [])) }
-    return { source: long.value, indexes: shown.value }
-  })
-  const pick = <V,>(key: keyof T) => picked.value.indexes.map(index => (picked.value.source![key] as V[])[index]!)
-  return { period, dates: computed(() => pick<string>('dates')), pick: (key: keyof T) => pick<number | null>(key) }
-}
-const weeks = computed(() => page.value?.weeks)
-const days = computed(() => page.value?.days)
-const [dayKd, rsi, macd, mfi, obv] = [useView(weeks, days), useView(weeks, days), useView(weeks, days), useView(weeks, days), useView(weeks, days)]
-const weekKd = useView(computed(() => page.value?.weekly))
-// OBV 的大小跟從哪天開始累計有關，圖從畫出來的第一天起算，只看增減
-const obvLine = computed(() => obvSinceStart(obv.pick('obv')))
-const kdUnit = ref<'day' | 'week'>('day')
-const kd = computed(() => (kdUnit.value === 'week' ? weekKd : dayKd))
 
 const { breadcrumbs } = useStockPageSeo({
   code,
@@ -58,36 +32,20 @@ const footer = computed(() => ({
 <template>
   <StockPageShell :code="code" :stock="stock" :pending="stockPending" :short-name="stockShortName" :topic="TOPIC" :breadcrumbs="breadcrumbs" :footer="footer">
     <StockQuestionSection id="stock-kd" :question="`${stockShortName}（${code}）的 KD 是多少？`" :answer="page ? kdAnswer(stockShortName, page) : error ? '' : `目前沒有${stockShortName}的技術指標。`">
-      <SharedChartCard v-if="page" :period="kd.period">
-        <template #controls>
-          <el-radio-group v-model="kdUnit" aria-label="日 KD 或週 KD">
-            <el-radio-button value="day">日 KD</el-radio-button>
-            <el-radio-button value="week">週 KD</el-radio-button>
-          </el-radio-group>
-        </template>
-        <StockPriceIndicatorChart percentile :dates="kd.dates.value" :close="kd.pick('adjustedClose')" :lines="[{ name: 'K 值', data: kd.pick('kdK') }, { name: 'D 值', data: kd.pick('kdD') }]" />
-      </SharedChartCard>
+      <StockTechnicalChart v-if="page" indicator="kd" :page="page" />
     </StockQuestionSection>
     <template v-if="page">
       <StockQuestionSection id="stock-rsi" :question="`${stockShortName}的 RSI 是多少？`" :answer="rsiAnswer(stockShortName, page)">
-        <SharedChartCard :period="rsi.period">
-          <StockPriceIndicatorChart percentile :dates="rsi.dates.value" :close="rsi.pick('adjustedClose')" :lines="[{ name: 'RSI（14 日）', data: rsi.pick('rsi14') }]" />
-        </SharedChartCard>
+        <StockTechnicalChart indicator="rsi" :page="page" />
       </StockQuestionSection>
       <StockQuestionSection id="stock-macd" :question="`${stockShortName}的 MACD 是多少？`" :answer="macdAnswer(stockShortName, page)">
-        <SharedChartCard :period="macd.period">
-          <StockPriceIndicatorChart unit="元" :dates="macd.dates.value" :close="macd.pick('adjustedClose')" :lines="[{ name: 'DIF', data: macd.pick('macdDif') }, { name: '9 日平均', data: macd.pick('macdDifEma9') }, { name: '柱狀體', data: macd.pick('macdHistogram'), bar: true, signed: true }]" />
-        </SharedChartCard>
+        <StockTechnicalChart indicator="macd" :page="page" />
       </StockQuestionSection>
       <StockQuestionSection id="stock-mfi" :question="`${stockShortName}的 MFI 是多少？`" :answer="mfiAnswer(stockShortName, page)">
-        <SharedChartCard :period="mfi.period">
-          <StockPriceIndicatorChart percentile :dates="mfi.dates.value" :close="mfi.pick('adjustedClose')" :lines="[{ name: 'MFI（14 日）', data: mfi.pick('mfi14') }]" />
-        </SharedChartCard>
+        <StockTechnicalChart indicator="mfi" :page="page" />
       </StockQuestionSection>
-      <StockQuestionSection v-if="obvLine.data.some(value => value !== null)" id="stock-obv" :question="`${stockShortName}的 OBV 增加還是減少？`" :answer="obvAnswer(stockShortName, page)">
-        <SharedChartCard :period="obv.period">
-          <StockPriceIndicatorChart :unit="obvLine.unit" :dates="obv.dates.value" :close="obv.pick('adjustedClose')" :lines="[{ name: 'OBV（從圖的第一天起累計）', data: obvLine.data }]" :format="value => `${groupThousands(Number(value.toFixed(2)))} ${obvLine.unit}`" />
-        </SharedChartCard>
+      <StockQuestionSection v-if="page.days.obv.some(value => value !== null)" id="stock-obv" :question="`${stockShortName}的 OBV 增加還是減少？`" :answer="obvAnswer(stockShortName, page)">
+        <StockTechnicalChart indicator="obv" :page="page" />
       </StockQuestionSection>
     </template>
     <template #guide>

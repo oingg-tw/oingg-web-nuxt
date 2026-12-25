@@ -6,7 +6,7 @@ import { technicalPageOf, volumeSeriesOf } from '../shared/utils/technical-indic
 import { holdingsMonthsBefore } from '../app/utils/holdings-format.ts'
 
 Object.assign(globalThis, format, { holdingsMonthsBefore })
-const { kdAnswer, macdAnswer, mfiAnswer, obvAnswer, obvSinceStart, rsiAnswer } = await import('../app/utils/technical-indicators-text.ts')
+const { kdAnswer, macdAnswer, mfiAnswer, obvAnswer, obvSinceStart, rsiAnswer, technicalHead } = await import('../app/utils/technical-indicators-text.ts')
 
 // 兩年的平日；每一天的每一欄放同一個序號，切錯位置就對不上
 const dates = []
@@ -39,6 +39,10 @@ assert.deepEqual(obvSinceStart([0, 250_000_000]), { data: [0, 25], unit: '萬張
 const obvPage = obv => ({ ...page, days: { ...page.days, dates: ['2026-09-20', '2026-10-01', '2026-12-24'], obv } })
 assert.equal(obvAnswer('台積電', obvPage([9e9, 5000, 1000])), '台積電近三個月的 OBV 減少 4 張，上漲日的成交量比下跌日少。')
 assert.equal(obvAnswer('台積電', obvPage([0, 5000, 5000])), '台積電近三個月的 OBV 沒有增減。')
+
+// 指標速覽卡片標題後面的數字；還算不出來的留空
+assert.deepEqual(['kd', 'rsi', 'macd', 'mfi'].map(indicator => technicalHead(indicator, { ...last, days: { ...last.days, mfi14: [41.64, null] } })), ['K 值 45.12、D 值 50.00', '48.70', 'DIF −12.35 元', '41.64'])
+assert.deepEqual([technicalHead('obv', obvPage([9e9, 5000, 1000])), technicalHead('obv', obvPage([0, 5000, 5000])), technicalHead('rsi', fresh), technicalHead('kd', null)], ['近三個月 −4 張', '', '', ''])
 
 // 成交量頁：股換成張、每月日均不算還沒公布的那天、柱子照收盤比前一天（前一個月底）
 const series = volumeSeriesOf({ daily: { dates: ['2026-11-30', '2026-12-23', '2026-12-24'], adjustedClose: [10, 9, 9.5], volume: [2_000_000, 1_234_567, null], volumeMa5: [null, null, null], volumeMa20: [null, null, null], turnoverRate: [1, 2, null] } })
