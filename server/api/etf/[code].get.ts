@@ -8,7 +8,7 @@ const ETF_SYMBOL = /^\d{4,6}[A-Z]?$/
 
 // 填息沿用個股的 computeDividendFills：ETF 的配息就是現金、沒有股票股利，轉成同一個形狀
 const asDividendHistory = (distributions: EtfDistributions | null): DividendHistoryResponse | null => (distributions
-  ? { entries: [{ events: distributions.events.flatMap(event => (event.distributionPerUnit === null ? [] : [{ exDividendDate: event.exDividendDate, cashDividend: event.distributionPerUnit, stockDividend: null }])) }] } as DividendHistoryResponse
+  ? { entries: [{ events: distributions.entries.flatMap(event => (event.distributionPerUnit === null ? [] : [{ exDividendDate: event.exDividendDate, cashDividend: event.distributionPerUnit, stockDividend: null }])) }] } as DividendHistoryResponse
   : null)
 
 // 每月日均成交。只算有成交的日子（cachedDailyCloses 已去掉收盤 0 的無成交日）；成交量 null 的日子不算

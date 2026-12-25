@@ -23,7 +23,7 @@ export interface MainlandChinaInvestments extends NotePeriod {
     authorizedUsage: number | null
   }
   // 帳面大到小，沒有金額的放最後
-  investees: MainlandInvestee[]
+  entries: MainlandInvestee[]
 }
 
 export interface Investee {
@@ -43,7 +43,7 @@ export interface Investees extends NotePeriod {
   // 同一家被兩個投資人持有時出現兩列，家數看這裡（同名算一家）
   totals: { intraGroupCount: number; externalCount: number; unresolvedCount: number }
   // 帳面大到小，沒有金額的放最後
-  rows: Investee[]
+  entries: Investee[]
 }
 
 type Money = (thousand: number) => string
@@ -64,7 +64,7 @@ export function parentInvestor(rows: { investor: string | null; investee: string
 export function mainlandAnswer(note: MainlandChinaInvestments, money: Money): string | null {
   const period = periodOf(note)
   if (!period) return null
-  if (!note.investees.length) return `${period} 財報附註沒有列出大陸投資。`
+  if (!note.entries.length) return `${period} 財報附註沒有列出大陸投資。`
   const { bookValue, bookValueToEquity, accumulatedInvestment, authorizedUsage } = note.totals
   // KY 公司不是台灣公司，沒有限額表：只寫帳面
   const remittance = accumulatedInvestment === null ? '' : `；累計從台灣匯出 ${money(accumulatedInvestment)}${authorizedUsage === null ? '' : `，用掉經濟部核准額度的 ${percent(authorizedUsage)}`}`
@@ -74,10 +74,10 @@ export function mainlandAnswer(note: MainlandChinaInvestments, money: Money): st
 export function investeesAnswer(note: Investees, money: Money): string | null {
   const period = periodOf(note)
   if (!period) return null
-  if (!note.rows.length) return `${period} 財報附註沒有列出被投資公司。`
+  if (!note.entries.length) return `${period} 財報附註沒有列出被投資公司。`
   const { intraGroupCount, externalCount, unresolvedCount } = note.totals
   const counts = [intraGroupCount && `子公司 ${intraGroupCount} 家`, externalCount && `關聯企業 ${externalCount} 家`, unresolvedCount && `無法判斷 ${unresolvedCount} 家`].filter(Boolean).join('、')
-  const top = note.rows[0]!
+  const top = note.entries[0]!
   // 所在地寫「其他」的不寫在哪
   const place = top.location && top.location !== '其他' ? `，在${top.location}` : ''
   return `${period} ${counts}${top.bookValue === null ? '' : `；帳面最大的是 ${top.investee} ${money(top.bookValue)}${place}`}。`

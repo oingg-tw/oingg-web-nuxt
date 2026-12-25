@@ -6,7 +6,7 @@ import type { EtfDistributionComposition } from '#shared/types/screener-detail'
 const etfData = await useEtf()
 const { code, data, shortName } = etfData
 
-const events = computed(() => [...(data.value?.distributions?.events ?? [])].sort((a, b) => b.exDividendDate.localeCompare(a.exDividendDate)))
+const events = computed(() => [...(data.value?.distributions?.entries ?? [])].sort((a, b) => b.exDividendDate.localeCompare(a.exDividendDate)))
 // 組成是 2023-11-01 起才規定要公告（證交所臺證上二字第 1120018011 號公告，基金後台 2026-11-24 查證；之前只要求揭露股息占比，
 // 資料裡 2023-01 以前一筆都沒有、2023-02～10 是部分投信先揭露）。使用者問「為什麼etf有些配息組成未公告？」：在那之前沒有組成的配息
 // 不再每列寫「組成未公告」，表格下面說一次；規定之後還沒有的（剛公告、少數例外）才是真的未公告，照列

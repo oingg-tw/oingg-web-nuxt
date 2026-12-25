@@ -72,7 +72,7 @@ export interface EtfDistributions {
   found: boolean
   trailing12MonthDistributionPerUnit: number | null
   trailing12MonthWindow: { start: string; end: string } | null
-  events: EtfDistributionEvent[]
+  entries: EtfDistributionEvent[]
 }
 
 // 最新收盤價與漲跌（GET /stocks/:symbol/daily-price-history 的最後兩個有成交的交易日；報價端點不收 ETF 與特別股）

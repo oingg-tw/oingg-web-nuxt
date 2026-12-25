@@ -271,7 +271,7 @@ console.log('已經離開市場的')
   await ctx.route('**/api/cached/stocks/delisted', async (route) => {
     const response = await route.fetch()
     const list = await response.json()
-    await route.fulfill({ response, json: { companies: [...list.companies.filter(entry => entry.symbol !== '00847B'), { symbol: '00847B', companyName: '中信美國市政債', market: 'otc', delistingDate: null, type: 'etf' }] } })
+    await route.fulfill({ response, json: { entries: [...list.entries.filter(entry => entry.symbol !== '00847B'), { symbol: '00847B', companyName: '中信美國市政債', market: 'otc', delistingDate: null, type: 'etf' }] } })
   })
   const page = await open(ctx, '/watchlist')
   const rowsOf = async name => (await sectionOf(page, name).locator('.smt-table-view .el-table__body tr.el-table__row').allInnerTexts()).join('｜')

@@ -30,11 +30,11 @@ const entries = computed(() => series.value?.groups.Q_MAINLAND_40?.entries ?? []
 
 const mainlandText = computed(() => (mainland.value ? mainlandAnswer(mainland.value, money) : null))
 const investeesText = computed(() => (investees.value ? investeesAnswer(investees.value, money) : null))
-const hasRows = computed(() => !!(mainland.value?.investees.length || investees.value?.rows.length))
+const hasRows = computed(() => !!(mainland.value?.entries.length || investees.value?.entries.length))
 const emptyAnswer = computed(() => `目前沒有${stockShortName.value}的轉投資資料。`)
 
-const severalInvestors = computed(() => hasSeveral((investees.value?.rows ?? []).map(row => row.investor)))
-const parent = computed(() => parentInvestor(investees.value?.rows ?? []))
+const severalInvestors = computed(() => hasSeveral((investees.value?.entries ?? []).map(row => row.investor)))
+const parent = computed(() => parentInvestor(investees.value?.entries ?? []))
 // 要上下比的只有帳面與損益，其他接在公司名稱底下一行（2026-12-22，使用者的表格設計）：原本八欄，手機第一眼看不到任何數字
 const ownershipText = (pct: number | null) => (pct === null ? null : `持股 ${percentText(pct).replace(/\.?0+%$/, '%')}`)
 const detailText = (parts: (string | null)[]) => parts.filter(Boolean).join('・')
@@ -84,7 +84,7 @@ const GUIDE = [
     <template v-if="mainlandText || investeesText">
       <StockQuestionSection v-if="mainlandText && mainland" id="stock-investments" :question="`${stockShortName}（${code}）投資大陸多少？`" :answer="mainlandText">
         <StockRatioLinesChart page="investments" :entries="entries" />
-        <template v-if="mainland.investees.length">
+        <template v-if="mainland.entries.length">
           <SharedTable :label="`${stockShortName} ${notePeriodLabel(mainland)}的大陸被投資公司`">
             <thead>
               <tr>
@@ -94,7 +94,7 @@ const GUIDE = [
               </tr>
             </thead>
             <tbody>
-              <template v-for="(row, index) in mainland.investees" :key="index">
+              <template v-for="(row, index) in mainland.entries" :key="index">
                 <tr>
                   <th scope="row" class="seo-table__text seo-table__name">{{ row.investee ?? '－' }}</th>
                   <td class="seo-table__num">{{ withoutUnit(amount(row.bookValue), '元') }}</td>
@@ -109,7 +109,7 @@ const GUIDE = [
         </template>
       </StockQuestionSection>
       <StockQuestionSection v-if="investeesText && investees" id="stock-investments-investees" :question="`${stockShortName}的子公司與轉投資有哪些？`" :answer="investeesText">
-        <template v-if="investees.rows.length">
+        <template v-if="investees.entries.length">
           <SharedTable :label="`${stockShortName} ${notePeriodLabel(investees)}的被投資公司`">
             <thead>
               <tr>
@@ -119,7 +119,7 @@ const GUIDE = [
               </tr>
             </thead>
             <tbody>
-              <template v-for="(row, index) in investees.rows" :key="index">
+              <template v-for="(row, index) in investees.entries" :key="index">
                 <tr>
                   <th scope="row" class="seo-table__text seo-table__name">{{ row.investee ?? '－' }}</th>
                   <td class="seo-table__num">{{ withoutUnit(amount(row.bookValue), '元') }}</td>

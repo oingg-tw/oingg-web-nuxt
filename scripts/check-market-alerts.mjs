@@ -41,14 +41,14 @@ assert.equal(attentionAnswer(lists([], [])), '最近沒有注意股票。')
 const trade = (symbol, companyName, market, turnoverNtd) => ({ symbol, companyName, market, tradeType: 'paired', tradePrice: 100, volume: 1000000, turnoverNtd })
 const both = { sii: '2026-12-04', otc: '2026-12-04' }
 const trades = [trade('2330', '台積電', 'sii', 861300000), trade('2454', '聯發科', 'sii', 808800000), trade('3529', '力旺', 'otc', 50000000)]
-assert.equal(blockTradesAnswer({ tradeDate: '2026-12-04', coverage: both, items: trades }), '2026-12-04 有上市 2 筆、上櫃 1 筆鉅額交易，合計 17.2億元；金額最大的是台積電 8.613億元、聯發科 8.088億元。')
+assert.equal(blockTradesAnswer({ tradeDate: '2026-12-04', coverage: both, entries: trades }), '2026-12-04 有上市 2 筆、上櫃 1 筆鉅額交易，合計 17.2億元；金額最大的是台積電 8.613億元、聯發科 8.088億元。')
 // 上櫃還沒開始收：只算上市，並說上櫃還沒有資料（不是那天上櫃沒有成交）
-assert.equal(blockTradesAnswer({ tradeDate: '2026-12-04', coverage: { sii: '2026-12-04', otc: null }, items: trades.slice(0, 1) }), '2026-12-04 上市有 1 筆鉅額交易，合計 8.613億元；金額最大的是台積電 8.613億元。上櫃還沒有資料。')
-assert.equal(blockTradesAnswer({ tradeDate: '2026-12-07', coverage: both, items: [] }), '2026-12-07 上市櫃都沒有鉅額交易。')
-assert.equal(blockTradesAnswer({ tradeDate: '2026-12-07', coverage: { sii: null, otc: '2026-12-07' }, items: [] }), '2026-12-07 上櫃沒有鉅額交易。上市還沒有資料。')
-assert.equal(blockTradesAnswer({ tradeDate: null, coverage: { sii: null, otc: null }, items: [] }), '目前還沒有鉅額交易的資料。')
+assert.equal(blockTradesAnswer({ tradeDate: '2026-12-04', coverage: { sii: '2026-12-04', otc: null }, entries: trades.slice(0, 1) }), '2026-12-04 上市有 1 筆鉅額交易，合計 8.613億元；金額最大的是台積電 8.613億元。上櫃還沒有資料。')
+assert.equal(blockTradesAnswer({ tradeDate: '2026-12-07', coverage: both, entries: [] }), '2026-12-07 上市櫃都沒有鉅額交易。')
+assert.equal(blockTradesAnswer({ tradeDate: '2026-12-07', coverage: { sii: null, otc: '2026-12-07' }, entries: [] }), '2026-12-07 上櫃沒有鉅額交易。上市還沒有資料。')
+assert.equal(blockTradesAnswer({ tradeDate: null, coverage: { sii: null, otc: null }, entries: [] }), '目前還沒有鉅額交易的資料。')
 // 沒有簡稱的寫代號；兩所都收完、那天有一所沒有鉅額交易就寫 0 筆
-assert.equal(blockTradesAnswer({ tradeDate: '2026-12-04', coverage: both, items: [trade('1234', null, 'otc', 20000000)] }), '2026-12-04 有上市 0 筆、上櫃 1 筆鉅額交易，合計 2,000萬元；金額最大的是1234 2,000萬元。')
+assert.equal(blockTradesAnswer({ tradeDate: '2026-12-04', coverage: both, entries: [trade('1234', null, 'otc', 20000000)] }), '2026-12-04 有上市 0 筆、上櫃 1 筆鉅額交易，合計 2,000萬元；金額最大的是1234 2,000萬元。')
 // 注意股票的原因照款拆開（DEV 2026-12-22 的真資料：大銀微系統 4576）；拆不乾淨就整段照列
 assert.deepEqual(attentionReasons('最近六個營業日累積收盤價漲幅達31.71%。且12月21日之成交量為最近六十個營業日日平均成交量之5.83倍﹝第三款﹞。且12月21日之週轉率為14.57%﹝第四款﹞。12月21日之本益比為64.52，且股價淨值比為8.21﹝第六款﹞。'), [
   { clause: '第三款', text: '最近六個營業日累積收盤價漲幅達31.71%。且12月21日之成交量為最近六十個營業日日平均成交量之5.83倍' },

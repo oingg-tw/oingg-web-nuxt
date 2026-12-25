@@ -547,7 +547,7 @@ async function runMarketList(definition: RankPageDefinition): Promise<RankingPag
   const spec = definition.marketList!
   type ListRow = Record<string, unknown> & { rank: number; symbol: string }
   const response = await businessFetch<Record<string, unknown>>(spec.path, { query: spec.query })
-  const raw = (response[spec.rowsKey] as ListRow[] | undefined) ?? []
+  const raw = (response.entries as ListRow[] | undefined) ?? []
   // 每天排的清單寫交易日（上游只用兩個市場都有的最近一天排，數據中台 2026-12-23，整張同一天）；每月的寫在 asOf（月份）
   const date = typeof response[spec.dateKey] === 'string' ? response[spec.dateKey] as string : null
   const rows: RankingRow[] = raw

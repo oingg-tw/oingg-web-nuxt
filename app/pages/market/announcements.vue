@@ -5,12 +5,12 @@ import type { MaterialAnnouncement } from '#shared/types/material-announcements'
 // 50 則，依發言時間新到舊，清單同個股重大訊息頁（SharedAnnouncementList），每則多寫公司名稱、全文底下連到那家公司的重大訊息頁
 type MarketAnnouncement = Omit<MaterialAnnouncement, 'market'> & { symbol: string; companyName: string | null }
 
-const { data, error, refresh } = await useFetch<{ items: MarketAnnouncement[] }>('/api/cached/market/material-announcements', { query: { limit: MARKET_LIST_LIMIT }, key: 'market-material-announcements' })
+const { data, error, refresh } = await useFetch<{ entries: MarketAnnouncement[] }>('/api/cached/market/material-announcements', { query: { limit: MARKET_LIST_LIMIT }, key: 'market-material-announcements' })
 watchLoadFailure('market-material-announcements', () => error.value, refresh)
 
 const today = useState('taipei-today', () => holdingsTaipeiDate())
-const groups = computed(() => announcementGroups(data.value?.items ?? [], today.value))
-const count = computed(() => data.value?.items.length ?? 0)
+const groups = computed(() => announcementGroups(data.value?.entries ?? [], today.value))
+const count = computed(() => data.value?.entries.length ?? 0)
 const answer = computed(() => {
   const first = groups.value[0]
   const latest = first?.items[0]

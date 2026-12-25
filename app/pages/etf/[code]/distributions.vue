@@ -6,7 +6,7 @@
 const etfData = await useEtf()
 const { code, data, num, text, shortName } = etfData
 
-const events = computed(() => [...(data.value?.distributions?.events ?? [])].sort((a, b) => b.exDividendDate.localeCompare(a.exDividendDate)))
+const events = computed(() => [...(data.value?.distributions?.entries ?? [])].sort((a, b) => b.exDividendDate.localeCompare(a.exDividendDate)))
 
 const answer = computed(() => {
   if (!events.value.length) return text('distributionFrequency') === '不分配' ? '這檔 ETF 不配息，收益留在基金裡、反映在淨值上。' : '目前沒有這檔 ETF 的配息紀錄。'

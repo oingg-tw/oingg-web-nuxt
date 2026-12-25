@@ -7,7 +7,7 @@ import type { BlockTrade, BlockTrades } from '~/utils/market-alerts'
 const { data, error, refresh } = await useFetch<BlockTrades>('/api/cached/market/block-trades', { key: 'market-block-trades' })
 watchLoadFailure('market-block-trades', () => error.value, refresh)
 
-const items = computed(() => data.value?.items ?? [])
+const items = computed(() => data.value?.entries ?? [])
 const answer = computed(() => (data.value ? blockTradesAnswer(data.value) : ''))
 // 名稱底下一行寫「代號・交易別」，同持股表名稱格的「代號・類別」：五欄在 375 要左右捲。手機再收起張數（app-wide-only，同產業殖利率頁的
 // 區間欄；張數＝成交金額÷成交價），留股票、成交價、成交金額三欄，375 放得下、320 照全站表格左右捲。沒有簡稱的第一行是代號、第二行不重複

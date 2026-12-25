@@ -40,7 +40,7 @@ export interface GuaranteeRow {
 
 export interface EndorsementsGuarantees extends NotePeriod {
   totals: ExposureTotals
-  rows: GuaranteeRow[]
+  entries: GuaranteeRow[]
 }
 
 export interface LoanRow {
@@ -63,7 +63,7 @@ export interface LoanRow {
 
 export interface LoansToOthers extends NotePeriod {
   totals: ExposureTotals & { externalRelatedPartyEndingBalance: number | null; externalRelatedPartyEndingBalanceToEquity: number | null }
-  rows: LoanRow[]
+  entries: LoanRow[]
 }
 
 export interface RelatedPartyRow {
@@ -79,7 +79,7 @@ export interface RelatedPartyRow {
 }
 
 export interface RelatedPartyTransactions extends NotePeriod {
-  rows: RelatedPartyRow[]
+  entries: RelatedPartyRow[]
 }
 
 type Money = (thousand: number) => string
@@ -132,7 +132,7 @@ export function exposureOrder<T extends { intraGroup: boolean | null; endingBala
 export function guaranteeAnswer(note: EndorsementsGuarantees, money: Money): string | null {
   const period = notePeriodLabel(note)
   if (!period) return null
-  if (!note.rows.length) return `${period} 財報附註沒有列出背書保證。`
+  if (!note.entries.length) return `${period} 財報附註沒有列出背書保證。`
   const external = note.totals.externalEndingBalance ?? 0
   const internal = (note.totals.endingBalance ?? 0) - external
   if (!external) return `${period} 只替集團內的公司背書保證，共 ${money(internal)}。`
@@ -143,7 +143,7 @@ export function guaranteeAnswer(note: EndorsementsGuarantees, money: Money): str
 export function loanAnswer(note: LoansToOthers, money: Money): string | null {
   const period = notePeriodLabel(note)
   if (!period) return null
-  if (!note.rows.length) return `${period} 財報附註沒有列出資金貸與。`
+  if (!note.entries.length) return `${period} 財報附註沒有列出資金貸與。`
   const external = note.totals.externalEndingBalance ?? 0
   const internal = (note.totals.endingBalance ?? 0) - external
   if (!external) return `${period} 只借給集團內的公司，資金貸與餘額共 ${money(internal)}。`
@@ -157,13 +157,13 @@ export function loanAnswer(note: LoansToOthers, money: Money): string | null {
 export function relatedPartyAnswer(note: RelatedPartyTransactions, sales: number | null, purchases: number | null): string | null {
   const period = notePeriodLabel(note)
   if (!period) return null
-  if (!note.rows.length) return `${period} 財報附註沒有列出關係人交易。`
+  if (!note.entries.length) return `${period} 財報附註沒有列出關係人交易。`
   const clauses = [sales === null ? null : `向關係人銷貨占營收 ${percentText(sales)}`, purchases === null ? null : `向關係人進貨占營業成本 ${percentText(purchases)}`].filter(Boolean)
-  return clauses.length ? `${period}（單季）${clauses.join('，')}。` : `${period} 財報附註列了 ${note.rows.length} 筆關係人交易。`
+  return clauses.length ? `${period}（單季）${clauses.join('，')}。` : `${period} 財報附註列了 ${note.entries.length} 筆關係人交易。`
 }
 
 // 表格的兩欄：有單季數字就列本季與去年同季；年報（第 4 季）只有全年，整張表都沒有單季時改列年初至今
 export function relatedPartyColumns(note: RelatedPartyTransactions): { ytd: boolean; labels: [string, string] } {
-  if (note.rows.some(row => row.amountQuarter !== null || row.amountPriorYearQuarter !== null)) return { ytd: false, labels: ['本季', '去年同季'] }
+  if (note.entries.some(row => row.amountQuarter !== null || row.amountPriorYearQuarter !== null)) return { ytd: false, labels: ['本季', '去年同季'] }
   return { ytd: true, labels: note.fiscalQuarter === 4 ? ['全年', '去年全年'] : ['年初至今', '去年同期'] }
 }

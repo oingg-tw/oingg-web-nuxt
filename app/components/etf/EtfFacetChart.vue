@@ -20,7 +20,7 @@ function nextMonth(month: string): string {
   return value === 12 ? `${year + 1}-01` : `${year}-${String(value + 1).padStart(2, '0')}`
 }
 
-const events = computed(() => [...(props.data.distributions?.events ?? [])].sort((a, b) => a.exDividendDate.localeCompare(b.exDividendDate)))
+const events = computed(() => [...(props.data.distributions?.entries ?? [])].sort((a, b) => a.exDividendDate.localeCompare(b.exDividendDate)))
 const composed = computed(() => events.value.filter(event => hasEtfComposition(event.composition)))
 
 // ---- 折線／柱狀（StockMultiSeriesLineChart）----

@@ -6,7 +6,7 @@ import type { AttentionStock, DisposedStock } from '~/utils/market-alerts'
 // 上市、上櫃各讀一份（見 mergeMarkets）
 const readMarkets = <T>(path: string) => useAsyncData(`market-${path}`, () => Promise.all(ALERT_MARKETS.map(async market => ({
   market,
-  items: (await $fetch<{ items: T[] }>(`/api/cached/market/${path}`, { query: { limit: MARKET_LIST_LIMIT, market } })).items
+  items: (await $fetch<{ entries: T[] }>(`/api/cached/market/${path}`, { query: { limit: MARKET_LIST_LIMIT, market } })).entries
 }))))
 const [disposed, attention] = await Promise.all([readMarkets<DisposedStock>('disposed-stocks'), readMarkets<AttentionStock>('attention-stocks')])
 watchLoadFailure('market-disposed-stocks', () => disposed.error.value, disposed.refresh)

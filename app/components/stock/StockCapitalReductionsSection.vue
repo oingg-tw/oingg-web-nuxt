@@ -5,13 +5,13 @@ import type { CapitalReduction } from '~/utils/capital-reductions'
 // 換發股數、基準日與停止買賣起訖寫在那一列底下（手機放得下五欄）
 const props = defineProps<{ code: string; shortName: string }>()
 
-const { data, error, refresh } = await useFetch<{ events: CapitalReduction[] }>(() => `/api/cached/stocks/${props.code}/capital-reductions`, {
+const { data, error, refresh } = await useFetch<{ entries: CapitalReduction[] }>(() => `/api/cached/stocks/${props.code}/capital-reductions`, {
   query: { includeUpcoming: 'true' },
   key: () => `stock-capital-reductions-${props.code}`,
   watch: [() => props.code]
 })
 watchLoadFailure(() => `stock-capital-reductions:${props.code}`, () => (error.value?.statusCode === 404 ? null : error.value), refresh)
-const events = computed(() => [...(data.value?.events ?? [])].sort((a, b) => b.firstAnnouncedOn.localeCompare(a.firstAnnouncedOn)))
+const events = computed(() => [...(data.value?.entries ?? [])].sort((a, b) => b.firstAnnouncedOn.localeCompare(a.firstAnnouncedOn)))
 // 讀不到時不答（彈窗會重讀），免得寫成「查不到減資紀錄」
 const answer = computed(() => (error.value && error.value.statusCode !== 404 ? '' : reductionAnswer(events.value, props.shortName)))
 </script>

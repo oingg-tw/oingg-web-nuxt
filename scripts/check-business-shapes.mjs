@@ -38,13 +38,12 @@ assert.deepEqual(metricsCatalogFromBusiness(catalog), {
   categories: [{ key: 'profitability', name: '獲利能力', sort: 1, metrics: [{ key: 'roe', path: 'roe', name: 'ROE', unit: '%', fields: [{ key: 'TTM', name: 'TTM', period: 'TTM', unit: '%' }] }] }]
 })
 
-// 錯誤（app/utils/business-error.ts、holdings-model.ts）：上游的說明不進提示也不解析（2026-12-25），只看代碼與各自的欄位。超賣暫時兩種都收：
-// 有 tradeDate、heldQuantity 讀欄位，還沒有的時候從英文說明讀，都沒有就只說超過
+// 錯誤（app/utils/business-error.ts、holdings-model.ts）：上游的說明不進提示也不解析（2026-12-25），只看代碼與各自的欄位。超賣讀
+// tradeDate、heldQuantity，沒有就只說超過
 const problem = (status, detail, code, extra = {}) => ({ statusCode: status, data: { type: `tag:oingg.com,2026:${code}`, title: 'Bad Gateway', status, detail, code, ...extra } })
-assert.equal(oversoldMessage(problem(409, '賣出超過當時持有', 'ledger_oversold', { tradeDate: '2026-10-05', heldQuantity: 1300 })), '這筆賣出會超過當時持有的股數：2026-10-05 當時持有 1,300 股。')
-assert.equal(oversoldMessage(problem(409, 'Selling 500 shares of "2330" on 2026-10-05 would exceed the 300 you hold at that point', 'ledger_oversold')), '這筆賣出會超過當時持有的股數：2026-10-05 當時持有 300 股。')
-assert.equal(oversoldMessage(problem(409, '賣出超過當時持有', 'ledger_oversold')), '這筆賣出會超過當時持有的股數。')
-assert.equal(businessErrorCode(problem(409, '', 'LEDGER_OVERSOLD')), 'ledger_oversold')
+assert.equal(oversoldMessage(problem(400, '賣出超過當時持有', 'ledger_oversold', { tradeDate: '2026-10-05', heldQuantity: 1300 })), '這筆賣出會超過當時持有的股數：2026-10-05 當時持有 1,300 股。')
+assert.equal(oversoldMessage(problem(400, '賣出超過當時持有', 'ledger_oversold')), '這筆賣出會超過當時持有的股數。')
+assert.equal(businessErrorCode(problem(400, '', 'LEDGER_OVERSOLD')), 'ledger_oversold')
 // 沒有回應內容的失敗（斷線、不是物件的錯誤）不丟例外
 for (const failure of [new Error('fetch failed'), { data: 'Bad Gateway' }, 'x', null, undefined]) {
   assert.equal(businessErrorCode(failure), null)

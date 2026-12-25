@@ -80,13 +80,13 @@ export interface BlockTrade {
 export interface BlockTrades {
   tradeDate: string | null
   coverage: Record<(typeof ALERT_MARKETS)[number], string | null>
-  items: BlockTrade[]
+  entries: BlockTrade[]
 }
 export const BLOCK_TRADE_TYPES: Record<string, string> = { paired: '配對交易', non_paired: '逐筆交易' }
 const MARKET_NAMES = { sii: '上市', otc: '上櫃' } as const
 
 // 「上櫃那天沒有鉅額交易」不用說明；「上櫃還沒開始收」要寫出來，讀者才不會以為上櫃沒有成交
-export function blockTradesAnswer({ tradeDate, coverage, items }: BlockTrades): string {
+export function blockTradesAnswer({ tradeDate, coverage, entries: items }: BlockTrades): string {
   if (!tradeDate) return '目前還沒有鉅額交易的資料。'
   const covered = ALERT_MARKETS.filter(market => coverage[market])
   const missing = ALERT_MARKETS.filter(market => !coverage[market]).map(market => `${MARKET_NAMES[market]}還沒有資料。`).join('')

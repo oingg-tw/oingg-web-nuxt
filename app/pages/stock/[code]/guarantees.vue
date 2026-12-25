@@ -41,13 +41,13 @@ const relatedText = computed(() => {
   const entry = entries.value.find(item => item.fiscalYear === value.fiscalYear && item.fiscalQuarter === value.fiscalQuarter)
   return relatedPartyAnswer(value, entry?.values.relatedPartySalesToRevenue?.value ?? null, entry?.values.relatedPartyPurchasesToCostOfRevenue?.value ?? null)
 })
-const hasRows = computed(() => !!(guarantees.value?.rows.length || loans.value?.rows.length || related.value?.rows.length))
+const hasRows = computed(() => !!(guarantees.value?.entries.length || loans.value?.entries.length || related.value?.entries.length))
 const emptyAnswer = computed(() => (financial.value
   ? `${stockShortName.value}屬金融保險業，背書保證、資金貸與與關係人交易的比率不適用。`
   : `目前沒有${stockShortName.value}的背書保證與資金貸與資料。`))
 
-const guaranteeRows = computed(() => exposureOrder(guarantees.value?.rows ?? []))
-const loanRows = computed(() => exposureOrder(loans.value?.rows ?? []))
+const guaranteeRows = computed(() => exposureOrder(guarantees.value?.entries ?? []))
+const loanRows = computed(() => exposureOrder(loans.value?.entries ?? []))
 const externalCount = (rows: { intraGroup: boolean | null }[]) => rows.filter(row => row.intraGroup !== true).length
 const severalEndorsers = computed(() => hasSeveral(guaranteeRows.value.map(row => row.endorser)))
 const severalLenders = computed(() => hasSeveral(loanRows.value.map(row => row.lender)))
@@ -180,7 +180,7 @@ const GUIDE = [
         </template>
       </StockQuestionSection>
       <StockQuestionSection v-if="relatedText && related" id="stock-guarantees-related" :question="`${stockShortName}跟關係人交易有多大？`" :answer="relatedText">
-        <SharedTable v-if="related.rows.length && relatedColumns" :label="`${stockShortName} ${notePeriodLabel(related)}的關係人交易`">
+        <SharedTable v-if="related.entries.length && relatedColumns" :label="`${stockShortName} ${notePeriodLabel(related)}的關係人交易`">
           <thead>
             <tr>
               <th scope="col">科目</th>
@@ -189,7 +189,7 @@ const GUIDE = [
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(row, index) in related.rows" :key="index">
+            <tr v-for="(row, index) in related.entries" :key="index">
               <th scope="row" class="seo-table__text">{{ row.account ?? '－' }}</th>
               <td class="seo-table__text">{{ row.category ?? '－' }}</td>
               <td class="seo-table__num">{{ amount(relatedColumns.ytd ? row.amountYtd : row.amountQuarter) }}</td>

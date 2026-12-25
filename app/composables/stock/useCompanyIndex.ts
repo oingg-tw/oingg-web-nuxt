@@ -80,7 +80,7 @@ const LEFT_VERBS: Record<string, string> = { sii: '下市', otc: '下櫃', rotc:
 // type 跟 /securities 同一欄（2026-12-24，數據中台要把下市的 ETF 也放進來，讀者先行）：沒有這欄的都是公司。ETF 的下市日可能是 null（兩所沒有公布）
 type DepartedSecurity = { symbol: string; companyName: string | null; market: string; delistingDate: string | null; type?: string }
 async function fetchDeparted(): Promise<DepartedSecurity[]> {
-  return (await apiFetch<{ companies: DepartedSecurity[] }>('/stocks/delisted', { baseURL: BUSINESS_CACHED_BASE })).companies
+  return (await apiFetch<{ entries: DepartedSecurity[] }>('/stocks/delisted', { baseURL: BUSINESS_CACHED_BASE })).entries
 }
 // 個股頁（/stock/{code}）只認公司
 export async function fetchDepartedCompanies(): Promise<DepartedSecurity[]> {
