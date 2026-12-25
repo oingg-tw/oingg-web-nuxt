@@ -285,6 +285,12 @@ function cjkLength(text: string): number {
 // group, is the first Q-only metric page — the bug did not exist before it because every entry in
 // METRIC_PAGES until then was TTM.
 const hasTrailingFigure = computed(() => metricPage.timeframe === 'TTM' && latest.value !== null)
+// 答句與描述接在單季後面的那一句；近四季沒有數字時說為什麼，不寫成「為 無法計算」（nullAnswer 是整句都沒有數字的）
+const trailingClause = computed(() => {
+  if (!hasTrailingFigure.value) return null
+  const point = latest.value?.point
+  return point && point.value === null ? `近四季${nullReasonBrief(point.nullReason)}` : `近四季${valueTopic.value}為 ${latestValueText.value}`
+})
 
 const titleKeywords = computed(() => {
   // 河流圖頁跟著答句（「要連動網頁title」）：最後一點的數字與日期，超過字數就用固定片語
@@ -298,7 +304,7 @@ const titleKeywords = computed(() => {
   if (!q || metricPage.valueTopic || zeroNotListed.value) return metricPage.titleKeywords
   const quarterly = `${q.fiscalYear}年第${q.fiscalQuarter}季${windowLabel.value ?? ''}${valueTopic.value}為 ${valueTextOf(q.value)}`
   const prefix = cjkLength(`${stockShortName.value} ${code.value} `)
-  if (!hasTrailingFigure.value) return prefix + cjkLength(quarterly) + TITLE_BRAND_COST <= TITLE_BUDGET ? quarterly : metricPage.titleKeywords
+  if (latest.value?.point?.value == null || !hasTrailingFigure.value) return prefix + cjkLength(quarterly) + TITLE_BRAND_COST <= TITLE_BUDGET ? quarterly : metricPage.titleKeywords
   const full = `${quarterly}，近四季 ${latestValueText.value}`
   return prefix + cjkLength(full) + TITLE_BRAND_COST <= TITLE_BUDGET ? full : quarterly
 })
@@ -331,7 +337,7 @@ const valueAnswer = computed(() => {
     return joinClauses([
       quarterlyLead.value,
       q.growth !== null ? yearAgoClause(q.value, q.prior, fixedRateText(q.growth), valueTextOf) : null,
-      hasTrailingFigure.value ? `近四季${valueTopic.value}為 ${latestValueText.value}` : null,
+      trailingClause.value,
       latest.value.point?.knowledgeDate ? `財報公告日 ${latest.value.point.knowledgeDate}` : null
     ])
   }
@@ -363,7 +369,7 @@ const description = computed(() => {
     : notApplicableAnswer.value
     ? notApplicableAnswer.value
     : quarterlyLead.value
-    ? joinClauses([quarterlyLead.value, hasTrailingFigure.value ? `近四季${valueTopic.value}為 ${latestValueText.value}` : null])
+    ? joinClauses([quarterlyLead.value, trailingClause.value])
     : nullAnswer.value
     ? nullAnswer.value
     : joinClauses([

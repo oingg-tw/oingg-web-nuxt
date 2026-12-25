@@ -174,6 +174,12 @@ export function nonPositiveBaseAnswer(subject: string, period: string, topic: st
   return base ? `${subject}${base(period)}，所以沒有${topic}。` : null
 }
 
+// 同一句話裡單季有數字、近四季沒有：接在後面的短寫法，「無法計算（前後財報的編法不一致）」，原因只取第一段（2026-12-25，10 家金控 2026 年的近四季）
+export function nullReasonBrief(nullReason: string | null | undefined): string {
+  const reason = nullReason ? NULL_REASON_LABELS[nullReason]?.split(/[（，]/)[0] : undefined
+  return `${nullReasonShortText(nullReason)}${reason ? `（${reason}）` : ''}`
+}
+
 export function nullValueAnswer(subject: string, period: string, topic: string, nullReason: string | null | undefined): string | null {
   const reason = nullReason ? NULL_REASON_LABELS[nullReason] : undefined
   if (!reason) return null

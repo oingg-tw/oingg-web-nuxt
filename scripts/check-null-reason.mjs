@@ -2,7 +2,7 @@
 // 近四季跨到只申報半年報那一年時提示框寫的原因，與頭尾修掉、中間留著
 // Run: node scripts/check-null-reason.mjs
 import assert from 'node:assert/strict'
-import { NULL_REASON_LABELS, mergedPeriodNotesText, nonPositiveBaseAnswer, nullReasonShortText, nullValueAnswer, periodNotesText, periodNoteText, semiannualWindowNote, screenerNullText } from '../app/utils/metric-null-reason.ts'
+import { NULL_REASON_LABELS, mergedPeriodNotesText, nonPositiveBaseAnswer, nullReasonBrief, nullReasonShortText, nullValueAnswer, periodNotesText, periodNoteText, semiannualWindowNote, screenerNullText } from '../app/utils/metric-null-reason.ts'
 import { historyTableText, metricCellText, trimEmptyEnds, undisclosedQuarter } from '../app/utils/metric-history-points.ts'
 import { withPeriodFacts } from '../shared/utils/metrics-history.ts'
 
@@ -210,4 +210,5 @@ assert.equal(span('2021 Q4', '2026 Q3'), '共 14 個年度，涵蓋 2021 Q4 至 
 // 數到資料起點的寫「以上」；單位在欄名上的格子空一格（2026-12-25）
 Object.assign(globalThis, { formatSignificantDigits: (await import('../shared/utils/number-format.ts')).formatSignificantDigits })
 assert.deepEqual([metricCellText({ value: 13, nullReason: null, isLowerBound: true }, '年'), metricCellText({ value: 13, nullReason: null, isLowerBound: true }, ''), metricCellText({ value: 12, nullReason: null }, '年')], ['13年以上', '13 以上', '12年'])
+assert.deepEqual(['reporting_basis_changed', 'not_applicable_industry', 'zero_or_negative_denominator', null].map(nullReasonBrief), ['無法計算（前後財報的編法不一致）', '不適用（依產業或財報格式）', '無法計算（分母為零或負值）', nullReasonShortText(null)])
 console.log('check-null-reason: ok')
