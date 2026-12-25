@@ -60,9 +60,10 @@ export function scaleHistory<T extends { entries: MetricsHistoryEntry[] } | null
 // Reuses the labels and the title-attribute convention StockHistoricalStatisticsTable already
 // uses（app/utils/metric-null-reason.ts）rather than inventing another wording: 不適用 for the industry case, 無法計算 for the rest, with the specific reason in
 // the cell's own title. Only「no record at all」still reads 尚無資料.
-export function metricCellText(point: { value: number | null; nullReason: string | null } | null | undefined, unit: string): string {
+// isLowerBound：數到資料起點，寫「13年以上」；單位寫在欄名上的格子（unit 是空的）寫「13 以上」
+export function metricCellText(point: { value: number | null; nullReason: string | null; isLowerBound?: boolean } | null | undefined, unit: string): string {
   if (!point) return '尚無資料'
-  if (point.value !== null) return `${formatSignificantDigits(point.value, 4)}${unit}`
+  if (point.value !== null) return `${formatSignificantDigits(point.value, 4)}${unit}${point.isLowerBound ? `${unit ? '' : ' '}以上` : ''}`
   return nullReasonShortText(point.nullReason)
 }
 

@@ -35,6 +35,8 @@ export interface MetricsHistoryPoint {
   nullReason: string | null
   knowledgeDate: string
   knowledgeDateIsFallback: boolean
+  // 數到資料起點或定義的上限，實際可能更多（連續獲利、連續配息年數等四支，2026-12-25）：數字後面寫「以上」。只有 true 時才有
+  isLowerBound?: boolean
   notes?: PeriodNote[]
   // 金控的逾期放款比率、備抵呆帳覆蓋率是旗下哪幾家銀行的數字（數據中台 b839dcc，只有這兩支有）；純銀行是 []
   bankNames?: string[]

@@ -15,7 +15,7 @@ const cht = {
   'liveCashDividendYield.EOD': cell(3.01),
   'liveDividendPerShare.EOD': cell(5.2),
   'dividendDistributionCount.TTM': cell(1, { fiscalYear: 2026 }),
-  'consecutiveDividendYears.FY': cell(13, { fiscalYear: 2025 }),
+  'consecutiveDividendYears.FY': cell(13, { fiscalYear: 2025, isLowerBound: true }),
   'dividendPayoutRatio.FY': cell(104.21, { fiscalYear: 2025 }),
   'dividendCoverageRatio.5Y_FY': cell(1.21, { fiscalYear: 2025 }),
   'dividendGrowthRate.5Y_FY': cell(3.85, { fiscalYear: 2025 }),

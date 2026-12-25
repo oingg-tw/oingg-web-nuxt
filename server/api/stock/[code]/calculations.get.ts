@@ -20,7 +20,7 @@ const cachedCalculations = defineCachedFunction(
       const lead = values[field(item.code, item.timeframe)]!
       return [{
         code: item.code, timeframe: item.timeframe, label: item.label ?? name, unit, ...(options ? { options } : {}),
-        values: cells.map(cell => cell!.value!), leadValue: lead.value!,
+        values: cells.map(cell => cell!.value!), leadValue: lead.value!, ...(lead.isLowerBound ? { isLowerBound: true } : {}),
         fiscalYear: lead.fiscalYear ?? null, fiscalQuarter: lead.fiscalQuarter ?? null, yearMonth: lead.yearMonth ?? null
       }]
     })

@@ -178,7 +178,7 @@ function buildFacts(input: StockDigestInput): StockDigestFact[] {
       const label = metricDisplayName(located.metric)
       // 年度不加期別字（摘要句裡的年度數字自己帶年份）
       const periodLabel = group.timeframe === 'FY' ? null : timeframeLabel(group.timeframe)
-      const valueText = formatDigestValue(point.value, located.metric.unit)
+      const valueText = `${formatDigestValue(point.value, located.metric.unit)}${point.isLowerBound ? '以上' : ''}`
       facts.push({
         code,
         category,

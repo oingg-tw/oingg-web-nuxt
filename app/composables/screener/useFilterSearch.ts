@@ -36,6 +36,8 @@ export interface ScreenerFieldValue {
   fiscalYear?: number | null
   fiscalQuarter?: number | null
   yearMonth?: string | null
+  // 數到資料起點或定義的上限，實際可能更多（連續獲利、連續配息年數等四支，2026-12-25）：數字後面寫「以上」。只有 true 時才有
+  isLowerBound?: boolean
 }
 
 // 多值的格子（除權息月份）：上游原本寫成「7、8」，數據中台 2026-11-03 起改送整數陣列 [7, 8]。站內照舊連成「、」的文字（同 ETF、

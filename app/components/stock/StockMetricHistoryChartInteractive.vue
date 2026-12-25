@@ -160,6 +160,7 @@ const allPoints = computed(() => {
         value: point?.value == null ? null : point.value * (props.scale ?? 1),
         nullReason: point?.nullReason ?? null,
         // 這一期的說明（2026-11-21）：柱狀圖與堆疊圖的提示框接在數字下面
+        isLowerBound: point?.isLowerBound,
         remark: periodNotesText([point, ...(unsplit ? partCodes.map(code => entry.values[code]) : [])], unsplit)
           + (undetailedNames.length ? `這一期的財報沒有揭露${undetailedNames.join('、')}的明細，圖上是合計。` : '') || undefined,
         parts

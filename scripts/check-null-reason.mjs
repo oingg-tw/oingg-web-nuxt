@@ -3,7 +3,7 @@
 // Run: node scripts/check-null-reason.mjs
 import assert from 'node:assert/strict'
 import { NULL_REASON_LABELS, mergedPeriodNotesText, nonPositiveBaseAnswer, nullReasonShortText, nullValueAnswer, periodNotesText, periodNoteText, semiannualWindowNote, screenerNullText } from '../app/utils/metric-null-reason.ts'
-import { historyTableText, trimEmptyEnds, undisclosedQuarter } from '../app/utils/metric-history-points.ts'
+import { historyTableText, metricCellText, trimEmptyEnds, undisclosedQuarter } from '../app/utils/metric-history-points.ts'
 import { withPeriodFacts } from '../shared/utils/metrics-history.ts'
 
 // 只在半年報揭露的資本適足率：Q1、Q3 沒有值整期拿掉，有值照留；其他指標的空季照舊是缺口
@@ -207,4 +207,7 @@ const span = (from, to) => historyTableText({ shortName: '範例', code: '0000',
 assert.equal(span('2012 年', '2025 年'), '共 14 個年度，涵蓋 2012 年至 2025 年。')
 assert.equal(span('2021 Q4', '2026 Q3'), '共 14 個年度，涵蓋 2021 Q4 至 2026 Q3。')
 
+// 數到資料起點的寫「以上」；單位在欄名上的格子空一格（2026-12-25）
+Object.assign(globalThis, { formatSignificantDigits: (await import('../shared/utils/number-format.ts')).formatSignificantDigits })
+assert.deepEqual([metricCellText({ value: 13, nullReason: null, isLowerBound: true }, '年'), metricCellText({ value: 13, nullReason: null, isLowerBound: true }, ''), metricCellText({ value: 12, nullReason: null }, '年')], ['13年以上', '13 以上', '12年'])
 console.log('check-null-reason: ok')

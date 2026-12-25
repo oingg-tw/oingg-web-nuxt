@@ -161,7 +161,9 @@ function formatValue(column: ScreenerResultTableColumn, row: ScreenerResultRow):
   if (shortfall) return shortfall
   // 上面的理由（市值有效數字、千分位、其他數字不截位）的實作在 app/utils/screener-value.ts，觀察清單共用
   const located = locateFieldInSchema(props.categories, column.field)
-  return formatScreenerValue(raw, located?.field.unit, column.field, located?.metric.options)
+  const text = formatScreenerValue(raw, located?.field.unit, column.field, located?.metric.options)
+  // 數到資料起點的（連續獲利年數…）：格子平常只寫數字，這一格寫「13 年以上」
+  return cell?.isLowerBound ? `${text} ${located?.field.unit ?? ''}以上` : text
 }
 
 // 河道位置的格子（2026-10-21，使用者：「淨值比河道位置 要上色 破頂 要用紅色 破底要用綠色 比照 河流圖顏色」「剛才說的是篩選的欄位值的

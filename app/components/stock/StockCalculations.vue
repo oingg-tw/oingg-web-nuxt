@@ -15,7 +15,7 @@ const question = computed(() => (findMetricPage(props.slug) ? `跟${props.topic}
 function valueText(row: StockCalculation): string {
   const text = row.values.map(value => formatScreenerValue(value, row.unit, `${row.code}.${row.timeframe}`, row.options)).join('、')
   const unit = row.options || row.unit === '%' || row.unit === '分' ? '' : (row.unit ?? '').replace('千元', '元')
-  return unit ? `${text}${/\d$/.test(text) ? ' ' : ''}${unit}` : text
+  return `${unit ? `${text}${/\d$/.test(text) ? ' ' : ''}${unit}` : text}${row.isLowerBound ? '以上' : ''}`
 }
 // 「52 週」的名稱已經說了多久，不再接（1年）
 const nameText = (row: StockCalculation) => (/^\d+Y_/.test(row.timeframe) && !row.label.includes('52 週') ? `${row.label}（${timeframeLabel(row.timeframe)}）` : row.label)
