@@ -118,6 +118,19 @@ export const cachedNotApplicable = defineCachedFunction(
   { name: 'stock-not-applicable-v3', getKey: (symbol: string) => symbol, ...swrCache(TTL_FUNDAMENTALS, TTL_STATIC) }
 )
 
+// 指標總覽每一類最後的「其他指標」（2026-12-25）：照型錄自動開的一百多頁裡，這家公司有的那些。/screener/values 一趟問完（約 1.4 秒），不逐支讀歷史
+export const cachedMoreMetrics = defineCachedFunction(
+  async (symbol: string): Promise<MoreMetricGroup[]> => {
+    const metrics = moreMetricsOf((await getMetricsCatalog()).categories as MoreCatalogCategory[])
+    const response = await businessFetch<{ entries: { values: Parameters<typeof moreMetricGroups>[1] }[] }>('/screener/values', {
+      method: 'POST',
+      body: { symbols: [symbol], columns: metrics.map(({ field }) => ({ field })) }
+    })
+    return moreMetricGroups(metrics, response.entries[0]?.values ?? {})
+  },
+  { name: 'stock-more-metrics', getKey: (symbol: string) => symbol, ...swrCache(TTL_FUNDAMENTALS, TTL_STATIC) }
+)
+
 // 產業專屬卡片（2026-11-29，/stock/{code}/metrics 最上面）：數據中台的卡片端點（經業務中台；建材營造只給產業 14、金融只給產業 17，
 // 其他 404）加上型錄指標各自的最新一期，一次讀好。404 是不是那個產業，回 null；其他錯照丟，交給頁面（讀不到就不畫）
 interface LatestMetric { value: number | null, nullReason: string | null, period: string | null, bankNames?: string[] }

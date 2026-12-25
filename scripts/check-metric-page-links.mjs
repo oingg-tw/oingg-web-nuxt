@@ -2,7 +2,7 @@
 // 專頁的 metricCode 要直接對到自己的 slug。Run: node scripts/check-metric-page-links.mjs
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { MERGED_METRIC_SLUGS, METRIC_PAGES, METRIC_PAGE_ALIASES, autoMetricPath, autoMetricSlug, autoMetricTimeframe, drawnMetricCode, findAutoMetric, metricPageSlug, pageCalculations, provenanceTimeframe, quickViewChartOf, stockMetricPath } from '../shared/utils/metric-pages.ts'
+import { MERGED_METRIC_SLUGS, METRIC_PAGES, METRIC_PAGE_ALIASES, autoMetricPath, autoMetricSlug, autoMetricTimeframe, drawnMetricCode, findAutoMetric, metricPageSlug, moreMetricGroups, moreMetricsOf, pageCalculations, provenanceTimeframe, quickViewChartOf, stockMetricPath } from '../shared/utils/metric-pages.ts'
 
 const registry = new Set(METRIC_PAGES.map(page => page.slug))
 for (const [code, slug] of Object.entries(METRIC_PAGE_ALIASES)) {
@@ -43,6 +43,17 @@ assert.equal(autoMetricTimeframe(support('beta', ['1Y_1D', '3Y_1W'])), null)
 for (const code of ['eps', 'groupCapitalAdequacyRatio']) assert.equal(autoMetricTimeframe(support(code, ['TTM', 'Q'])), null)
 assert.deepEqual(findAutoMetric('debt-to-fcf', [support('eps', ['TTM']), support('debtToFcf', ['TTM'])]), { metricCode: 'debtToFcf', timeframe: 'TTM' })
 // 期別跟著格子走：5 年那一欄點進去是 5 年的算法；不認得的期別照預設
+// 指標總覽每一類最後的「其他指標」（2026-12-25）：型錄分類對到六類、多的分類照小標分組；格子連到別頁的不列；
+// 不適用、財報格式沒有、從來沒算過的（值與原因都空）不列，只是這一期算不出來的照列
+const catalogMetric = (key, displayName, period = 'Q') => ({ key, name: key, hasProvenance: true, section: displayName ? { displayName } : null, fields: [{ period }] })
+const more = moreMetricsOf([
+  { key: 'valuation', name: '市場評價', metrics: [catalogMetric('tobinsQ', '淨值類'), catalogMetric('peRatio', '本益比類', 'TTM'), { ...catalogMetric('noProvenance'), hasProvenance: false }] },
+  { key: 'resilience', name: '安全韌性', metrics: [catalogMetric('receivablesOverdueRatio', '償債能力'), ...Array.from({ length: 21 }, (_, index) => catalogMetric(`ratio${index}`, index < 20 ? '資產負債結構' : '金融業專用'))] }
+])
+assert.deepEqual(more[0], { slug: 'tobins-q', name: 'tobinsQ', field: 'tobinsQ.Q', section: 'price', group: '市場評價' })
+assert.equal(more.length, 22)
+const moreCells = { 'tobinsQ.Q': { value: null, nullReason: 'zero_or_negative_denominator' }, 'ratio0.Q': { value: 1 }, 'ratio1.Q': { value: null, nullReason: 'not_applicable_industry' }, 'ratio20.Q': { value: null, nullReason: null } }
+assert.deepEqual(moreMetricGroups(more, moreCells), [{ section: 'price', label: '市場評價', links: [{ slug: 'tobins-q', name: 'tobinsQ' }] }, { section: 'balance', label: '資產負債結構', links: [{ slug: 'ratio0', name: 'ratio0' }] }])
 const cagr = support('revenueCagr', ['3Y_FY', '5Y_FY'])
 assert.equal(autoMetricPath('2330', cagr, '3Y_FY'), '/stock/2330/revenue-cagr')
 assert.equal(autoMetricPath('2330', cagr, '5Y_FY'), '/stock/2330/revenue-cagr?period=5Y_FY')

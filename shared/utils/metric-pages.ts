@@ -309,8 +309,8 @@ export function findMetricPage(slug: string): MetricPageDefinition | null {
 
 // 照型錄自動開的指標頁（2026-12-22，使用者：「甚至如果不知道溯源去哪裡，新開發頁面都要把溯源機制做給用戶」）：型錄 318 支裡 248 支有計算依據，
 // 登記表的頁只放得下 68 支。沒有登記、但有計算依據也有歷史的，用同一個版型（是多少＋圖 → 歷年表 → 怎麼算出來的 → 定義），網址是指標代碼
-// 換成連字號；型錄多一支就多一頁。不進 sitemap 與指標總覽的目錄：從篩選結果的格子、指標總覽的搜尋、相關頁的頁尾進來。
-// 要排進目錄、要收錄的，照舊寫進登記表。伺服器（metric.get.ts）與畫面用同一支判斷
+// 換成連字號；型錄多一支就多一頁。指標總覽列在每一類最後的「其他指標」（moreMetricGroups）；也從篩選結果的格子、指標總覽的搜尋、相關頁的頁尾進來。
+// 要排進目錄正文、要能釘的，照舊寫進登記表。伺服器（metric.get.ts）與畫面用同一支判斷
 export interface CatalogMetricSupport { key: string, timeframes: string[], provenance: boolean }
 const HISTORY_TIMEFRAME = /^(TTM|Q|FY|\d+Y_FY)$/
 export const autoMetricSlug = (metricCode: string) => metricCode.replace(/([a-z\d])([A-Z])/g, '$1-$2').toLowerCase()
@@ -330,6 +330,27 @@ export function autoMetricPath(symbol: string, metric: CatalogMetricSupport, per
   const timeframe = autoMetricTimeframe(metric)
   return timeframe && `/stock/${symbol}/${autoMetricSlug(metric.key)}${period !== timeframe && HISTORY_TIMEFRAME.test(period) ? `?period=${period}` : ''}`
 }
+
+// 指標總覽每一類最後那一列「其他指標」（2026-12-25，使用者選乙；設計 https://claude.ai/artifact/6x3BSzvKavHYZCdGScT3gL #more-metrics）：照型錄自動開的頁，
+// 型錄的分類對到指標總覽的六類。格子連到別頁的不列（那一頁有同一個數字）。項目多的分類再照型錄的小標分組
+const MORE_SECTIONS: Record<string, string> = { valuation: 'price', dividend: 'price', profitability: 'profit', growth: 'profit', quality: 'cash', efficiency: 'cash', resilience: 'balance' }
+const MORE_GROUP_MAX = 20
+export interface MoreMetric { slug: string, name: string, field: string, section: string, group: string }
+export interface MoreCatalogCategory { key: string, name: string, metrics: { key: string, name: string, nameSuffix?: string | null, hasProvenance?: boolean, section?: { displayName: string } | null, fields: { period: string }[] }[] }
+export const moreMetricsOf = (categories: MoreCatalogCategory[]): MoreMetric[] => categories.flatMap((category) => {
+  const metrics = category.metrics.flatMap((metric) => {
+    const slug = autoMetricSlug(metric.key)
+    const timeframe = autoMetricTimeframe({ key: metric.key, timeframes: metric.fields.map(field => field.period), provenance: metric.hasProvenance !== false })
+    return timeframe && (METRIC_PAGE_ALIASES[metric.key] ?? slug) === slug ? [{ slug, name: [metric.nameSuffix, metric.name].filter(Boolean).join(' '), field: `${metric.key}.${timeframe}`, group: metric.section?.displayName }] : []
+  })
+  return metrics.map(({ group, ...metric }) => ({ ...metric, section: MORE_SECTIONS[category.key] ?? 'company', group: metrics.length > MORE_GROUP_MAX && group ? group : category.name }))
+})
+// 這家公司有的才列：不適用、財報格式沒有、從來沒算過（值與原因都是空的：一般公司的銀行科目、製造業的非製造業版 Z 分數）的不列；只是這一期算不出來的照列
+export function moreMetricGroups(metrics: MoreMetric[], values: Record<string, { value: unknown, nullReason?: string | null } | null | undefined>): MoreMetricGroup[] {
+  const has = ({ field }: MoreMetric) => { const cell = values[field]; return cell?.value != null || !!cell?.nullReason && cell.nullReason !== 'not_applicable_industry' && cell.nullReason !== 'not_in_filing_format' }
+  return [...Map.groupBy(metrics.filter(has), metric => `${metric.section}|${metric.group}`).values()].map(links => ({ section: links[0]!.section, label: links[0]!.group, links: links.map(({ slug, name }) => ({ slug, name })) }))
+}
+export interface MoreMetricGroup { section: string, label: string, links: { slug: string, name: string }[] }
 
 // 指標速覽畫哪張圖。river／metric 由指標頁的欄位推出來；其餘是有自己路由檔的頁，各自在 RELATIONSHIP_PAGES 宣告
 export type TechnicalIndicator = 'kd' | 'rsi' | 'macd' | 'mfi' | 'obv'

@@ -365,8 +365,6 @@ export function useFilterSchema() {
 export interface MetricText {
   // 篩選與個股輪廓上顯示的名稱（「近 1 年 綜合股份發行」）
   name?: string
-  // 照型錄自動開頁的（指標總覽的搜尋才列）；目錄裡有的、沒有頁的都沒有
-  autoPage?: boolean
   nameEn?: string
   searchAliases?: string[]
   description?: string | null

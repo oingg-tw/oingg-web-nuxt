@@ -71,14 +71,16 @@ const INDEXABLE_SUFFIXES = ['', '/profile', '/audit-and-funds', '/six-dimensions
 // Falls OPEN (lists everything) if that call fails, deliberately: the worse of the two failure
 // modes is a whole page family silently vanishing from the sitemap over a transient outage, not
 // one noindex URL briefly appearing in it.
-async function indexableMetricPages(): Promise<typeof METRIC_PAGES> {
+async function indexableMetricPages(): Promise<{ slug: string }[]> {
   // 試點公司（代碼 1600 以下）沒有金融股：銀行專屬的頁（bankOnly 或代碼 bank 開頭，同指標總覽的判斷）對它們一律 noindex。
   // 只看 bankOnly 會漏掉每股淨收益：它沒有標 bankOnly，型錄說明一補上就會整排列進來（2026-12-10）
   const bankOnly = new Set(APPLICABILITY_PROBES.filter(probe => probe.bankOnly).map(probe => probe.slug))
   try {
-    const catalog = await getMetricsCatalog() as { categories: { metrics: { key: string; description: string | null }[] }[] }
+    const catalog = await getMetricsCatalog() as unknown as { categories: (MoreCatalogCategory & { metrics: (MoreCatalogCategory['metrics'][number] & { description: string | null })[] })[] }
     const described = new Set(catalog.categories.flatMap(category => category.metrics).filter(metric => metric.description).map(metric => metric.key))
-    return METRIC_PAGES.filter(page => described.has(page.metricCode) && !bankOnly.has(page.slug))
+    const listed = METRIC_PAGES.filter(page => described.has(page.metricCode) && !bankOnly.has(page.slug))
+    // 照型錄自動開的頁（2026-12-25 起指標總覽的 HTML 裡有連結）：金融業專用的不列，同上
+    return [...listed, ...moreMetricsOf(catalog.categories).filter(metric => described.has(metric.field.split('.')[0]!) && metric.group !== '金融業專用' && !metric.slug.startsWith('bank'))]
   } catch (error) {
     logPartialFailure(error)
     return METRIC_PAGES.filter(page => !bankOnly.has(page.slug))

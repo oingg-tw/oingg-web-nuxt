@@ -696,14 +696,11 @@ export const getMetricTexts = defineCachedFunction(
           const text = pickKeys(field, ['description', 'aliases'])
           return Object.keys(text).length ? [[field.key as string, text]] : []
         }))
-        const auto = autoMetricTimeframe({ key: metric.key as string, timeframes: (metric.fields as LooseRecord[]).map(field => field.period as string), provenance: metric.hasProvenance !== false })
         texts[metric.key as string] = {
           ...pickKeys(metric, ['nameEn', 'searchAliases', 'description', 'referenceUrl']),
           ...(Object.keys(fields).length ? { fields } : {}),
           // 篩選與個股輪廓上顯示的名稱（後綴在前）：指標總覽與「加入指標」照它搜得到那一支的頁
-          name: [metric.nameSuffix, metric.name].filter(Boolean).join(' '),
-          // 照型錄自動開頁的（不在指標總覽的目錄裡）
-          ...(auto ? { autoPage: true } : {})
+          name: [metric.nameSuffix, metric.name].filter(Boolean).join(' ')
         }
       }
     }

@@ -63,8 +63,11 @@ const slugOf = navSlug
 // 兆豐金 43 項、台積電 6 項），加上上市櫃別決定的幾頁。等它回來才畫（await），清單不會在載入後縮短；讀不到就全部列，等於改版前
 // 建材營造業與金融保險業的專屬卡片一起讀（2026-11-29，使用者：「做，塞進metrics頁面」）：伺服器把不是那個產業（上游 404）回成 null，
 // 其他公司這一段就不畫；讀不到也不畫，不擋整頁的目錄
-const [{ data: notApplicable }, { data: construction }, { data: financial }] = await Promise.all([
+const [{ data: notApplicable }, { data: moreMetrics }, { data: construction }, { data: financial }] = await Promise.all([
+
   useFetch(() => `/api/stock/${code.value}/not-applicable`, { default: () => [] as string[] }),
+  // 每一類最後的「其他指標」（2026-12-25，使用者選乙）；讀不到就不列，不擋整頁
+  useFetch<MoreMetricGroup[]>(() => `/api/stock/${code.value}/more-metrics`, { default: () => [] }),
   useFetch<ConstructionCard | null>(() => `/api/stock/${code.value}/construction-card`, { default: () => null }),
   useFetch<FinancialCard | null>(() => `/api/stock/${code.value}/financial-card`, { default: () => null })
 ])
@@ -76,6 +79,12 @@ const hiddenLinks = computed(() => STOCK_METRIC_INDEX.flatMap(group => group.chi
 // 6 大類，每一類底下是原本的母項（metricIndexSections，utils/stock-page-nav.ts）
 const sections = computed(() => metricIndexSections(STOCK_METRIC_INDEX, hidden.value))
 const groups = computed(() => sections.value.flatMap(section => section.groups))
+// 目錄正文已經列了的（財報綜合分數那五支也是照型錄自動開的頁）不重複
+const moreGroups = computed(() => moreMetrics.value
+  .map(group => ({ ...group, links: group.links.filter(link => !METRIC_INDEX_BY_SLUG.has(link.slug)) }))
+  .filter(group => group.links.length))
+const moreIn = (section: string) => moreGroups.value.filter(group => group.section === section)
+const countOf = (list: MoreMetricGroup[]) => list.reduce((sum, group) => sum + group.links.length, 0)
 
 // 手機版一次只看一類（2026-12-23，使用者：「指標總覽在手機版的介面看起來髒髒的」，設計待選頁 #metrics-phone 選丙）：原本六類全部攤開，
 // 米白底交錯二十幾次、要滑 16 個螢幕。六類照樣都在 HTML 裡，手機用 CSS 只露出這一類；電腦版不變
@@ -94,7 +103,8 @@ const TELLING_EXAMPLES = ['gross-margin', 'inventory-days', 'current-ratio', 'ca
 const indexAnswer = computed(() => {
   const telling = TELLING_EXAMPLES.flatMap(slug => hiddenLinks.value.filter(link => slugOf(link) === slug))
   const examples = [...new Set([...telling, ...hiddenLinks.value])].slice(0, 2).map(link => link.label).join('、')
-  return `共 ${totalLinks.value} 項，分成 ${sections.value.length} 類。${hiddenLinks.value.length ? `${stockShortName.value}沒有的 ${hiddenLinks.value.length} 項（例如${examples}）不列。` : ''}`
+  const more = countOf(moreGroups.value)
+  return `共 ${totalLinks.value} 項，分成 ${sections.value.length} 類${more ? `，另外 ${more} 項比較細的收在各類最後` : ''}。${hiddenLinks.value.length ? `${stockShortName.value}沒有的 ${hiddenLinks.value.length} 項（例如${examples}）不列。` : ''}`
 })
 
 // 搜尋（2026-09-28「希望加上一個 search 功能可以搜尋想要的指標」）。
@@ -142,15 +152,16 @@ const matches = computed(() => {
   const isExact = ({ link }: { link: StockNavNode }) => searchKey(link.label) === q
   return [...direct, ...byGroup, ...autoMatches.value].sort((a, b) => Number(isExact(b)) - Number(isExact(a)))
 })
-// 目錄沒列、照型錄自動開的頁（shared/utils/metric-pages.ts 的 findAutoMetric，2026-12-22）：搜尋才列，排在目錄的後面，不能釘。
-// 型錄的定義有好幾行，手機不寫（brief 空的），點進去就看得到。
-// 銀行專屬的（代碼 bank 開頭）只給銀行與金控：資本適足率那一頁不適用的公司就沒有
+// 「其他指標」也搜得到（名稱、型錄的俗稱與英文縮寫），排在目錄的後面，不能釘。型錄的定義有好幾行，手機不寫（brief 空的），點進去就看得到
 const autoMatches = computed(() => {
   const q = normalizedQuery.value
-  const bankless = hidden.value.has('capital-adequacy')
-  return Object.entries(metricTexts.value ?? {})
-    .filter(([metricCode, { name, autoPage, searchAliases }]) => autoPage && !METRIC_INDEX_BY_SLUG.has(autoMetricSlug(metricCode)) && !(bankless && metricCode.startsWith('bank')) && (searchKey(name!).includes(q) || aliasMatches(searchAliases ?? [], q)))
-    .map(([metricCode, { name, description }]) => ({ link: { label: name!, hook: (description && firstSentence(description)) || undefined, brief: '', to: (symbol: string) => `/stock/${symbol}/${autoMetricSlug(metricCode)}` }, group: '怎麼算出來的' }))
+  const texts = new Map(Object.entries(metricTexts.value ?? {}).map(([metricCode, text]) => [autoMetricSlug(metricCode), text]))
+  return moreGroups.value.flatMap(group => group.links.flatMap(({ slug, name }) => {
+    const { searchAliases, description } = texts.get(slug) ?? {}
+    return searchKey(name).includes(q) || aliasMatches(searchAliases ?? [], q)
+      ? [{ link: { label: name, hook: (description && firstSentence(description)) || undefined, brief: '', to: (symbol: string) => `/stock/${symbol}/${slug}` }, group: group.label }]
+      : []
+  }))
 })
 function linkMatches(link: StockNavNode, q: string): boolean {
   return searchKey(link.label).includes(q)
@@ -373,6 +384,17 @@ const { breadcrumbs } = useStockPageSeo({
             </tbody>
           </SharedTable>
         </div>
+        <details v-if="moreIn(section.slug).length" class="app-disclosure stock-metric-index-page__more">
+          <summary><h4 class="stock-metric-index-page__subgroup-title">{{ section.label }}的其他指標（{{ countOf(moreIn(section.slug)) }} 項）</h4></summary>
+          <div class="app-card app-card--no-bleed stock-metric-index-page__more-card">
+            <div v-for="group in moreIn(section.slug)" :key="group.label">
+              <h5 class="stock-metric-index-page__more-title">{{ group.label }}</h5>
+              <ul class="stock-metric-index-page__more-list">
+                <li v-for="link in group.links" :key="link.slug"><NuxtLink :to="`/stock/${code}/${link.slug}`">{{ link.name }}</NuxtLink></li>
+              </ul>
+            </div>
+          </div>
+        </details>
         </div>
       </details>
       </div>
@@ -451,6 +473,38 @@ const { breadcrumbs } = useStockPageSeo({
   gap: 12px;
 }
 
+/* 每一類最後的「其他指標」（2026-12-25，乙）：平常只有一列，打開是一張卡片，只列名稱、三欄；手機一列一個，同目錄的列 */
+.stock-metric-index-page__more-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 16px;
+}
+
+.stock-metric-index-page__more-title {
+  margin: 0 0 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--el-text-color-secondary);
+}
+
+.stock-metric-index-page__more-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  column-gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stock-metric-index-page__more-list a {
+  display: flex;
+  align-items: center;
+  min-height: var(--app-control-height);
+  color: var(--el-color-primary);
+  text-underline-offset: 3px;
+}
+
 /* 一類底下的母項（2026-11-29）：母項之間 24px，比母項裡面（說明句與表格 12px）寬，看得出是下一組；最後一組下面 16px 再接分隔線 */
 .stock-metric-index-page__section-body {
   display: flex;
@@ -474,8 +528,13 @@ const { breadcrumbs } = useStockPageSeo({
 
 /* 一條左緣（2026-11-29，同一句「歪歪的」）：箭頭跟卡片的左緣切齊，類名、母項名、說明句都跟表格裡的字對齊，17px＝卡片框線 1px＋內距 16px。
    .app-disclosure 的箭頭佔 13px、跟字隔 10px，類名原本在 23px，底下的母項名卻在 0，像反過來的階梯 */
-.stock-metric-index-page__group > summary {
+.stock-metric-index-page__group > summary,
+.stock-metric-index-page__more > summary {
   gap: 4px;
+}
+
+.stock-metric-index-page__more .stock-metric-index-page__subgroup-title {
+  padding-left: 0;
 }
 
 .stock-metric-index-page__subgroup-title,
@@ -682,6 +741,65 @@ const { breadcrumbs } = useStockPageSeo({
   .stock-metric-index-page__group-body :deep(.shared-table) {
     border: 0;
     border-radius: 0;
+  }
+
+  .stock-metric-index-page__more {
+    border-top: 1px solid var(--app-divider);
+  }
+
+  .stock-metric-index-page__more > summary {
+    padding-inline: 16px;
+  }
+
+  .stock-metric-index-page__more .stock-metric-index-page__subgroup-title {
+    padding: 0;
+    font-size: 1rem;
+    color: var(--el-text-color-primary);
+  }
+
+  .stock-metric-index-page__more-card {
+    gap: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .stock-metric-index-page__more-title {
+    margin: 0;
+    padding: 14px 16px 4px;
+  }
+
+  .stock-metric-index-page__more-list {
+    display: block;
+    margin-left: 16px;
+  }
+
+  .stock-metric-index-page__more-list li {
+    border-bottom: 1px solid var(--app-divider);
+  }
+
+  .stock-metric-index-page__more-card > :last-child li:last-child {
+    border-bottom: 0;
+  }
+
+  .stock-metric-index-page__more-list a {
+    justify-content: space-between;
+    min-height: 44px;
+    padding-right: 16px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+    text-decoration: none;
+  }
+
+  .stock-metric-index-page__more-list a::after {
+    content: '';
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: 0 4px 0 12px;
+    border-top: 1.5px solid var(--el-text-color-secondary);
+    border-right: 1.5px solid var(--el-text-color-secondary);
+    transform: rotate(45deg);
   }
 
   /* 整列點得到（名稱連結的 ::after 蓋滿這一列），右邊一個小箭頭；名稱與說明各一行，每一列一樣高。線從字的左緣畫到底，不切斷左緣 */
