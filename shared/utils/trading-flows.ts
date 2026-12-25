@@ -1,3 +1,5 @@
+import type { VolumeMonth, VolumePoint } from './technical-indicators.ts'
+
 // 信用交易與三大法人（2026-11-24，數據中台 00185-jqq、業務中台轉發；使用者 11-23 選的「信用交易」「三大法人買賣超」）：上游給每天一列，
 // 伺服器讀 10 年、併成每月一列給圖（全站的圖都讀 10 年、近 1～8 年），最近幾天原樣給表。被 scripts/check-trading-flows.mjs 直接
 // import，所以零 import
@@ -136,24 +138,12 @@ export interface VolumeDay {
   tradeDate: string
   close: number | null
   volume: number | null
-  adjustedClose?: number | null
 }
 
 export interface StockVolumePage {
-  // close：那個月最後一個交易日的還原收盤價（技術面的圖上面那格，useMonthCloses 也讀這一份）
-  months: { month: string; averageDailyLots: number; close: number | null }[]
-  recent: VolumeDay[]
-  // 最新一天之前 60 個交易日的日均張數（不含最新一天自己），不滿 60 天是 null
-  averageLots60: number | null
+  days: VolumePoint[]
+  months: VolumeMonth[]
+  // 最近 10 天的成交量與收盤價是當天的原數字，沒有換算；週轉率照日期接上
+  recent: (VolumeDay & { turnoverRate: number | null })[]
 }
 
-export function monthCloses(entries: VolumeDay[]): Map<string, number> {
-  return new Map([...entries].sort((a, b) => a.tradeDate.localeCompare(b.tradeDate)).flatMap(day => (day.adjustedClose ? [[day.tradeDate.slice(0, 7), day.adjustedClose] as const] : [])))
-}
-
-export const VOLUME_AVERAGE_DAYS = 60
-export function averageLots60(entries: VolumeDay[]): number | null {
-  const known = [...entries].sort((a, b) => a.tradeDate.localeCompare(b.tradeDate)).filter(day => day.volume !== null)
-  const before = known.slice(-VOLUME_AVERAGE_DAYS - 1, -1)
-  return before.length < VOLUME_AVERAGE_DAYS ? null : before.reduce((sum, day) => sum + day.volume!, 0) / before.length / 1000
-}

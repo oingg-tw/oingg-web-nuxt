@@ -122,14 +122,14 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
     section: '公司與交易',
     answer: '每天成交幾張、股價離 52 週高點多遠、從高點回落多深、融資融券用了多少、法人每天買賣多少：看的是股價與誰在買賣這檔股票，不是公司自己的數字。',
     children: [
-      { label: '成交量', to: code => `/stock/${code}/volume`, hook: '每天成交幾張、是平常的幾倍，近 10 年每個月平均一天多少', brief: '每天成交幾張、是平常的幾倍' },
+      { label: '成交量', to: code => `/stock/${code}/volume`, hook: '每天成交幾張、是平常的幾倍，5 日與 20 日均量線、週轉率', brief: '每天成交幾張、是平常的幾倍' },
       { label: '信用交易', to: code => `/stock/${code}/margin-trading`, hook: '融資、融券餘額與使用率、券資比，借券賣出餘額', brief: '融資、融券用了多少，券資比' },
       { label: '三大法人', to: code => `/stock/${code}/institutional-trades`, hook: '外資、投信、自營商每天買賣超多少（上櫃公司）', brief: '外資、投信、自營商買賣超多少' },
       // 潰瘍指數（2026-12-05）：看的是股價本身，不是公司的財報，所以跟信用交易、三大法人同一組
       { label: '潰瘍指數', to: code => `/stock/${code}/ulcer-index`, hook: '股價從高點回落多深、多久，每承受一單位回落換到多少報酬（潰瘍表現指數）', brief: '股價從高點回落多深、多久' },
       // 個股輪廓的組成指標（2026-12-22，#factor-pages：股價算的那支，跟潰瘍指數同一組）
       { label: '均線', to: code => `/stock/${code}/moving-averages`, hook: '收盤價在月線、季線、半年線之上還是之下，三條均線怎麼排', brief: '收盤價在三條均線之上還是之下' },
-      { label: '技術指標', to: code => `/stock/${code}/technical-indicators`, hook: 'KD、RSI、MACD 現在是多少，跟股價畫在一起看近十年', brief: 'KD、RSI、MACD 是多少' },
+      { label: '技術指標', to: code => `/stock/${code}/technical-indicators`, hook: 'KD、RSI、MACD、MFI、OBV 現在是多少，跟股價畫在一起看近十年', brief: 'KD、RSI、MACD、MFI、OBV' },
       { label: '距 52 週高點', to: code => `/stock/${code}/52-week-high`, hook: '最新收盤比過去 52 週的最高收盤低多少，跟一年前比漲跌多少', brief: '比過去 52 週的最高收盤低多少' }
     ]
   },

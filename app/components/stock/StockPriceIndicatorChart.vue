@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ChartLegendGroup } from '~/components/shared/SharedChartLegend.vue'
+import type { ChartLegendGroup, ChartLegendItem } from '~/components/shared/SharedChartLegend.vue'
 
 // 技術面的圖：上面一格收盤價、下面一格指標，共用時間軸（2026-12-24，使用者：「請把股價與kd分開，但是tooltip位置連動」；疊在同一格試過，
 // 他說「圖表突然喪失任何識別度」）。按哪一格，直線都穿過兩格，一個提示框寫出全部。只畫數字：不畫 20／80 的線、不標交叉。
@@ -10,6 +10,9 @@ export interface IndicatorLine {
   // 柱子。signed：正負兩色照讀者的漲跌顏色，位置（零線上下）也看得出來，不只靠顏色
   bar?: boolean
   signed?: boolean
+  // 柱子照這一天（這個月）的漲跌上色：1 漲、-1 跌、0 沒有漲跌。成交量用：數值沒有正負。directionNames 是圖例上漲、下跌各寫什麼
+  directions?: number[]
+  directionNames?: [string, string]
   // 超出多數期別的畫到邊上、換成箭頭（同 StockMultiSeriesLineChart 的 fenceCap）；提示框照舊是原數字
   fenceCap?: boolean
   // 空值的原因，提示框照原因寫（無法計算／不適用）
@@ -74,10 +77,13 @@ function valueText(line: IndicatorLine, index: number): string {
 
 const bounds = computed(() => (props.lines.some(line => line.fenceCap) ? fenceBounds(props.lines.map(line => line.data.filter(value => value !== null))) : null))
 const barColor = (line: IndicatorLine) => (line.signed ? directions.value.up : ink.value.muted)
+const byDirection = (direction: number) => ({ color: direction > 0 ? directions.value.up : direction < 0 ? directions.value.down : ink.value.muted, opacity: 0.6 })
 const legend = computed<ChartLegendGroup[]>(() => [{
   unit: props.unit,
   items: [
-    ...props.lines.map((line, index) => (line.bar ? { name: line.name, color: barColor(line), kind: 'bar' as const } : { name: line.name, color: lineColor(index), kind: 'line' as const, dash: DASH[index] })),
+    ...props.lines.flatMap((line, index): ChartLegendItem | ChartLegendItem[] => (line.directions
+      ? [directions.value.up, directions.value.down].map((color, at) => ({ name: line.directionNames?.[at] ?? '', color, kind: 'bar' as const }))
+      : line.bar ? { name: line.name, color: barColor(line), kind: 'bar' as const } : { name: line.name, color: lineColor(index), kind: 'line' as const, dash: DASH[index] })),
     ...(bounds.value ? [{ name: FENCE_NOTE, color: ink.value.muted, kind: 'arrow' as const }] : [])
   ]
 }])
@@ -86,8 +92,9 @@ function linePoint(value: number | null) {
   const cap = value === null ? null : cappedPoint(value, bounds.value)
   return cap ? { value: cap.value, symbol: 'arrow', symbolSize: 12, symbolRotate: cap.up ? 0 : 180, symbolOffset: [0, cap.up ? 6 : -6] } : value
 }
-function barPoint(line: IndicatorLine, value: number | null) {
-  return line.signed ? { value, itemStyle: { color: (value ?? 0) < 0 ? directions.value.down : directions.value.up, opacity: 0.6 } } : value
+function barPoint(line: IndicatorLine, value: number | null, index: number) {
+  if (line.directions) return { value, itemStyle: byDirection(line.directions[index] ?? 0) }
+  return line.signed ? { value, itemStyle: byDirection((value ?? 0) < 0 ? -1 : 1) } : value
 }
 
 const option = computed(() => ({
@@ -117,7 +124,7 @@ const option = computed(() => ({
     ...props.lines.map((line, index) => ({
       name: line.name, xAxisIndex: 1, yAxisIndex: 1,
       ...(line.bar
-        ? { type: 'bar', z: 1, barMaxWidth: 18, itemStyle: { color: barColor(line) }, data: line.data.map(value => barPoint(line, value)) }
+        ? { type: 'bar', z: 1, barMaxWidth: 18, itemStyle: { color: barColor(line) }, data: line.data.map((value, index) => barPoint(line, value, index)) }
         : { type: 'line', symbol: 'none', showAllSymbol: true, data: line.data.map(linePoint), lineStyle: { width: 2, type: DASH[index], color: lineColor(index) }, itemStyle: { color: lineColor(index) } })
     }))
   ]

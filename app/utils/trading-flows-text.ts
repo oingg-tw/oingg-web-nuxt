@@ -1,4 +1,4 @@
-import type { InstitutionalDay, MarginDay, MarginHistory, MarginMonth, MarginSuspension, MarginTradingPage, StockVolumePage } from '#shared/utils/trading-flows'
+import type { InstitutionalDay, MarginDay, MarginHistory, MarginMonth, MarginSuspension, MarginTradingPage } from '#shared/utils/trading-flows'
 
 // 信用交易頁與三大法人頁的答句（2026-11-24）。張數取整數（法人的張帶零股的小數），比率到小數兩位；負數用「−」
 export const lotsNumber = (value: number | null): string => (value === null ? '－' : groupThousands(Math.round(value)))
@@ -95,12 +95,12 @@ export function volumeNumber(lots: number | null): string {
 }
 export const volumeLots = (lots: number | null): string => (lots === null ? '－' : `${volumeNumber(lots)} 張`)
 
-// 「2026-12-22 成交 23,705 張，是前 60 個交易日平均（38,199 張）的 0.6 倍。」只寫是平常的幾倍，不寫量增、量縮代表什麼
-export function volumeAnswer(page: Pick<StockVolumePage, 'recent' | 'averageLots60'>, name: string): string {
-  const latest = page.recent.find(day => day.volume !== null)
+// 「2026-12-24 成交 14,879 張（週轉率 0.06%），是 20 日平均 34,736 張的 0.4 倍。」只寫是平常的幾倍，不寫量增、量縮代表什麼。成交量比收盤價晚到，
+// 還沒公布的那一天不寫；掛牌未滿 20 天沒有平均
+export function volumeAnswer(days: Pick<VolumePoint, 'date' | 'volume' | 'ma20' | 'turnoverRate'>[], name: string): string {
+  const latest = days.findLast(day => day.volume !== null)
   if (!latest) return `目前沒有${name}的成交量資料。`
-  const lots = latest.volume! / 1000
-  const average = page.averageLots60
-  const compared = average ? `，是前 ${VOLUME_AVERAGE_DAYS} 個交易日平均（${volumeLots(average)}）的 ${(lots / average).toFixed(1)} 倍` : ''
-  return `${latest.tradeDate} 成交 ${volumeLots(lots)}${compared}。`
+  const turnover = latest.turnoverRate === null ? '' : `（週轉率 ${latest.turnoverRate.toFixed(2)}%）`
+  const compared = latest.ma20 ? `，是 20 日平均 ${volumeLots(latest.ma20)}的 ${(latest.volume! / latest.ma20).toFixed(1)} 倍` : ''
+  return `${latest.date} 成交 ${volumeLots(latest.volume)}${turnover}${compared}。`
 }

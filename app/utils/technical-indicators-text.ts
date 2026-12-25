@@ -24,3 +24,28 @@ export function macdAnswer(shortName: string, page: TechnicalPage): string {
   const rest = average === null || histogram === null ? '；股價資料不滿 34 個交易日，算不出 9 日平均' : `，它的 9 日平均是 ${digits(average)} 元，柱狀體是 ${digits(histogram)} 元`
   return `${shortName} ${page.tradeDate} 的 DIF 是 ${digits(dif)} 元${rest}。`
 }
+
+// 成交量比收盤價晚到，最新一天可能還沒有：取最後一個有值的那天
+export function mfiAnswer(shortName: string, page: TechnicalPage): string {
+  const at = page.days.mfi14.findLastIndex(value => value !== null)
+  return at < 0 ? `${shortName}的股價資料不滿 15 個交易日，算不出 MFI。` : `${shortName} ${page.days.dates[at]} 的 14 日 MFI 是 ${digits(page.days.mfi14[at]!)}。`
+}
+
+const LOTS_IN_WAN = 100_000
+// 上游的 OBV 單位是股：換成張、從第一個有值的那天起算，十萬張以上用萬張寫
+export function obvSinceStart(obv: (number | null)[]): { data: (number | null)[]; unit: '張' | '萬張' } {
+  const start = obv.find(value => value !== null) ?? 0
+  const lots = obv.map(value => (value === null ? null : (value - start) / 1000))
+  const wan = lots.some(value => value !== null && Math.abs(value) >= LOTS_IN_WAN)
+  return { data: wan ? lots.map(value => (value === null ? null : value / 10_000)) : lots, unit: wan ? '萬張' : '張' }
+}
+
+// 近三個月（圖打開時的那一段）增減多少張。只寫增減，不寫代表什麼
+export function obvAnswer(shortName: string, page: TechnicalPage): string {
+  const { dates, obv } = page.days
+  const since = holdingsMonthsBefore(dates.at(-1)!, 3)
+  const { data, unit } = obvSinceStart(obv.filter((_, index) => dates[index]! > since))
+  const change = data.findLast(value => value !== null) ?? 0
+  if (!change) return `${shortName}近三個月的 OBV 沒有增減。`
+  return `${shortName}近三個月的 OBV ${change > 0 ? '增加' : '減少'} ${groupThousands(Number(Math.abs(change).toFixed(2)))} ${unit}，上漲日的成交量比下跌日${change > 0 ? '多' : '少'}。`
+}

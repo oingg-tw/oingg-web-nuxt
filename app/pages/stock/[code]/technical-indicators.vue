@@ -11,7 +11,6 @@ watchLoadFailure(() => `stock-technical-indicators:${code.value}`, () => error.v
 const page = computed(() => data.value?.page ?? null)
 
 // 一張圖的期間：日指標打開看近3個月（一年 245 個點，KD 上下跳動，手機看不出形狀），一年以內畫每一天、更長的每週一點；週 KD 一律每週一點
-const DAY_WINDOWS: Record<string, number> = { 近3個月: 3, 近6個月: 6, 近1年: 12 }
 function useView<T extends DailyTechnicalColumns | WeeklyTechnicalColumns>(long: ComputedRef<T | undefined>, days?: ComputedRef<T | undefined>) {
   const { period, shown } = useChartPeriod({
     all: computed(() => long.value?.dates.map((_, index) => index) ?? []),
@@ -21,12 +20,8 @@ function useView<T extends DailyTechnicalColumns | WeeklyTechnicalColumns>(long:
     window: ref(days ? '近3個月' : '近1年')
   })
   const picked = computed(() => {
-    const window = period.window.value
-    // 不到三個月的歷史（window 是 null）：全部的每一天
-    if (days?.value && !period.active.value && (window === null || window in DAY_WINDOWS)) {
-      const since = window === null ? '' : holdingsMonthsBefore(days.value.dates.at(-1)!, DAY_WINDOWS[window]!)
-      return { source: days.value, indexes: days.value.dates.flatMap((date, index) => (date > since ? [index] : [])) }
-    }
+    const since = dailyWindowSince(period, days?.value?.dates.at(-1))
+    if (days?.value && since !== null) return { source: days.value, indexes: days.value.dates.flatMap((date, index) => (date > since ? [index] : [])) }
     return { source: long.value, indexes: shown.value }
   })
   const pick = <V,>(key: keyof T) => picked.value.indexes.map(index => (picked.value.source![key] as V[])[index]!)
@@ -34,8 +29,10 @@ function useView<T extends DailyTechnicalColumns | WeeklyTechnicalColumns>(long:
 }
 const weeks = computed(() => page.value?.weeks)
 const days = computed(() => page.value?.days)
-const [dayKd, rsi, macd] = [useView(weeks, days), useView(weeks, days), useView(weeks, days)]
+const [dayKd, rsi, macd, mfi, obv] = [useView(weeks, days), useView(weeks, days), useView(weeks, days), useView(weeks, days), useView(weeks, days)]
 const weekKd = useView(computed(() => page.value?.weekly))
+// OBV 的大小跟從哪天開始累計有關，圖從畫出來的第一天起算，只看增減
+const obvLine = computed(() => obvSinceStart(obv.pick('obv')))
 const kdUnit = ref<'day' | 'week'>('day')
 const kd = computed(() => (kdUnit.value === 'week' ? weekKd : dayKd))
 
@@ -43,10 +40,10 @@ const { breadcrumbs } = useStockPageSeo({
   code,
   shortName: stockShortName,
   topic: TOPIC,
-  titleKeywords: '技術指標：KD、RSI、MACD',
+  titleKeywords: '技術指標：KD、RSI、MACD、MFI、OBV',
   pathSuffix: '/technical-indicators',
   stock,
-  description: computed(() => clampDescription(`${stockShortName.value}（${code.value}）最新的日 KD、週 KD、14 日 RSI 與 MACD 是多少，跟股價畫在一起看近三個月到近十年的走勢，以及這幾個數字怎麼算出來的。`)),
+  description: computed(() => clampDescription(`${stockShortName.value}（${code.value}）最新的日 KD、週 KD、RSI、MACD 與 MFI 是多少，OBV 增加還是減少，跟股價畫在一起看近三個月到近十年的走勢。`)),
   sectorCode: computed(() => profile.value?.sectorCode ?? null),
   noindex: computed(() => !page.value)
 })
@@ -82,17 +79,29 @@ const footer = computed(() => ({
           <StockPriceIndicatorChart unit="元" :dates="macd.dates.value" :close="macd.pick('adjustedClose')" :lines="[{ name: 'DIF', data: macd.pick('macdDif') }, { name: '9 日平均', data: macd.pick('macdDifEma9') }, { name: '柱狀體', data: macd.pick('macdHistogram'), bar: true, signed: true }]" />
         </SharedChartCard>
       </StockQuestionSection>
+      <StockQuestionSection id="stock-mfi" :question="`${stockShortName}的 MFI 是多少？`" :answer="mfiAnswer(stockShortName, page)">
+        <SharedChartCard :period="mfi.period">
+          <StockPriceIndicatorChart percentile :dates="mfi.dates.value" :close="mfi.pick('adjustedClose')" :lines="[{ name: 'MFI（14 日）', data: mfi.pick('mfi14') }]" />
+        </SharedChartCard>
+      </StockQuestionSection>
+      <StockQuestionSection v-if="obvLine.data.some(value => value !== null)" id="stock-obv" :question="`${stockShortName}的 OBV 增加還是減少？`" :answer="obvAnswer(stockShortName, page)">
+        <SharedChartCard :period="obv.period">
+          <StockPriceIndicatorChart :unit="obvLine.unit" :dates="obv.dates.value" :close="obv.pick('adjustedClose')" :lines="[{ name: 'OBV（從圖的第一天起累計）', data: obvLine.data }]" :format="value => `${groupThousands(Number(value.toFixed(2)))} ${obvLine.unit}`" />
+        </SharedChartCard>
+      </StockQuestionSection>
     </template>
     <template #guide>
       <StockMetricGuide
         id-prefix="stock-technical-indicators"
         :topic="TOPIC"
-        definition-question="KD、RSI、MACD 是什麼？"
+        definition-question="KD、RSI、MACD、MFI、OBV 是什麼？"
         :definition="[
           'KD 看收盤價落在最近 9 天（週 KD 是 9 週）最高價與最低價之間的哪個位置，最低是 0、最高是 100。K 值是這個位置跟前一次的 K 值平均，新的占三分之一；D 值是 K 值用同樣的方法再平均一次。',
           'RSI 是最近 14 個交易日的平均漲幅，占平均漲幅加平均跌幅的比例。全部都漲是 100，全部都跌是 0，越近的日子比重越大。',
           'MACD 的 DIF 是收盤價的 12 日平均減 26 日平均，兩個平均都是越近的日子比重越大；柱狀體是 DIF 減掉它自己的 9 日平均。單位是元，所以股價高的公司數字比較大，不能跟別家公司直接比。',
-          '一年以內的圖畫每一天，更長的畫每週最後一個交易日；週 KD 的最後一點是這一週到最新交易日為止，一週過完才定下來。這三個指標都是過去股價算出來的統計，不代表接下來會漲或會跌。'
+          'MFI 是把成交量算進去的 RSI：最近 14 個交易日裡，價格上漲那幾天的成交金額，占上漲與下跌合計的比例，全部都漲是 100，全部都跌是 0。',
+          'OBV 是成交量的累計：收盤比前一天高就加上當天的成交量，比前一天低就減掉。它的大小跟從哪一天開始累計有關，不同公司不能比，所以這裡只寫一段期間增加或減少多少張。',
+          '一年以內的圖畫每一天，更長的畫每週最後一個交易日；週 KD 的最後一點是這一週到最新交易日為止，一週過完才定下來。這些指標都是過去的股價與成交量算出來的統計，不代表接下來會漲或會跌。'
         ]"
       />
     </template>

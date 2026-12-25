@@ -34,6 +34,15 @@ export function insufficientLookbackYears(total: number | null, perYear = 4, cho
   return total === null ? [] : choices.filter(years => total < years * perYear)
 }
 
+// 日線的圖：選一年以內（或歷史連一季都不到）時畫每一天，回傳從哪一天之後開始；更長的與自訂區間回 null，畫每週或每月一點
+const DAILY_WINDOW_MONTHS: Partial<Record<LookbackWindow, number>> = { 近3個月: 3, 近6個月: 6, 近1年: 12 }
+export function dailyWindowSince(period: { window: { value: LookbackWindow | null }, active: { value: boolean } }, last: string | undefined): string | null {
+  if (!last || period.active.value) return null
+  if (period.window.value === null) return ''
+  const months = DAILY_WINDOW_MONTHS[period.window.value]
+  return months ? holdingsMonthsBefore(last, months) : null
+}
+
 // 把讀者選的區間收斂成這一檔真的填得滿的最大區間（2026-09-30「預設如果不足五年歷史就往下調整，
 // 最小到一年」）。回傳 null 代表連一年都沒有——那時呼叫端不要畫圖，直接說未滿一年。
 //
