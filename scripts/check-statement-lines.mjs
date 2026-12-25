@@ -6,6 +6,7 @@
 // Run: node scripts/check-statement-lines.mjs
 import { STATEMENT_DEFINITIONS, buildStatementLines, statementChangePercent, statementPeriodLabel } from '../app/utils/financial-statement-rows.ts'
 import { yearAgoClause } from '../app/utils/stock-answers.ts'
+import { clampDescription } from '../app/utils/stock-digest.ts'
 import { fixedRateText, groupThousands } from '../shared/utils/number-format.ts'
 
 Object.assign(globalThis, { STATEMENT_DEFINITIONS, fixedRateText, groupThousands, formatSignificantDigits: value => `約${value}` })
@@ -14,6 +15,11 @@ const { formatProvenanceValue, opensFullYear, opensStatement, provenanceGroups, 
 let failures = 0
 const assert = (cond, label) => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${label}`); if (!cond) failures++ }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+// 頁面描述的截斷：收在完整的一句；那樣不到 60 字才收在逗號
+const full = `${'一'.repeat(64)}。`
+assert(clampDescription(`${full}數字越低，${'二'.repeat(30)}。`) === full, '描述收在完整的一句')
+assert(clampDescription(`短。${'三'.repeat(70)}，${'四'.repeat(30)}。`) === `短。${'三'.repeat(70)}。`, '一句太短時收在逗號')
 
 const col = (statement, key, gl, parent = null, weight = 1, total = false, unit = '千元') => ({ key, statement, label: key, gl, parent, weight, total, unit })
 const columns = [

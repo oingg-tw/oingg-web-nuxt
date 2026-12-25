@@ -345,6 +345,7 @@ export function buildDigestFreshnessText(digest: StockPageDigest): string | null
 // 150 until the 2026-09-19 SEO build: the descriptions it produced were truncated in every mobile
 // result; the builders now aim for 60–80 and this is the hard ceiling.
 const META_DESCRIPTION_MAX = 90
+const META_DESCRIPTION_MIN = 60
 
 // Full-width counts 1, everything else 0.5 — the SAME measure scripts/check-hub-pages.mjs and
 // check-stock-pages.mjs apply, which is the whole point of this function matching them.
@@ -377,6 +378,9 @@ export function clampDescription(text: string, max = META_DESCRIPTION_MAX): stri
     width = next
     head += char
   }
+  // 收在完整的一句，除非那樣不到 60 字：收在逗號會留下半句（「數字越低。」，臺企銀的成本收入比，2026-12-26）
+  const sentence = head.slice(0, head.lastIndexOf('。') + 1)
+  if (cjkWidth(sentence) >= META_DESCRIPTION_MIN) return sentence
   const cut = Math.max(head.lastIndexOf('；'), head.lastIndexOf('、'), head.lastIndexOf('，'), head.lastIndexOf('。'))
   return `${cut > 20 ? head.slice(0, cut) : head}。`
 }
