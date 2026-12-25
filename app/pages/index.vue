@@ -153,14 +153,14 @@ useHead({
         <h1 id="landing-title" class="landing-band__title">用工具協助解讀財報<br>找出值得長期<wbr>持有的好公司</h1>
         <p class="landing-band__lead">安盈選股整理公開的財報與交易所資料，陪你看懂每一檔上市櫃公司的數字。</p>
         <LandingStockSearch class="landing-band__search" />
-        <!-- 資料來源寫在頁面上、不只在頁尾（2026-09-23）：對提防金融詐騙的讀者，「你的數字哪裡來」就是信任問題本身。
-             免責聲明維持全頁唯一一條——逐句加警語會反效果 -->
-        <p class="landing-band__source">資料來自臺灣證券交易所、證券櫃檯買賣中心與公開資訊觀測站。本站篩選結果與財報說明僅供投資輔助參考，不構成買賣建議或獲利保證。</p>
       </div>
       <!-- 涵蓋的檔數是資料算出來的（GET /securities 與指標目錄），不是寫死的數字 -->
       <ul v-if="coverageItems.length" class="landing-band__numbers" aria-label="資料涵蓋">
         <li v-for="item in coverageItems" :key="item.label"><b>{{ groupThousands(item.value) }}</b> <span><span class="visually-hidden">{{ item.unit }}</span>{{ item.label }}</span></li>
       </ul>
+      <!-- 資料來源寫在頁面上、不只在頁尾（2026-09-23）：對提防金融詐騙的讀者，「你的數字哪裡來」就是信任問題本身。
+           免責聲明維持全頁唯一一條——逐句加警語會反效果 -->
+      <p class="landing-band__source">資料來自臺灣證券交易所、證券櫃檯買賣中心與公開資訊觀測站。本站篩選結果與財報說明僅供投資輔助參考，不構成買賣建議或獲利保證。</p>
     </section>
 
     <LandingUpcomingDividends v-if="home?.upcoming" :ex="home.upcoming.ex" :pay="home.upcoming.pay" :today="home.today" />
@@ -249,37 +249,39 @@ useHead({
   }
 }
 
-/* 滿版的深色條：底色用外陰影往兩邊鋪滿、上下不外溢，內容照舊在置中的那一欄裡，不會撐出橫向捲動 */
+/* 滿版的深色條：手機置中（2026-12-26，使用者選丙，設計待選 #home-phone；第一版靠左、標題三行、按鈕自己一列，「首頁的手機版有點醜」），
+   768px 起靠左。底色用外陰影往兩邊鋪滿、上下不外溢，內容照舊在置中的那一欄裡，不會撐出橫向捲動 */
 .landing-band {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 32px;
-  padding-block: 40px;
+  padding-block: 44px 28px;
   background: var(--app-band-bg);
   box-shadow: 0 0 0 100vmax var(--app-band-bg);
   clip-path: inset(0 -100vmax);
   color: var(--app-band-text);
+  text-align: center;
 
   @media (min-width: 768px) {
-    gap: 56px;
     padding-block: 88px 80px;
+    text-align: start;
   }
 
   /* 標題一行 12 個字要 640px，數字兩欄要 260px */
   @container (min-width: 964px) {
     grid-template-columns: minmax(0, 1fr) 260px;
-    gap: 64px;
+    column-gap: 64px;
   }
 }
 
-/* 手機最多 33px，更窄就跟著寬度縮；700px 起 52px */
+/* 手機跟著寬度縮，第二行 12 個字剛好一行（390 寬是 29px）；700px 起 52px */
 .landing-band__title {
   margin: 0;
   font-size: 1.875rem;
-  /* 第一行 9 個字最多用滿寬度：字放大到 120% 時不會剩一個字自己一行。上一行給沒有 cqi 的瀏覽器 */
-  font-size: min(2.0625rem, 10.6cqi);
+  /* 上一行給沒有 cqi 的瀏覽器 */
+  font-size: min(2.0625rem, 8.1cqi);
   font-weight: 700;
-  line-height: 1.28;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
   word-break: keep-all;
   /* 字放大（外觀設定）連一段都放不下時，照樣斷行，不撐出橫向捲動 */
   overflow-wrap: anywhere;
@@ -287,28 +289,30 @@ useHead({
 
   @container (min-width: 700px) {
     font-size: 3.25rem;
+    line-height: 1.28;
+    letter-spacing: inherit;
   }
 }
 
-/* 18px，比全站 16px 地板高一階：首頁是最面向退休族的頁面 */
+/* 768px 起 18px，比全站 16px 地板高一階：首頁是最面向退休族的頁面 */
 .landing-band__lead {
-  max-width: 32em;
   margin: 14px 0 0;
-  font-size: 1.125rem;
-  line-height: 1.8;
   text-wrap: balance;
 
   @media (min-width: 768px) {
+    max-width: 32em;
     margin-top: 20px;
+    font-size: 1.125rem;
+    line-height: 1.8;
   }
 }
 
 .landing-band__search {
   max-width: 560px;
-  margin-top: 24px;
+  margin: 24px auto 0;
 
   @media (min-width: 768px) {
-    margin-top: 32px;
+    margin: 32px 0 0;
   }
 }
 
@@ -331,33 +335,60 @@ useHead({
 }
 
 .landing-band__source {
-  max-width: 40em;
-  margin: 20px 0 0;
-  font-size: 0.9375rem;
-  text-wrap: pretty;
+  margin: 16px 0 0;
+  font-size: 0.875rem;
+  text-wrap: balance;
   color: var(--app-band-muted);
-}
-
-.landing-band__numbers {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: center;
-  gap: 16px 24px;
 
   @media (min-width: 768px) {
+    max-width: 40em;
+    margin-top: 20px;
+    font-size: 0.9375rem;
+    text-wrap: pretty;
+  }
+}
+
+/* 四個一列，手機中間隔細線；兩欄時在右邊排成兩列。手機的字跟著寬度縮：320 寬、字放大到 120% 時四個還是放得下 */
+.landing-band__numbers {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+
+  @media (min-width: 768px) {
+    margin-top: 40px;
+    column-gap: 24px;
+  }
+
+  @container (min-width: 964px) {
+    grid-area: 1 / 2 / 3;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: center;
     row-gap: 32px;
+    margin-top: 0;
   }
 
   li {
     display: flex;
     flex-direction: column;
+    font-size: min(0.875rem, 4.6cqi);
+
+    @media (min-width: 768px) {
+      font-size: 1rem;
+    }
+  }
+
+  li + li {
+    border-left: 1px solid color-mix(in srgb, var(--app-band-title) 16%, transparent);
+
+    @media (min-width: 768px) {
+      border-left: 0;
+    }
   }
 
   b {
-    font-size: 2rem;
+    font-size: min(1.5rem, 7.6cqi);
     font-weight: 600;
     line-height: 1.15;
     letter-spacing: 0;

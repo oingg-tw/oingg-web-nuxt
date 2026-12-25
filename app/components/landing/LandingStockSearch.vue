@@ -143,7 +143,7 @@ function handleSubmit() {
          reduction Element Plus's own plain variant is meant for. -->
     <!-- 實心（2026-11-02 首頁改版）：首屏唯一的主要動作 -->
     <el-button type="primary" class="landing-stock-search__submit" @click="handleSubmit">
-      立即查詢
+      <el-icon class="landing-stock-search__submit-icon" aria-hidden="true"><Search /></el-icon><span class="landing-stock-search__submit-text">立即查詢</span>
     </el-button>
   </div>
 </template>
@@ -160,10 +160,64 @@ function handleSubmit() {
   min-width: 0;
 }
 
-/* 手機：按鈕在輸入框下面、占滿一列（2026-11-11，使用者：「手機版 首頁 搜尋 文字被截斷了」：並排時 320 寬的輸入框只剩 91px） */
+.landing-stock-search__submit {
+  padding: 0 20px;
+}
+
+.landing-stock-search__submit-icon {
+  display: none;
+}
+
+/* 手機的首頁：一個圓框，按鈕是嵌在右邊的放大鏡（2026-12-26，使用者選丙）。框線與聚焦照輸入框自己的；按鈕的字留給讀屏器與聲控。文字按鈕並排時
+   320 寬的輸入框只剩 91px（2026-11-11，「文字被截斷了」），改成自己一列又成了兩條一樣寬的色塊 */
 @media not all and (min-width: 768px) {
-  .landing-stock-search {
-    flex-direction: column;
+  /* 從外框往下選：輸入框在 <ClientOnly> 裡，沒有這個元件的 data-v */
+  .landing-stock-search:not(.landing-stock-search--layer) {
+    position: relative;
+  }
+
+  .landing-stock-search:not(.landing-stock-search--layer) :deep(.el-input__wrapper) {
+    height: calc(var(--app-control-height) + 8px);
+    padding-inline: 18px calc(var(--app-control-height) + 8px);
+    border-radius: 999px;
+    font-size: 1rem;
+  }
+
+  .landing-stock-search:not(.landing-stock-search--layer) :deep(.el-input__inner) {
+    text-overflow: ellipsis;
+  }
+
+  .landing-stock-search:not(.landing-stock-search--layer) :deep(.el-input__prefix) {
+    display: none;
+  }
+
+  .landing-stock-search__submit {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: var(--app-control-height);
+    padding: 0;
+    border-radius: 999px;
+    font-size: 1.25rem;
+
+    /* 按鈕在輸入框的底上，不在深色條上：聚焦框要對輸入框的底看得出來 */
+    &:focus-visible {
+      outline-color: var(--el-text-color-primary);
+    }
+  }
+
+  .landing-stock-search__submit-icon {
+    display: inline-flex;
+    stroke: currentColor;
+    stroke-width: 56;
+  }
+
+  .landing-stock-search__submit-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
@@ -246,10 +300,6 @@ function handleSubmit() {
 .landing-stock-search__hint {
   padding: 12px 4px;
   color: var(--el-text-color-secondary);
-}
-
-.landing-stock-search__submit {
-  padding: 0 20px;
 }
 </style>
 
