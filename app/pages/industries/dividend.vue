@@ -48,7 +48,7 @@ if (summaryError.value) throw createError({ statusCode: 503, statusMessage: '類
 // 工業的中位數是 0（過半公司不配息），那個 0 是真的不是缺值。
 const MIN_SAMPLE = 5
 
-const rows = computed(() => summary.value?.sectors ?? [])
+const rows = computed(() => summary.value?.entries ?? [])
 
 // 任一軸 n < 5 就不畫（analysis-ts 建議，業務中台 建議 10）。取 5 的理由與取捨都是量出來的：
 // n≥5 留 30 個、n≥10 留 24、n≥20 留 19、n≥30 留 13。5 保住 30 個類股，而低樣本的點用點大小

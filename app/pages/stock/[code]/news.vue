@@ -16,7 +16,7 @@ const { data, error, refresh } = await useFetch<StockNewsResponse>(() => `/api/s
 watchLoadFailure(() => `stock-news:${code.value}`, () => error.value, refresh)
 // 伺服器算的「今天」帶到瀏覽器：今天／昨天的組名在 hydration 時不會不一樣
 const today = useState('taipei-today', () => holdingsTaipeiDate())
-const groups = computed(() => stockNewsGroups(data.value?.articles ?? [], today.value)
+const groups = computed(() => stockNewsGroups(data.value?.entries ?? [], today.value)
   .map(group => ({ ...group, label: `${group.prefix ? `${group.prefix} ` : ''}${shortDayLabel(group.day)}` })))
 const count = computed(() => groups.value.reduce((sum, group) => sum + group.items.length, 0))
 // 幾分鐘前要讀者看的時刻，掛上之後才算；接在行尾，補上時版面不動

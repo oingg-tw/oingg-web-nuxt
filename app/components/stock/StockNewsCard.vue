@@ -16,7 +16,7 @@ defineSlots<{ header: () => unknown }>()
 
 const SHOWN = 5
 const dayText = (day: string) => `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))}`
-const items = computed(() => stockNewsGroups(props.news?.articles ?? [], props.today)
+const items = computed(() => stockNewsGroups(props.news?.entries ?? [], props.today)
   .flatMap(group => group.items.map(item => ({ ...item, day: group.prefix || dayText(group.day) })))
   .slice(0, SHOWN))
 // 幾分鐘前要讀者看的時刻，掛上之後才算（同新聞頁）

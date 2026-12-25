@@ -15,7 +15,7 @@ const measure = (measureKey, measureDisplayName) => (field, label, window) => ({
 const cumulative = measure('cumulativeReturn', '累積報酬率')
 const annualized = measure('annualizedReturn', '年化報酬率')
 const CATALOG = {
-  categories: [
+  entries: [
     { categoryKey: 'size', categoryDisplayName: '規模與資金', fields: [{ field: 'aum', label: '規模', kind: 'numeric', unit: '億元' }] },
     {
       categoryKey: 'basic',
@@ -49,7 +49,7 @@ await page.route('**/api/core/etf-screener', async (route) => {
   if (route.request().method() !== 'POST') return route.continue()
   queries.push(JSON.parse(route.request().postData() ?? '{}'))
   const row = { symbol: '00936', fundName: null, companyName: '範例', issuerName: '', category: null, values: { aum: 100, nextDividendEventDate: '2026-12-15', nextDividendEventKind: 'exDividend', nextDividendCashPerShare: 0.1200001 } }
-  return route.fulfill({ json: { count: 1, page: 1, pageSize: 20, totalPages: 1, results: [row] } })
+  return route.fulfill({ json: { count: 1, page: 1, pageSize: 20, totalPages: 1, entries: [row] } })
 })
 
 await page.goto(`${base}/screener/etf`, { waitUntil: 'networkidle', timeout: 180000 })

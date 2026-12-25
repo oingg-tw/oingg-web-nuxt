@@ -115,7 +115,7 @@ const footer = computed(() => ({
           </tr>
         </thead>
         <tbody>
-          <tr v-for="item in distribution.categories" :key="item.category">
+          <tr v-for="item in distribution.entries" :key="item.category">
             <th scope="row">{{ HOLDER_CATEGORY_LABELS[item.category] ?? item.category }}</th>
             <td class="seo-table__num">{{ item.sharesPct === null ? '－' : `${item.sharesPct.toFixed(2)}%` }}</td>
             <td class="seo-table__num">{{ count(item.holderCount) }}</td>

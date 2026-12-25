@@ -26,7 +26,7 @@ export interface ShareholderDistribution {
   shareholderMeetingDate: string | null
   totalShareholders: number | null
   totalShares: number | null
-  categories: { category: string; holderCount: number | null; shares: number | null; sharesPct: number | null }[]
+  entries: { category: string; holderCount: number | null; shares: number | null; sharesPct: number | null }[]
   // 董監與大股東合計：跟 11 類重疊，不是第 12 類
   directorsAndMajorShareholders: { holderCount: number | null; shares: number | null; sharesPct: number | null } | null
 }
@@ -68,8 +68,8 @@ export interface HolderTypeGroup {
 }
 
 export function holderTypeGroups(distribution: ShareholderDistribution | null | undefined): HolderTypeGroup[] {
-  if (!distribution?.categories.length) return []
-  const pctOf = (codes: string[]) => codes.reduce((sum, code) => sum + (distribution.categories.find(item => item.category === code)?.sharesPct ?? 0), 0)
+  if (!distribution?.entries.length) return []
+  const pctOf = (codes: string[]) => codes.reduce((sum, code) => sum + (distribution.entries.find(item => item.category === code)?.sharesPct ?? 0), 0)
   const layers = [...HOLDER_GROUPS.map(([name, codes]) => ({ name, values: [pctOf(codes)] })), { name: HOLDER_OTHERS, values: [0] }]
   return foldSmallLayers(layers, Object.fromEntries(HOLDER_GROUPS.map(([name]) => [name, HOLDER_OTHERS])))
     .map(layer => ({ name: layer.name, base: layer.name.split('（')[0]!, pct: layer.values[0]! }))

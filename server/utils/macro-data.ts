@@ -81,8 +81,8 @@ async function referencePage(page: MacroPageDefinition): Promise<Omit<MacroPageD
     return { series: policyRateMonths(events.entries, callLoans.entries) }
   }
   if (page.slug === 'gdp-growth') {
-    const response = await businessFetch<{ items: { category: string; entries: LooseEntry[] }[] }>(page.endpoint)
-    const entriesOf = (category: string) => response.items.find(item => item.category === category)?.entries ?? []
+    const response = await businessFetch<{ entries: { category: string; entries: LooseEntry[] }[] }>(page.endpoint)
+    const entriesOf = (category: string) => response.entries.find(item => item.category === category)?.entries ?? []
     return {
       series: entriesOf('gdp').map(entry => ({ period: quarterOf(entry), values: pick(entry, keys) })),
       gdpComponents: GDP_COMPONENTS.map(({ category }) => ({
@@ -97,13 +97,13 @@ async function referencePage(page: MacroPageDefinition): Promise<Omit<MacroPageD
     .map(entry => ({ period: typeof entry.yearMonth === 'string' ? entry.yearMonth : typeof entry.tradeDate === 'string' ? entry.tradeDate.slice(0, 7) : '', values: pick(entry, keys) }))
     .filter(point => point.period.length > 0)
   if (page.slug === 'money-supply') {
-    const components = await businessFetch<{ items: { category: string; entries: { yearMonth: string; amountMillionNtd: number | null }[] }[] }>('/macro/monetary-aggregate-components')
-    return { series, composition: m2Composition(components.items) }
+    const components = await businessFetch<{ entries: { category: string; entries: { yearMonth: string; amountMillionNtd: number | null }[] }[] }>('/macro/monetary-aggregate-components')
+    return { series, composition: m2Composition(components.entries) }
   }
   if (page.slug === 'inflation') {
     // 約 2.8 MB（81 項的完整歷史），只在這裡讀、快取一天，頁面只拿最新一期
-    const items = await businessFetch<{ items: { itemCode?: string | null; itemName: string; parentItemCode?: string | null; parentItemName: string | null; itemOrder: number; entries: { yearMonth: string; yoyChangePct: number | null }[] }[] }>('/macro/cpi-items')
-    return { series, cpiItems: cpiTree(items.items) }
+    const items = await businessFetch<{ entries: { itemCode?: string | null; itemName: string; parentItemCode?: string | null; parentItemName: string | null; itemOrder: number; entries: { yearMonth: string; yoyChangePct: number | null }[] }[] }>('/macro/cpi-items')
+    return { series, cpiItems: cpiTree(items.entries) }
   }
   return { series }
 }

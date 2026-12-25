@@ -118,7 +118,7 @@ export function useWatchlistStocks(codes: Ref<string[]>, fields: Ref<Record<Watc
     // 失敗的那一批不寫進快取，下一次 load 會再試；等待期間欄位又變了的話這一批也作廢。ETF 或特別股讀不到時只有那一類等重試，別的類照常顯示
     if (screener === null || fieldsKey !== loadedFields) return
 
-    const bySymbol = new Map(screener.results.map(row => [row.symbol, row.values]))
+    const bySymbol = new Map(screener.entries.map(row => [row.symbol, row.values]))
     const universeValues = new Map([...etfRows ?? [], ...preferredRows ?? []].map(row => [row.symbol, row.values]))
     const retry = new Set([...(etfRows ? [] : etfCodes), ...(preferredRows ? [] : preferredCodes)])
     const next = { ...quotes.value }

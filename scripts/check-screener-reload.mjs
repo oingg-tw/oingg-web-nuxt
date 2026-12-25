@@ -58,7 +58,7 @@ const mock = async (ctx, saved) => {
         const symbol = String(2330 + target.filters.length)
         if (saved.failRun === target.filters.length) return route.fulfill({ status: 504, json: { type: 'about:blank', title: 'Gateway Timeout', status: 504, detail: 'The analysis service timed out' } })
         if (saved.slowRun === target.filters.length) await new Promise(resolve => setTimeout(resolve, 3000))
-        return route.fulfill({ json: { screener: { count: 1, page: 1, pageSize: 20, totalPages: 1, columns: columns.map(field => ({ field, metricName: field, fieldName: '', unit: '' })), results: [{ symbol, name: '台積電', values: {} }] }, columnPresetId: known.length ? columnSet.id : null, preset: target } })
+        return route.fulfill({ json: { screener: { count: 1, page: 1, pageSize: 20, totalPages: 1, columns: columns.map(field => ({ field, metricName: field, fieldName: '', unit: '' })), entries: [{ symbol, name: '台積電', values: {} }] }, columnPresetId: known.length ? columnSet.id : null, preset: target } })
       }
       if (p === '/api/core/screener/presets' && m === 'POST') {
         const created = { ...preset(`p${saved.presets.length + 1}`, '預設名稱', []), ...req.postDataJSON() }

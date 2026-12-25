@@ -17,7 +17,7 @@ const description = computed(() => (rows.value.length
 // 類股分布（/industries/dividend 同一份），只比同一年度的數字；讀不到、或這個類股沒有數字就不畫這一段
 const { data: summary } = await useFetch<SectorDividendSummaryPageData | null>('/api/hub/sector-dividend-summary', { key: 'hub-sector-dividend-summary', default: () => null })
 const payoutYear = computed(() => summary.value?.dividendPayoutRatioFiscalYear ?? null)
-const payoutMedian = computed(() => summary.value?.sectors.find(row => row.sectorCode === code)?.dividendPayoutRatio?.median ?? null)
+const payoutMedian = computed(() => summary.value?.entries.find(row => row.sectorCode === code)?.dividendPayoutRatio?.median ?? null)
 const payout = computed(() => (data.value && payoutYear.value !== null && payoutMedian.value !== null ? industryPayoutRows(data.value, payoutYear.value) : null))
 const payoutAnswer = computed(() => (payout.value?.shown.length
   ? `${payout.value.shown.length} 家有 ${payoutYear.value} 年度的發放率，中位數 ${industryPct(payoutMedian.value)}；配出的比賺的多（超過 100%）的有 ${payout.value.shown.filter(row => (row.dividendPayoutRatio as number) > 100).length} 家。`

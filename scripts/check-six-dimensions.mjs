@@ -6,7 +6,7 @@ import { PROFILE_AXES_TEXT, SIX_DIMENSIONS, percentileLabel, percentileText, rad
 const axis = (metricCode, value, nullReason = null) => ({ metricCode, value, nullReason, components: [] })
 // 上游的順序亂掉、多給（舊快取裡的 valuePercentile、不認得的）、少給一支：照固定的六個軸排，多的不畫，沒有的當沒有值
 //（2026-12-04 拿掉價值比率；2026-12-10 加估值倍數 valuationPercentile，放最後）
-const axes = sixDimensionAxes({ axes: [axis('valuePercentile', 22.7), axis('valuationPercentile', 64.2), axis('growthMomentumPercentile', 82.4), axis('somethingElse', 50), axis('priceTrendPercentile', 91.3), axis('fundamentalImprovementPercentile', null, 'missing_input'), axis('financialSafetyPercentile', 73.5)] })
+const axes = sixDimensionAxes({ entries: [axis('valuePercentile', 22.7), axis('valuationPercentile', 64.2), axis('growthMomentumPercentile', 82.4), axis('somethingElse', 50), axis('priceTrendPercentile', 91.3), axis('fundamentalImprovementPercentile', null, 'missing_input'), axis('financialSafetyPercentile', 73.5)] })
 assert.deepEqual(axes.map(item => [item.label, item.value, item.nullReason]), [['營收變化', 82.4, null], ['股價位置', 91.3, null], ['三率變化', null, 'missing_input'], ['獲利與波動', 73.5, null], ['股東回饋', null, null], ['估值倍數', 64.2, null]])
 assert.deepEqual(sixDimensionAxes(null).map(item => item.value), [null, null, null, null, null, null])
 assert.equal(SIX_DIMENSIONS.length, 6)
@@ -48,7 +48,7 @@ assert.equal(sixDimensionScopeText({ components: [part('sector'), part('market')
 assert.equal(sixDimensionScopeText(scoped('獲利與波動', 'financialType')), '')
 // 不適用的面向不列組成（上游還是帶著，但沒有排名）：明細表不畫那幾列，也不寫「跟同產業比」；算不出來的面向組成照列
 const withParts = (metricCode, value, nullReason) => ({ metricCode, value, nullReason, components: [part('sector'), part('sector')] })
-const applicability = sixDimensionAxes({ axes: [withParts('financialSafetyPercentile', null, 'not_applicable_industry'), withParts('fundamentalImprovementPercentile', null, 'insufficient_history'), withParts('growthMomentumPercentile', 82.4, null)] })
+const applicability = sixDimensionAxes({ entries: [withParts('financialSafetyPercentile', null, 'not_applicable_industry'), withParts('fundamentalImprovementPercentile', null, 'insufficient_history'), withParts('growthMomentumPercentile', 82.4, null)] })
 assert.deepEqual(applicability.map(item => item.components.length), [2, 0, 2, 0, 0, 0])
 assert.equal(sixDimensionScopeText(applicability[3]), '')
 assert.equal(sixDimensionScopeNote(applicability), '營收變化、三率變化的指標跟同產業的公司比（同產業不到 5 家的跟全部上市櫃公司比）。其餘跟全部上市櫃公司比。')
@@ -150,7 +150,7 @@ assert.equal(sixDimensionsAriaLabel('範例', sample.map(item => (item.label ===
 // 指標頁頁尾連回個股輪廓：照這家公司的明細、改讀的算那一支、0／1 條件照對照連到數字頁、不適用的面向不算
 const { metricPageSlug } = await import('../shared/utils/metric-pages.ts')
 const comp = (fieldId, substituteFieldId = null) => ({ ...part('market'), fieldId, substituteFieldId })
-const own = { axes: [
+const own = { entries: [
   { metricCode: 'growthMomentumPercentile', value: 60, nullReason: null, components: [comp('revenueHighGrowth4q.Q')] },
   { metricCode: 'financialSafetyPercentile', value: null, nullReason: 'not_applicable_industry', components: [comp('accrualsRatio.TTM')] },
   { metricCode: 'shareholderReturnPercentile', value: 40, nullReason: null, components: [comp('compositeShareIssuance1y.Q')] },

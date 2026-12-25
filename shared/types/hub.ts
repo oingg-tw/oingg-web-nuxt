@@ -181,7 +181,7 @@ export interface BusinessCycleSensitivity {
   minMonths: number
   taiex: number | null
   companyCount: number
-  sectors: { sectorCode: string; sectorName: string | null; rank: number; count: number; median: number; q1: number; q3: number }[]
+  entries: { sectorCode: string; sectorName: string | null; rank: number; count: number; median: number; q1: number; q3: number }[]
 }
 
 // 類股層的時間序列（2026-10-10，analysis-ts ae14be5e／業務中台 0e9a28a）。每一期只用那一期的值、排除興櫃；count 0 時 median
@@ -398,7 +398,7 @@ export interface SectorDividendSummaryPageData {
   liveCashDividendYieldTradeDate: string | null
   // 發放率是哪一個年度（每年 9 月 1 日換到下一年度）；數據中台還沒送是 null
   dividendPayoutRatioFiscalYear: number | null
-  sectors: SectorDividendSummary[]
+  entries: SectorDividendSummary[]
 }
 
 // 除權息月覽（/calendar/months，2026-10-21）。kind 是 null：不在 GET /securities 的三種裡（受益證券、ETN），不連結、只算進「全部」

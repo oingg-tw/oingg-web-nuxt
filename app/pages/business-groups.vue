@@ -8,7 +8,7 @@ import type { BusinessGroup, BusinessGroups } from '~/utils/business-group'
 const { data, error, refresh } = await useFetch<BusinessGroups>('/api/cached/stocks/business-groups', { key: 'business-groups' })
 watchLoadFailure('business-groups', () => error.value, refresh)
 
-const groups = computed(() => data.value?.groups ?? [])
+const groups = computed(() => data.value?.entries ?? [])
 const answer = computed(() => businessGroupsAnswer(data.value) ?? '')
 // 合計市值（使用者選「合計市值」排集團，2026-12-07）：上游已照它排；收盤日寫在答句一次，跟它不同的那一群才在列上寫日期。業務中台還沒轉的時候，列上只寫家數、頁尾不講算法
 const largest = computed(() => largestBusinessGroup(groups.value))

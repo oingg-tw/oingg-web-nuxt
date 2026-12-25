@@ -137,7 +137,7 @@ export async function readOrNull<T>(request: Promise<T>, tag: string): Promise<T
 // 早上的慢是當時本機 analysis-ts 回填期間的暫時現象，讀不到時由全站彈窗自動重試。若雲端
 // 也量到欄數一多就逾時，再在這裡拆批——特殊欄位（stock.*）不能自成一批，只送特殊欄位 業務中台 會回 400。
 export interface ScreenerValuesResult<V> {
-  results: { symbol: string; values: Record<string, V | undefined> }[]
+  entries: { symbol: string; values: Record<string, V | undefined> }[]
 }
 
 export function fetchScreenerValues<V>(symbols: string[], fields: string[]): Promise<ScreenerValuesResult<V>> {

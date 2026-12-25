@@ -37,7 +37,7 @@ export interface BusinessGroupOfStock {
 
 export interface BusinessGroups {
   asOf: string | null
-  groups: BusinessGroup[]
+  entries: BusinessGroup[]
 }
 
 export interface BusinessGroupNode {
@@ -116,7 +116,7 @@ export function largestBusinessGroup(groups: BusinessGroup[]): (BusinessGroup & 
 
 // 全市場那一頁的答句：照合計市值排，收盤日寫在這裡一次（每一列共用）。業務中台還沒轉合計市值時，講家數最多的那一群
 export function businessGroupsAnswer(response: BusinessGroups | null | undefined): string | null {
-  const groups = response?.groups ?? []
+  const groups = response?.entries ?? []
   if (!groups.length) return null
   const companies = new Set(groups.flatMap(group => group.members.map(member => member.symbol))).size
   const lead = `從財報附註串出 ${groups.length} 個集團、${companies} 家上市櫃公司`

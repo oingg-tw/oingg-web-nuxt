@@ -58,7 +58,7 @@ const mock = async (ctx) => {
     if (run && m === 'GET') {
       const preset = presets.find(item => item.id === run[1])
       // 跟業務中台一樣回這次套用的欄位組合（帶了 columnPresetId 就是它）：普通股用它對齊目前選的欄位組合
-      return route.fulfill({ json: { preset, screener: { count: 1, columns: [], results: [], page: 1, pageSize: 20, totalPages: 1 }, columnPresetId: url.searchParams.get('columnPresetId') } })
+      return route.fulfill({ json: { preset, screener: { count: 1, columns: [], entries: [], page: 1, pageSize: 20, totalPages: 1 }, columnPresetId: url.searchParams.get('columnPresetId') } })
     }
     const one = p.match(/^\/api\/core\/screener\/presets\/([^/]+)$/)
     if (one && m === 'PATCH') {

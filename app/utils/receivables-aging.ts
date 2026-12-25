@@ -34,7 +34,7 @@ export interface AgingPeriod {
 export interface ReceivablesAging {
   symbol: string
   // 新到舊；在名單但沒有帳齡附註（銀行、金控）是 []
-  periods: AgingPeriod[]
+  entries: AgingPeriod[]
 }
 
 const GROUPS: Record<string, { name: string; from: number }> = {

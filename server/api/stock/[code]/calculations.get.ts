@@ -8,11 +8,11 @@ const cachedCalculations = defineCachedFunction(
     const items = pageCalculations(slug, support)
     if (!items.length) return []
     const field = (code: string, timeframe: string) => `${code}.${timeframe}`
-    const response = await businessFetch<{ results: { values: Record<string, ScreenerCellValue | undefined> }[] }>('/screener/values', {
+    const response = await businessFetch<{ entries: { values: Record<string, ScreenerCellValue | undefined> }[] }>('/screener/values', {
       method: 'POST',
       body: { symbols: [symbol], columns: items.flatMap(item => item.codes.map(code => ({ field: field(code, item.timeframe) }))) }
     })
-    const values = response.results[0]?.values ?? {}
+    const values = response.entries[0]?.values ?? {}
     return items.flatMap((item) => {
       const cells = item.codes.map(code => values[field(code, item.timeframe)])
       if (cells.some(cell => cell?.value == null)) return []

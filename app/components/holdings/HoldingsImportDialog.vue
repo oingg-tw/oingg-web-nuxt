@@ -31,8 +31,8 @@ const IMPORT_MAX_ROWS = 2000
 // 有白名單，選了別家送出會被 400 擋下。名單讀不到時退回只列支援的那幾家。名稱是 brokerName（2026-11-16 詞彙檢核 X7 前叫 shortName）
 interface BrokerOption { code: string; label: string; format: BrokerFormat | null }
 const { data: brokerList } = useAsyncData('broker-list', () =>
-  apiFetch<{ brokers: { brokerCode: string; brokerName: string }[] }>('/brokers')
-    .then(response => response.brokers)
+  apiFetch<{ entries: { brokerCode: string; brokerName: string }[] }>('/brokers')
+    .then(response => response.entries)
     .catch((error) => {
       devWarn('holdings', 'GET /brokers unavailable', error)
       return null

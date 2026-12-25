@@ -10,7 +10,7 @@ const cachedStockNews = defineCachedFunction(
 export default defineEventHandler(async (event): Promise<StockNewsResponse> => {
   const code = requireListedSymbol(event)
   return cachedStockNews(code).catch((error: { statusCode?: number }) => {
-    if (error?.statusCode === 404) return { symbol: code, isNameSearchable: true, articles: [] }
+    if (error?.statusCode === 404) return { symbol: code, isNameSearchable: true, entries: [] }
     throw error
   })
 })

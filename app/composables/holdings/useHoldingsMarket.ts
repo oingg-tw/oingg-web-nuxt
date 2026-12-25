@@ -67,7 +67,7 @@ export function useHoldingsMarket() {
       // stock.latestClose 是最近一筆真的有成交的收盤（同持股列的 close）
       const response = await fetchScreenerValues<ScreenerValue>(missing.slice(0, SCREENER_VALUES_MAX), ['stock.latestClose', 'liveDividendPerShare.EOD'])
       const next = { ...market.value }
-      for (const row of response.results) {
+      for (const row of response.entries) {
         const price = row.values['stock.latestClose']
         next[row.symbol] = { ...marketOf({}), price: price?.value ?? null, priceDate: price?.knowledgeDate ?? null }
       }

@@ -136,7 +136,7 @@ async function priceIdentity(symbols) {
         columns: [{ field: 'bvps.Q' }, { field: 'pbRatio.Q' }, { field: 'stock.price' }]
       })
     })
-    for (const row of response.results ?? []) {
+    for (const row of response.entries ?? []) {
       const bvps = row.values?.['bvps.Q']?.value
       const pb = row.values?.['pbRatio.Q']?.value
       const price = row.values?.['stock.price']?.value

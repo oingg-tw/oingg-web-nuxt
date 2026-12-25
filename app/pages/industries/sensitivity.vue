@@ -29,8 +29,8 @@ const { data, error } = await useFetch<BusinessCycleSensitivity | null>('/api/hu
 // 讀不到回 503（照其他 hub 頁的規則）：搜尋引擎要拿到暫時錯誤，不是一頁空白的 200
 if (error.value) throw createError({ statusCode: 503, statusMessage: '類股景氣敏感度資料暫時無法取得', fatal: true })
 
-type Row = BusinessCycleSensitivity['sectors'][number]
-const rows = computed(() => data.value?.sectors ?? [])
+type Row = BusinessCycleSensitivity['entries'][number]
+const rows = computed(() => data.value?.entries ?? [])
 // 家數少於這個的類股，一兩家公司就會左右中位數
 const FEW = 10
 const nameOf = (row: Row) => row.sectorName ?? row.sectorCode

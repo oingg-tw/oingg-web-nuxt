@@ -74,7 +74,7 @@ if (!response.ok) {
 // 換成篩選器用的那組鍵（同網站）
 const catalog = metricsCatalogFromBusiness(await response.json())
 const byCode = new Map()
-for (const category of catalog.categories ?? []) {
+for (const category of catalog.entries ?? []) {
   for (const metric of category.metrics ?? []) byCode.set(metric.key, metric)
 }
 

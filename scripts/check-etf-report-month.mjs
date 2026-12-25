@@ -15,7 +15,7 @@ async function headsWith(months) {
   await page.route('**/api/core/etf-screener', async (route) => {
     const response = await route.fetch()
     const json = await response.json()
-    json.results = json.results.map((row) => {
+    json.entries = json.entries.map((row) => {
       // 集保戶數給一個值：上游那個月還沒有時是 null，格子就不是連結
       const mocked = { ...row, ...months, values: { ...row.values, custodyAccountCount: row.values.custodyAccountCount ?? 1000 } }
       if (!('custodyYearMonth' in months)) delete mocked.custodyYearMonth

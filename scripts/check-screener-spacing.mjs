@@ -109,7 +109,7 @@ for (const device of DEVICES) {
     await context.route('**/api/core/etf-screener', async (request) => {
       const response = await request.fetch()
       const json = await response.json()
-      json.results = (json.results ?? []).map(row => ({ yearMonth: '2026-09', ...row }))
+      json.entries = (json.entries ?? []).map(row => ({ yearMonth: '2026-09', ...row }))
       await request.fulfill({ response, json })
     })
     const page = await context.newPage()

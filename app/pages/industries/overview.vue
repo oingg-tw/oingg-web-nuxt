@@ -48,7 +48,7 @@ const signedPct = (value: number | null | undefined): string => (value == null ?
 // 從 0.00 改成空白，使用者決定那之後的空白一律當 0，於是上市與上櫃的寫法一致了。所以文案**不能**
 // 再寫「配息公司的平均」——實測 34 個類股裡有 31 個的殖利率 count 已經等於 companyCount，而造紙
 // 工業的中位數是 0（過半公司不配息），那個 0 是真的不是缺值。
-const rows = computed(() => summary.value?.sectors ?? [])
+const rows = computed(() => summary.value?.entries ?? [])
 
 const coveredCount = computed(() => rows.value.reduce((total, row) => total + row.companyCount, 0).toLocaleString('en-US'))
 // 算法在頁尾的注意事項（2026-11-06，使用者：「卡片之前的文字描述過多了，會失焦」）
@@ -57,7 +57,7 @@ const latestAnswer = computed(() => (rows.value.length ? `${rows.value.length} �
 const pathFor = (code: string) => sectorPath(code) ?? '/industries'
 
 // 欄位可以點表頭排序（2026-10-21，SharedSortableTable）
-type SectorRow = SectorDividendSummaryPageData['sectors'][number]
+type SectorRow = SectorDividendSummaryPageData['entries'][number]
 const COLUMNS: SortableColumn<SectorRow>[] = [
   { key: 'sector', label: '類股', sortValue: row => row.sectorCode },
   { key: 'count', label: '家數', num: true, sortValue: row => row.companyCount },

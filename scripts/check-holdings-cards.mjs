@@ -38,7 +38,7 @@ const blocked = []
 const mock = async (ctx) => {
   await ctx.route('**/*', async (route) => {
     const req = route.request(); const url = new URL(req.url()); const p = url.pathname; const m = req.method()
-    if (p === '/api/cached/market/calendar') return route.fulfill({ json: { dates: calendarDates, coverage: { from: `${taipeiToday.slice(0, 4)}-01-01`, to: `${taipeiToday.slice(0, 4)}-12-31` } } })
+    if (p === '/api/cached/market/calendar') return route.fulfill({ json: { entries: calendarDates, coverage: { from: `${taipeiToday.slice(0, 4)}-01-01`, to: `${taipeiToday.slice(0, 4)}-12-31` } } })
     if (p === '/api/core/portfolios' && m === 'GET') return route.fulfill({ json: { portfolios: [{ id: 'p-a', name: '元大', brokerCode: null, position: 0, createdAt: '2026-10-01T00:00:00Z' }] } })
     if (p === '/api/core/holdings' && m === 'GET') return route.fulfill({ json: { holdings: [{ symbol: '2330', quantity: 300, costUnknownQuantity: 0, averageCost: 660, totalCost: 198000, realizedProfitLoss: 230000, close: 100, tradeDate: '2026-10-16', dayClose: 100, dayCloseTradeDate: '2026-10-16', priceChange: 2 }, { symbol: '0056', quantity: 2000, costUnknownQuantity: 0, averageCost: 36.51, totalCost: 73020, realizedProfitLoss: 0, close: 100, tradeDate: '2026-10-16', dayClose: 100, dayCloseTradeDate: '2026-10-16', priceChange: 2 }] } })
     if (p === '/api/core/transactions' && m === 'GET') return route.fulfill({ json: { transactions: transactions[url.searchParams.get('symbol')] ?? [] } })
@@ -47,7 +47,7 @@ const mock = async (ctx) => {
     // 報價（公開的讀取 POST）：收盤 100、漲 2（2.04%，2026-11-22 起漲跌是參考價口徑的 livePriceChange）——卡片上有市值和漲跌色，數字寬度與對比也一起量到
     if (p === '/api/core/screener/values' && m === 'POST') {
       const body = JSON.parse(req.postData() ?? '{}')
-      return route.fulfill({ json: { results: body.symbols.map(symbol => ({ symbol, values: Object.fromEntries(body.columns.map(({ field }) => [field, { value: field === 'livePriceChange.EOD' ? '2' : field === 'livePriceChangeRate.EOD' ? '2.04' : '100', knowledgeDate: '2026-10-16', nullReason: null }])) })) } })
+      return route.fulfill({ json: { entries: body.symbols.map(symbol => ({ symbol, values: Object.fromEntries(body.columns.map(({ field }) => [field, { value: field === 'livePriceChange.EOD' ? '2' : field === 'livePriceChangeRate.EOD' ? '2.04' : '100', knowledgeDate: '2026-10-16', nullReason: null }])) })) } })
     }
     if (m === 'GET' || /identitytoolkit|securetoken/.test(url.host + p)) return route.continue()
     blocked.push(`${m} ${p}`)

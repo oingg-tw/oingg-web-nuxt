@@ -16,7 +16,7 @@ const check = (cond, label, detail = '') => { console.log(`  ${cond ? 'PASS' : '
 const shape = { sectorCodes: [], excludeSectorCodes: [], heldPortfolioIds: [], excludeHeldPortfolioIds: [], sortField: null, order: null, lastColumnPresetId: null }
 const presets = [{ id: 'c-a', name: '現有的一組', filters: [{ field: 'roe.TTM', min: 10, max: null, exclude: false }], ...shape }]
 const columnPresets = [{ id: 'cc-o', name: '總覽', isDefault: true, universe: 'common', columns: [{ field: 'stock.price' }, { field: 'liveMarketCap.EOD' }] }]
-const runResult = { screener: { count: 1, page: 1, pageSize: 20, totalPages: 1, columns: [{ field: 'liveMarketCap.EOD', metricName: '市值', fieldName: 'EOD', unit: '元' }], results: [{ symbol: '2330', name: '台積電', values: { 'liveMarketCap.EOD': { value: 5e13, knowledgeDate: '2026-12-09', nullReason: null } } }] } }
+const runResult = { screener: { count: 1, page: 1, pageSize: 20, totalPages: 1, columns: [{ field: 'liveMarketCap.EOD', metricName: '市值', fieldName: 'EOD', unit: '元' }], entries: [{ symbol: '2330', name: '台積電', values: { 'liveMarketCap.EOD': { value: 5e13, knowledgeDate: '2026-12-09', nullReason: null } } }] } }
 const log = { created: [], patches: [], runs: [], blocked: [] }
 const mock = async (ctx) => {
   await ctx.route('**/*', async (route) => {

@@ -47,8 +47,8 @@ assert.equal(businessGroupAnswer(null, '大立光'), null)
 for (const [response, name] of [[nanya, '南亞'], [tsmc, '台積電'], [eva, '長榮航']]) assert.ok(businessGroupAnswer(response, name).length <= 80)
 
 // 全市場那一頁
-assert.equal(businessGroupsAnswer({ asOf: '2026-09-30', groups: [foxconn.group, nanya.group, eva.group] }), '從財報附註串出 3 個集團、26 家上市櫃公司，最多的是鴻海集團 11 家。')
-assert.equal(businessGroupsAnswer({ asOf: null, groups: [] }), null)
+assert.equal(businessGroupsAnswer({ asOf: '2026-09-30', entries: [foxconn.group, nanya.group, eva.group] }), '從財報附註串出 3 個集團、26 家上市櫃公司，最多的是鴻海集團 11 家。')
+assert.equal(businessGroupsAnswer({ asOf: null, entries: [] }), null)
 
 // 合計市值（數據中台 715181d0，業務中台照轉之後才有；數字照數據中台 12-07 說的前幾名的大小）：答句講最大的那一群與收盤日，不靠上游的順序
 const capped = [
@@ -57,8 +57,8 @@ const capped = [
   { ...eva.group, marketCap: 1_234_560_000_000, marketCapDate: '2026-11-20' }
 ]
 assert.equal(largestBusinessGroup(capped).name, '鴻海集團')
-assert.equal(businessGroupsAnswer({ asOf: '2026-09-30', groups: capped }), '從財報附註串出 3 個集團、26 家上市櫃公司，照合計市值排，最大的是鴻海集團 4.213兆元（2026-12-04 收盤）。')
-assert.ok(businessGroupsAnswer({ asOf: '2026-09-30', groups: [{ ...capped[1], name: '日月光投控集團', marketCap: 59_498_765_432_100 }] }).length <= 80)
+assert.equal(businessGroupsAnswer({ asOf: '2026-09-30', entries: capped }), '從財報附註串出 3 個集團、26 家上市櫃公司，照合計市值排，最大的是鴻海集團 4.213兆元（2026-12-04 收盤）。')
+assert.ok(businessGroupsAnswer({ asOf: '2026-09-30', entries: [{ ...capped[1], name: '日月光投控集團', marketCap: 59_498_765_432_100 }] }).length <= 80)
 // 只有部分有合計市值：講有的那幾群裡最大的；都沒有就退回家數
 assert.equal(largestBusinessGroup([{ ...foxconn.group, marketCap: null }, capped[2]]).name, '長榮集團')
 assert.equal(largestBusinessGroup([foxconn.group, nanya.group]), null)

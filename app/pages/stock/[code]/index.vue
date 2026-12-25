@@ -139,7 +139,7 @@ const { data: values, status: valuesStatus, error: valuesError, refresh: refresh
   async () => {
     if (!fields.value.length) return {}
     const response = await fetchScreenerValues<ScreenerValue>([code.value], fields.value)
-    return response.results[0]?.values ?? {}
+    return response.entries[0]?.values ?? {}
   },
   // 伺服器端算的是預設釘選（給搜尋引擎）；登入後同步成帳號的釘選，欄位換了再抓一次
   { watch: [fieldsKey], default: () => ({}) as Record<string, ScreenerValue | undefined> }
@@ -403,7 +403,7 @@ const CACHED_KINDS: ReadonlySet<string> = new Set(['six-dimensions', 'cyclicalit
 const pageUrl = (kind: keyof typeof PAGE_DATA) => (CACHED_KINDS.has(kind) ? `/api/cached/stocks/${code.value}/${PAGE_DATA[kind]}` : `/api/stock/${code.value}/${PAGE_DATA[kind]}`)
 // 這兩張的 404 是查無資料（不在比較範圍），當成讀到了、沒有值：卡片才分得出「沒有」與讀不到（讀不到留空，見下面 loadedEmpty）
 const NOT_FOUND: Partial<Record<keyof typeof PAGE_DATA, unknown>> = {
-  'six-dimensions': { asOf: null, axes: [] },
+  'six-dimensions': { asOf: null, entries: [] },
   'cyclicality': { value: null, nullReason: 'not_in_universe' },
   // 這檔沒有收盤價
   'ulcer-index': { symbol: '', lookbackYears: 1, current: null, drawdown: null, history: null }

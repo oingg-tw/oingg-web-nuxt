@@ -25,7 +25,7 @@ const TTL_CATALOG = 1 * HOUR
 export const getSectors = defineCachedFunction(
   async (): Promise<ScreenerSector[]> => {
     const [response, directory] = await Promise.all([
-      businessFetch<{ sectors: { sectorCode: string; sectorName: string; companyCount: number; subSectors?: { subSectorCode: string; subSectorName: string; companyCount: number }[] }[] }>('/industries/securities-sectors'),
+      businessFetch<{ entries: { sectorCode: string; sectorName: string; companyCount: number; subSectors?: { subSectorCode: string; subSectorName: string; companyCount: number }[] }[] }>('/industries/securities-sectors'),
       getMarketDirectory()
     ])
     // 家數用 directory 自己數、而且**排除興櫃**，不用型錄的 companyCount（2026-10-01）。
@@ -45,7 +45,7 @@ export const getSectors = defineCachedFunction(
     // 篩選查得到興櫃，類股條件的選項寫含興櫃的家數（2026-12-23：金融保險業寫 40、查出來 45）
     const screenerCounts = new Map(directory.sectors.map(sector => [sector.code, sector.companyCount]))
     const sectors: ScreenerSector[] = []
-    for (const sector of response.sectors) {
+    for (const sector of response.entries) {
       const known = SECTORS[sector.sectorCode]
       const companyCount = listedCounts.get(sector.sectorCode) ?? 0
       if (!known || companyCount <= 0) continue
@@ -116,7 +116,7 @@ interface ScreenerRunResponse {
   pageSize: number
   totalPages: number
   columns: { field: string; metricName: string; fieldName: string; unit: string | null }[]
-  results: ScreenerResultRow[]
+  entries: ScreenerResultRow[]
 }
 
 interface ScreenerResultRow { symbol: string; companyName: string | null; values: Record<string, ScreenerFieldValue | null> }
@@ -183,7 +183,7 @@ export const getSectorCompanies = defineCachedFunction(
         }
       })
       totalPages = response.totalPages
-      for (const result of response.results) {
+      for (const result of response.entries) {
         const cell = (field: string) => result.values[field] ?? null
         const number = (field: string) => numericValue(cell(field)?.value)
         quoteDates.push(cell('stock.price')?.knowledgeDate, cell('exchangePeRatio.EOD')?.knowledgeDate, cell('liveCashDividendYield.EOD')?.knowledgeDate)
@@ -206,7 +206,7 @@ export const getSectorCompanies = defineCachedFunction(
           dividendPayoutRatioLoss: cell('dividendPayoutRatio.FY')?.nullReason === 'zero_or_negative_denominator'
         })
       }
-      if (!response.results.length) break
+      if (!response.entries.length) break
       page += 1
     }
     rows.sort((a, b) => a.symbol.localeCompare(b.symbol))
@@ -246,7 +246,7 @@ export const getBusinessCycleSensitivity = defineCachedFunction(
 // 34 次 getSectorCompanies；上游同樣是每家各自最新一筆的混期快照、排除興櫃）。沒有 p10／p90，那兩格是 null。
 const GROWTH_FIELDS = ['revenueGrowthRate.TTM', 'netIncomeGrowthRate.TTM'] as const
 interface SectorSummaryResponse {
-  sectors: { sectorCode: string; sectorName: string; companyCount: number; fields: Record<string, { count: number; median: number | null; q1: number | null; q3: number | null }> }[]
+  entries: { sectorCode: string; sectorName: string; companyCount: number; fields: Record<string, { count: number; median: number | null; q1: number | null; q3: number | null }> }[]
 }
 export const getSectorGrowthSummary = defineCachedFunction(
   async (): Promise<SectorGrowthSummary> => {
@@ -255,10 +255,10 @@ export const getSectorGrowthSummary = defineCachedFunction(
       getSectors()
     ])
     const slugOf = new Map(sectors.map(sector => [sector.code, sector.slug]))
-    const stat = (cell: SectorSummaryResponse['sectors'][number]['fields'][string] | undefined): SectorStat =>
+    const stat = (cell: SectorSummaryResponse['entries'][number]['fields'][string] | undefined): SectorStat =>
       ({ count: cell?.count ?? 0, median: cell?.median ?? null, q1: cell?.q1 ?? null, q3: cell?.q3 ?? null, p10: null, p90: null })
     return {
-      sectors: summary.sectors
+      sectors: summary.entries
         .filter(row => slugOf.has(row.sectorCode))
         .map(row => ({
           code: row.sectorCode,
@@ -416,7 +416,7 @@ interface RankingResponse {
   field: string
   order: 'asc' | 'desc'
   columns: { field: string; metricName: string; fieldName: string; unit: string | null }[]
-  results: ScreenerResultRow[]
+  entries: ScreenerResultRow[]
 }
 
 const RANKING_LIMIT = 50
@@ -439,13 +439,13 @@ async function runScreenerRanking(definition: RankPageDefinition): Promise<Ranki
     pageSize: SCREENER_PAGE_SIZE
   }
   const first = await businessFetch<ScreenerRunResponse>('/screener', { method: 'POST', body: { ...body, page: 1 } })
-  const results = [...first.results]
+  const results = [...first.entries]
   // derivedMinus 的排序值算不出來在伺服器端，所以要全抓；sortField 的頁面第一頁就是答案。
   if (spec.derivedMinus) {
     const pages = Math.min(first.totalPages ?? 1, SCREENER_MAX_PAGES)
     for (let page = 2; page <= pages; page++) {
       const next = await businessFetch<ScreenerRunResponse>('/screener', { method: 'POST', body: { ...body, page } })
-      results.push(...next.results)
+      results.push(...next.entries)
     }
   }
 
@@ -501,11 +501,11 @@ async function runEtfRanking(definition: RankPageDefinition): Promise<RankingPag
   type EtfResult = EtfMonths & { symbol: string; companyName: string | null; values: Record<string, string | number | boolean | null> }
   const results: EtfResult[] = []
   for (let page = 1, totalPages = 1; page <= totalPages; page += 1) {
-    const response = await businessFetch<{ totalPages: number; results: EtfResult[] }>('/etf-screener', {
+    const response = await businessFetch<{ totalPages: number; entries: EtfResult[] }>('/etf-screener', {
       method: 'POST',
       body: { columns: [{ field: definition.field }, { field: 'fundType' }, ...(definition.dateField ? [{ field: definition.dateField }] : [])], ...(definition.etfFilters ? { filters: definition.etfFilters } : {}), sortField: definition.field, order: definition.direction, page, pageSize: ETF_PAGE_SIZE }
     })
-    results.push(...response.results)
+    results.push(...response.entries)
     totalPages = response.totalPages
   }
   const ranked = results
@@ -587,7 +587,7 @@ const cachedRanking = defineCachedFunction(
     // 算不出基期的列（任一欄缺值、或年增率剛好 −100% 讓分母為 0）一律保留：門檻的職責是剔除「已知
     // 基期太小」，不是剔除「不知道基期」——後者會讓一個缺欄位的上游問題靜靜地改變榜單內容。
     const kept = floor
-      ? response.results.filter(result => {
+      ? response.entries.filter(result => {
           // 缺值保留（上面那段的規則）：null 當成 0 的話，沒有基期的列會被當成基期 0 剔掉
           const growth = numericValue(result.values[definition.field]?.value)
           const current = numericValue(result.values[floor.valueField]?.value)
@@ -603,7 +603,7 @@ const cachedRanking = defineCachedFunction(
           // 必要的，而這條門檻是共用的。
           return current / divisor >= floor.minBase
         })
-      : response.results
+      : response.entries
     const rows: RankingRow[] = kept.map((result, index) => {
       const cell = result.values[definition.field] ?? null
       const value = numericValue(cell?.value)
@@ -623,7 +623,7 @@ const cachedRanking = defineCachedFunction(
 // GET /metrics — the whole catalog, passed through untyped: the app types it as MetricCatalog
 // (useFilterSchema.ts) and the server never reads into it. 業務中台型錄的鍵在這裡換成篩選器用的那組（business-shapes.ts）
 export const getMetricsCatalog = defineCachedFunction(
-  async () => metricsCatalogFromBusiness(await businessFetch<{ categories: unknown[] }>('/metrics')),
+  async () => metricsCatalogFromBusiness(await businessFetch<{ entries: unknown[] }>('/metrics')),
   // -v2：2026-11-03 沒有單位改成 null，舊鍵裡還是「無單位」；-v3：2026-11-04 型錄多了四個是／否欄位（交易方法、注意股票、處置狀態、
   // 停止買賣狀態），舊鍵停在同步之前，網站讀得到的要等兩層快取各過一輪；-v4：2026-12-07 常用範圍換出處（五年加權 ROE 不再寫雷浩斯）、
   // F 分數多兩個選項（數據中台 f1137b55）；-v5：12-08 常用範圍的出處不寫本站回測（數據中台 1f213caf）
@@ -807,7 +807,7 @@ export const getExDividendMonth = defineCachedFunction(
 // 兩端都含，最多 24 個月）。unclassified ＝ type 是 null
 const getExDividendMonthlyCounts = defineCachedFunction(
   async (from: string, to: string) =>
-    (await businessFetch<{ months: { yearMonth: string; common: number; preferred: number; etf: number; unclassified: number }[] }>('/stocks/ex-dividend-calendar/monthly-counts', { query: { from, to } })).months,
+    (await businessFetch<{ entries: { yearMonth: string; common: number; preferred: number; etf: number; unclassified: number }[] }>('/stocks/ex-dividend-calendar/monthly-counts', { query: { from, to } })).entries,
   { name: 'hub-ex-dividend-monthly-counts', getKey: (from: string, to: string) => `${from}:${to}`, ...swrCache(TTL_DAILY, TTL_STATIC) }
 )
 

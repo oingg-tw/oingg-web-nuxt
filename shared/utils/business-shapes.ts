@@ -45,10 +45,10 @@ export const numericValue = (value: unknown): number | null => (typeof value ===
 
 // GET /metrics 型錄：篩選器一路用 key／name／path／period 這組名字（useFilterSchema 與篩選的元件），在讀進來時換一次。
 // 分類 categoryKey／categoryDisplayName → key／name；指標 metricCode → key 與 path（兩個一直相同）；期別 timeframe → key、name、period
-export function metricsCatalogFromBusiness<T extends { categories: unknown[] }>(catalog: T): T {
+export function metricsCatalogFromBusiness({ entries, ...catalog }: { entries: unknown[] }): { categories: unknown[] } {
   return {
     ...catalog,
-    categories: (catalog.categories as LooseRecord[]).map(({ categoryKey, categoryDisplayName, ...category }) => ({
+    categories: (entries as LooseRecord[]).map(({ categoryKey, categoryDisplayName, ...category }) => ({
       ...category,
       key: categoryKey,
       name: categoryDisplayName,

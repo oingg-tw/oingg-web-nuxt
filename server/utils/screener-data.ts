@@ -63,9 +63,9 @@ export const cachedForeignHolding = defineCachedFunction(
     const [monthly, recent, values] = await Promise.all([
       read({ sampling: 'monthEnd', limit: 132 }),
       read({ limit: 10 }),
-      businessFetch<{ results: { values: Record<string, { value: number | null; knowledgeDate: string | null } | undefined> }[] }>('/screener/values', { method: 'POST', body: { symbols: [symbol], columns: [{ field }] } })
+      businessFetch<{ entries: { values: Record<string, { value: number | null; knowledgeDate: string | null } | undefined> }[] }>('/screener/values', { method: 'POST', body: { symbols: [symbol], columns: [{ field }] } })
     ])
-    return foreignHoldingOf([...monthly.entries, ...recent.entries], values.results[0]?.values[field])
+    return foreignHoldingOf([...monthly.entries, ...recent.entries], values.entries[0]?.values[field])
   },
   { name: 'stock-foreign-holding', getKey: symbol => symbol, ...swrCache(HOUR, TTL_DAILY) }
 )
@@ -133,11 +133,11 @@ export const cachedEtfSymbols = defineCachedFunction(
   async (): Promise<string[]> => {
     const symbols: string[] = []
     for (let page = 1; ; page += 1) {
-      const response = await businessFetch<{ totalPages: number; results: { symbol: string }[] }>('/etf-screener', {
+      const response = await businessFetch<{ totalPages: number; entries: { symbol: string }[] }>('/etf-screener', {
         method: 'POST',
         body: { columns: [{ field: 'market' }], page, pageSize: ETF_PAGE_SIZE }
       })
-      symbols.push(...response.results.map(row => row.symbol))
+      symbols.push(...response.entries.map(row => row.symbol))
       if (page >= response.totalPages) return symbols
     }
   },

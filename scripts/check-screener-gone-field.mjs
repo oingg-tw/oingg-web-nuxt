@@ -28,7 +28,7 @@ const SAVED = [
 ]
 const column = (field, metricName) => ({ field, metricName, fieldName: '近四季', unit: '%' })
 const roe = column('roe.TTM', 'ROE')
-const runResult = target => ({ screener: { count: 1, page: 1, pageSize: 20, totalPages: 1, columns: target.runColumns ?? [roe], results: [{ symbol: '2330', name: '台積電', values: { 'roe.TTM': { value: 30, knowledgeDate: '2026-09-30', nullReason: null } } }] }, columnPresetId: 'cc-a', preset: target.presets[0] })
+const runResult = target => ({ screener: { count: 1, page: 1, pageSize: 20, totalPages: 1, columns: target.runColumns ?? [roe], entries: [{ symbol: '2330', name: '台積電', values: { 'roe.TTM': { value: 30, knowledgeDate: '2026-09-30', nullReason: null } } }] }, columnPresetId: 'cc-a', preset: target.presets[0] })
 
 // failRun：普通股查詢回 400（欄位組合帶著拿掉的欄位，業務中台修好之前就是這樣）
 // reject：上游已經拿掉、網站型錄還列著的欄位。條件或自己帶的欄位用到它，就照業務中台的寫法回 400（普通股英文、ETF 中文）

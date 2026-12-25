@@ -54,7 +54,7 @@ interface EtfScreenerResponse {
   page: number
   pageSize: number
   totalPages: number
-  results: EtfScreenerRow[]
+  entries: EtfScreenerRow[]
 }
 
 // 類別值的中文（上游給的是代碼或布林字串）
@@ -153,7 +153,7 @@ export function useEtfSource(): UniverseSource {
 
   async function loadCatalog() {
     try {
-      catalog.value = (await apiFetch<{ categories: EtfFilterCategory[] }>('/etf-screener/filters', { baseURL: BUSINESS_CACHED_BASE })).categories
+      catalog.value = (await apiFetch<{ entries: EtfFilterCategory[] }>('/etf-screener/filters', { baseURL: BUSINESS_CACHED_BASE })).entries
       catalogFailure.value = null
     } catch (error) {
       catalogFailure.value = error
@@ -289,9 +289,9 @@ export function useEtfSource(): UniverseSource {
     body.order = sort.order
     const response = await (currentUser.value ? authedFetch : apiFetch)<EtfScreenerResponse>('/etf-screener', { method: 'POST', body })
     // 有列才換：照這次回應的月份，不留上一次的（集保的月份上游還沒給時是 null，欄名改寫 yearMonth）
-    const first = response.results[0]
+    const first = response.entries[0]
     if (first) reportMonths.value = { yearMonth: first.yearMonth ?? null, custodyYearMonth: first.custodyYearMonth ?? null }
-    return { rows: response.results.map(toRow), total: response.count, totalPages: response.totalPages }
+    return { rows: response.entries.map(toRow), total: response.count, totalPages: response.totalPages }
   }
 
   return {

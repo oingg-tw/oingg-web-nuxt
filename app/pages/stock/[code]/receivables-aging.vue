@@ -16,9 +16,9 @@ const { data, error, refresh } = await useFetch<ReceivablesAging>(() => `/api/ca
 watchLoadFailure(() => `stock-receivables-aging:${code.value}`, () => (error.value?.statusCode === 404 ? null : error.value), refresh)
 
 const money = (thousand: number) => formatMoney(thousand * 1000)
-const latest = computed(() => data.value?.periods[0] ?? null)
+const latest = computed(() => data.value?.entries[0] ?? null)
 // 頭尾沒有東西可畫的季不畫，中間的留白（全站的規則，trimEmptyEnds）；只說明都沒有逾期的季沒有分段但算有（agingHasData）
-const ascending = computed(() => trimEmptyEnds([...(data.value?.periods ?? [])].reverse(), agingHasData).map(period => ({ label: agingPeriodLabel(period), period })))
+const ascending = computed(() => trimEmptyEnds([...(data.value?.entries ?? [])].reverse(), agingHasData).map(period => ({ label: agingPeriodLabel(period), period })))
 // 近N年（全站同一組選項；47 季的資料，近 10 年都選得到）
 const { period, shown } = useChartPeriod({ all: ascending, keyOf: row => row.label, perYear: 4 })
 // 圖只畫逾期的部分（使用者選「只畫逾期部分」）：各逾期天數占未逾期加逾期，加起來就是逾期占比；整段都沒有逾期占比的（發票日、信用風險階段口徑）

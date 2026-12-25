@@ -61,7 +61,7 @@ interface ScreenerRunApiResponse {
   screener: {
     count: number
     columns: ScreenerResultColumn[]
-    results: BusinessResultRow[]
+    entries: BusinessResultRow[]
   } & ScreenerPagination
   // 伺服器決定這次顯示的欄位組合：傳入的 columnPresetId → 這個 preset 上次看的 → 使用者的 isDefault → null（內建的
   // 股價／PER／PBR／殖利率）。下次 run 把它傳回去，伺服器就記成這個分頁的檢視。
@@ -77,7 +77,7 @@ export interface ScreenerRunResult extends ScreenerPagination {
 }
 
 // 訪客用的無狀態 POST /screener（2026-09-11 實測，不帶 Authorization），對應登入後的 /screener/presets/{id}/run（見
-// useGuestScreener）。回應是平的：count／page／pageSize／totalPages／columns／results 都在最上層，沒有 preset。
+// useGuestScreener）。回應是平的：count／page／pageSize／totalPages／columns／entries 都在最上層，沒有 preset。
 // `columns`（欄位 key 陣列，例如 ColumnPresetTemplate 的 fieldKeys）跟 columnPresetId 互斥（都給回 400）；送 columns 時
 // columnPresetId 永遠是 null，所以結果型別不帶它。
 export interface StatelessScreenerRunParams {
@@ -101,7 +101,7 @@ export interface StatelessScreenerRunResult extends ScreenerPagination {
 interface StatelessScreenerRunApiResponse extends ScreenerPagination {
   count: number
   columns: ScreenerResultColumn[]
-  results: BusinessResultRow[]
+  entries: BusinessResultRow[]
   columnPresetId: string | null
 }
 
@@ -209,7 +209,7 @@ export function useScreenerPresets(universe: ScreenerUniverse = 'common') {
       return {
         count: response.count,
         columns: response.columns,
-        results: withName(response.results),
+        results: withName(response.entries),
         page: response.page,
         pageSize: response.pageSize,
         totalPages: response.totalPages
@@ -250,7 +250,7 @@ export function useScreenerPresets(universe: ScreenerUniverse = 'common') {
       return {
         count: response.screener.count,
         columns: response.screener.columns,
-        results: withName(response.screener.results),
+        results: withName(response.screener.entries),
         columnPresetId: response.columnPresetId,
         preset: response.preset,
         page: response.screener.page,

@@ -33,7 +33,7 @@ assert.equal(withExType({ ...rights, exRightsComponents: ['stockDividend', 'cash
 assert.equal(withExType({ ...rights, exRightsComponents: null }).length, 1)
 
 // 型錄：業務中台的名字換成篩選器用的那組
-const catalog = { categories: [{ categoryKey: 'profitability', categoryDisplayName: '獲利能力', sort: 1, metrics: [{ metricCode: 'roe', name: 'ROE', unit: '%', fields: [{ timeframe: 'TTM', unit: '%' }] }] }] }
+const catalog = { entries: [{ categoryKey: 'profitability', categoryDisplayName: '獲利能力', sort: 1, metrics: [{ metricCode: 'roe', name: 'ROE', unit: '%', fields: [{ timeframe: 'TTM', unit: '%' }] }] }] }
 assert.deepEqual(metricsCatalogFromBusiness(catalog), {
   categories: [{ key: 'profitability', name: '獲利能力', sort: 1, metrics: [{ key: 'roe', path: 'roe', name: 'ROE', unit: '%', fields: [{ key: 'TTM', name: 'TTM', period: 'TTM', unit: '%' }] }] }]
 })

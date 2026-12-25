@@ -15,7 +15,7 @@ const category = (code, sharesPct) => ({ category: code, holderCount: 1, shares:
 const tsmc = {
   symbol: '2330',
   dataDate: '2026-04-06',
-  categories: [category('government_agency', 6.39), category('domestic_financial_institution', 2.12), category('domestic_securities_trust_fund', 3.11), category('domestic_corporate', 1.18),
+  entries: [category('government_agency', 6.39), category('domestic_financial_institution', 2.12), category('domestic_securities_trust_fund', 3.11), category('domestic_corporate', 1.18),
     category('domestic_other_juristic', 3.32), category('foreign_financial_institution', 4.32), category('foreign_juristic', 54.04), category('foreign_securities_trust_fund', 11.82),
     category('domestic_individual', 13.1), category('foreign_individual', 0.6), category('treasury_stock', 0)],
   directorsAndMajorShareholders: { holderCount: 38, shares: 1, sharesPct: 6.61 }
@@ -25,8 +25,8 @@ assert.deepEqual(groups.map(group => `${group.name} ${group.pct.toFixed(2)}`), [
 assert.equal(groups.at(-1).base, '其他')
 assert.equal(holderTypeAnswer(tsmc), '2026-04-06 的股東名簿上，外國法人與基金持有 70.18%，本國自然人 13.10%。')
 // 沒有表（在名單但空的）：不畫
-assert.deepEqual(holderTypeGroups({ ...tsmc, dataDate: null, categories: [] }), [])
-assert.equal(holderTypeAnswer({ ...tsmc, dataDate: null, categories: [] }), null)
+assert.deepEqual(holderTypeGroups({ ...tsmc, dataDate: null, entries: [] }), [])
+assert.equal(holderTypeAnswer({ ...tsmc, dataDate: null, entries: [] }), null)
 
 // 董監質押：上游新到舊、缺的月份不列；圖要由舊到新、缺的月份是空的
 const pledge = (...entries) => pledgeMonths({ entries: entries.map(([yearMonth, pledgePct]) => ({ yearMonth, pledgePct })) })

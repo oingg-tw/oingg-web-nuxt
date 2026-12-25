@@ -30,7 +30,7 @@ export interface RadarAxis {
 export interface RadarBreakdown {
   symbol: string
   asOf: string | null
-  axes: RadarAxis[]
+  entries: RadarAxis[]
   // 總分（2026-12-01，見 profileTotal）。上游還沒帶這一格的快照沒有它
   total?: { metricCode: string; value: number | null; nullReason: string | null } | null
 }
@@ -86,9 +86,9 @@ export function sixDimensionChartAxes<T extends { value: number | null; nullReas
   return applicable.length >= 3 ? applicable : axes
 }
 
-export function sixDimensionAxes(breakdown: Pick<RadarBreakdown, 'axes'> | null | undefined): SixDimensionAxis[] {
+export function sixDimensionAxes(breakdown: Pick<RadarBreakdown, 'entries'> | null | undefined): SixDimensionAxis[] {
   return SIX_DIMENSIONS.map(({ code, label }) => {
-    const axis = breakdown?.axes.find(item => item.metricCode === code)
+    const axis = breakdown?.entries.find(item => item.metricCode === code)
     const value = typeof axis?.value === 'number' && Number.isFinite(axis.value) ? axis.value : null
     const nullReason = value === null ? axis?.nullReason ?? null : null
     return { code, label, value, nullReason, components: nullReason === NOT_APPLICABLE ? [] : axis?.components ?? [] }
@@ -97,7 +97,7 @@ export function sixDimensionAxes(breakdown: Pick<RadarBreakdown, 'axes'> | null 
 
 // 指標頁頁尾連回個股輪廓（2026-12-22，#factor-pages）：這家公司的哪個面向用到這一頁的數字。照它自己的明細（一般業與金融保險業的組成不同，
 // 改讀別支的算那一支），組成指標連到哪一頁照 slugOf（stockMetricPath 的對照，0／1 條件連到它看的數字頁）；面向不適用的沒有組成，不算
-export function axisUsingPage(breakdown: Pick<RadarBreakdown, 'axes'> | null | undefined, slug: string, slugOf: (metricCode: string) => string | null): string | null {
+export function axisUsingPage(breakdown: Pick<RadarBreakdown, 'entries'> | null | undefined, slug: string, slugOf: (metricCode: string) => string | null): string | null {
   return sixDimensionAxes(breakdown).find(axis => axis.components.some(part => slugOf((part.substituteFieldId ?? part.fieldId).split('.')[0]!) === slug))?.label ?? null
 }
 

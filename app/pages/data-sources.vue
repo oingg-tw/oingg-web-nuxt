@@ -3,9 +3,9 @@ import type { DataSource } from '~/utils/data-sources'
 
 // 資料來源與授權（2026-11-12 使用者選「資料來源頁＋頁尾連結」，2026-12-23 數據中台的 GET /data-sources 到了才做）：政府資料開放授權條款要求
 // 標示提供機關、年份、資料集名稱與條款連結。清單整份照上游，分組在 app/utils/data-sources.ts
-const { data, error, refresh } = await useFetch<{ sources: DataSource[] }>('/api/cached/data-sources', { key: 'data-sources' })
+const { data, error, refresh } = await useFetch<{ entries: DataSource[] }>('/api/cached/data-sources', { key: 'data-sources' })
 watchLoadFailure('data-sources', () => error.value, refresh)
-const sources = computed(() => data.value?.sources ?? [])
+const sources = computed(() => data.value?.entries ?? [])
 const groups = computed(() => dataSourceGroups(sources.value))
 // 條款要寫的年份：資料一直在更新，寫今年
 const year = useState('data-sources-year', () => new Date(Date.now() + 8 * 60 * 60_000).getUTCFullYear())
