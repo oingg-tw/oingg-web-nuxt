@@ -45,3 +45,6 @@ public/third-party-licenses.txt
 
 # Claude Code 的本機設定（只給這台電腦用）
 .claude/settings.local.json
+
+# 一次性的拍照、量測腳本
+scripts/.tmp-*
