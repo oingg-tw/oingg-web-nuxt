@@ -49,6 +49,8 @@ export interface MetricsHistoryEntry {
   values: Record<string, MetricsHistoryPoint | null>
   // 那一期的財報更正、重編（數據中台 A 批，2026-11-22；FY 是第四季的）。只在 業務中台 的回應上，withPeriodFacts 把它併進每一格的 notes
   notes?: PeriodNote[]
+  // 那一期財報第一次公布的日子，之後更正不會變；公司沒有自己申報那一期是 null。同上，withPeriodFacts 把它寫進每一格的 knowledgeDate
+  firstPublishedDate?: string | null
 }
 
 // 業務中台's public query key for this is still literally `basis` (its own external contract),
