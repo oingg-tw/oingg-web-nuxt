@@ -23,8 +23,13 @@ useHeaderHeightMeasure(barRef)
 const searchInputRef = ref<{ focus: () => void; $el?: Node } | null>(null)
 // el-autocomplete 沒有反白項目時把 aria-activedescendant 指到不存在的 "…-item--1"（axe critical），見那個 composable
 useAutocompleteActiveDescendantFix(searchInputRef)
+// 首頁的第一屏就是搜尋，頁首不再放一個（2026-12-26，使用者選甲）：不畫，不是藏起來，鍵盤與讀屏器也只碰到一個。Alt+S 聚焦首屏那一個。
+// 手機頁首的「搜尋」照舊
+const route = useRoute()
+const onHome = computed(() => route.path === '/')
 // 搜尋框收起來的寬度（見上面最後一點）沒有框可以聚焦，改開搜尋滑層
 function focusSearch() {
+  if (onHome.value) return document.querySelector<HTMLElement>('.landing-stock-search input')?.focus()
   if (matchMedia('(min-width: 1280px)').matches) searchInputRef.value?.focus()
   else toggleSlideLayer('search')
 }
@@ -40,7 +45,8 @@ function focusSearch() {
       跳至搜尋
     </button>
 
-    <div class="app-header-menu__center">
+    <div v-if="onHome" class="app-header-menu__spacer" />
+    <div v-else class="app-header-menu__center">
       <!-- ClientOnly：el-autocomplete 的建議清單是 popper，伺服器與瀏覽器第一次渲染的節點不同（Hydration node mismatch，實測）。
            下面的 fallback 長得跟真的一樣（同高、同圖示、同提示字），接手前不會是一塊空白 -->
       <ClientOnly>
@@ -74,7 +80,7 @@ function focusSearch() {
       </ClientOnly>
     </div>
     <!-- 平板橫放（桌機版面、不到 1280 寬）時取代上面的搜尋框 -->
-    <button type="button" class="app-bar-item app-header-menu__search-button" @click="toggleSlideLayer('search')">
+    <button v-if="!onHome" type="button" class="app-bar-item app-header-menu__search-button" @click="toggleSlideLayer('search')">
       <el-icon aria-hidden="true"><Search /></el-icon>搜尋
     </button>
 
@@ -117,6 +123,10 @@ function focusSearch() {
   display: flex;
   justify-content: center;
   margin: 0 8px;
+}
+
+.app-header-menu__spacer {
+  flex: 1;
 }
 
 .app-header-menu__search-button {

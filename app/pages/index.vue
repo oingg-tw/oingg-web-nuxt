@@ -1,17 +1,15 @@
 <script setup lang="ts">
-// 首頁是公開的 SEO 落地頁（從儀表板拆出：即時資料的儀表板沒有可索引的東西，而最高權重的網址卻閒著）。2026-11-02 改版（使用者從兩輪、
-// 六個方案裡選了「讓資料自己說話、以月曆為首頁」的 B-3——先做的 B-1 兩週週曆文字折行太亂——再套用使用者給的《網站首頁高質感設計架構論》）。
-// 首頁是用來說服第一次來的人，所以沒有登入後的個人化：
-//   首屏：H1（定案的 UVP，沒動）＋搜尋（唯一的主要動作）＋資料來源與資料涵蓋（信任條）＋唯一一條免責聲明
+// 首頁是公開的 SEO 落地頁：說服第一次來的人，所以沒有登入後的個人化。2026-12-26 照使用者給的《高質感網站首頁設計與配色》改版，他選甲
+//（設計 https://claude.ai/artifact/6x3BSzvKavHYZCdGScT3gL #home-premium；前一版是 2026-11-02 的便當盒格）：
+//   首屏：一條滿版的純色深色（.landing-band，顏色在 theme.css）＋H1（定案的 UVP，不動）＋搜尋（唯一的主要動作，頁首那一個在首頁不畫）＋
+//     資料涵蓋的四個數字＋資料來源與全頁唯一一條免責聲明
 //   接下來的除權息與發放（LandingUpcomingDividends）：伺服器輸出的真資料，每天不一樣
-//   你想做什麼？：大小不一的便當盒格，每格放真資料（今年每月除權息、篩選範本的符合檔數、排行數、類股數），連結取自 SITE_MAP
-//   常見問題（FAQPage 結構化資料）。原本排在它前面的「依類股瀏覽上市櫃公司」2026-11-17 拿掉（使用者：「已經包含在GRID風格中的元素了」，
-//   便當格的類股那一格）；爬蟲從首頁經 /industries 每一列的連結到得了每個類股。產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」）：類股那一格與它的類股數先註解掉，排行那一格兩欄寬
-// 刻意沒有的：精選股與排行清單（跟本站不給精選的規則衝突）、定價、AggregateRating、編出來的數字（YMYL 誤導）。原本的樹插圖
-// （public/images/landing-hero-tree.*，使用者提供）這版不用了，檔案留著
-import { Calendar, Filter, /* OfficeBuilding（產業索引先隱藏）, */ Reading, Star } from '@element-plus/icons-vue'
-import type { HomePageData /* , HubSector（產業索引先隱藏） */ } from '#shared/types/hub'
-import { Podium, type SiteMapGroup } from '~/utils/app-features'
+//   你想做什麼？：一題一列、細線分開，不用卡片包；連結與說明取自 SITE_MAP
+//   常見問題（FAQPage 結構化資料）
+// 刻意沒有的：精選股與排行清單（跟本站不給精選的規則衝突）；真的公司當範例（標題寫「值得長期持有的好公司」，旁邊放真公司會像在推薦）；
+// 漸層、噪點、玻璃材質（使用者：「背景不要 再有 樣式 改成純色就好」）；定價、AggregateRating、編出來的數字（YMYL 誤導）
+import type { HomePageData } from '#shared/types/hub'
+import type { SiteMapGroup } from '~/utils/app-features'
 
 // 沒有側欄的版面，見 layouts/landing.vue
 definePageMeta({ layout: 'landing' })
@@ -24,13 +22,6 @@ useSeoMeta({
   description: '安盈選股整理公開財報與交易所資料，陪你篩選、比較、看懂每一檔上市櫃公司的財報指標與股價數據。'
 })
 
-// The exchange sectors give the grid's 類股 tile its counts (sectors and companies). Cached 24h on
-// the server (/api/hub/sectors); an empty list drops those two numbers.
-// 產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」）：類股那一格不畫，類股不用抓；恢復時換回這一段
-// const [{ data: sectors }, { data: home }] = await Promise.all([
-//   useFetch<HubSector[]>('/api/hub/sectors', { key: 'hub-sectors', default: () => [] }),
-//   useFetch<HomePageData>('/api/hub/home', { key: 'hub-home' })
-// ])
 // 每一塊讀不到就是 null，那一塊不畫（server/api/hub/home.get.ts）
 const { data: home } = await useFetch<HomePageData>('/api/hub/home', { key: 'hub-home' })
 
@@ -45,15 +36,14 @@ const coverageItems = computed(() => {
   ]
 })
 
-// 便當盒格的連結與說明都取自網站導覽（/sitemap 和頁尾用的同一份），不另外寫一份
+// 連結與說明都取自網站導覽（/sitemap 和頁尾用的同一份），不另外寫一份。產業索引先隱藏（2026-12-06），網站導覽恢復它時這裡就跟著有
 const linksOf = (key: SiteMapGroup['key']) => SITE_MAP.find(group => group.key === key)?.links ?? []
-const dividendLinks = linksOf('dividends')
-const findLinks = linksOf('find')
 // 選股策略不放首頁（入口只有網站導覽與「新增篩選」，2026-11-26）
-const screenerLinks = findLinks.filter(link => link.to.startsWith('/screener') && link.to !== STRATEGIES_PATH)
-const rankLink = findLinks.find(link => link.to === '/rank')!
-// const industriesLink = findLinks.find(link => link.to === '/industries')!
-// const companyCount = computed(() => sectors.value.reduce((sum, sector) => sum + sector.companyCount, 0))
+const findLinks = linksOf('find').filter(link => (link.to.startsWith('/screener') && link.to !== STRATEGIES_PATH) || ['/rank', '/industries'].includes(link.to))
+const LINK_ROWS = [
+  { title: '記下自己的股票', note: '需登入', links: linksOf('mine') },
+  { title: '學會看這些數字', note: null, links: linksOf('learn') }
+]
 
 // 今年每個月的除權息：長條的長度＝那個月的檔數 ÷ 最多的那個月。還沒到的月份是去年同月試算（跟除權息月覽同一份）
 const yearBars = computed(() => {
@@ -158,100 +148,70 @@ useHead({
 
 <template>
   <div class="landing-page">
-    <!-- 首屏：桌機左邊標題、右邊搜尋與信任條，月曆在下面跨兩欄；手機依序是標題、搜尋、月曆，資料來源與免責聲明緊貼在月曆下面 -->
-    <section class="landing-page__top">
-      <div class="landing-page__intro">
-        <span class="landing-page__eyebrow">財報 + 金流分析工具</span>
-        <!-- 只在 <wbr> 斷行（keep-all）：手機第二句放不下時斷在「長期｜持有」，不會剩一個「公司」掉到第三行。2026-12-22 投顧法檢查時換過兩句，
-             使用者同日要換回這一句（「首頁文字也還原吧」），別再提案改 -->
-        <h1 class="landing-page__title">用工具協助<wbr>解讀財報<br>找出值得長期<wbr>持有的好公司</h1>
-        <p class="landing-page__lead">
-          安盈選股整理公開的財報與交易所資料，陪你看懂每一檔上市櫃公司的數字。
-        </p>
+    <section class="landing-band" aria-labelledby="landing-title">
+      <div class="landing-band__text">
+        <h1 id="landing-title" class="landing-band__title">用工具協助解讀財報<br>找出值得長期<wbr>持有的好公司</h1>
+        <p class="landing-band__lead">安盈選股整理公開的財報與交易所資料，陪你看懂每一檔上市櫃公司的數字。</p>
+        <LandingStockSearch class="landing-band__search" />
+        <!-- 資料來源寫在頁面上、不只在頁尾（2026-09-23）：對提防金融詐騙的讀者，「你的數字哪裡來」就是信任問題本身。
+             免責聲明維持全頁唯一一條——逐句加警語會反效果 -->
+        <p class="landing-band__source">資料來自臺灣證券交易所、證券櫃檯買賣中心與公開資訊觀測站。本站篩選結果與財報說明僅供投資輔助參考，不構成買賣建議或獲利保證。</p>
       </div>
-      <LandingStockSearch class="landing-page__search" />
-      <!-- 資料來源寫在頁面上、不只在頁尾（2026-09-23）：對提防金融詐騙的讀者，「你的數字哪裡來」就是信任問題本身。涵蓋的檔數是
-           資料算出來的（GET /securities 與指標目錄），不是寫死的數字。免責聲明維持全頁唯一一條——逐句加警語會反效果 -->
-      <div class="landing-page__trust">
-        <p class="landing-page__hero-source">資料來自臺灣證券交易所、證券櫃檯買賣中心與公開資訊觀測站</p>
-        <ul v-if="coverageItems.length" class="landing-page__coverage" aria-label="資料涵蓋">
-          <li v-for="item in coverageItems" :key="item.label">{{ item.label }} <b>{{ groupThousands(item.value) }}</b> {{ item.unit }}</li>
-        </ul>
-        <p class="landing-page__hero-note">
-          本站篩選結果與財報說明僅供投資輔助參考，不構成買賣建議或獲利保證。
-        </p>
-      </div>
-      <LandingUpcomingDividends v-if="home?.upcoming" :ex="home.upcoming.ex" :pay="home.upcoming.pay" :today="home.today" class="landing-page__calendar" />
+      <!-- 涵蓋的檔數是資料算出來的（GET /securities 與指標目錄），不是寫死的數字 -->
+      <ul v-if="coverageItems.length" class="landing-band__numbers" aria-label="資料涵蓋">
+        <li v-for="item in coverageItems" :key="item.label"><b>{{ groupThousands(item.value) }}</b> <span><span class="visually-hidden">{{ item.unit }}</span>{{ item.label }}</span></li>
+      </ul>
     </section>
+
+    <LandingUpcomingDividends v-if="home?.upcoming" :ex="home.upcoming.ex" :pay="home.upcoming.pay" :today="home.today" />
 
     <section class="landing-page__section" aria-labelledby="landing-tasks-heading">
       <h2 id="landing-tasks-heading" class="landing-page__section-title">你想做什麼？</h2>
-      <div class="landing-bento">
-        <div class="app-card landing-bento__tile landing-bento__tile--year">
-          <h3 class="landing-bento__title"><el-icon aria-hidden="true"><Calendar /></el-icon>我想知道什麼時候配息</h3>
-          <template v-if="yearBars.length">
-            <p class="landing-bento__text">今年每個月的除權息檔數。{{ yearCaption }}</p>
-            <ol class="landing-year" aria-label="今年每個月的除權息檔數">
-              <li
-                v-for="bar in yearBars"
-                :key="bar.month"
-                class="landing-year__bar"
-                :class="{ 'landing-year__bar--estimated': bar.estimated, 'landing-year__bar--current': bar.current }"
-                :style="{ '--share': bar.share }"
-              >
-                <span class="landing-year__label">{{ bar.month }}<span class="landing-year__unit"> 月</span></span>
-                <span class="landing-year__fill app-data-mark" aria-hidden="true" />
-                <span class="landing-year__count">{{ groupThousands(bar.count) }}<span class="visually-hidden"> 檔{{ bar.estimated ? '，去年同月試算' : '' }}{{ bar.current ? '，本月' : '' }}</span></span>
-              </li>
-            </ol>
-          </template>
-          <p class="landing-bento__links">
-            <NuxtLink v-for="link in dividendLinks" :key="link.to" :to="link.to">{{ link.label }} ›</NuxtLink>
-          </p>
+      <div class="landing-tasks">
+        <div class="landing-task">
+          <h3 class="landing-task__title">知道什麼時候配息</h3>
+          <div>
+            <template v-if="yearBars.length">
+              <p class="landing-task__text">今年每個月的除權息檔數。{{ yearCaption }}</p>
+              <ol class="landing-year" aria-label="今年每個月的除權息檔數">
+                <li
+                  v-for="bar in yearBars"
+                  :key="bar.month"
+                  class="landing-year__bar"
+                  :class="{ 'landing-year__bar--estimated': bar.estimated, 'landing-year__bar--current': bar.current }"
+                  :style="{ '--share': bar.share }"
+                >
+                  <span class="landing-year__label">{{ bar.month }}<span class="visually-hidden"> 月</span></span>
+                  <span class="landing-year__fill app-data-mark" aria-hidden="true" />
+                  <span class="landing-year__count">{{ groupThousands(bar.count) }}<span class="visually-hidden"> 檔{{ bar.estimated ? '，去年同月試算' : '' }}{{ bar.current ? '，本月' : '' }}</span></span>
+                </li>
+              </ol>
+            </template>
+            <p class="landing-task__links">
+              <NuxtLink v-for="link in linksOf('dividends')" :key="link.to" :to="link.to">{{ link.label }} ›</NuxtLink>
+            </p>
+          </div>
         </div>
 
-        <div class="app-card landing-bento__tile landing-bento__tile--wide">
-          <h3 class="landing-bento__title"><el-icon aria-hidden="true"><Filter /></el-icon>我想找符合條件的股票</h3>
-          <!-- 範本只給指標（2026-12-22）：點進去自己填數字，這裡不寫符合幾檔。選股策略的入口只有「新增篩選」與網站導覽（使用者 11-26） -->
-          <ul v-if="home?.templates?.length" class="landing-bento__templates">
-            <li v-for="template in home.templates" :key="template.slug">
-              <NuxtLink :to="commonScreenerPath({ template: template.slug })" class="landing-bento__template">
-                <b>{{ template.name }}</b><span class="landing-bento__template-action">填數字 ›</span>
-              </NuxtLink>
-            </li>
-          </ul>
-          <p class="landing-bento__links">
-            <NuxtLink v-for="link in screenerLinks" :key="link.to" :to="link.to">{{ link.label }} ›</NuxtLink>
-          </p>
+        <div class="landing-task">
+          <h3 class="landing-task__title">找符合條件的股票</h3>
+          <div>
+            <p class="landing-task__text">挑幾個指標、填上你要的數字，全部上市櫃公司一次篩完；也可以只看單一指標的排行。</p>
+            <!-- 範本只給指標（2026-12-22）：點進去自己填數字，這裡不寫符合幾檔 -->
+            <ul v-if="home?.templates?.length" class="landing-task__templates">
+              <li v-for="template in home.templates" :key="template.slug"><NuxtLink :to="commonScreenerPath({ template: template.slug })">{{ template.name }}</NuxtLink></li>
+            </ul>
+            <p class="landing-task__links">
+              <NuxtLink v-for="link in findLinks" :key="link.to" :to="link.to">{{ link.label }} ›</NuxtLink>
+            </p>
+          </div>
         </div>
 
-        <!-- 產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」）：旁邊的類股那一格註解掉，排行這一格改成兩欄寬（恢復時拿掉 landing-bento__tile--wide） -->
-        <NuxtLink :to="rankLink.to" class="app-card landing-bento__tile landing-bento__tile--wide landing-bento__stat">
-          <el-icon class="landing-bento__icon" aria-hidden="true"><Podium /></el-icon>
-          <span class="landing-bento__stat-title">{{ rankLink.label }}</span>
-          <span class="landing-bento__stat-value">{{ RANK_PAGES.length }}<span> 種</span></span>
-          <span class="landing-bento__text">{{ rankLink.description }}</span>
-        </NuxtLink>
-        <!-- <NuxtLink :to="industriesLink.to" class="app-card landing-bento__tile landing-bento__stat">
-          <el-icon class="landing-bento__icon" aria-hidden="true"><OfficeBuilding /></el-icon>
-          <span class="landing-bento__stat-title">{{ industriesLink.label }}</span>
-          <span v-if="sectors.length" class="landing-bento__stat-value">{{ sectors.length }}<span> 個類股</span></span>
-          <span class="landing-bento__text"><template v-if="companyCount">{{ groupThousands(companyCount) }} 家公司。</template>{{ industriesLink.description }}</span>
-        </NuxtLink> -->
-
-        <div class="app-card landing-bento__tile landing-bento__tile--wide">
-          <h3 class="landing-bento__title"><el-icon aria-hidden="true"><Star /></el-icon>我想記下自己的股票<span class="landing-bento__note">需登入</span></h3>
-          <ul class="landing-bento__subs">
-            <li v-for="link in linksOf('mine')" :key="link.to">
-              <NuxtLink :to="link.to" class="app-card landing-bento__sub"><b>{{ link.label }} ›</b><span>{{ link.description }}</span></NuxtLink>
-            </li>
-          </ul>
-        </div>
-        <div class="app-card landing-bento__tile landing-bento__tile--wide">
-          <h3 class="landing-bento__title"><el-icon aria-hidden="true"><Reading /></el-icon>我想學會看這些數字</h3>
-          <ul class="landing-bento__subs">
-            <li v-for="link in linksOf('learn')" :key="link.to">
-              <NuxtLink :to="link.to" class="app-card landing-bento__sub"><b>{{ link.label }} ›</b><span>{{ link.description }}</span></NuxtLink>
+        <div v-for="row in LINK_ROWS" :key="row.title" class="landing-task">
+          <h3 class="landing-task__title">{{ row.title }}<small v-if="row.note">{{ row.note }}</small></h3>
+          <ul class="landing-task__list">
+            <li v-for="link in row.links" :key="link.to">
+              <NuxtLink :to="link.to"><b>{{ link.label }}</b><span>{{ link.description }}</span></NuxtLink>
             </li>
           </ul>
         </div>
@@ -271,145 +231,143 @@ useHead({
 </template>
 
 <style scoped>
-/* 背景純色（2026-10-21，使用者：「背景不要 再有 樣式 改成純色就好」）。間距與中文排版照《網站首頁高質感設計架構論》（2026-11-02）：
-   區塊之間 96px（手機 64px），內文行高 1.7、字距 0.02em，標題行高 1.35、字距 0.04em。
-   首頁本身是容器：主視覺與便當格看頁面寬（視窗減左右邊距 32，最寬 1080），不看視窗 */
+/* 間距與中文排版照《網站首頁高質感設計架構論》（2026-11-02）：區塊之間 88px（手機 56px），內文行高 1.7。
+   首頁本身是容器：首屏看頁面寬（視窗減左右邊距 32，最寬 1048），不看視窗 */
 .landing-page {
   container-type: inline-size;
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 96px;
-  padding: 24px 0 32px;
+  gap: 88px;
+  padding-bottom: 32px;
   line-height: 1.7;
   letter-spacing: 0.02em;
 
   @media not all and (min-width: 768px) {
-    gap: 64px;
-    padding-top: 8px;
+    gap: 56px;
     letter-spacing: 0.01em;
   }
 }
 
-/* Grid 不用 flex：單欄版「子元素照自己內容定寬」的 bug 修過三次（f21baf2／4e60a40／b2720c3），Grid 項目預設 stretch。
-   單欄是基本樣式（手機；不支援容器查詢的舊瀏覽器也是），資料來源與免責聲明排到月曆下面，緊貼資料；頁面寬 928px 起（沒有捲軸的視窗 960）
-   兩欄 */
-.landing-page__top {
+/* 滿版的深色條：底色用外陰影往兩邊鋪滿、上下不外溢，內容照舊在置中的那一欄裡，不會撐出橫向捲動 */
+.landing-band {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'intro' 'search' 'calendar' 'trust';
-  align-items: end;
-  gap: 24px;
+  gap: 32px;
+  padding-block: 40px;
+  background: var(--app-band-bg);
+  box-shadow: 0 0 0 100vmax var(--app-band-bg);
+  clip-path: inset(0 -100vmax);
+  color: var(--app-band-text);
 
-  @container (min-width: 928px) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
-    grid-template-areas:
-      'intro search'
-      'intro trust'
-      'calendar calendar';
-    gap: 16px 48px;
+  @media (min-width: 768px) {
+    gap: 56px;
+    padding-block: 88px 80px;
+  }
+
+  /* 標題一行 12 個字要 640px，數字兩欄要 260px */
+  @container (min-width: 964px) {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 64px;
   }
 }
 
-.landing-page__intro {
-  grid-area: intro;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-.landing-page__search {
-  grid-area: search;
-}
-
-.landing-page__trust {
-  grid-area: trust;
-  align-self: start;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.landing-page__calendar {
-  grid-area: calendar;
-  margin-top: 16px;
-
-  @container (min-width: 928px) {
-    margin-top: 32px;
-  }
-}
-
-.landing-page__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid var(--el-color-primary-light-5);
-  color: var(--el-color-primary);
-  font-size: 1rem;
-  font-weight: 600;
-
-  /* 手機讓月曆早一點出現 */
-  @media not all and (min-width: 768px) {
-    display: none;
-  }
-}
-
-/* 手機 30px、768px 起 38px（退休族首頁指引的 36–40px）。width: 100% 理由見 .landing-page__intro 的 align-items */
-.landing-page__title {
-  width: 100%;
+/* 手機最多 33px，更窄就跟著寬度縮；700px 起 52px */
+.landing-band__title {
+  margin: 0;
   font-size: 1.875rem;
+  /* 第一行 9 個字最多用滿寬度：字放大到 120% 時不會剩一個字自己一行。上一行給沒有 cqi 的瀏覽器 */
+  font-size: min(2.0625rem, 10.6cqi);
   font-weight: 700;
-  line-height: 1.35;
-  letter-spacing: 0.04em;
+  line-height: 1.28;
   word-break: keep-all;
   /* 字放大（外觀設定）連一段都放不下時，照樣斷行，不撐出橫向捲動 */
   overflow-wrap: anywhere;
-  margin: 0;
+  color: var(--app-band-title);
 
-  @media (min-width: 768px) {
-    font-size: 2.375rem;
+  @container (min-width: 700px) {
+    font-size: 3.25rem;
   }
 }
 
 /* 18px，比全站 16px 地板高一階：首頁是最面向退休族的頁面 */
-.landing-page__lead {
-  width: 100%;
-  max-width: 30em;
+.landing-band__lead {
+  max-width: 32em;
+  margin: 14px 0 0;
   font-size: 1.125rem;
   line-height: 1.8;
-  color: var(--el-text-color-secondary);
-  margin: 0;
+  text-wrap: balance;
+
+  @media (min-width: 768px) {
+    margin-top: 20px;
+  }
 }
 
-/* Provenance reads darker than the disclaimer: one says where the numbers come from（a reason to trust
-   the page）, the other limits what they mean（a caveat）. */
-.landing-page__hero-source {
-  margin: 0;
-  color: var(--el-text-color-regular);
+.landing-band__search {
+  max-width: 560px;
+  margin-top: 24px;
+
+  @media (min-width: 768px) {
+    margin-top: 32px;
+  }
 }
 
-/* 信任條：灰階、單色，只有數字用正文色。兩欄兩列：一列放不下四項，換行時分隔線會掉到下一行開頭 */
-.landing-page__coverage {
+/* 主要按鈕在深色條上用亮的那一階主色、深字，聚焦框也是它；輸入框照全站的樣子 */
+.landing-band__search :deep(.el-button) {
+  --el-color-primary: var(--app-band-accent);
+  --el-button-bg-color: var(--app-band-accent);
+  --el-button-border-color: var(--app-band-accent);
+  --el-button-text-color: var(--app-band-on-accent);
+  --el-button-hover-bg-color: var(--app-band-accent);
+  --el-button-hover-border-color: var(--app-band-accent);
+  --el-button-hover-text-color: var(--app-band-on-accent);
+  --el-button-active-bg-color: var(--app-band-accent);
+  --el-button-active-border-color: var(--app-band-accent);
+  --el-button-active-text-color: var(--app-band-on-accent);
+
+  &:hover {
+    filter: brightness(1.08);
+  }
+}
+
+.landing-band__source {
+  max-width: 40em;
+  margin: 20px 0 0;
+  font-size: 0.9375rem;
+  text-wrap: pretty;
+  color: var(--app-band-muted);
+}
+
+.landing-band__numbers {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(2, max-content);
-  gap: 4px 24px;
-  color: var(--el-text-color-regular);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  gap: 16px 24px;
+
+  @media (min-width: 768px) {
+    row-gap: 32px;
+  }
+
+  li {
+    display: flex;
+    flex-direction: column;
+  }
 
   b {
-    color: var(--el-text-color-primary);
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: 0;
     font-variant-numeric: tabular-nums;
-  }
-}
+    color: var(--app-band-accent);
 
-.landing-page__hero-note {
-  margin: 0;
-  color: var(--el-text-color-placeholder);
+    @media (min-width: 768px) {
+      font-size: 2.75rem;
+    }
+  }
 }
 
 .landing-page__section {
@@ -419,83 +377,55 @@ useHead({
 }
 
 .landing-page__section-title {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.35;
-  letter-spacing: 0.04em;
   margin: 0;
 }
 
-/* 便當盒格：兩欄，頁面寬 928px 起（同主視覺）四欄、配息那格佔兩欄兩列 */
-.landing-bento {
+/* 一題一列，細線分開；頁面寬 700px 起題目在左、內容在右 */
+.landing-task {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px 48px;
+  padding-block: 28px;
+  border-top: 1px solid var(--app-surface-border);
 
-  @container (min-width: 928px) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 24px;
+  &:last-child {
+    border-bottom: 1px solid var(--app-surface-border);
+  }
+
+  @container (min-width: 700px) {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    padding-block: 36px;
   }
 }
 
-.landing-bento__tile {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 24px;
-
-  @media not all and (min-width: 768px) {
-    padding: 16px;
-  }
-}
-
-.landing-bento__tile--year {
-  grid-column: span 2;
-
-  @container (min-width: 928px) {
-    grid-row: span 2;
-  }
-}
-
-.landing-bento__tile--wide {
-  grid-column: span 2;
-}
-
-.landing-bento__title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.landing-task__title {
   margin: 0;
   font-size: 1.25rem;
   font-weight: 700;
-  line-height: 1.35;
-  letter-spacing: 0.04em;
+  line-height: 1.5;
 
-  .el-icon {
-    font-size: 1.5rem;
-    color: var(--el-color-primary);
+  small {
+    margin-left: 8px;
+    font-size: 0.9375rem;
+    font-weight: 400;
+    color: var(--el-text-color-secondary);
   }
 }
 
-.landing-bento__note {
-  margin-left: auto;
-  font-size: 1rem;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  color: var(--el-text-color-secondary);
-}
-
-.landing-bento__text {
+.landing-task__text {
   margin: 0;
   color: var(--el-text-color-regular);
 }
 
-.landing-bento__links {
-  margin: auto 0 0;
+.landing-task__links,
+.landing-task__templates {
   display: flex;
   flex-wrap: wrap;
   gap: 0 24px;
+  margin: 8px 0 0;
 
   a {
     display: inline-flex;
@@ -503,21 +433,55 @@ useHead({
     min-height: 44px;
     font-weight: 700;
     color: var(--el-color-primary-dark-2);
-    text-underline-offset: 3px;
+    text-underline-offset: 4px;
   }
 }
 
-/* 今年每個月的除權息：桌機直條（檔數在上、月份在下），手機橫條（月份、長條、檔數一列）。桌機的格子被旁邊兩格撐高，長條跟著
-   填滿：每一欄拉滿整格高，長條佔「欄高扣掉檔數與月份兩行」的 share */
-.landing-year {
+.landing-task__templates {
+  list-style: none;
+  flex-direction: column;
+  padding: 0;
+}
+
+.landing-task__list {
   list-style: none;
   margin: 0;
   padding: 0;
-  flex: 1;
+
+  a {
+    display: grid;
+    gap: 0 16px;
+    align-content: center;
+    min-height: 44px;
+    padding-block: 8px;
+    color: var(--el-text-color-regular);
+    text-decoration: none;
+
+    @container (min-width: 700px) {
+      grid-template-columns: 8rem minmax(0, 1fr);
+    }
+  }
+
+  b {
+    color: var(--el-color-primary-dark-2);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+
+/* 今年每個月的除權息：檔數在上、長條、月份在下，長條最高 132px。這個月是實心，其他月份淡一階；去年同月試算的月份是虛線框，
+   跟除權息月覽的「估」同一個意思 */
+.landing-year {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-template-rows: minmax(240px, 1fr);
-  gap: 8px;
+  gap: 2px;
+
+  @media (min-width: 768px) {
+    gap: 8px;
+  }
 }
 
 .landing-year__bar {
@@ -526,161 +490,40 @@ useHead({
   justify-content: flex-start;
   align-items: center;
   gap: 4px;
-  min-height: 0;
-}
-
-.landing-year__label {
   color: var(--el-text-color-secondary);
-  white-space: nowrap;
-}
-
-/* 桌機一格約 30px，「12 月」放不下，只寫數字；「月」留給螢幕閱讀器與手機 */
-.landing-year__unit {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-.landing-year__bar--current .landing-year__label {
-  color: var(--el-text-color-primary);
-  font-weight: 700;
 }
 
 .landing-year__fill {
   width: 100%;
   max-width: 40px;
-  flex: 0 0 calc(var(--share) * (100% - 64px));
-  min-height: 3px;
+  height: calc(var(--share) * 132px + 3px);
   border-radius: 4px 4px 0 0;
-  background: var(--el-color-primary);
+  background: var(--el-color-primary-light-5);
 }
 
-/* 去年同月試算的月份：虛線框，跟除權息月覽的「估」同一個意思 */
+.landing-year__bar--current {
+  font-weight: 700;
+  color: var(--el-text-color-primary);
+
+  .landing-year__fill {
+    background: var(--el-color-primary);
+  }
+}
+
 .landing-year__bar--estimated .landing-year__fill {
   background: var(--el-color-primary-light-9);
   outline: 1.5px dashed var(--el-color-primary);
   outline-offset: -1.5px;
 }
 
+/* 手機一欄約 22px，三位數 13px 剛好放得下 */
 .landing-year__count {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
   letter-spacing: 0;
-}
-
-.landing-bento__templates {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.landing-bento__template {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 64px;
-  border-top: 1px solid var(--app-divider);
-  color: inherit;
-  text-decoration: none;
-
-  &:hover b {
-    color: var(--el-color-primary-dark-2);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-}
-
-.landing-bento__template > b {
-  flex: 1;
-  min-width: 0;
-}
-
-.landing-bento__template-action {
-  color: var(--el-color-primary);
-  white-space: nowrap;
-}
-
-.landing-bento__stat {
-  color: inherit;
-  text-decoration: none;
-  gap: 8px;
-  transition: border-color 160ms cubic-bezier(0.23, 1, 0.32, 1);
-
-  &:hover {
-    border-color: var(--el-color-primary-light-5);
-  }
-}
-
-.landing-bento__icon {
-  font-size: 1.5rem;
-  color: var(--el-color-primary);
-}
-
-.landing-bento__stat-title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
-.landing-bento__stat-value {
-  font-size: 2rem;
-  font-weight: 700;
-  line-height: 1.2;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
 
-  > span {
-    font-size: 1.125rem;
-    font-weight: 600;
-  }
-}
-
-.landing-bento__subs {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-
-  /* 手機一欄：說明是網站導覽的原文，兩欄會擠成四、五行 */
-  @media not all and (min-width: 768px) {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-}
-
-.landing-bento__sub {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-height: 88px;
-  padding: 16px;
-  color: inherit;
-  text-decoration: none;
-  line-height: 1.5;
-  transition: border-color 160ms cubic-bezier(0.23, 1, 0.32, 1);
-
-  b {
-    font-size: 1.125rem;
-    color: var(--el-color-primary-dark-2);
-  }
-
-  span {
-    color: var(--el-text-color-secondary);
-  }
-
-  &:hover {
-    border-color: var(--el-color-primary-light-5);
-  }
-
-  @media not all and (min-width: 768px) {
-    min-height: 64px;
-    padding: 8px 12px;
+  @media (min-width: 768px) {
+    font-size: 1rem;
   }
 }
 
@@ -708,43 +551,5 @@ useHead({
   font-size: 1.125rem;
   line-height: 1.8;
   color: var(--el-text-color-secondary);
-}
-
-@media not all and (min-width: 768px) {
-  /* stretch：直排的 flex 預設是撐滿，不寫的話每一列會縮成內容寬 */
-  .landing-year {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-  }
-
-  .landing-year__bar {
-    display: grid;
-    grid-template-columns: 48px minmax(0, 1fr) 56px;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .landing-year__unit {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip: auto;
-  }
-
-  .landing-year__fill {
-    width: calc(var(--share) * 100%);
-    max-width: none;
-    min-width: 2px;
-    height: 16px;
-    min-height: 0;
-    border-radius: 0 4px 4px 0;
-  }
-
-  .landing-year__count {
-    text-align: right;
-  }
 }
 </style>

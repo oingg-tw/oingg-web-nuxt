@@ -812,10 +812,15 @@ textarea {
 
 @supports (backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px)) {
   .app-frosted {
-    background: color-mix(in srgb, var(--el-bg-color) 65%, transparent);
+    background: color-mix(in srgb, var(--el-bg-color) var(--app-frosted-share, 65%), transparent);
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
   }
+}
+
+/* 首頁的深色條從淺色頁首底下過時，65% 會變成灰濁的一條（#b0ada8，2026-12-26 量的） */
+html:not(.dark):has(.landing-band) {
+  --app-frosted-share: 90%;
 }
 
 /* Windows 高對比換底色時保留透明度（CSS Color Adjust），字會壓在糊掉的內容上，一樣用純色 */

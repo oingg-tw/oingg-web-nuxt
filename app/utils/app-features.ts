@@ -4,7 +4,7 @@ import { defineComponent, h, type Component } from 'vue'
 // 圖示（2026-11-09，使用者從 https://claude.ai/artifact/2o2bYgjRtHUbEsVmatFztG 選的）：導覽、篩選、觀察清單、外觀設定、產業索引不變；
 // 配息月曆換月曆、排行換頒獎台、持股管理換圓餅（投資組合）；大師徽章的金牌 2026-12-05 隨那一頁拿掉。總經特區同一天稍晚換溫度計（使用者：「總經特區用溫度計
 // 我認為很好」：景氣的冷熱，像景氣燈號的紅燈、藍燈）。全部是線條圖示，實心的放在一起會很突兀
-// 頒獎台、溫度計 Element Plus 沒有，自己畫：線寬 1.6／24 跟 Element Plus 線條圖示的 64／1024 差不多。首頁便當盒格的排行也用頒獎台
+// 頒獎台、溫度計 Element Plus 沒有，自己畫：線寬 1.6／24 跟 Element Plus 線條圖示的 64／1024 差不多。
 const lineIcon = { xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' } as const
 export const Podium = defineComponent({
   name: 'PodiumIcon',
@@ -93,7 +93,7 @@ export interface SiteMapLink {
 }
 
 export interface SiteMapGroup {
-  // 首頁的便當盒格用它找自己那一組（2026-11-02）
+  // 首頁的「你想做什麼？」用它找自己那一組（2026-11-02）
   key: 'learn' | 'find' | 'market' | 'dividends' | 'mine' | 'site'
   label: string
   links: SiteMapLink[]

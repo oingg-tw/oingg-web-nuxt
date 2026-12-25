@@ -4,6 +4,18 @@
 
 /* 兩個獨立軸決定全站外觀：明暗模式（.dark class——Element Plus 的深色樣式表寫死 html.dark）與主色（data-theme-color）。每個組合各自
    一個 block、不互相繼承（見 GOLD block）。useAppTheme 在執行期設在 <html>，nuxt.config 的 htmlAttrs 在伺服器端給同樣的預設。 */
+/* 首頁最上面那條深色（2026-12-26，使用者選甲；設計 https://claude.ai/artifact/6x3BSzvKavHYZCdGScT3gL #home-premium）：純色，明暗模式同一條。首頁原本 95% 是
+   兩個很接近的淺色，這一條負責結構。字色對它：標題 14.69、內文 9.02、小字 5.94:1。重點色（數字、按鈕）是讀者選的主色在深色模式的那一階，
+   七色都在 7.34:1 以上，深字在它上面 7.93:1 以上；淺色模式寫在下面各主色的 block */
+html {
+  --app-band-bg: #262019;
+  --app-band-title: #f8f4ec;
+  --app-band-text: #c9c1b2;
+  --app-band-muted: #a59c8c;
+  --app-band-accent: var(--el-color-primary);
+  --app-band-on-accent: #1a1a1a;
+}
+
 html.dark {
   color-scheme: dark;
   --app-on-primary: #1a1a1a;
@@ -292,6 +304,7 @@ html.dark[data-theme-color='TEAL'] {
    原本就過。色階用 Element Plus 官方淺色公式（light-N = mix(white, base, N×10%)、dark-2 = mix(black, base, 20%)）。
    三個 bg 變數的歷史（固定灰 → 2026-09-02 隨主色染色 → 09-06 減半 → 09-06 固定暖白）收在上面 html:not(.dark) 的註解。 */
 html:not(.dark)[data-theme-color='GOLD'] {
+  --app-band-accent: #d6b351;
   /* #8a6823——對頁面／卡片／白 4.56／4.88／5.14:1。2026-09-19 由 #997328（頁面 3.85:1）RGB ×0.91 調暗（「微調 7 個主題色到 4.5:1」）；
      2026-09-06 試過研究報告的 #786336 後改回。 */
   --el-color-primary: #8a6823;
@@ -304,6 +317,7 @@ html:not(.dark)[data-theme-color='GOLD'] {
 }
 
 html:not(.dark)[data-theme-color='BLUE'] {
+  --app-band-accent: #7eb6e8;
   /* #2f6bb3 — page 4.88:1, card 5.42:1. */
   --el-color-primary: #2f6bb3;
   --el-color-primary-dark-2: #26568f;
@@ -315,6 +329,7 @@ html:not(.dark)[data-theme-color='BLUE'] {
 }
 
 html:not(.dark)[data-theme-color='GREEN'] {
+  --app-band-accent: #6bc99a;
   /* #227d4d — page 4.53:1, card 4.85:1, white 5.11:1 (was #268a55, page 3.84:1, until
      2026-09-19 — same ×0.905 darkening as GOLD's own note explains). */
   --el-color-primary: #227d4d;
@@ -327,6 +342,7 @@ html:not(.dark)[data-theme-color='GREEN'] {
 }
 
 html:not(.dark)[data-theme-color='PURPLE'] {
+  --app-band-accent: #bfaae8;
   /* #775bc9 — page 4.51:1, card 4.84:1, white 5.09:1 (was #7c5fd1, page 4.22:1, until
      2026-09-19 — ×0.96, see GOLD's own note). */
   --el-color-primary: #775bc9;
@@ -339,6 +355,7 @@ html:not(.dark)[data-theme-color='PURPLE'] {
 }
 
 html:not(.dark)[data-theme-color='ORANGE'] {
+  --app-band-accent: #eb9d6b;
   /* #a75a23 — page 4.51:1, card 4.83:1, white 5.08:1 (was #bc6527, page 3.70:1, until
      2026-09-19 — ×0.89, see GOLD's own note). */
   --el-color-primary: #a75a23;
@@ -351,6 +368,7 @@ html:not(.dark)[data-theme-color='ORANGE'] {
 }
 
 html:not(.dark)[data-theme-color='RED'] {
+  --app-band-accent: #ee9baa;
   /* #c23a5e — page 4.66:1, card 5.17:1. */
   --el-color-primary: #c23a5e;
   --el-color-primary-dark-2: #9b2e4b;
@@ -366,6 +384,7 @@ html:not(.dark)[data-theme-color='RED'] {
 }
 
 html:not(.dark)[data-theme-color='TEAL'] {
+  --app-band-accent: #5ac8c8;
   /* #1f7a7a — page 4.52:1, card 4.84:1, white 5.09:1 (was #238888, page 3.76:1, until
      2026-09-19 — ×0.895, see GOLD's own note). */
   --el-color-primary: #1f7a7a;

@@ -32,9 +32,16 @@ const tableRows = computed(() => [...points.value].reverse().slice(0, tableCount
 const tableHeading = props.page.quarterly ? '最近 8 季' : '最近 12 個月'
 const cadence = props.page.quarterly ? '每季一期' : '每月一期'
 
+// 資料集名稱太長時（GDP 那一個有 30 個字），描述只寫機關：照長度截斷會把整段出處截掉，剩不到 60 字。完整的出處在頁面最後
+function metaDescription(): string {
+  const lead = `${answer.value}${props.page.titleKeywords}的歷年走勢與${tableHeading}的數字，${cadence}，資料來源：`
+  const full = `${lead}${props.page.source}。`
+  return clampDescription(full) === full ? full : clampDescription(`${lead}${props.page.source.split('（')[0]}。`)
+}
+
 useHubPageSeo({
   title: `台股總經：${props.page.titleKeywords}`,
-  description: () => clampDescription(`${answer.value}${props.page.titleKeywords}的歷年走勢與${tableHeading}的數字，${cadence}，資料來源：${props.page.source}。`),
+  description: metaDescription,
   path: macroPagePath(props.page.slug),
   breadcrumbs: [
     { label: '首頁', to: '/' },

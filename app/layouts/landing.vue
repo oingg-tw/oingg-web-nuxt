@@ -17,4 +17,9 @@
   margin: 0 auto;
   padding: calc(var(--app-header-height) + 32px) 16px 32px;
 }
+
+/* 首頁最上面是滿版的深色條，緊貼頁首；有全站公告（AppNoticeBanner）時照舊讓出空間 */
+.landing-content:has(> .landing-page:first-child) {
+  padding-top: var(--app-header-height);
+}
 </style>
