@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { MetricsHistoryTimeframe } from '#shared/types/metrics-history'
+import type { MetricsHistoryTimeframe, PeriodNote } from '#shared/types/metrics-history'
 import type { RiverLatest } from '#shared/types/stock-metric-page'
 import type { RiverKind, RiverTimeframe } from '#shared/utils/metric-pages'
 import type { LookbackWindow } from '~/utils/lookback-window'
@@ -82,7 +82,8 @@ interface ValuationRiverResponse {
   // close：2026-11-16 詞彙檢核 X2 前叫 price
   current: { tradeDate: string; close: number | null; base: number | null; ratio: number | null; nullReason?: string | null } | null
   prices: { tradeDate: string; close: number }[]
-  bases: { effectiveFrom: string; base: number | null }[]
+  // notes：那一份財報的每股基準跨過換會計準則（數據中台 2026-12-27），寫在提示框，同其他圖
+  bases: { effectiveFrom: string; base: number | null; notes?: PeriodNote[] }[]
   // 河道基準的名稱（例如「近四季平均每股淨值」），analysis-ts 1cf7b237 起有
   baseLabel?: string | null
 }
@@ -147,6 +148,7 @@ interface RiverPoint {
   price: number | null
   ratio: number | null
   base: number | null
+  notes?: PeriodNote[]
 }
 
 // 每個交易日一個點：底數取 effectiveFrom ≤ 當天的最後一筆（bases 依日期遞增，兩邊一起往前走）。
@@ -165,7 +167,7 @@ const loadedPoints = computed<RiverPoint[]>(() => {
     const restated = k >= 0 ? bases[k]!.base : null
     const base = restated !== null && restated > 0 ? restated * factor : null
     const price = raw ?? day.close * factor
-    return { label: day.tradeDate, price, ratio: base === null ? null : price / base, base }
+    return { label: day.tradeDate, price, ratio: base === null ? null : price / base, base, notes: bases[k]?.notes }
   })
 })
 
@@ -316,6 +318,7 @@ const chartOption = computed(() => ({
       const row = (label: string, value: string, muted = false) =>
         `<div style="${rowStyle}${muted ? `color:${CHART_TOOLTIP_INK.secondary};` : ''}"><span>${label}</span><strong>${value}</strong></div>`
       const band = point.ratio !== null ? bandTextFor(point.ratio) : null
+      const remark = periodNotesText([{ value: point.ratio, notes: point.notes }])
       // 尚無資料, not the original's 資料不足 — that phrasing is in this app's own compliance
       // register (shared/utils/compliance-words.ts) and was restored-and-corrected here rather
       // than carried over verbatim with the rest of the chart.
@@ -325,6 +328,7 @@ const chartOption = computed(() => ({
         ${point.base !== null ? row(baseLabel.value, `${groupThousands(point.base.toFixed(2))} 元`) : ''}
         ${point.ratio !== null ? row(spec.value.ratioLabel, formatMultiple(point.ratio)) : row(spec.value.ratioLabel, '尚無資料', true)}
         ${band ? row('河流圖', band, true) : ''}
+        ${remark ? `<div style="white-space:normal;max-width:min(16em,calc(100vw - 48px));margin-top:4px">${remark}</div>` : ''}
       </div>`
     }
   },
