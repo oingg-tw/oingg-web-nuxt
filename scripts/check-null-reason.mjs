@@ -2,7 +2,7 @@
 // 近四季跨到只申報半年報那一年時提示框寫的原因，與頭尾修掉、中間留著
 // Run: node scripts/check-null-reason.mjs
 import assert from 'node:assert/strict'
-import { NULL_REASON_LABELS, mergedPeriodNotesText, nonPositiveBaseAnswer, nullReasonBrief, nullReasonShortText, nullValueAnswer, periodNotesText, periodNoteText, semiannualWindowNote, screenerNullText } from '../app/utils/metric-null-reason.ts'
+import { NULL_REASON_LABELS, mergedPeriodNotesText, nonPositiveBaseAnswer, nullReasonBrief, nullReasonShortText, nullValueAnswer, periodNotesText, periodNoteText, semiannualWindowNote, screenerNullText, yearAgoNoteText } from '../app/utils/metric-null-reason.ts'
 import { historyTableText, metricCellText, trimEmptyEnds, undisclosedQuarter } from '../app/utils/metric-history-points.ts'
 import { withPeriodFacts } from '../shared/utils/metrics-history.ts'
 
@@ -132,6 +132,16 @@ assert.equal(periodNoteText({ ...mixed, quarters: [{ fiscalYear: 2025, fiscalQua
 assert.equal(periodNoteText({ ...mixed, quarters: [] }), null)
 assert.equal(periodNoteText({ ...mixed, restatedFrom: undefined }), null)
 assert.equal(periodNoteText(mixed, '這幾期'), null)
+// 換了會計準則、比較的那一季沒有重編（數據中台 2026-12-27）：照申報的寫、底下說明。沒有數字、參數不全、不認得的準則不寫；原因看不出來就不寫原因
+const newStandard = { code: 'accounting_standard_changed', standard: 'ifrs_17' }
+assert.equal(periodNotesText([{ value: 10.95, notes: [newStandard] }]), '2026 年起保險合約改用新的會計準則（IFRS 17）。這個數字用到改制前後的財報，兩邊算法不同，跟以前的差距不全是經營造成的。')
+assert.equal(periodNotesText([{ value: null, nullReason: 'missing_input', notes: [newStandard] }]), '')
+assert.equal(periodNoteText({ code: 'accounting_standard_changed', standard: 'ifrs_99' }), null)
+const priorAsFiled = { code: 'prior_year_quarter_not_restated', reason: 'reclassification', quarters: [{ fiscalYear: 2024, fiscalQuarter: 4 }] }
+assert.equal(periodNoteText(priorAsFiled), '拿來比的 2024 Q4 是原本申報的數字；公司後來重編過（科目改分類），沒有公布重編後的 2024 Q4。')
+assert.equal(periodNoteText({ ...priorAsFiled, reason: null }), '拿來比的 2024 Q4 是原本申報的數字；公司後來重編過，沒有公布重編後的 2024 Q4。')
+assert.equal(periodNoteText({ ...priorAsFiled, quarters: undefined }), null)
+assert.deepEqual([yearAgoNoteText([newStandard]), yearAgoNoteText([priorAsFiled]), yearAgoNoteText([corrected]), yearAgoNoteText(undefined)], ['（去年用舊會計準則）', '（去年是重編前的數字）', '', ''])
 // 月營收的列只有 notes
 assert.equal(periodNotesText([{ notes: [{ code: 'monthly_revenue_corrected', announcementDate: '2026-11-20' }] }]), '這個月的營收在 2026-11-20 更正過，數字是更正後的。')
 

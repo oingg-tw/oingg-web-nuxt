@@ -8,8 +8,9 @@
 // 一則是代碼加參數，句子網站寫（periodNoteText，app/utils/metric-null-reason.ts）
 export interface PeriodNote {
   code: string
-  // operating_expense_not_itemized：total_only／other_expense_items／components_do_not_add_up／financial_industry_format，金額千元
-  reason?: string
+  // operating_expense_not_itemized：total_only／other_expense_items／components_do_not_add_up／financial_industry_format，金額千元。
+  // prior_year_quarter_not_restated：公司為什麼重編（metric-null-reason.ts 的 RESTATED_FOR），看不出來是 null
+  reason?: string | null
   unitemizedAmount?: number | null
   // large_net_other_income_expenses：其他收益及費損淨額（千元）、占營收 %（營收 ≤ 0 是 null）、營業利益率是否高過毛利率
   amount?: number | null
@@ -17,7 +18,10 @@ export interface PeriodNote {
   operatingMarginAboveGrossMargin?: boolean
   // financial_report_corrected／financial_report_restated（那一期的財報更正、重編）、monthly_revenue_corrected（月營收更正）：公告日 YYYY-MM-DD
   announcementDate?: string
-  // trailing_quarters_before_restatement（近四季）：還是重編前數字的那幾季，與公司從哪一期起重編
+  // accounting_standard_changed：換了哪一個會計準則（ifrs_17）
+  standard?: string
+  // trailing_quarters_before_restatement（近四季）：還是重編前數字的那幾季，與公司從哪一期起重編。prior_year_quarter_not_restated 也用 quarters：
+  // 拿來比、還是原本申報數字的那幾季
   quarters?: { fiscalYear: number; fiscalQuarter: number }[]
   restatedFrom?: { fiscalYear: number; fiscalQuarter: number }
 }

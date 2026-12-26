@@ -1,4 +1,5 @@
 import type { StatementType } from './financial-statement'
+import type { PeriodNote } from './metrics-history'
 
 // GET /stocks/:symbol/metric-provenance (業務中台 proxy of analysis-ts's own
 // GET /companies/:symbol/metric-provenance). Lives in shared/ so server/utils/stock-data.ts's Nitro
@@ -38,4 +39,6 @@ export interface MetricProvenanceResponse {
   // Non-null only when the full computation isn't itemized (e.g. SUE's 20-quarter stddev
   // sample) — explains the gap instead of silently showing a partial list with no context.
   methodologyNote: string | null
+  // 這個數字的說明（換了會計準則、比較的那一季沒有重編），跟 metrics-history 那一格的 notes 同一種（2026-12-27）
+  notes?: PeriodNote[]
 }

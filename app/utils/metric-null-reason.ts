@@ -210,6 +210,22 @@ const CORRECTED: Record<string, (at: string) => string> = {
 // 近四季混到重編前後兩種口徑（數據中台 2026-12-16，讀者先行）：公司從 restatedFrom 那一期起重編，quarters 那幾季只有重編前的數字、
 // 也沒有可以換算的，近四季照樣加起來
 const MIXED_RESTATEMENT = 'trailing_quarters_before_restatement'
+// 換了會計準則、比較的那一季沒有重編（數據中台 2026-12-27，讀者先行；使用者在它那邊說「我認為可以照寫並備註，重點是照寫才不破壞溯源」）：
+// 前後算法不同的數字照申報的寫，差在哪裡寫在底下。不說變好變壞
+const STANDARD_CHANGED = 'accounting_standard_changed'
+const NEW_STANDARDS: Record<string, string> = { ifrs_17: '2026 年起保險合約改用新的會計準則（IFRS 17）' }
+const PRIOR_AS_FILED = 'prior_year_quarter_not_restated'
+const RESTATED_FOR: Record<string, string> = {
+  reclassification: '科目改分類',
+  discontinued_operation: '部分業務改列停業單位',
+  common_control_reorganization: '集團內重組',
+  investment_property_fair_value: '投資性不動產改用公允價值',
+  purchase_price_allocation: '併購的收購價格分攤完成',
+  error_correction: '更正錯誤',
+  equity_method_resumed: '改回權益法'
+}
+// 說的是「這個數字怎麼來的」，沒有數字就不寫
+const NEEDS_VALUE = new Set([...Object.keys(CORRECTED), MIXED_RESTATEMENT, STANDARD_CHANGED, PRIOR_AS_FILED])
 const quarterText = (period: { fiscalYear: number; fiscalQuarter: number }) => `${period.fiscalYear} Q${period.fiscalQuarter}`
 
 // periods：好幾期共用這一句時的主詞（「這幾期」）。那時不寫各期的金額與日期，沒有金額、日期就不成句的（更正、大額其他收益）不寫
@@ -228,7 +244,23 @@ export function periodNoteText(note: PeriodNote, periods?: string): string | nul
     if (!quarters || !note.restatedFrom || periods) return null
     return `近四季裡的 ${quarters} 還是重編前的數字；公司從 ${quarterText(note.restatedFrom)} 起重編，沒有公布重編後的 ${quarters}。`
   }
+  if (note.code === STANDARD_CHANGED) {
+    const change = NEW_STANDARDS[note.standard ?? '']
+    return change && !periods ? `${change}。這個數字用到改制前後的財報，兩邊算法不同，跟以前的差距不全是經營造成的。` : null
+  }
+  if (note.code === PRIOR_AS_FILED) {
+    const quarters = note.quarters?.map(quarterText).join('、')
+    if (!quarters || periods) return null
+    const reason = RESTATED_FOR[note.reason ?? '']
+    return `拿來比的 ${quarters} 是原本申報的數字；公司後來重編過${reason ? `（${reason}）` : ''}，沒有公布重編後的 ${quarters}。`
+  }
   return null
+}
+
+// 指標頁答句「年增 …%」後面的那一句：完整的說明在歷年表，答句只有 80 個字
+export function yearAgoNoteText(notes: PeriodNote[] | undefined): string {
+  if (notes?.some(note => note.code === STANDARD_CHANGED)) return '（去年用舊會計準則）'
+  return notes?.some(note => note.code === PRIOR_AS_FILED) ? '（去年是重編前的數字）' : ''
 }
 
 type NotedPoint = Pick<MetricsHistoryPoint, 'notes'> & Partial<Pick<MetricsHistoryPoint, 'value' | 'nullReason'>> | null | undefined
@@ -240,7 +272,7 @@ type NotedPoint = Pick<MetricsHistoryPoint, 'notes'> & Partial<Pick<MetricsHisto
 const ABSENT_REASONS = new Set(['no_filing', 'unsupported_format', 'unlisted_period'])
 function noteTexts(point: NotedPoint, unsplit: boolean, periods?: string): string[] {
   if (!point) return []
-  const written = (note: PeriodNote) => (note.code === 'operating_expense_not_itemized' ? unsplit || point.value == null : !((CORRECTED[note.code] || note.code === MIXED_RESTATEMENT) && point.value === null))
+  const written = (note: PeriodNote) => (note.code === 'operating_expense_not_itemized' ? unsplit || point.value == null : !(NEEDS_VALUE.has(note.code) && point.value === null))
   return [
     ...(point.notes ?? []).filter(written).map(note => periodNoteText(note, periods)),
     point.value == null && point.nullReason && ABSENT_REASONS.has(point.nullReason) ? `${NULL_REASON_LABELS[point.nullReason]}。` : null

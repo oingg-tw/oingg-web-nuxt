@@ -90,6 +90,7 @@ onMounted(() => {
                 </template>
               </ul>
               <p v-if="resultOf(row)!.methodologyNote">{{ resultOf(row)!.methodologyNote }}</p>
+              <p v-if="periodNotesText([resultOf(row)])">{{ periodNotesText([resultOf(row)]) }}</p>
             </template>
             <p v-else>計算過程正在更新，跟上面的數字對不起來，先不列。</p>
           </template>

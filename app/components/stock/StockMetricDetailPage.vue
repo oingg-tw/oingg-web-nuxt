@@ -223,9 +223,9 @@ const latestQuarterly = computed(() => {
   const last = entries[entries.length - 1]
   const value = last?.values[metricCode.value]?.value ?? null
   if (!last || value === null) return null
-  const growth = metricPage.quarterlyGrowthMetricCode ? (last.values[metricPage.quarterlyGrowthMetricCode]?.value ?? null) : null
+  const growthPoint = metricPage.quarterlyGrowthMetricCode ? last.values[metricPage.quarterlyGrowthMetricCode] : null
   const prior = entries.find(entry => entry.fiscalYear === last.fiscalYear - 1 && entry.fiscalQuarter === last.fiscalQuarter)?.values[metricCode.value]?.value ?? null
-  return { fiscalYear: last.fiscalYear, fiscalQuarter: last.fiscalQuarter, value, prior, growth, bankNames: last.values[metricCode.value]?.bankNames ?? [] }
+  return { fiscalYear: last.fiscalYear, fiscalQuarter: last.fiscalQuarter, value, prior, growth: growthPoint?.value ?? null, growthNote: yearAgoNoteText(growthPoint?.notes), bankNames: last.values[metricCode.value]?.bankNames ?? [] }
 })
 
 // 金控的逾期放款比率、覆蓋率是旗下銀行的數字（2026-11-22，設計 https://claude.ai/artifact/BffXAybhLkibJSNAcRTDkz）：答句接在數字後面寫是哪幾家，
@@ -334,9 +334,10 @@ const valueAnswer = computed(() => {
   // not every future metric (revenue, ROA, …) will have one the day it ships.
   const q = latestQuarterly.value
   if (q) {
+    const yearAgo = q.growth !== null ? yearAgoClause(q.value, q.prior, fixedRateText(q.growth), valueTextOf) : null
     return joinClauses([
       quarterlyLead.value,
-      q.growth !== null ? yearAgoClause(q.value, q.prior, fixedRateText(q.growth), valueTextOf) : null,
+      yearAgo && yearAgo + q.growthNote,
       trailingClause.value,
       latest.value.point?.knowledgeDate ? `財報公告日 ${latest.value.point.knowledgeDate}` : null
     ])
