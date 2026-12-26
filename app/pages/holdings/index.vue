@@ -746,13 +746,13 @@ async function submit() {
             </div>
           </el-form-item>
           <el-form-item label="股數（股）" prop="quantity">
-            <el-input-number v-model="form.quantity" class="holdings-form__full" :min="1" :max="2147483647" :precision="0" :controls="false" v-describedby="hintId.quantity" />
+            <el-input-number v-model="form.quantity" placeholder="例如 1000" class="holdings-form__full" :min="1" :max="2147483647" :precision="0" :controls="false" align="left" v-describedby="hintId.quantity" />
             <p :id="hintId.quantity" class="holdings-form__hint">
               1 張＝1,000 股；零股請直接輸入股數<template v-if="form.action === 'SELL' && form.symbol">。目前持有 {{ groupThousands(heldQuantity) }} 股</template>
             </p>
           </el-form-item>
           <el-form-item label="成交價（元／股）" prop="price">
-            <el-input-number v-model="form.price" class="holdings-form__full" :min="0" :controls="false" :disabled="form.action === 'BUY' && form.costUnknown" v-describedby="form.action === 'BUY' ? hintId.price : undefined" />
+            <el-input-number v-model="form.price" :placeholder="form.action === 'BUY' && form.costUnknown ? '' : '例如 600'" class="holdings-form__full" :min="0" :controls="false" align="left" :disabled="form.action === 'BUY' && form.costUnknown" v-describedby="form.action === 'BUY' ? hintId.price : undefined" />
             <el-checkbox v-if="form.action === 'BUY'" v-model="form.costUnknown" size="large" class="holdings-form__cost-unknown">不知道成本（例如很久以前買的）</el-checkbox>
             <p v-if="form.action === 'BUY'" :id="hintId.price" class="holdings-form__hint">
               <template v-if="form.costUnknown">持股照算，這批股票賣出時的損益不計入績效。</template>
@@ -760,13 +760,13 @@ async function submit() {
             </p>
           </el-form-item>
           <el-form-item v-if="!(form.action === 'BUY' && form.costUnknown)" label="手續費（元）" prop="fee">
-            <el-input-number v-model="form.fee" class="holdings-form__full" :min="0" :controls="false" />
+            <el-input-number v-model="form.fee" placeholder="沒有就空著" class="holdings-form__full" :min="0" :controls="false" align="left" />
           </el-form-item>
           <el-form-item v-if="form.action === 'SELL'" label="交易稅（元）" prop="tax">
-            <el-input-number v-model="form.tax" class="holdings-form__full" :min="0" :controls="false" />
+            <el-input-number v-model="form.tax" placeholder="沒有就空著" class="holdings-form__full" :min="0" :controls="false" align="left" />
           </el-form-item>
           <el-form-item label="備註（選填）" prop="note">
-            <el-input v-model="form.note" maxlength="200" show-word-limit />
+            <el-input v-model="form.note" placeholder="例如：定期定額" maxlength="200" show-word-limit />
           </el-form-item>
         </el-form>
         <template #footer>

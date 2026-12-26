@@ -270,7 +270,7 @@ async function submitNote() {
 
     <el-dialog :model-value="noteTarget !== null" :title="noteTarget ? `${noteTarget.name} 的備註` : '備註'" width="min(480px, 92vw)" @close="noteTarget = null">
       <label for="watchlist-note-input" class="watchlist-note-dialog__label">為什麼想追蹤這一檔？只有你自己看得到。</label>
-      <el-input id="watchlist-note-input" v-model="noteDraft" type="textarea" :rows="4" :maxlength="NOTE_MAX" show-word-limit />
+      <el-input id="watchlist-note-input" v-model="noteDraft" type="textarea" placeholder="例如：等下一季財報" :rows="4" :maxlength="NOTE_MAX" show-word-limit />
       <template #footer>
         <el-button @click="noteTarget = null">取消</el-button>
         <el-button type="primary" :loading="noteSaving" @click="submitNote">儲存</el-button>

@@ -7,11 +7,11 @@ const offer = computed(() => mine.value.offer)
 const NAMES = ['甲', '乙'] as const
 
 const amount = computed(() => amountOf(offer.value.amount) * 10000)
-const results = computed(() => (amount.value ? offer.value.plans.map(plan => offerFigures(plan, amount.value, offer.value.years)) : null))
+const results = computed(() => (amount.value && amountOf(offer.value.years) && offer.value.plans.every(plan => plan.ratePct !== '') ? offer.value.plans.map(plan => offerFigures(plan, amount.value, offer.value.years)) : null))
 const yuan = (value: number) => `${groupThousands(Math.round(value))} 元`
 
 const answer = computed(() => {
-  if (!results.value) return '先填要借多少。'
+  if (!results.value) return '先填要借多少、分幾年還，還有兩個方案的利率。'
   const [first, second] = results.value as [OfferFigures, OfferFigures]
   const gap = Math.round(second.total - first.total)
   if (!gap) return '兩個方案總共付的錢一樣。'
@@ -34,7 +34,7 @@ const rows = computed(() => {
 // 信用卡不是分期貸款，不能帶進來比
 const fillable = computed(() => loans.value.filter(loan => loan.kind !== 'card' && amountOf(loan.balance)))
 function fill(loan: MyLoan) {
-  const same = { ratePct: loan.ratePct, fee: 0 as LoanInput, introMonths: '' as const, introRatePct: '' as const }
+  const same = { ratePct: loan.ratePct, fee: '' as LoanInput, introMonths: '' as const, introRatePct: '' as const }
   mine.value.offer = { amount: loan.balance, years: loan.years, plans: [{ ...same }, { ...same }] }
 }
 
@@ -57,8 +57,8 @@ useHubPageSeo({
       <h2 id="loan-compare-heading" class="stock-page-section__title">銀行給你的條件是什麼？</h2>
       <div class="app-card loan-compare__card">
         <div class="loan-compare__fields">
-          <LoanNumberField v-model="offer.amount" label="借多少（萬元）" />
-          <LoanNumberField v-model="offer.years" label="分幾年還" :max="40" />
+          <LoanNumberField v-model="offer.amount" label="借多少（萬元）" placeholder="例如 30" />
+          <LoanNumberField v-model="offer.years" label="分幾年還" placeholder="例如 5" :max="40" />
         </div>
         <div v-if="fillable.length" class="loan-compare__fill" role="group" aria-label="帶入我的貸款">
           <el-button v-for="loan in fillable" :key="loan.id" :disabled="pending" @click="fill(loan)">帶入我的{{ LOAN_KINDS[loan.kind].name }}</el-button>
@@ -69,10 +69,10 @@ useHubPageSeo({
           <legend class="visually-hidden">方案{{ NAMES[index] }}</legend>
           <h3 aria-hidden="true">方案{{ NAMES[index] }}</h3>
           <div class="loan-compare__fields">
-            <LoanNumberField v-model="plan.ratePct" label="利率（%）" :max="100" />
-            <LoanNumberField v-model="plan.fee" label="一次收的費用（元）" />
-            <LoanNumberField v-model="plan.introMonths" label="前幾個月有優惠" />
-            <LoanNumberField v-model="plan.introRatePct" label="優惠利率（%）" :max="100" />
+            <LoanNumberField v-model="plan.ratePct" label="利率（%）" placeholder="例如 6.5" :max="100" />
+            <LoanNumberField v-model="plan.fee" label="一次收的費用（元）" placeholder="沒有就空著" />
+            <LoanNumberField v-model="plan.introMonths" label="前幾個月有優惠" placeholder="沒有就空著" />
+            <LoanNumberField v-model="plan.introRatePct" label="優惠利率（%）" placeholder="沒有就空著" :max="100" />
           </div>
         </fieldset>
       </div>

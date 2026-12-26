@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import type { LoanFigures, LoanInput } from '~/utils/my-loans'
+import type { LoanInput } from '~/utils/my-loans'
 
 // 安盈選貸：好幾筆貸款，先還哪一筆（2026-12-26）。貸款從「我的貸款」帶過來，讀者只填每個月總共能還多少。只比利息與時間，不寫該不該借、該不該還
 const { mine, loans, figures, pending } = useMyLoans()
 
-const owed = computed(() => figures.value.filter(loan => loan.balance > 0))
+// 還沒填完的算不了，不放進來，底下寫有幾筆
+const owed = computed(() => figures.value.flatMap(({ minimum, ...loan }) => (minimum === null ? [] : [{ ...loan, minimum }])))
+const unfilled = computed(() => figures.value.length - owed.value.length)
+type OwedLoan = (typeof owed.value)[number]
 const minimum = computed(() => Math.ceil(owed.value.reduce((sum, loan) => sum + loan.minimum, 0)))
 // 還沒填過：最低金額加五千，進位到千元
 const suggested = computed(() => Math.ceil((minimum.value + 5000) / 1000) * 1000)
@@ -17,7 +20,7 @@ const enough = computed(() => amount.value >= minimum.value)
 
 const highRateFirst = computed(() => [...owed.value].sort((a, b) => b.ratePct - a.ratePct || a.balance - b.balance))
 const smallFirst = computed(() => [...owed.value].sort((a, b) => a.balance - b.balance || b.ratePct - a.ratePct))
-const planOf = (rows: LoanFigures[]) => payoffPlan(owed.value, amount.value, rows.map(loan => loan.id))
+const planOf = (rows: OwedLoan[]) => payoffPlan(owed.value, amount.value, rows.map(loan => loan.id))
 const plans = computed(() => {
   if (!enough.value || owed.value.length < 2) return null
   const best = planOf(highRateFirst.value)
@@ -65,7 +68,7 @@ useHubPageSeo({
       <h2 id="payoff-order-heading" class="stock-page-section__title">每個月多還的錢，放在哪一筆？</h2>
       <p class="hub-answer" :class="{ 'payoff-order--pending': pending }">{{ answer }}</p>
       <div class="app-card payoff-order__budget">
-        <LoanNumberField v-model="budget" label="每個月總共能還（元）" :step="500" :disabled="pending" />
+        <LoanNumberField v-model="budget" label="每個月總共能還（元）" :placeholder="`例如 ${suggested}`" :step="500" :disabled="pending" />
         <p>至少要還 <strong :class="{ 'payoff-order--pending': pending }">{{ yuan(minimum) }}</strong></p>
       </div>
       <SharedTable v-if="plans" label="還款順序" caption="還款順序：先還利率最高的，每一筆多久還完" :class="{ 'app-skeleton app-skeleton--cover': pending }">
@@ -84,7 +87,7 @@ useHubPageSeo({
           </tr>
         </tbody>
       </SharedTable>
-      <p v-else-if="!pending" class="hub-answer">在<NuxtLink to="/loan" class="hub-inline-link">我的貸款</NuxtLink>可以加一筆，或改每一筆的金額與利率。</p>
+      <p v-if="!pending && (unfilled || !plans)" class="hub-answer">{{ unfilled ? `有 ${unfilled} 筆還沒填完，沒有算進來。` : '' }}在<NuxtLink to="/loan" class="hub-inline-link">我的貸款</NuxtLink>可以加一筆，或改每一筆的數字。</p>
     </section>
 
     <section v-if="plans" class="stock-page-section" aria-labelledby="payoff-compare-heading">

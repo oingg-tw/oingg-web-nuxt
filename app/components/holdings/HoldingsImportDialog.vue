@@ -270,6 +270,7 @@ async function commit() {
                 v-model="unknownCosts[lot.symbol]"
                 :min="0"
                 :controls="false"
+                align="left"
                 placeholder="不知道可以留空"
                 :aria-label="`${symbolLabel(lot.symbol)} 取得成本（元／股），選填`"
                 @change="unknownCostEdited"

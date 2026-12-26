@@ -92,7 +92,7 @@ function reset() {
       </dl>
       <label v-if="importable.length" class="watchlist-import__field">
         <span class="watchlist-import__label">清單名稱</span>
-        <el-input v-model="listName" maxlength="20" show-word-limit />
+        <el-input v-model="listName" placeholder="例如：存股名單" maxlength="20" show-word-limit />
       </label>
     </div>
     <template #footer>

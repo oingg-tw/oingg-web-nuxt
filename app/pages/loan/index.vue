@@ -6,8 +6,8 @@ import type { LoanKind } from '~/utils/my-loans'
 definePageMeta({ layout: 'landing' })
 
 const { loans, figures, pending, untouched, add, remove, clear } = useMyLoans()
-const sum = (key: 'interest' | 'balance' | 'minimum') => figures.value.reduce((total, loan) => total + loan[key], 0)
-const yuan = (value: number) => `${groupThousands(Math.round(value))} 元`
+const sum = (key: 'interest' | 'balance' | 'minimum') => figures.value.reduce((total, loan) => total + (loan[key] ?? 0), 0)
+const yuan = (value: number | null) => (value === null ? '－' : `${groupThousands(Math.round(value))} 元`)
 
 const listRef = ref<HTMLElement>()
 async function addLoan(kind: LoanKind) {
@@ -54,9 +54,9 @@ useHubPageSeo({
             <el-button link :aria-label="`拿掉這筆${LOAN_KINDS[loan.kind].name}`" @click="remove(loan)">拿掉</el-button>
           </div>
           <div class="loan-home__fields">
-            <LoanNumberField v-model="loan.balance" label="還欠（萬元）" />
-            <LoanNumberField v-model="loan.ratePct" label="利率（%）" :max="100" />
-            <LoanNumberField v-if="loan.kind !== 'card'" v-model="loan.years" label="還剩幾年" :max="40" />
+            <LoanNumberField v-model="loan.balance" label="還欠幾萬" :placeholder="`例如 ${LOAN_KINDS[loan.kind].balance}`" />
+            <LoanNumberField v-model="loan.ratePct" label="利率（%）" :placeholder="`例如 ${LOAN_KINDS[loan.kind].ratePct}`" :max="100" />
+            <LoanNumberField v-if="loan.kind !== 'card'" v-model="loan.years" label="還剩幾年" :placeholder="`例如 ${LOAN_KINDS[loan.kind].years}`" :max="40" />
           </div>
           <dl class="loan-home__figures">
             <div><dt>這個月的利息</dt><dd>{{ yuan(figures[index]!.interest) }}</dd></div>

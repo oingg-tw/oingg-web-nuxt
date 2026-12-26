@@ -30,7 +30,7 @@ export function useMyLoans() {
     }, { deep: true })
   })
 
-  const loans = computed<MyLoan[]>(() => (pending.value ? Array.from({ length: count.value }, (_, index) => newLoan('mortgage', index + 1)) : mine.value.loans))
+  const loans = computed<MyLoan[]>(() => (pending.value ? Array.from({ length: count.value }, (_, index) => exampleLoan('mortgage', index + 1)) : mine.value.loans))
 
   // 換掉整份清單，十秒內可以復原
   function replace(next: MyLoan[], text: string) {
