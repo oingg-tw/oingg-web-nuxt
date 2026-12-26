@@ -222,7 +222,8 @@ const RESTATED_FOR: Record<string, string> = {
   investment_property_fair_value: '投資性不動產改用公允價值',
   purchase_price_allocation: '併購的收購價格分攤完成',
   error_correction: '更正錯誤',
-  equity_method_resumed: '改回權益法'
+  equity_method_resumed: '改回權益法',
+  amended_accounting_standard: '採用修訂後的會計準則'
 }
 // 說的是「這個數字怎麼來的」，沒有數字就不寫
 const NEEDS_VALUE = new Set([...Object.keys(CORRECTED), MIXED_RESTATEMENT, STANDARD_CHANGED, PRIOR_AS_FILED])

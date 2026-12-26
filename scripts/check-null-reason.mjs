@@ -140,6 +140,7 @@ assert.equal(periodNoteText({ code: 'accounting_standard_changed', standard: 'if
 const priorAsFiled = { code: 'prior_year_quarter_not_restated', reason: 'reclassification', quarters: [{ fiscalYear: 2024, fiscalQuarter: 4 }] }
 assert.equal(periodNoteText(priorAsFiled), '拿來比的 2024 Q4 是原本申報的數字；公司後來重編過（科目改分類），沒有公布重編後的 2024 Q4。')
 assert.equal(periodNoteText({ ...priorAsFiled, reason: null }), '拿來比的 2024 Q4 是原本申報的數字；公司後來重編過，沒有公布重編後的 2024 Q4。')
+assert.equal(periodNoteText({ ...priorAsFiled, reason: 'amended_accounting_standard' }), '拿來比的 2024 Q4 是原本申報的數字；公司後來重編過（採用修訂後的會計準則），沒有公布重編後的 2024 Q4。')
 assert.equal(periodNoteText({ ...priorAsFiled, quarters: undefined }), null)
 assert.deepEqual([yearAgoNoteText([newStandard]), yearAgoNoteText([priorAsFiled]), yearAgoNoteText([corrected]), yearAgoNoteText(undefined)], ['（去年用舊會計準則）', '（去年是重編前的數字）', '', ''])
 // 月營收的列只有 notes
