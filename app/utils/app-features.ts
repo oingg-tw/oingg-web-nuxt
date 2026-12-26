@@ -63,7 +63,7 @@ const WATCHLIST: AppFeature = { key: 'watchlist', label: '觀察清單', icon: S
 const HOLDINGS: AppFeature = { key: 'holdings', label: '持股管理', icon: PieChart, to: '/holdings' }
 // 頁首沒放、只在手機圖示格的（頁首 2026-09-19 收斂、09-22「總經特區從top nav移除」，桌機的入口在頁尾）。總經特區列在這裡而不只在
 // sitemap：個股導覽永遠不會通到全市場頁，沒有這一筆手機只剩 /sitemap 一個入口
-const MACRO: AppFeature = { key: 'macro', label: '總經特區', icon: Thermometer, to: '/macro' }
+const MACRO: AppFeature = { key: 'macro', label: '安盈總經', icon: Thermometer, to: '/macro' }
 // 大師徽章（/guru-indicators）2026-12-05 淘汰（使用者：「大師徽章這一頁淘汰，用來精簡頁面」），網址轉到新手專區（nuxt.config）
 
 // 頁首的導覽：照這個順序；有 items 的是下拉分組（2026-09-20「找股票應該要與篩選排行合併成下拉選單」，2026-10-21 名稱對齊點進去的內容）。
@@ -122,7 +122,7 @@ export const SITE_MAP: SiteMapGroup[] = [
     label: '我想學會看這些數字',
     links: [
       { label: '新手專區', to: '/learn', description: '七堂課，用一家假設的咖啡廳一步一張圖看懂財報，學完換成真的公司看' },
-      { ...MACRO, description: '景氣時鐘、利率物價等總經數字與市場大事，看大環境走到哪裡' },
+      { ...MACRO, description: '景氣、物價、就業、利率、資金與匯率的最新數字，另有景氣時鐘與大事年表' },
       { label: '部落格', to: '/blog', description: '財報指標與殖利率觀念的文章，用真實案例說明' }
     ]
   },

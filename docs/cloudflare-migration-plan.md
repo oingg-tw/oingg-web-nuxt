@@ -261,6 +261,14 @@
   - LINE Developers 的 callback URL：`https://<新網域>/auth/line`，並確認業務中台有沒有白名單 `redirectUri`
   - LINE Login 另外建一個正式環境用的頻道，並改成「Published」（已發布）；現在這個「安盈選股Dev」是開發用的，留在「Developing」（2026-12-16，使用者）。新頻道要建在同一個 provider 底下：同一個人的 LINE userId 只有在同一個 provider 裡才相同，頻道建好後也不能搬（LINE 官方文件）。新頻道一開始是「Developing」，只有頻道管理員與測試人員的 LINE 帳號登得進去，別人被擋在 LINE 那一端、網站收不到回呼（2026-12-13，有用戶在 LINE 裡掃 QR 碼登入失敗；發布後不能改回）。改完先跑 `BASE=https://<新網域> node scripts/check-line-inapp.mjs`（網站這一端與回呼網址），再用一個不是管理員或測試人員的 LINE 帳號，在 LINE 裡掃個股頁的 QR 碼登入一次：頻道狀態只有這樣驗得到
   - GA4 資料串流
+- **安盈總經 `macro.oingg.com`（2026-12-26 定案，同一個 Worker、兩個網址；程式做好了，設定是空的）：** 跟安盈選股同一天接上，公司登記前不公開
+  - `wrangler.jsonc` 的正式環境加 `{ "pattern": "macro.oingg.com", "custom_domain": true }`，部署時 Cloudflare 自己建 DNS 紀錄與憑證
+  - 正式環境設 `NUXT_PUBLIC_MACRO_URL=https://macro.oingg.com`（結尾不加斜線）。設了之後安盈選股的 `/macro/…` 全部 301 過去
+  - Firebase Browser API key 的網站限制加這個網址（統計用）；它不用登入，Authorized domains 與 LINE 的回呼不用加
+  - Search Console 兩個網址都要驗證：sitemap 只有一份，在安盈選股，裡面有總經的網址
+  - Cookie 同意在兩個網址各問一次；外觀設定共用（cookie 設在 `.oingg.com`）
+  - 三份法律文件寫的「本網站」要不要寫明包含子網域，先問使用者
+  - 接好後跑 `MACRO_BASE=https://macro.oingg.com node scripts/check-macro-site.mjs`
 - **canonical、og:url：** 這些都用 `useRequestURL().origin`（`useHubPageSeo.ts` 等）。`*.workers.dev` 的網址要關掉，不然會產生自己指向自己的重複頁面。
 - **使用者影響：**
   - 登入狀態、同意 cookie 都綁在舊網域，搬完大家要重新登入、重新同意。

@@ -14,6 +14,7 @@
 // console message mentioning Hydration, the SSR text of every [data-ssr-table] identical to the
 // live text, and axe（wcag2a/wcag2aa/best-practice）clean. Status expectations（404 for unknown
 // codes/slugs, 301 for a stale sector slug）are checked without a browser.
+import { siteOf } from '../shared/utils/macro-site.ts'
 import { BANNED_WORDS_PATTERN } from '../shared/utils/compliance-words.ts'
 import { LEARN_LESSONS, learnLessonPaths, learnRealPath } from '../shared/utils/learn-lessons.ts'
 import { chromium } from 'playwright'
@@ -33,9 +34,9 @@ const only = process.env.HUB_PAGES_ONLY ?? ''
 // compliance-reviewed backend phrasing that trips the regex will need it again.
 const BACKEND_OWNED = []
 // 普通股篩選的兩個進入點（2026-10-15 起在 /screener/common 底下）；景氣時鐘循環表的「在景氣時鐘上看」（?cycle=N，2026-10-18，canonical 不帶參數；
-// 景氣時鐘 2026-10-21 起是 /macro）
+// 景氣時鐘 2026-10-21～12-26 是 /macro）
 // 除權息月覽的熱力格是那個月清單的連結（?month=，2026-10-21，canonical 不帶參數）；手機的月份列多帶 #ex-months-list，換月後停在清單
-const QUERY_LINK_ALLOW = [/^\/screener\/common\?(sector|template)=/, /^\/screener\/(common|etf|preferred)\?f=exDividendMonths(\.EOD)?(:|%3A)\d{1,2}$/, /^\/macro\?cycle=\d+/, /^\/calendar\/months\?month=\d{4}-\d{2}(#ex-months-list)?$/]
+const QUERY_LINK_ALLOW = [/^\/screener\/common\?(sector|template)=/, /^\/screener\/(common|etf|preferred)\?f=exDividendMonths(\.EOD)?(:|%3A)\d{1,2}$/, /^\/macro\/business-cycle-clock\?cycle=\d+/, /^\/calendar\/months\?month=\d{4}-\d{2}(#ex-months-list)?$/]
 
 // Routes: expectations on the SSR HTML beyond the shared checks.
 const ROUTES = [
@@ -79,10 +80,10 @@ const ROUTES = [
   // 景氣敏感度（2026-10-24，股價對景氣同時指標的斜率）：圖後一張依名次排的表，每列連到類股頁。2026-11-04 先隱藏（導到 /industries/cycle），
   // 恢復時打開這一行
   // { path: '/industries/sensitivity', stockLinksMin: 0, industryLinksMin: 30, tablesMin: 1, noDescriptionWindow: true, noBreadcrumb: true },
-  // 總經特區的頁面不連到任何公司或類股，兩個連結下限是刻意的 0。2026-10-11 精簡後只剩四頁（見 macro-pages.ts）。
+  // 安盈總經的頁面不連到任何公司或類股，兩個連結下限是刻意的 0
   { path: '/macro', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
   // 自己有 route file 的總經頁逐一列出：它們不在 [slug] 模板上，抽樣模板成員碰不到。
-  // 景氣時鐘（2026-10-11）2026-10-21 起就是 /macro（上面那一列），舊網址 301 過去
+  { path: '/macro/business-cycle-clock', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
   { path: '/macro/market-events', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
   // [slug] 模板上剩下的一頁（2026-10-11 精簡後）。
   { path: '/macro/bond-yield', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
@@ -110,8 +111,10 @@ const STATUS_CASES = [
   // { path: '/industry/99-x', status: 404 },
   // 不在總經註冊表裡的網址 404（2026-10-11 刪掉的頁 2026-11-24 加回來，用原本的網址）
   { path: '/macro/nope', status: 404 },
-  // 股票風險溢酬 2026-12-05 拿掉，舊網址 301 到總經特區首頁
+  // 股票風險溢酬 2026-12-05 拿掉，舊網址 301 到安盈總經首頁
   { path: '/macro/equity-risk-premium', status: 301, location: '/macro' },
+  // 景氣時鐘 2026-12-26 從首頁搬回自己的網址
+  { path: '/macro?cycle=15', status: 301, location: '/macro/business-cycle-clock?cycle=15' },
   // A registered sector code with zero LISTED members — see the ROUTES comment above.
   // { path: '/industry/13-electronics-legacy', status: 404 },
   // { path: '/industry/19-conglomerate', status: 404 },
@@ -316,7 +319,7 @@ for (const route of ROUTES.filter(entry => entry.path.startsWith(only))) {
 
   expect(route.path, 'one h1', (ssr.match(/<h1[\s>]/g) ?? []).length === 1)
   expect(route.path, 'outline', outlineIsValid([...ssr.matchAll(/<h([1-3])[\s>]/g)].map(match => Number(match[1]))))
-  expect(route.path, 'title brand', title.endsWith('｜安盈選股') || route.path === '/', title)
+  expect(route.path, 'title brand', title.endsWith(`｜${siteOf(route.path).name}`) || route.path === '/', title)
   expect(route.path, 'title length ≤ 32', route.path === '/' || cjkLength(title) <= 32, `${cjkLength(title)}`)
   // 同一句問句不接兩次（新手專區一步的標題本身就是「營收是什麼？」時，分頁標題不寫成「營收是什麼？營收是什麼？」，2026-12-06）
   expect(route.path, 'title repeats no question', !/([^？]+？)\1/.test(title), title)

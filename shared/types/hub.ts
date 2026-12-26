@@ -351,6 +351,16 @@ export interface MacroSeriesPoint {
   values: Record<string, number | null>
 }
 
+// 安盈總經首頁的一列（GET /api/hub/macro-home，以頁面的 slug 為鍵；讀不到的是 null）
+export interface MacroHomePoint {
+  period: string
+  value: number
+  yearAgo: number | null
+  // 近十年，舊到新
+  line: (number | null)[]
+}
+export type MacroHomeData = Record<string, MacroHomePoint | null>
+
 export interface MacroPageData {
   slug: string
   series: MacroSeriesPoint[]

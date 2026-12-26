@@ -1,4 +1,4 @@
-// 總經特區's nav became a pinned sidebar 2026-09-22（「macro-nav 能做成sidebar嗎」）. This asserts
+// 安盈總經（2026-12-26 以前叫總經特區）'s nav became a pinned sidebar 2026-09-22（「macro-nav 能做成sidebar嗎」）. This asserts
 // the four things that break if the two-copy + CSS arrangement is wired wrong — the same failure
 // modes the stock rail's own rewrite hit（see StockPageNav.vue's comment）:
 //
@@ -57,8 +57,8 @@ async function inspect(path, { railSelector, inlineSelector, width }) {
 }
 
 for (const [label, path, railSel, inlineSel] of [
-  ['總經特區 /macro/market-events', '/macro/market-events', '.app-nav-rail', '.app-bottom-nav'],
-  ['總經特區 /macro/bond-yield', '/macro/bond-yield', '.app-nav-rail', '.app-bottom-nav'],
+  ['安盈總經 /macro/market-events', '/macro/market-events', '.app-nav-rail', '.app-bottom-nav'],
+  ['安盈總經 /macro/bond-yield', '/macro/bond-yield', '.app-nav-rail', '.app-bottom-nav'],
   ['個股 /stock/2330', '/stock/2330', '.app-nav-rail', '.app-bottom-nav']
 ]) {
   for (const width of [1440, 375]) {

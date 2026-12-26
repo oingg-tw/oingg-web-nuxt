@@ -23,9 +23,12 @@ export interface HubPageSeoOptions {
 
 export function useHubPageSeo(options: HubPageSeoOptions) {
   const origin = useRequestURL().origin
+  const { macroUrl } = useRuntimeConfig().public
+  const urlOf = (path: string) => publicUrl(path, origin, macroUrl)
+  const site = siteOf(toValue(options.path)).name
   const title = computed(() => toValue(options.title))
   const description = computed(() => toValue(options.description))
-  const pageUrl = computed(() => `${origin}${toValue(options.path)}`)
+  const pageUrl = computed(() => urlOf(toValue(options.path)))
   const breadcrumbs = computed(() => toValue(options.breadcrumbs))
   const robots = computed<string | undefined>(() => (options.robots ? toValue(options.robots) : toValue(options.noindex) ? 'noindex, follow' : undefined))
 
@@ -36,7 +39,7 @@ export function useHubPageSeo(options: HubPageSeoOptions) {
     ogDescription: description,
     ogType: 'website',
     ogUrl: pageUrl,
-    ogSiteName: '安盈選股',
+    ogSiteName: site,
     ogLocale: 'zh_TW',
     twitterCard: 'summary',
     robots
@@ -55,7 +58,7 @@ export function useHubPageSeo(options: HubPageSeoOptions) {
               '@type': 'ListItem',
               position: index + 1,
               name: item.label,
-              item: `${origin}${item.to}`
+              item: urlOf(item.to)
             }))
           })
         )

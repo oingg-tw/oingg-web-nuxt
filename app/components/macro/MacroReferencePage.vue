@@ -40,18 +40,16 @@ function metaDescription(): string {
 }
 
 useHubPageSeo({
-  title: `台股總經：${props.page.titleKeywords}`,
+  title: props.page.titleKeywords,
   description: metaDescription,
   path: macroPagePath(props.page.slug),
   breadcrumbs: [
-    { label: '首頁', to: '/' },
-    { label: '總經特區', to: '/macro' },
+    { label: '首頁', to: '/macro' },
     { label: props.page.topic, to: macroPagePath(props.page.slug) }
   ]
 })
 const breadcrumbs = [
-  { label: '首頁', to: '/' },
-  { label: '總經特區', to: '/macro' },
+  { label: '首頁', to: '/macro' },
   { label: props.page.topic, to: macroPagePath(props.page.slug) }
 ]
 </script>

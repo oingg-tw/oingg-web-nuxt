@@ -67,8 +67,7 @@ const spanDescription = computed(() =>
 
 // 參考序列頁（2026-11-24，overlay 沒設）整頁交給 MacroReferencePage，SEO 也在那裡；下面這組只給對照大盤的頁
 const breadcrumbs = [
-  { label: '首頁', to: '/' },
-  { label: '總經特區', to: '/macro' },
+  { label: '首頁', to: '/macro' },
   { label: page.topic, to: macroPagePath(slug) }
 ]
 if (page.overlay) useHubPageSeo({

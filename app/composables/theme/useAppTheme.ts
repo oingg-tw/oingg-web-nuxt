@@ -52,7 +52,8 @@ function resolveMode(mode: ThemeMode, prefersDark: boolean): 'LIGHT' | 'DARK' {
 // One year — deliberately long-lived. This cookie is what lets a refresh render the right
 // theme immediately server-side (see the useHead() call below); it holds only which
 // pre-approved enum key was picked, nothing sensitive, so a long expiry has no real downside.
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 365
+// 安盈總經有自己的子網域時，cookie 給兩個網站共用，外觀設定選一次兩邊都套用（shared/utils/macro-site.ts）
+export const appearanceCookieOptions = () => ({ maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' as const, domain: sharedCookieDomain(useRuntimeConfig().public.macroUrl) })
 
 // Cookie-backed (not useState) and isomorphic — the whole reason for this is that a cookie
 // rides along with the very first server-rendered request, so useHead() below can render the
@@ -63,9 +64,10 @@ const COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 // once (on sign-in sync, or on every local change) makes every subsequent request — including
 // a hard refresh — start correct with no round-trip and no flash.
 function themeCookies() {
-  const mode = useCookie<ThemeMode>('theme-mode', { default: () => DEFAULT_MODE, maxAge: COOKIE_MAX_AGE, sameSite: 'lax' })
-  const color = useCookie<ThemeColor>('theme-color', { default: () => DEFAULT_COLOR, maxAge: COOKIE_MAX_AGE, sameSite: 'lax' })
-  const market = useCookie<MarketConvention>('theme-market', { default: () => DEFAULT_MARKET, maxAge: COOKIE_MAX_AGE, sameSite: 'lax' })
+  const options = appearanceCookieOptions()
+  const mode = useCookie<ThemeMode>('theme-mode', { default: () => DEFAULT_MODE, ...options })
+  const color = useCookie<ThemeColor>('theme-color', { default: () => DEFAULT_COLOR, ...options })
+  const market = useCookie<MarketConvention>('theme-market', { default: () => DEFAULT_MARKET, ...options })
   // cookie 是信任邊界：不在清單上的值（舊版本、手改、小寫）會讓 getAccentColor 的查表拿到 undefined，整站 SSR 500
   // （2026-10-08 實測 theme-mode=light）。讀到就改回預設，不往下傳。
   if (!THEME_MODES.includes(mode.value)) mode.value = DEFAULT_MODE
@@ -81,12 +83,12 @@ function themeCookies() {
   // same "fresh account and fresh device agree" reason; 業務中台 needs to flip theirs to
   // false too, or a freshly-synced account with no saved preference will visibly jump from
   // centered to full-width the moment sign-in resolves. See the message to 業務中台 about this.
-  const fullWidth = useCookie<boolean>('layout-full-width', { default: () => false, maxAge: COOKIE_MAX_AGE, sameSite: 'lax' })
+  const fullWidth = useCookie<boolean>('layout-full-width', { default: () => false, ...options })
   // 系統是不是深色（只有 mode 是 SYSTEM 時用得到）。從 cookie 起算（2026-10-20，使用者：「重新整理的時候會閃動，好像其他畫面也有」）：
   // 原本伺服器與 hydration 一律當成深色、onMounted 才讀 matchMedia——「跟隨系統」又是淺色系統的帳號，每一頁重新整理都先黑一下再變白
   // （dev 量到 1.6 秒）。useAppThemeSync 讀到的值寫回 cookie，伺服器下次就畫對；只剩「這台瀏覽器第一次、而且是跟隨系統」會猜一次。
   // useState 才是畫面用的那一份：它跟著 SSR payload 傳到瀏覽器，hydration 跟伺服器看到同一個值，不會 mismatch
-  const systemDark = useCookie<boolean>('theme-system-dark', { default: () => true, maxAge: COOKIE_MAX_AGE, sameSite: 'lax' })
+  const systemDark = useCookie<boolean>('theme-system-dark', { default: () => true, ...options })
   return { mode, color, market, fullWidth, systemDark }
 }
 

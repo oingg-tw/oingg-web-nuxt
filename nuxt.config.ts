@@ -40,6 +40,8 @@ export default defineNuxtConfig({
     sitemaps: {
       pages: {
         includeAppSources: true,
+        // 總經的頁面都列在 hubs：有子網域時網址不一樣
+        exclude: ['/macro', '/macro/**'],
         sources: ['/api/__sitemap__/blog']
       },
       stocks: {
@@ -152,7 +154,7 @@ export default defineNuxtConfig({
     '/changelog': { redirect: { to: '/', statusCode: 301 } },
     // 大師徽章 2026-12-05 淘汰（使用者：「大師徽章這一頁淘汰，用來精簡頁面」）：網站導覽裡它排在「我想學會看這些數字」，所以轉到新手專區
     '/guru-indicators': { redirect: { to: '/learn', statusCode: 301 } },
-    // 股票風險溢酬 2026-12-05 拿掉（使用者：「macro/equity-risk-premium 請移除」）：轉到總經特區首頁
+    // 股票風險溢酬 2026-12-05 拿掉（使用者：「macro/equity-risk-premium 請移除」）：轉到安盈總經首頁
     '/macro/equity-risk-premium': { redirect: { to: '/macro', statusCode: 301 } },
     // 產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」）：/industries 底下的分析頁與 /industry/{類股} 的類股頁先轉到首頁，302 因為之後要打開；
     // 程式碼都留著。入口（頁首、網站導覽、首頁便當格、錯誤頁、個股麵包屑的類股那一層、/stock 的舊轉址）各自註解掉，恢復時拿掉這三行、打開那些註解
@@ -235,6 +237,9 @@ export default defineNuxtConfig({
     // 停站開關（NUXT_MAINTENANCE）：有值就全站回維護頁，見 server/middleware/00.maintenance.ts
     maintenance: '',
     public: {
+      // 總經子網域的網址（NUXT_PUBLIC_MACRO_URL，例如 https://macro.oingg.com，結尾不加斜線）；空的＝總經的頁面就在 /macro 底下。
+      // 見 shared/utils/macro-site.ts
+      macroUrl: '',
       firebase: {
         apiKey: '',
         authDomain: '',

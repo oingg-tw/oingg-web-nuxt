@@ -15,16 +15,22 @@ const detail = computed(() => (/\p{Script=Han}/u.test(props.error.statusMessage 
 
 useSeoMeta({ title, robots: 'noindex, nofollow' })
 
-const LINKS = [
-  { label: '首頁', to: '/' },
-  // 產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」）
-  // { label: '產業索引', to: '/industries' },
-  { label: '股票篩選', to: '/screener/common' },
-  { label: '排行', to: '/rank' }
-]
+// 安盈總經（shared/utils/macro-site.ts）的錯誤頁回它自己的首頁
+const site = useCurrentSite()
+const links = computed(() => [
+  { label: '首頁', to: site.value.home },
+  ...(site.value.home === '/'
+    ? [
+        // 產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」）
+        // { label: '產業索引', to: '/industries' },
+        { label: '股票篩選', to: '/screener/common' },
+        { label: '排行', to: '/rank' }
+      ]
+    : [{ label: '景氣時鐘', to: macroPagePath('business-cycle-clock') }, { label: '安盈選股', to: '/' }])
+])
 
 function goHome() {
-  clearError({ redirect: '/' })
+  clearError({ redirect: site.value.home })
 }
 </script>
 
@@ -40,7 +46,7 @@ function goHome() {
         <p v-if="detail" class="error-page__detail">{{ detail }}</p>
         <nav aria-label="常用入口">
           <ul class="hub-chip-list">
-            <li v-for="link in LINKS" :key="link.to">
+            <li v-for="link in links" :key="link.to">
               <NuxtLink :to="link.to" class="hub-chip">{{ link.label }}</NuxtLink>
             </li>
           </ul>

@@ -1,13 +1,22 @@
-// 總經特區的側邊欄（2026-09-22「可以成立總經特區了，Sidebar 就放不同指標跟大盤比較」）。序列型的頁面從 MACRO_PAGES 推導，頁面與
-// 導覽不會脫鉤；前幾項各自有 route file（離散的事件、多算法對照，進不了序列模板），手列在前面。景氣時鐘第一（2026-10-21，使用者：
-//「總經特區拿 景氣時鐘 當首頁」「景氣時鐘 移到 sidebar 第一個」）：它就是 /macro，同個股與 ETF 側欄最上面的速覽首頁
+// 安盈總經的側欄（2026-12-26，設計待選 #macro-site：照主題分組，同首頁那張表的順序）。每一頁列在它那一組，MACRO_PAGES 多一頁、這裡沒排到的話
+// scripts/check-macro-site.mjs 會擋。10-21～12-26 景氣時鐘是首頁、排第一（使用者那時：「總經特區拿 景氣時鐘 當首頁」）
 export interface MacroNavNode {
   label: string
   to: string
+  heading?: string
 }
 
+const page = (slug: string, heading?: string): MacroNavNode => ({ label: findMacroPage(slug)!.topic, to: macroPagePath(slug), heading })
+
 export const MACRO_NAV_ITEMS: MacroNavNode[] = [
-  { label: '景氣時鐘', to: '/macro' },
-  { label: '大事件年表', to: '/macro/market-events' },
-  ...MACRO_PAGES.map(page => ({ label: page.topic, to: macroPagePath(page.slug) }))
+  { label: '最新數字', to: '/macro' },
+  { label: '景氣時鐘', to: '/macro/business-cycle-clock', heading: '景氣' },
+  page('gdp-growth'),
+  page('inflation', '物價與就業'),
+  page('unemployment'),
+  page('policy-rate', '利率與資金'),
+  page('bond-yield'),
+  page('money-supply'),
+  page('exchange-rate', '匯率'),
+  { label: '大事件年表', to: '/macro/market-events', heading: '台股' }
 ]

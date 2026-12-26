@@ -1,0 +1,13 @@
+diff --git a/dist/app/components/nuxt-link.js b/dist/app/components/nuxt-link.js
+index ec7f798ea26ad604cf4b47d64c4ed29f150f126f..8cac68be19a98b9a25824cf502017768e4665c76 100644
+--- a/dist/app/components/nuxt-link.js
++++ b/dist/app/components/nuxt-link.js
+@@ -137,7 +137,7 @@ function defineNuxtLink(options) {
+ 		let href;
+ 		let isActive = false;
+ 		let isExactActive = false;
+-		if (typeof rawTo === "string" && router.options.history && isPlainAbsolutePath(rawTo) && !hashMode && !props.trailingSlash && !options.trailingSlash && !mayMatchCurrentRoute(currentRoute, rawTo)) href = router.options.history.base + rawTo;
++		if (typeof rawTo === "string" && router.options.history && isPlainAbsolutePath(rawTo) && !hashMode && !props.trailingSlash && !options.trailingSlash && !mayMatchCurrentRoute(currentRoute, rawTo)) href = router.options.history.createHref(rawTo);
+ 		else {
+ 			route = router.resolve(resolveTrailingSlashBehavior(rawTo, router.resolve, props.trailingSlash));
+ 			href = route.href;

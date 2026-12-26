@@ -291,8 +291,7 @@ const { breadcrumbs } = useHubPageSeo({
   description: DESCRIPTION,
   path: '/macro/market-events',
   breadcrumbs: [
-    { label: '首頁', to: '/' },
-    { label: '總經特區', to: '/macro' },
+    { label: '首頁', to: '/macro' },
     { label: '大事件年表', to: '/macro/market-events' }
   ]
 })

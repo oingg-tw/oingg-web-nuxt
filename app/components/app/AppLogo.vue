@@ -12,16 +12,18 @@ const props = withDefaults(defineProps<{
   alwaysShowName: false,
   homeAccesskey: false
 })
+// 總經的頁面是另一個網站（shared/utils/macro-site.ts）：同一個標誌，站名與首頁換成它的
+const site = useCurrentSite()
 </script>
 
 <template>
   <NuxtLink
-    to="/"
+    :to="site.home"
     class="app-logo"
     :class="{ 'app-logo--always-show-name': alwaysShowName }"
     :accesskey="props.homeAccesskey ? 'u' : undefined"
     :title="props.homeAccesskey ? '上方功能區塊' : undefined"
-    aria-label="安盈選股，回首頁"
+    :aria-label="`${site.name}，回首頁`"
   >
     <span class="app-logo__mark app-keep-colors">
       <img src="/images/logo-white.png" alt="" class="app-logo__mark-icon">
@@ -30,7 +32,7 @@ const props = withDefaults(defineProps<{
          width to spare for both the mark and the full Chinese name alongside the search
          bar/sidebar trigger, so the mark alone still identifies/links home there.
          alwaysShowName overrides that for contexts with no such competing chrome. -->
-    <span class="app-logo__name">安盈選股</span>
+    <span class="app-logo__name">{{ site.name }}</span>
   </NuxtLink>
 </template>
 

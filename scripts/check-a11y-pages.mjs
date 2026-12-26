@@ -8,6 +8,7 @@
 // A11Y_PAGES_MODES=light,dark；A11Y_PAGES_WIDTHS=375,1440（驗 1.4.10 另跑 320）；A11Y_PAGES_TEXT_SCALE=100|110|120；
 // A11Y_REPORT_DIR（預設 a11y-report/<時間>，已 gitignore）；A11Y_LOGIN=1 用 .env 的 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD 登入後跑登入頁。
 // 上游讀不到（讀取失敗彈窗開著）的頁面記為 skip 不是 fail：那是環境不是頁面，但 summary 會列出來，認證用的那一份不能有 skip。
+import { siteOf } from '../shared/utils/macro-site.ts'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
@@ -23,12 +24,12 @@ const cookieDomain = new URL(baseUrl).hostname
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
 const NAME_RULES = new Set(['button-name', 'link-name', 'label', 'role-img-alt', 'select-name', 'input-image-alt', 'aria-command-name', 'aria-input-field-name', 'aria-toggle-field-name', 'svg-img-alt', 'image-alt', 'frame-title'])
 
-// 公開路由：全站每一種頁面（site-routes.mjs），扣掉別支已經掃的——排行、新手專區、總經（check-hub-pages）與個股的文件頁（check-stock-pages）。
+// 公開路由：全站每一種頁面（site-routes.mjs），扣掉別支已經掃的——排行、新手專區、總經首頁以外的頁（check-hub-pages）與個股的文件頁（check-stock-pages）。
 // 2026-12-15 以前這裡自己抄一份，市場頁、集團股、REIT、重大訊息這些後來加的頁都沒掃到。/account 訪客會被帶回首頁，在登入輪
 const documents = new Set(STOCK_DOCUMENTS.map(path => `/stock/2330${path}`))
 // 錯誤頁也是一種頁面，用一個不存在的網址打開，該回 404（2026-12-15：它跟版面各有一個 <main>，以前沒有哪一支檢查打開過它）
 const ERROR_ROUTE = '/this-page-does-not-exist'
-const PUBLIC_ROUTES = [...ALL_ROUTES.filter(route => !/^\/(rank|learn|macro|account)(\/|\?|$)/.test(route) && !documents.has(route)), ERROR_ROUTE]
+const PUBLIC_ROUTES = [...ALL_ROUTES.filter(route => !/^\/((rank|learn|account)(\/|\?|$)|macro\/)/.test(route) && !documents.has(route)), ERROR_ROUTE]
 // 登入輪（A11Y_LOGIN=1）：持股、今日摘要、觀察清單、帳號、外觀、月曆、篩選器與兩個個股頁。帳密只從 .env 讀（node --env-file=.env），永不印出。
 const login = process.env.A11Y_LOGIN === '1'
 if (login && !(process.env.A11Y_TEST_EMAIL && process.env.A11Y_TEST_PASSWORD)) {
@@ -183,7 +184,7 @@ for (const mode of modes) {
         overflow: document.documentElement.scrollWidth - window.innerWidth,
         signedIn: !!document.querySelector('.user-menu-button__trigger')
       }))
-      fail('title', state.title.endsWith('｜安盈選股') || route === '/', state.title)
+      fail('title', state.title.endsWith(`｜${siteOf(route).name}`) || route === '/', state.title)
       fail('one h1', state.h1 === 1, `${state.h1}`)
       fail('mode', state.dark === (mode === 'dark'), `html.dark=${state.dark}`)
       fail('no horizontal scroll', state.overflow <= 1, `${state.overflow}px`)

@@ -28,7 +28,6 @@ const LEGACY_SCALE_MAP: Record<string, TextScale> = {
 }
 
 const DEFAULT_SCALE: TextScale = 100
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 
 function normalizeScale(value: string): TextScale {
   if (value === '100' || value === '110' || value === '120') return Number(value) as TextScale
@@ -41,7 +40,7 @@ function normalizeScale(value: string): TextScale {
 // for a text-SIZE setting than it ever was for a color change.
 export function useTextScale() {
   // 存數字（2026-11-03 起）。之前存的是字串（"110"），更早的 Nuxt 寫成沒有引號的 110、讀回來是數字：一律轉成字串再比，三種都認得
-  const rawScale = useCookie<string | number>('text-scale', { default: () => DEFAULT_SCALE, maxAge: COOKIE_MAX_AGE, sameSite: 'lax' })
+  const rawScale = useCookie<string | number>('text-scale', { default: () => DEFAULT_SCALE, ...appearanceCookieOptions() })
   const scale = computed<TextScale>(() => normalizeScale(String(rawScale.value)))
   // 控制項的高度不再靠 Element 的尺寸階（2026-10-08～12-12：110／120% 換 large，但 large 輸入框的字寫死 14px）：
   // element-plus.css 的 --app-control-height 是 rem，跟著 html[data-text-scale] 的字級一起變高

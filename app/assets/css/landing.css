@@ -1,0 +1,103 @@
+/* 兩個首頁（安盈選股 pages/index.vue、安盈總經 pages/macro/index.vue）共用的：頁面間距、最上面那一條滿版深色、區塊標題。只有這兩頁載入 */
+/* 間距與中文排版照《網站首頁高質感設計架構論》（2026-11-02）：區塊之間 88px（手機 56px），內文行高 1.7。
+   首頁本身是容器：首屏看頁面寬（視窗減左右邊距 32，最寬 1048），不看視窗 */
+.landing-page {
+  container-type: inline-size;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 88px;
+  padding-bottom: 32px;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+
+  @media not all and (min-width: 768px) {
+    gap: 56px;
+    letter-spacing: 0.01em;
+  }
+}
+
+/* 滿版的深色條：手機置中（2026-12-26，使用者選丙，設計待選 #home-phone；第一版靠左、標題三行、按鈕自己一列，「首頁的手機版有點醜」），
+   768px 起靠左。底色用外陰影往兩邊鋪滿、上下不外溢，內容照舊在置中的那一欄裡，不會撐出橫向捲動 */
+.landing-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: 44px 28px;
+  background: var(--app-band-bg);
+  box-shadow: 0 0 0 100vmax var(--app-band-bg);
+  clip-path: inset(0 -100vmax);
+  color: var(--app-band-text);
+  text-align: center;
+
+  @media (min-width: 768px) {
+    padding-block: 88px 80px;
+    text-align: start;
+  }
+
+  /* 標題一行 12 個字要 640px，數字兩欄要 260px */
+  @container (min-width: 964px) {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    column-gap: 64px;
+  }
+}
+
+/* 手機跟著寬度縮，第二行 12 個字剛好一行（390 寬是 29px）；700px 起 52px */
+.landing-band__title {
+  margin: 0;
+  font-size: 1.875rem;
+  /* 上一行給沒有 cqi 的瀏覽器 */
+  font-size: min(2.0625rem, 8.1cqi);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  word-break: keep-all;
+  /* 字放大（外觀設定）連一段都放不下時，照樣斷行，不撐出橫向捲動 */
+  overflow-wrap: anywhere;
+  color: var(--app-band-title);
+
+  @container (min-width: 700px) {
+    font-size: 3.25rem;
+    line-height: 1.28;
+    letter-spacing: inherit;
+  }
+}
+
+/* 768px 起 18px，比全站 16px 地板高一階：首頁是最面向退休族的頁面 */
+.landing-band__lead {
+  margin: 14px 0 0;
+  text-wrap: balance;
+
+  @media (min-width: 768px) {
+    max-width: 32em;
+    margin-top: 20px;
+    font-size: 1.125rem;
+    line-height: 1.8;
+  }
+}
+
+.landing-band__source {
+  margin: 16px 0 0;
+  font-size: 0.875rem;
+  text-wrap: balance;
+  color: var(--app-band-muted);
+
+  @media (min-width: 768px) {
+    max-width: 40em;
+    margin-top: 20px;
+    font-size: 0.9375rem;
+    text-wrap: pretty;
+  }
+}
+
+.landing-page__section {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.landing-page__section-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 0;
+}

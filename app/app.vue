@@ -46,8 +46,10 @@ const elLocale = { ...zhTw, el: { ...zhTw.el, table: { ...zhTw.el.table,
 // The brand-name check (not just a truthiness check) is load-bearing: nuxt.config.ts's own
 // `title: '安盈選股'` fallback is handed to this template as the title chunk for title-less
 // pages, which rendered as「安盈選股｜安盈選股」on first try (confirmed live on /screener).
+// 總經的頁面掛自己的站名（shared/utils/macro-site.ts），錯誤頁也是
+const router = useRouter()
 useHead({
-  titleTemplate: (title?: string) => (title && title !== '安盈選股' ? `${title}｜安盈選股` : '安盈選股')
+  titleTemplate: (title?: string) => (title && title !== '安盈選股' ? `${title}｜${siteOf(router.currentRoute.value.path).name}` : '安盈選股')
 })
 
 // 登入後跟帳號同步的三份：觀察清單、方案與額度（登入時先 GET /users/me 建立帳號，14 天試用從這裡起算）、自選指標。在這裡登記，每一頁都有；

@@ -33,6 +33,9 @@ overrides:
 # 套得上的由 scripts/check-swr-cache.mjs 驗兩處都還在
 patchedDependencies:
   nitropack@2: patches/nitropack.patch
+  # NuxtLink 在伺服器端畫一般路徑時直接接在 base 後面，不問路由器的 createHref（2026-12-26）：總經子網域的連結就多了 /macro
+  # （app/router.options.ts）。改成照問；由 scripts/check-macro-site.mjs 驗
+  nuxt@4: patches/nuxt.patch
   # 手機捲過頁面再點圖，提示框會往下掉捲動的距離（2026-12-24）：zrender 把「畫面→圖」與「圖→畫面」的換算存在同一份座標，手指點的時候先算前者，
   # 後者就以為位置沒變、拿畫圖那一刻的舊值。滑鼠不走那條路。各記各的就對了；由 scripts/check-chart-tooltip.mjs 驗
   zrender@6: patches/zrender.patch
