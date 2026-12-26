@@ -212,7 +212,7 @@ export const LEARN_LESSONS: LearnLesson[] = [
         caption: '巷口咖啡・留在店裡的錢',
         picture: 'dividends-2',
         sentence: '沒發的錢留在店裡，讓店繼續變好：每股留下的 1.6 元，拿去換新咖啡機，或存起來開分店。',
-        more: { question: '留下的錢，還是股東的嗎？', answer: '是。錢留在店裡，一樣算股東的，第 3 堂會把它加進股東的錢裡。' },
+        more: { question: '留下的錢，還是股東的嗎？', answer: '是。錢留在店裡，一樣算股東的。' },
         terms: [{ lead: '留在店裡的錢，叫做', name: '保留盈餘', value: '每股 1.6 元', note: '這是今年的，每年留下的會累積起來' }]
       },
       {
@@ -249,40 +249,41 @@ export const LEARN_LESSONS: LearnLesson[] = [
   {
     slug: 'equity',
     title: '會不會用錢賺錢？',
-    summary: '股東放的錢，一年賺回幾成',
+    summary: '股東的錢，一年賺幾成',
     icon: 'coin',
-    intro: { title: '放在店裡的錢，一年賺回多少？', sentence: '第 1 堂算出一年賺 80 萬元，第 2 堂看到有些錢留在店裡。這一堂把股東的錢加起來，看每 100 元一年賺回多少。', minutes: 2, picture: 'equity-intro' },
+    intro: { title: '放在店裡的錢，一年賺多少？', sentence: '第 1 堂算出一年賺 80 萬元，第 2 堂看到有些錢留在店裡。這一堂把股東的錢加起來，看每 100 元一年賺多少。', minutes: 2, picture: 'equity-intro' },
     steps: [
       {
         label: '股東權益',
         caption: '巷口咖啡・開店到現在',
         picture: 'equity-1',
         sentence: '股東的錢一共 320 萬元：開店拿出的股本 200 萬元，加上這些年留在店裡的保留盈餘，假設累積到 120 萬元。',
-        more: { question: '店裡的錢，都是股東的嗎？', answer: '不一定。跟銀行借的錢也在店裡，但那要還，不算股東的錢；第 6 堂會看到。' },
+        more: { question: '店裡的錢，都是股東的嗎？', answer: '不一定。跟銀行借的錢也在店裡，但那要還，不算股東的錢。' },
         terms: [{ lead: '這些都算股東的錢，叫做', name: '股東權益', value: '320 萬元', note: '也叫淨值' }]
       },
       {
         label: 'ROE',
         caption: '巷口咖啡・一整年',
         picture: 'equity-2',
-        sentence: '股東的錢，一年賺回多少？320 萬元一年賺回 80 萬元，等於每放 100 元，賺回 25 元。',
-        more: { question: 'ROE 跟第 1 堂的稅後淨利率，差在哪？', answer: '比的對象不同。稅後淨利率拿淨利跟營收比；ROE 拿淨利跟股東的錢比。' },
+        // 「賺」不寫「賺回」（2026-12-27，使用者：「learn/lessons/equity/2 圖文要再順過」）：賺回會讀成拿回本錢；四分之一在圖上數得出來
+        sentence: '股東的錢 320 萬元，一年賺了多少？第 1 堂算過，是 80 萬元。剛好是四分之一，也就是每 100 元賺 25 元。',
+        more: { question: 'ROE 跟第 1 堂的稅後淨利率，差在哪？', answer: '比的對象不同。一樣是賺 80 萬元，跟一年賣的 500 萬元比，是稅後淨利率 16%；跟股東的錢 320 萬元比，是 ROE 25%。' },
         terms: [{ lead: '這個比例，叫做', name: 'ROE', value: '25%', note: '中文是股東權益報酬率' }]
       },
       {
         label: '每股淨值',
         caption: '巷口咖啡・每一股',
         picture: 'equity-3',
-        sentence: '每一股攤到多少股東的錢？320 萬元攤給 20 萬股，每一股 16 元。第 4 堂會拿它跟股價比。',
+        sentence: '每一股攤到多少股東的錢？320 萬元攤給 20 萬股，每一股 16 元。',
         more: { question: '每股淨值會變嗎？', answer: '會。店每年留下的錢會加進來；虧錢的話，就會變少。' },
         terms: [{ lead: '每股攤到的股東的錢，叫做', name: '每股淨值', value: '16 元' }]
       }
     ],
     recap: {
-      title: '股東的錢 320 萬元，一年賺回 25%',
+      title: '股東的錢 320 萬元，一年賺 25%',
       path: [
         { label: '股東的錢', value: '320 萬元', term: '股東權益' },
-        { label: '一年賺回', value: '25%', term: 'ROE' },
+        { label: '一年賺', value: '25%', term: 'ROE' },
         { label: '每一股', value: '16 元', term: '每股淨值' }
       ],
       quiz: {

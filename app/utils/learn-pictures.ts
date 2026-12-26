@@ -279,7 +279,6 @@ const small = (x: number, y: number, s: string, o: Opts = {}) => text(x, y, s, {
 const bold = (x: number, y: number, s: string, o: Opts = {}) => text(x, y, s, { size: 13, weight: 700, fill: C.value, anchor: 'middle', ...o })
 const gold = (x: number, y: number, s: string, o: Opts = {}) => text(x, y, s, { size: 13, weight: 700, fill: C.accent, anchor: 'middle', ...o })
 const ink = (w = 1.8) => ({ 'stroke': C.ink, 'stroke-width': w, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' })
-const right = (x0: number, x1: number, y: number, o: { color?: string, width?: number, head?: number } = {}) => arrow(`M${x0} ${y}H${x1}`, [x1, y], 0, o)
 const ground = (x0: number, x1: number, y: number) => line(x0, y, x1, y, { 'stroke': C.faint, 'stroke-width': 2, 'stroke-linecap': 'round' })
 // a side view of a coin stack, bottom at y
 function stack(cx: number, y: number, count: number, { w = 40, h = 6, ghost = false } = {}) {
@@ -373,20 +372,23 @@ const STORY: Record<string, [string, () => string]> = {
       xs.map((x, i) => small(x, 108, `第 ${i + 1} 年`)).join('') + cap(124, 146, '開店 5 年，每年都有發', { size: 13 })
   }],
   // 第 3 堂：會不會用錢賺錢
-  'equity-intro': ['股東放在店裡的錢，一年後賺回多少', () =>
-    equity(37, 14) + cap(64, 150, '股東的錢') + small(124, 66, '一年後') + right(104, 144, 76, { width: 2 }) +
-    coinRows(167, 68, 4, 16, 6) + gold(191, 150, '賺回多少？', { size: 12 })],
+  'equity-intro': ['股東放在店裡的錢，加上一年賺的錢', () =>
+    equity(37, 14) + cap(64, 150, '股東的錢') + bold(127, 82, '＋', { size: 18 }) +
+    coinRows(167, 68, 4, 16, 6) + gold(191, 150, '一年賺多少？', { size: 12 })],
   'equity-1': ['股東的錢 320 萬元：上面 12 枚圓圈是這些年留下的 120 萬元，下面 20 格是開店拿出的股本 200 萬元', () =>
     equity(34, 14) + path('M98 15H102V53H98M98 61H102V127H98', { 'stroke': C.ink, 'stroke-width': 1.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }) +
     text(112, 30, '這些年留下的', { size: 11 }) + text(112, 48, '120 萬元', { size: 13, weight: 700, fill: C.value }) +
     text(112, 90, '開店拿出的股本', { size: 11 }) + text(112, 108, '200 萬元', { size: 13, weight: 700, fill: C.value }) +
     bold(61, 152, '股東的錢 320 萬元', { size: 12 })],
-  'equity-2': ['股東的錢 320 萬元，一年賺回 8 枚圓圈的 80 萬元：每 100 元賺回 25 元', () =>
-    small(124, 12, '每 100 元，一年賺回 25 元') + equity(37, 20) + right(104, 144, 76, { width: 2 }) +
-    coinRows(167, 68, 4, 16, 6) + cap(64, 152, '股東的錢 320 萬元') + gold(191, 152, '一年賺回 80 萬元', { size: 12 })],
+  // 一排 4 格旁邊 1 枚，四分之一數得出來（2026-12-27，使用者：「圖文要再順過」）；原本是 320 萬元一個箭頭指到 80 萬元，讀起來像只剩 80 萬
+  'equity-2': ['股東的錢 320 萬元排成 8 排，一排 4 格；每一排旁邊有 1 枚一年賺的錢，8 枚一共 80 萬元', () =>
+    equity(34, 14) + [20, 34, 48, 66, 80, 94, 108, 122].map(y => coin(108, y, 6)).join('') +
+    path('M120 15H124V127H120', { 'stroke': C.ink, 'stroke-width': 1.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }) +
+    text(134, 58, '一年賺的', { size: 11 }) + text(134, 76, '80 萬元', { size: 13, weight: 700, fill: C.accent }) + text(134, 94, '每 4 格，賺 1 枚', { size: 11 }) +
+    bold(61, 152, '股東的錢 320 萬元', { size: 12 })],
   'equity-3': ['股東的錢 320 萬元攤給 20 萬股，你的一股 16 元：股本 10 元加上留下的 6 元', () =>
     equity(29, 14) + gold(56, 150, '320 萬元', { size: 12, fill: C.value }) +
-    text(118, 66, '÷ 20 萬股', { size: 11, weight: 700, fill: C.value, anchor: 'middle' }) + right(98, 138, 76, { width: 2 }) +
+    bold(118, 68, '÷ 20 萬股', { size: 11 }) + bold(118, 88, '＝', { size: 18 }) +
     text(176, 40, '你的一股', { size: 11, weight: 700, fill: C.value, anchor: 'middle' }) +
     // 一股的 16 元照比例：上面留下的 6、下面股本 10
     path('M154 66.5V58a8 8 0 0 1 8-8H190a8 8 0 0 1 8 8V66.5Z', { fill: C.light }) + path('M154 66.5H198V86a8 8 0 0 1-8 8H162a8 8 0 0 1-8-8Z', { fill: C.beige }) +
