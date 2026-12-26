@@ -46,7 +46,7 @@ const elLocale = { ...zhTw, el: { ...zhTw.el, table: { ...zhTw.el.table,
 // The brand-name check (not just a truthiness check) is load-bearing: nuxt.config.ts's own
 // `title: '安盈選股'` fallback is handed to this template as the title chunk for title-less
 // pages, which rendered as「安盈選股｜安盈選股」on first try (confirmed live on /screener).
-// 總經的頁面掛自己的站名（shared/utils/macro-site.ts），錯誤頁也是
+// 子網站的頁面掛自己的站名（shared/utils/sub-sites.ts），錯誤頁也是
 const router = useRouter()
 useHead({
   titleTemplate: (title?: string) => (title && title !== '安盈選股' ? `${title}｜${siteOf(router.currentRoute.value.path).name}` : '安盈選股')

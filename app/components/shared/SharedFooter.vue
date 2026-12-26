@@ -20,9 +20,9 @@ const props = defineProps<{ matchContainerWidth?: boolean }>()
 const companyInfo = useCompanyInfo()
 const a11yMark = useRuntimeConfig().public.a11yMark
 const currentYear = new Date().getFullYear()
-// 安盈總經（shared/utils/macro-site.ts）不用登入、也不在網站導覽裡，那兩個不列；首頁是它自己的
+// 子網站（shared/utils/sub-sites.ts）不用登入、也不在網站導覽裡，那兩個不列；首頁是它自己的
 const site = useCurrentSite()
-const links = computed(() => (site.value.home === '/'
+const links = computed(() => (!site.value.prefix
   ? ABOUT_SITE_LINKS
   : ABOUT_SITE_LINKS.filter(link => !['/sitemap', '/account'].includes(link.to)).map(link => (link.to === '/' ? { ...link, to: site.value.home } : link))))
 // 「Cookie 設定」（2026-10-18）：把 Google Analytics 的選擇清掉，橫幅再出現、焦點移到它的第一顆按鈕。只在真的會問的建置出現

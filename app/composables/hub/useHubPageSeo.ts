@@ -23,8 +23,8 @@ export interface HubPageSeoOptions {
 
 export function useHubPageSeo(options: HubPageSeoOptions) {
   const origin = useRequestURL().origin
-  const { macroUrl } = useRuntimeConfig().public
-  const urlOf = (path: string) => publicUrl(path, origin, macroUrl)
+  const { mainUrl } = useRuntimeConfig().public
+  const urlOf = (path: string) => publicUrl(path, origin, mainUrl)
   const site = siteOf(toValue(options.path)).name
   const title = computed(() => toValue(options.title))
   const description = computed(() => toValue(options.description))

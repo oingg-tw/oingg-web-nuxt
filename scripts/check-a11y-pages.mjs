@@ -8,7 +8,7 @@
 // A11Y_PAGES_MODES=light,dark；A11Y_PAGES_WIDTHS=375,1440（驗 1.4.10 另跑 320）；A11Y_PAGES_TEXT_SCALE=100|110|120；
 // A11Y_REPORT_DIR（預設 a11y-report/<時間>，已 gitignore）；A11Y_LOGIN=1 用 .env 的 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD 登入後跑登入頁。
 // 上游讀不到（讀取失敗彈窗開著）的頁面記為 skip 不是 fail：那是環境不是頁面，但 summary 會列出來，認證用的那一份不能有 skip。
-import { siteOf } from '../shared/utils/macro-site.ts'
+import { siteOf } from '../shared/utils/sub-sites.ts'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'

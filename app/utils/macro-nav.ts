@@ -1,5 +1,5 @@
 // 安盈總經的側欄（2026-12-26，設計待選 #macro-site：照主題分組，同首頁那張表的順序）。每一頁列在它那一組，MACRO_PAGES 多一頁、這裡沒排到的話
-// scripts/check-macro-site.mjs 會擋。10-21～12-26 景氣時鐘是首頁、排第一（使用者那時：「總經特區拿 景氣時鐘 當首頁」）
+// scripts/check-sub-sites.mjs 會擋。10-21～12-26 景氣時鐘是首頁、排第一（使用者那時：「總經特區拿 景氣時鐘 當首頁」）
 export interface MacroNavNode {
   label: string
   to: string

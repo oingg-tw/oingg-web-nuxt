@@ -1,26 +1,24 @@
 import type { RouterConfig } from '@nuxt/schema'
 import { createMemoryHistory, createWebHistory } from 'vue-router'
 
-// 總經的子網域（shared/utils/macro-site.ts）：路由器裡一律是 /macro/…，寫進網址列與連結時才拿掉 /macro，讀網址時加回來；
-// 連到另一個網站的頁面畫成完整網址。沒設子網域就用 Nuxt 預設的
+// 子網域的網站（shared/utils/sub-sites.ts）：路由器裡一律是 /macro/…，寫進網址列與連結時才拿掉 /macro，讀網址時加回來；
+// 連到別的網站的頁面畫成完整網址。沒有分開就用 Nuxt 預設的
 export default {
   history: (base) => {
-    const { macroUrl } = useRuntimeConfig().public
-    if (!macroUrl) return null
+    const { mainUrl } = useRuntimeConfig().public
+    if (!mainUrl) return null
     const { host } = useRequestURL()
-    const onMacroHost = isMacroHost(host, macroUrl)
+    const site = siteOfHost(host, mainUrl)
     const history = import.meta.client ? createWebHistory(base) : createMemoryHistory(base)
-    const shown = (path: string) => (onMacroHost ? macroHostPath(path) : path)
-    const inside = (path: string) => (onMacroHost ? fromMacroHostPath(path) : path)
     return {
       base: history.base,
-      get location() { return inside(history.location) },
+      get location() { return insidePath(history.location, site) },
       get state() { return history.state },
-      push: (to, data) => history.push(shown(to), data),
-      replace: (to, data) => history.replace(shown(to), data),
+      push: (to, data) => history.push(shownPath(to, site), data),
+      replace: (to, data) => history.replace(shownPath(to, site), data),
       go: history.go,
-      listen: callback => history.listen((to, from, info) => callback(inside(to), inside(from), info)),
-      createHref: path => otherSiteUrl(path, host, macroUrl) ?? history.createHref(shown(path)),
+      listen: callback => history.listen((to, from, info) => callback(insidePath(to, site), insidePath(from, site), info)),
+      createHref: path => otherSiteUrl(path, host, mainUrl) ?? history.createHref(shownPath(path, site)),
       destroy: history.destroy
     }
   }

@@ -52,8 +52,8 @@ function resolveMode(mode: ThemeMode, prefersDark: boolean): 'LIGHT' | 'DARK' {
 // One year — deliberately long-lived. This cookie is what lets a refresh render the right
 // theme immediately server-side (see the useHead() call below); it holds only which
 // pre-approved enum key was picked, nothing sensitive, so a long expiry has no real downside.
-// 安盈總經有自己的子網域時，cookie 給兩個網站共用，外觀設定選一次兩邊都套用（shared/utils/macro-site.ts）
-export const appearanceCookieOptions = () => ({ maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' as const, domain: sharedCookieDomain(useRuntimeConfig().public.macroUrl) })
+// 子網站在自己的子網域時，cookie 給每個網站共用，外觀設定選一次都套用（shared/utils/sub-sites.ts）
+export const appearanceCookieOptions = () => ({ maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' as const, domain: sharedCookieDomain(useRuntimeConfig().public.mainUrl) })
 
 // Cookie-backed (not useState) and isomorphic — the whole reason for this is that a cookie
 // rides along with the very first server-rendered request, so useHead() below can render the

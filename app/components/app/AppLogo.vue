@@ -12,7 +12,7 @@ const props = withDefaults(defineProps<{
   alwaysShowName: false,
   homeAccesskey: false
 })
-// 總經的頁面是另一個網站（shared/utils/macro-site.ts）：同一個標誌，站名與首頁換成它的
+// 子網站的頁面（shared/utils/sub-sites.ts）：同一個標誌，站名與首頁換成它的
 const site = useCurrentSite()
 </script>
 

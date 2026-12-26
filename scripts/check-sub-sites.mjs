@@ -1,35 +1,45 @@
-// 安盈總經（shared/utils/macro-site.ts）：站內路徑與子網域路徑互換、連到另一個網站的網址、側欄列了每一頁、首頁那張表取的期別。
-// Run: node scripts/check-macro-site.mjs（在 selfcheck 裡）
-// 兩個網址真的分開時的樣子要用瀏覽器看：NUXT_PUBLIC_MACRO_URL=http://macro.localhost:3000 起網站，再
-//   MACRO_BASE=http://macro.localhost:3000 node scripts/check-macro-site.mjs
+// 子網站（shared/utils/sub-sites.ts）：站內路徑與子網域路徑互換、連到別的網站的網址；安盈總經的側欄列了每一頁、首頁那張表取的期別。
+// Run: node scripts/check-sub-sites.mjs（在 selfcheck 裡）
+// 網址真的分開時的樣子要用瀏覽器看：NUXT_PUBLIC_MAIN_URL=http://localhost:3000 起網站，再
+//   MAIN_URL=http://localhost:3000 node scripts/check-sub-sites.mjs
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import http from 'node:http'
 import https from 'node:https'
-import * as site from '../shared/utils/macro-site.ts'
+import { insidePath, otherSiteUrl, publicUrl, sharedCookieDomain, shownPath, siteOf, siteOfHost, SUB_SITES } from '../shared/utils/sub-sites.ts'
 import { macroHomePoint, MACRO_HOME_GROUPS, MACRO_HOME_LEADS } from '../shared/utils/macro-home.ts'
 import { findMacroPage, MACRO_PAGES, macroPagePath } from '../shared/utils/macro-pages.ts'
 
-const { fromMacroHostPath, isMacroPath, macroHostPath, otherSiteUrl, publicUrl, sharedCookieDomain } = site
-
-for (const [inside, shown] of [['/macro', '/'], ['/macro?cycle=15', '/?cycle=15'], ['/macro#a', '/#a'], ['/macro/inflation', '/inflation'], ['/macro/inflation?a=1#b', '/inflation?a=1#b']]) {
-  assert.ok(isMacroPath(inside), inside)
-  assert.equal(macroHostPath(inside), shown)
-  assert.equal(fromMacroHostPath(shown), inside)
+for (const sub of SUB_SITES) {
+  for (const [rest, shown] of [['', '/'], ['?a=15', '/?a=15'], ['#a', '/#a'], ['/one', '/one'], ['/one?a=1#b', '/one?a=1#b']]) {
+    const inside = `${sub.prefix}${rest}`
+    assert.equal(siteOf(inside), sub, inside)
+    assert.equal(shownPath(inside, sub), shown)
+    assert.equal(insidePath(shown, sub), inside)
+  }
 }
-for (const path of ['/', '/macros', '/stock/2330', '/api/macro']) assert.ok(!isMacroPath(path), path)
+const mainSite = siteOf('/')
+for (const path of ['/', '/macros', '/loans', '/stock/2330', '/api/macro', '/?a=/loan']) {
+  assert.equal(siteOf(path).name, '安盈選股', path)
+  assert.equal(shownPath(path, mainSite), path)
+  assert.equal(insidePath(path, mainSite), path)
+}
 
-const MACRO = 'https://macro.oingg.com'
-assert.equal(otherSiteUrl('/macro/inflation', 'oingg.com', MACRO), 'https://macro.oingg.com/inflation')
-assert.equal(otherSiteUrl('/stock/2330', 'macro.oingg.com', MACRO), 'https://oingg.com/stock/2330')
-assert.equal(otherSiteUrl('/stock/2330', 'oingg.com', MACRO), null)
-assert.equal(otherSiteUrl('/macro', 'macro.oingg.com', MACRO), null)
-assert.equal(otherSiteUrl('/macro', 'oingg.com', ''), null, '沒設子網域：不分開')
-assert.equal(publicUrl('/macro/inflation', 'https://oingg.com', MACRO), 'https://macro.oingg.com/inflation')
+const MAIN = 'https://oingg.com'
+assert.equal(siteOfHost('loan.oingg.com', MAIN).name, '安盈選貸')
+assert.equal(siteOfHost('www.oingg.com', MAIN).name, '安盈選股')
+assert.equal(siteOfHost('macro.oingg.com', '').name, '安盈選股', '沒有分開')
+assert.equal(otherSiteUrl('/macro/inflation', 'oingg.com', MAIN), 'https://macro.oingg.com/inflation')
+assert.equal(otherSiteUrl('/stock/2330', 'macro.oingg.com', MAIN), 'https://oingg.com/stock/2330')
+assert.equal(otherSiteUrl('/loan', 'macro.oingg.com', MAIN), 'https://loan.oingg.com/')
+assert.equal(otherSiteUrl('/stock/2330', 'oingg.com', MAIN), null)
+assert.equal(otherSiteUrl('/macro', 'macro.oingg.com', MAIN), null)
+assert.equal(otherSiteUrl('/macro', 'oingg.com', ''), null, '沒有分開')
+assert.equal(publicUrl('/macro/inflation', 'https://dev.example', MAIN), 'https://macro.oingg.com/inflation')
 assert.equal(publicUrl('/macro/inflation', 'https://dev.example', ''), 'https://dev.example/macro/inflation')
-assert.equal(publicUrl('/rank', 'https://oingg.com', MACRO), 'https://oingg.com/rank')
-assert.equal(sharedCookieDomain(MACRO), 'oingg.com')
-assert.equal(sharedCookieDomain('http://macro.localhost:3000'), undefined)
+assert.equal(publicUrl('/rank', MAIN, MAIN), 'https://oingg.com/rank')
+assert.equal(sharedCookieDomain(MAIN), 'oingg.com')
+assert.equal(sharedCookieDomain('http://localhost:3000'), undefined)
 assert.equal(sharedCookieDomain(''), undefined)
 
 // 側欄：MACRO_PAGES 的每一頁都在，不重複
@@ -52,11 +62,11 @@ assert.equal(macroHomePoint([month('2026-12', null)], 'v'), null)
 // 伺服器端畫的連結要問 createHref 才拿得掉 /macro：Nuxt 升級後補丁（patches/nuxt.patch）還在
 const nuxtLink = readFileSync(new URL('../node_modules/nuxt/dist/app/components/nuxt-link.js', import.meta.url), 'utf8')
 assert.ok(nuxtLink.includes('router.options.history.createHref(rawTo)') && !nuxtLink.includes('history.base + rawTo'), 'patches/nuxt.patch 沒有套上')
-console.log('PASS: macro site')
+console.log('PASS: sub sites')
 
-const base = process.env.MACRO_BASE
-if (base) {
-  const main = site.mainSiteUrl(base)
+const main = process.env.MAIN_URL
+if (main) {
+  const base = publicUrl('/macro', '', main).slice(0, -1)
   // *.localhost 只有瀏覽器認得，node 查不到：連 localhost、帶那個網址的 Host
   const get = url => new Promise((resolve, reject) => {
     const { hostname, port, protocol, pathname, search, host } = new URL(url)
@@ -101,12 +111,12 @@ if (base) {
   assert.match(await page.locator('.macro-clock-page').innerText(), /第 15 次循環/)
   // 每一個連結：總經的在這個網址、沒有 /macro；其他的是安盈選股的完整網址
   const hrefs = await page.$$eval('a[href]', links => links.map(link => link.href).filter(href => href.startsWith('http')))
-  for (const href of hrefs.filter(href => /localhost|oingg/.test(new URL(href).host))) assert.ok(href.startsWith(`${main}/`) || (href.startsWith(`${base}/`) && !isMacroPath(new URL(href).pathname)), href)
+  for (const href of hrefs.filter(href => /localhost|oingg/.test(new URL(href).host))) assert.ok(href.startsWith(`${main}/`) || (href.startsWith(`${base}/`) && siteOf(new URL(href).pathname) === mainSite), href)
   // 點到另一個網站：整頁過去，再點回來
-  await page.locator('.macro-site-header a', { hasText: '安盈選股' }).click()
+  await page.locator('.app-sub-site-header a', { hasText: '安盈選股' }).click()
   await page.waitForURL(`${main}/`)
   await page.locator('a[href]', { hasText: '安盈總經' }).first().evaluate(link => link.href).then(href => assert.equal(href, `${base}/`))
   await browser.close()
   assert.deepEqual(errors, [])
-  console.log('PASS: two addresses')
+  console.log('PASS: separate addresses')
 }

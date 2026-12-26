@@ -1,13 +1,13 @@
 <script setup lang="ts">
-// 安盈總經的頁首，手機與桌機同一條（2026-12-26，設計待選 #macro-site）：這個網站不用登入、沒有搜尋，頁面都在側欄與「目錄」裡
+// 子網站（shared/utils/sub-sites.ts）的頁首，手機與桌機同一條（2026-12-26，設計待選 #macro-site）：不用登入、沒有搜尋，頁面都在側欄與「目錄」裡
 const barRef = ref<HTMLElement>()
 useHeaderHeightMeasure(barRef)
 </script>
 
 <template>
-  <header ref="barRef" class="macro-site-header app-frosted">
+  <header ref="barRef" class="app-sub-site-header app-frosted">
     <AppLogo always-show-name home-accesskey />
-    <nav class="macro-site-header__links" aria-label="網站連結">
+    <nav class="app-sub-site-header__links" aria-label="網站連結">
       <NuxtLink to="/" class="app-bar-item">安盈選股</NuxtLink>
       <NuxtLink to="/appearance" class="app-bar-item">外觀設定</NuxtLink>
     </nav>
@@ -15,7 +15,7 @@ useHeaderHeightMeasure(barRef)
 </template>
 
 <style scoped>
-.macro-site-header {
+.app-sub-site-header {
   position: fixed;
   inset: 0 0 auto;
   z-index: 10;
@@ -31,7 +31,7 @@ useHeaderHeightMeasure(barRef)
 }
 
 /* 兩個連結的左右內距：字級 100% 時 logo＋兩個連結＋間距要 288px（18rem），放不下（320 寬的手機把字放大）就收成 4px，按鈕還是 44px 高 */
-.macro-site-header__links {
+.app-sub-site-header__links {
   display: flex;
 
   .app-bar-item {

@@ -40,8 +40,8 @@ export default defineNuxtConfig({
     sitemaps: {
       pages: {
         includeAppSources: true,
-        // 總經的頁面都列在 hubs：有子網域時網址不一樣
-        exclude: ['/macro', '/macro/**'],
+        // 子網站的頁面都列在 hubs：分到子網域時網址不一樣
+        exclude: ['/macro', '/macro/**', '/loan', '/loan/**'],
         sources: ['/api/__sitemap__/blog']
       },
       stocks: {
@@ -237,9 +237,9 @@ export default defineNuxtConfig({
     // 停站開關（NUXT_MAINTENANCE）：有值就全站回維護頁，見 server/middleware/00.maintenance.ts
     maintenance: '',
     public: {
-      // 總經子網域的網址（NUXT_PUBLIC_MACRO_URL，例如 https://macro.oingg.com，結尾不加斜線）；空的＝總經的頁面就在 /macro 底下。
-      // 見 shared/utils/macro-site.ts
-      macroUrl: '',
+      // 安盈選股的網址（NUXT_PUBLIC_MAIN_URL，例如 https://oingg.com，結尾不加斜線）：填了，子網站就分到各自的子網域；空的＝就在
+      // /macro、/loan 底下。見 shared/utils/sub-sites.ts
+      mainUrl: '',
       firebase: {
         apiKey: '',
         authDomain: '',

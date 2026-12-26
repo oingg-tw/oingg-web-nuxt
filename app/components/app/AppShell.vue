@@ -9,9 +9,8 @@
 // 手機版的兩個全螢幕滑層（2026-09-23，AppSlideLayer.vue、useSlideLayer.ts）。要跟舞台並列，不能放進頁首：手機頁首有 backdrop-filter，
 // 會變成 position: fixed 後代的定位基準，滑層會被關在頁首那一條裡
 const { openLayer, stageClass, clipShell, close, endSliding } = useSlideLayer()
-// 總經的頁面是另一個網站：自己的頁首，沒有選單與搜尋兩個滑層（MacroSiteHeader）
-const route = useRoute()
-const macroSite = computed(() => isMacroPath(route.path))
+// 子網站（安盈總經、安盈選貸）有自己的頁首，沒有選單與搜尋兩個滑層（AppSubSiteHeader）
+const site = useCurrentSite()
 // 滑動中舞台帶著 transform，固定的頁首、公告列、底部列改以舞台為準，排在整頁的頂端與底端——捲過的頁面就在畫面外，動畫結束才跳回來
 // （2026-11-10，使用者：「手機版本 功能選單 回上一步以後 MENU有跳動的情形」）。開始滑的那一刻量好舞台離畫面上緣、下緣多遠，那幾條自己
 // 用 translate 補回去（var(--app-stage-top／-bottom, 0px)）；圖層開著時頁面不能捲，所以量一次就對
@@ -41,7 +40,7 @@ const stageStyle = computed(() => {
       <!-- hydrate-on-visible（2026-10-16，DEV 的 Lighthouse 手機分數）：伺服器照樣輸出兩份 HTML，但只有看得到的那份接手——被 CSS 藏起來的那份
            不跑元件程式，手機上也就不會為桌機頁首的搜尋框抓股票目錄。換寬度讓它出現時才接手。
            UserMenuButton 等自己接手（mounted）才換成登入後的樣子，延後接手時第一次渲染仍跟伺服器一樣（2026-10-21） -->
-      <MacroSiteHeader v-if="macroSite" />
+      <AppSubSiteHeader v-if="site.prefix" />
       <template v-else>
         <LazyAppMobileHeader hydrate-on-visible class="app-shell__header-mobile" />
         <LazyAppHeaderMenu hydrate-on-visible class="app-shell__header-desktop" />
@@ -56,7 +55,7 @@ const stageStyle = computed(() => {
          （2026-10-16 量到：搜尋層因此在手機上照樣抓股票目錄）。選單層用 hydrate-on-idle（閒下來就接手）而不是打開才接手：裡面的 UserMenuButton
          隨登入狀態變，沒接手前一直是伺服器輸出的「登入」——已登入的人打開選單會先看到「登入」、等接手後才換成頭像（2026-10-16 登入版的
          無障礙檢查在 375 抓到）。搜尋層跟登入狀態無關、一接手就抓股票目錄，維持打開才接手 -->
-    <template v-if="!macroSite">
+    <template v-if="!site.prefix">
       <AppSlideLayer side="left" label="功能選單" :open="openLayer === 'menu'" @close="close">
         <LazyAppFeatureMenu hydrate-on-idle />
       </AppSlideLayer>

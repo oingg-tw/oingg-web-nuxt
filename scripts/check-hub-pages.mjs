@@ -14,7 +14,7 @@
 // console message mentioning Hydration, the SSR text of every [data-ssr-table] identical to the
 // live text, and axe（wcag2a/wcag2aa/best-practice）clean. Status expectations（404 for unknown
 // codes/slugs, 301 for a stale sector slug）are checked without a browser.
-import { siteOf } from '../shared/utils/macro-site.ts'
+import { siteOf } from '../shared/utils/sub-sites.ts'
 import { BANNED_WORDS_PATTERN } from '../shared/utils/compliance-words.ts'
 import { LEARN_LESSONS, learnLessonPaths, learnRealPath } from '../shared/utils/learn-lessons.ts'
 import { chromium } from 'playwright'
