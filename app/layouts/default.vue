@@ -7,7 +7,7 @@ const centered = computed(() => contentWidthMode.value === 'centered')
 // 資料頁（2026-12-06，使用者選方案 B，設計 https://claude.ai/artifact/A25Vap8xKGfsRc79zivSyL）：手機上卡片貼齊螢幕兩側，規則在 main.css 的卡片那一段。
 // 帳號、外觀設定、新手專區、網站導覽這類頁面不在清單裡，卡片照舊（像 iOS 設定的分組）。新的資料頁區段要加進這裡
 const route = useRoute()
-const DATA_SECTIONS = /^\/(business-groups|stock|etf|preferred|reit|industry|industries|rank|market|macro|calendar|screener|watchlist|holdings|today|share)(\/|$)/
+const DATA_SECTIONS = /^\/(business-groups|stock|etf|preferred|reit|industry|industries|rank|market|macro|loan|calendar|screener|watchlist|holdings|today|share)(\/|$)/
 const bleed = computed(() => DATA_SECTIONS.test(route.path))
 </script>
 

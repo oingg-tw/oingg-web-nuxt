@@ -25,6 +25,7 @@ const site = useCurrentSite()
 const links = computed(() => (!site.value.prefix
   ? ABOUT_SITE_LINKS
   : ABOUT_SITE_LINKS.filter(link => !['/sitemap', '/account'].includes(link.to)).map(link => (link.to === '/' ? { ...link, to: site.value.home } : link))))
+const DISCLAIMER = '本站僅提供一般性證券投資資訊與客觀數據篩選結果，非證券投資顧問事業，不構成任何個別有價證券之買賣建議、目標價或進出場時點，不保證投資獲利。歷史行情與財務數據來源包含台灣證券交易所（TWSE）、證券櫃檯買賣中心（TPEx）及公開資訊觀測站等公開資料，實際投資決策請自行判斷並審慎評估風險。'
 // 「Cookie 設定」（2026-10-18）：把 Google Analytics 的選擇清掉，橫幅再出現、焦點移到它的第一顆按鈕。只在真的會問的建置出現
 const { asks: consentAsks, setConsent } = useAnalyticsConsent()
 async function reopenConsent() {
@@ -74,9 +75,7 @@ async function reopenConsent() {
         </ul>
       </nav>
 
-      <p class="shared-footer__disclaimer">
-        本站僅提供一般性證券投資資訊與客觀數據篩選結果，非證券投資顧問事業，不構成任何個別有價證券之買賣建議、目標價或進出場時點，不保證投資獲利。歷史行情與財務數據來源包含台灣證券交易所（TWSE）、證券櫃檯買賣中心（TPEx）及公開資訊觀測站等公開資料，實際投資決策請自行判斷並審慎評估風險。
-      </p>
+      <p class="shared-footer__disclaimer">{{ site.disclaimer ?? DISCLAIMER }}</p>
       <!-- 名稱後面 * 的說明句 2026-11-01 從頁尾拿掉（使用者：「這個從footer移除」）；個股頁的摘要卡照舊寫實際面額 -->
 
       <div class="shared-footer__legal">

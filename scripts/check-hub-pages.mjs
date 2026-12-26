@@ -82,6 +82,9 @@ const ROUTES = [
   // { path: '/industries/sensitivity', stockLinksMin: 0, industryLinksMin: 30, tablesMin: 1, noDescriptionWindow: true, noBreadcrumb: true },
   // 安盈總經的頁面不連到任何公司或類股，兩個連結下限是刻意的 0
   { path: '/macro', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
+  { path: '/loan', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0 },
+  { path: '/loan/payoff-order', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 2 },
+  { path: '/loan/compare', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
   // 自己有 route file 的總經頁逐一列出：它們不在 [slug] 模板上，抽樣模板成員碰不到。
   { path: '/macro/business-cycle-clock', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
   { path: '/macro/market-events', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },

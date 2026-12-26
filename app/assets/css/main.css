@@ -647,6 +647,11 @@ textarea {
   box-decoration-break: clone;
 }
 
+/* 蓋在已經排好版的內容上：東西都在、只是看不到，換成真的內容時高度不變（安盈選貸：讀者填的數字在瀏覽器裡，伺服器只知道有幾筆） */
+.app-skeleton--cover > * {
+  visibility: hidden;
+}
+
 /* 圖卡裡一張圖的位置（2026-10-23，個股頁換頁不等資料）：20rem 跟多數圖同高，放在 SharedChartCard 裡，圖到了不會把下面推動 */
 .app-skeleton--chart {
   height: 20rem;

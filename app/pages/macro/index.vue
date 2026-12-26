@@ -96,7 +96,7 @@ const SOURCE = '國家發展委員會（2026）景氣指標及燈號；行政院
 
     <section class="landing-page__section" aria-labelledby="macro-home-more">
       <h2 id="macro-home-more" class="landing-page__section-title">接著可以看</h2>
-      <ul class="macro-home__more">
+      <ul class="landing-more">
         <li><NuxtLink to="/macro/market-events"><b>大事件年表</b><span>歷次重大事件前後，加權股價指數怎麼走</span></NuxtLink></li>
         <li><NuxtLink to="/"><b>安盈選股</b><span>看每一檔上市櫃公司的財報與股價</span></NuxtLink></li>
       </ul>
@@ -198,35 +198,6 @@ const SOURCE = '國家發展委員會（2026）景氣指標及燈號；行政院
     stroke: var(--el-color-primary);
     stroke-width: 2;
     stroke-linejoin: round;
-  }
-}
-
-.macro-home__more {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--app-surface-border);
-
-  li {
-    border-bottom: 1px solid var(--app-surface-border);
-  }
-
-  a {
-    display: grid;
-    gap: 0 16px;
-    padding-block: 14px;
-    color: var(--el-text-color-regular);
-    text-decoration: none;
-
-    @container (min-width: 700px) {
-      grid-template-columns: 10rem minmax(0, 1fr);
-    }
-  }
-
-  b {
-    color: var(--el-color-primary-dark-2);
-    text-decoration: underline;
-    text-underline-offset: 4px;
   }
 }
 </style>

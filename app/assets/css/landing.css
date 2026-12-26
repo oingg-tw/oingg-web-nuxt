@@ -1,4 +1,5 @@
-/* 兩個首頁（安盈選股 pages/index.vue、安盈總經 pages/macro/index.vue）共用的：頁面間距、最上面那一條滿版深色、區塊標題。只有這兩頁載入 */
+/* 三個網站的首頁（安盈選股 pages/index.vue、安盈總經 pages/macro/index.vue、安盈選貸 pages/loan/index.vue）共用的：頁面間距、最上面那一條滿版深色、
+   區塊標題、最下面的連結清單。只有這三頁載入 */
 /* 間距與中文排版照《網站首頁高質感設計架構論》（2026-11-02）：區塊之間 88px（手機 56px），內文行高 1.7。
    首頁本身是容器：首屏看頁面寬（視窗減左右邊距 32，最寬 1048），不看視窗 */
 .landing-page {
@@ -100,4 +101,34 @@
   font-weight: 700;
   line-height: 1.35;
   margin: 0;
+}
+
+/* 最下面「接著可以看」：一列一個連結，名稱與一句說明 */
+.landing-more {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--app-surface-border);
+
+  li {
+    border-bottom: 1px solid var(--app-surface-border);
+  }
+
+  a {
+    display: grid;
+    gap: 0 16px;
+    padding-block: 14px;
+    color: var(--el-text-color-regular);
+    text-decoration: none;
+
+    @container (min-width: 700px) {
+      grid-template-columns: 10rem minmax(0, 1fr);
+    }
+  }
+
+  b {
+    color: var(--el-color-primary-dark-2);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
 }

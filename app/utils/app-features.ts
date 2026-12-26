@@ -94,7 +94,7 @@ export interface SiteMapLink {
 
 export interface SiteMapGroup {
   // 首頁的「你想做什麼？」用它找自己那一組（2026-11-02）
-  key: 'learn' | 'find' | 'market' | 'dividends' | 'mine' | 'site'
+  key: 'learn' | 'find' | 'market' | 'dividends' | 'mine' | 'loan' | 'site'
   label: string
   links: SiteMapLink[]
 }
@@ -170,5 +170,7 @@ export const SITE_MAP: SiteMapGroup[] = [
       { ...HOLDINGS, description: '記下買賣，看持股、配息、報酬與風險', requiresLogin: true }
     ]
   },
+  // 安盈選貸（2026-12-26）：另一個網站，入口先只放網站導覽
+  { key: 'loan', label: '我想算貸款', links: LOAN_NAV_ITEMS },
   { key: 'site', label: '我想調整網站或了解本站', links: [APPEARANCE_LINK, PROFILE_LINK, TERMS_LINK, PRIVACY_LINK, DISCLAIMER_LINK, DATA_SOURCES_LINK, ACCESSIBILITY_LINK, HOME_LINK] }
 ]

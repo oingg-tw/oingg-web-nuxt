@@ -5,12 +5,18 @@
 //   - 沒填（測試站、本機）：不分開，各站的頁面就在 /macro、/loan 底下
 //   - 填了：安盈總經在 https://macro.oingg.com，只有它自己的頁面、路徑沒有 /macro；安盈選股的 /macro/… 301 過去；連到別的網站的連結是完整網址
 // 純函式，scripts/check-sub-sites.mjs 直接載入
-export interface Site { prefix: string, name: string, home: string }
+// disclaimer：頁尾的聲明；沒寫的用安盈選股那一段（SharedFooter）
+export interface Site { prefix: string, name: string, home: string, disclaimer?: string }
 
 const MAIN_SITE: Site = { prefix: '', name: '安盈選股', home: '/' }
 export const SUB_SITES: Site[] = [
   { prefix: '/macro', name: '安盈總經', home: '/macro' },
-  { prefix: '/loan', name: '安盈選貸', home: '/loan' }
+  {
+    prefix: '/loan',
+    name: '安盈選貸',
+    home: '/loan',
+    disclaimer: '本站只提供公開統計與試算，不是銀行，不介紹、不代辦貸款，也不收銀行的錢。試算的結果是照你填的數字估的，實際的利率、費用與還款金額以你跟銀行的契約為準。'
+  }
 ]
 
 export const siteOf = (path: string): Site =>

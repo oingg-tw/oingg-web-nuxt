@@ -31,10 +31,11 @@ export default defineEventHandler(async () => {
   // 新手專區的課（2026-12-04）：開場、每一步、小結各一個網址。舊版的指標教學頁、主題、六組與指標辭典 2026-12-06 淘汰（301 到課程）
   for (const lesson of LEARN_LESSONS) for (const loc of learnLessonPaths(lesson)) urls.push({ loc })
 
-  // 安盈總經的每一頁（nuxt.config 的 pages 那一份排除了 /macro，免得列兩次）：有子網域時寫它的完整網址（shared/utils/sub-sites.ts）。
+  // 安盈總經與安盈選貸的每一頁（nuxt.config 的 pages 那一份排除了 /macro 與 /loan，免得列兩次）：有子網域時寫它的完整網址（shared/utils/sub-sites.ts）。
   // No lastmod: the upstream schedule is not something this route knows, and guessing one would be a guess dressed as a fact.
   const { mainUrl } = useRuntimeConfig().public
-  for (const path of ['/macro', ...['business-cycle-clock', ...MACRO_PAGES.map(page => page.slug), 'market-events'].map(macroPagePath)]) urls.push({ loc: publicUrl(path, '', mainUrl) })
+  const macroPaths = ['/macro', ...['business-cycle-clock', ...MACRO_PAGES.map(page => page.slug), 'market-events'].map(macroPagePath)]
+  for (const path of [...macroPaths, ...LOAN_NAV_ITEMS.map(item => item.to)]) urls.push({ loc: publicUrl(path, '', mainUrl) })
 
   // 特別股每檔四個面向（2026-10-18；後綴同 app/utils/preferred-stock.ts 的 PREFERRED_FACETS）
   for (const stock of (await settle(cachedPreferredStocks())) ?? []) {
