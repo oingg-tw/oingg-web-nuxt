@@ -2,7 +2,7 @@
 // 近四季跨到只申報半年報那一年時提示框寫的原因，與頭尾修掉、中間留著
 // Run: node scripts/check-null-reason.mjs
 import assert from 'node:assert/strict'
-import { NULL_REASON_LABELS, mergedPeriodNotesText, nonPositiveBaseAnswer, nullReasonBrief, nullReasonShortText, nullValueAnswer, periodNotesText, periodNoteText, semiannualWindowNote, screenerNullText, yearAgoNoteText } from '../app/utils/metric-null-reason.ts'
+import { NULL_REASON_LABELS, mergedPeriodNotesText, nonPositiveBaseAnswer, nullReasonBrief, nullReasonShortText, nullValueAnswer, periodNoteList, periodNotesText, periodNoteText, semiannualWindowNote, screenerNullText, tableRemarks, yearAgoNoteText } from '../app/utils/metric-null-reason.ts'
 import { historyTableText, metricCellText, trimEmptyEnds, undisclosedQuarter } from '../app/utils/metric-history-points.ts'
 import { withPeriodFacts } from '../shared/utils/metrics-history.ts'
 
@@ -134,9 +134,18 @@ assert.equal(periodNoteText({ ...mixed, restatedFrom: undefined }), null)
 assert.equal(periodNoteText(mixed, '這幾期'), null)
 // 換了會計準則、比較的那一季沒有重編（數據中台 2026-12-27）：照申報的寫、底下說明。沒有數字、參數不全、不認得的準則不寫；原因看不出來就不寫原因
 const newStandard = { code: 'accounting_standard_changed', standard: 'ifrs_17' }
-assert.equal(periodNotesText([{ value: 10.95, notes: [newStandard] }]), '2026 年起保險合約改用新的會計準則（IFRS 17）。這個數字用到改制前後的財報，兩邊算法不同，跟以前的差距不全是經營造成的。')
+assert.equal(periodNotesText([{ value: 10.95, notes: [newStandard] }]), '2026 年起保險合約改用新的會計準則（IFRS\u00A017）。這個數字用到改制前後的財報，兩邊算法不同，跟以前的差距不全是經營造成的。')
 assert.equal(periodNotesText([{ value: null, nullReason: 'missing_input', notes: [newStandard] }]), '')
 assert.equal(periodNoteText({ code: 'accounting_standard_changed', standard: 'ifrs_99' }), null)
+// 歷年表：同一句連著好幾期只寫在最新那一列，寫明哪幾期；中間斷開的各寫各的；更正說的是那一期自己，照舊一列一句；三期少一期也照寫（2881 本益比，2026-12-28）
+{
+  const row = (label, ...notes) => ({ label, texts: periodNoteList([{ value: 1, notes }]) })
+  const CHANGED = periodNoteList([{ value: 1, notes: [newStandard] }])[0], FIXED = periodNoteList([{ value: 1, notes: [corrected] }])[0]
+  assert.deepEqual(tableRemarks([row('2026 Q3', newStandard), row('2026 Q2', newStandard, corrected), row('2026 Q1', corrected, newStandard), row('2025 Q4')]),
+    ['2026 年起保險合約改用新的會計準則（IFRS\u00A017）。2026 Q1～2026 Q3 的數字用到改制前後的財報，兩邊算法不同，跟以前的差距不全是經營造成的。', FIXED, FIXED, ''])
+  assert.deepEqual(tableRemarks([row('2026 Q3', newStandard), row('2026 Q2'), row('2026 Q1', newStandard)]), [CHANGED, '', CHANGED])
+  assert.deepEqual(tableRemarks([row('2026 Q2', mixed), row('2026 Q1', mixed)]), ['2026 Q1～2026 Q2 的近四季裡，2025 Q4 還是重編前的數字；公司從 2026 Q1 起重編，沒有公布重編後的 2025 Q4。', ''])
+}
 const priorAsFiled = { code: 'prior_year_quarter_not_restated', reason: 'reclassification', quarters: [{ fiscalYear: 2024, fiscalQuarter: 4 }] }
 assert.equal(periodNoteText(priorAsFiled), '拿來比的 2024 Q4 是原本申報的數字；公司後來重編過（科目改分類），沒有公布重編後的 2024 Q4。')
 assert.equal(periodNoteText({ ...priorAsFiled, reason: null }), '拿來比的 2024 Q4 是原本申報的數字；公司後來重編過，沒有公布重編後的 2024 Q4。')

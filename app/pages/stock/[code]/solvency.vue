@@ -59,8 +59,8 @@ const ascending = computed<MetricsHistoryEntry[]>(() => trimEmptyEnds(solvencyDa
 
 const periods = computed(() => historyTableRows(ascending.value))
 const TABLE_CODES = ['currentRatio', 'quickRatio', 'cashRatio', 'debtRatio']
-// 那一期底下的說明（更正、重編，periodNotesText）；2026-12-16 補上，其他歷年表都有
-const remarkOf = (entry: MetricsHistoryEntry) => periodNotesText(TABLE_CODES.map(metricCode => entry.values[metricCode]))
+// 那一期底下的說明（更正、重編，tableRemarks）；2026-12-16 補上，其他歷年表都有
+const remarks = computed(() => tableRemarks(periods.value.map(entry => ({ label: periodLabel(entry), texts: periodNoteList(TABLE_CODES.map(metricCode => entry.values[metricCode])) }))))
 const latest = computed(() => periods.value[0] ?? null)
 
 const valueOf = (metricCode: string): number | null => latest.value?.values[metricCode]?.value ?? null
@@ -200,7 +200,7 @@ const { breadcrumbs } = useStockPageSeo({
           </tr>
         </thead>
         <tbody>
-          <template v-for="entry in periods" :key="`${entry.fiscalYear}-${entry.fiscalQuarter}`">
+          <template v-for="(entry, index) in periods" :key="`${entry.fiscalYear}-${entry.fiscalQuarter}`">
             <tr>
               <th scope="row">{{ periodLabel(entry) }}</th>
               <td v-for="metricCode in TABLE_CODES" :key="metricCode" class="seo-table__num" :title="nullReasonTitle(entry.values[metricCode])">
@@ -208,8 +208,8 @@ const { breadcrumbs } = useStockPageSeo({
               </td>
               <td>{{ entry.values.currentRatio?.knowledgeDate ?? '－' }}</td>
             </tr>
-            <tr v-if="remarkOf(entry)" class="seo-table__remark">
-              <td :colspan="TABLE_CODES.length + 2"><span class="seo-table__remark-text">{{ remarkOf(entry) }}</span></td>
+            <tr v-if="remarks[index]" class="seo-table__remark">
+              <td :colspan="TABLE_CODES.length + 2"><span class="seo-table__remark-text">{{ remarks[index] }}</span></td>
             </tr>
           </template>
         </tbody>

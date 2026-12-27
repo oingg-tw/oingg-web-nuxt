@@ -83,6 +83,7 @@ const ascending = computed<(MetricsHistoryEntry & { note?: string; remark?: stri
   return list.map(entry => ({ ...entry, note: semiannualWindowNote(entry, quarterly, rateCodes.value) }))
 })
 const periods = computed(() => historyTableRows(ascending.value))
+const remarks = computed(() => tableRemarks(periods.value.map(entry => ({ label: periodLabel(entry), texts: periodNoteList(rateCodes.value.map(rateCode => entry.values[rateCode])) }))))
 
 const latest = computed(() => periods.value[0] ?? null)
 
@@ -308,14 +309,14 @@ const { breadcrumbs } = useStockPageSeo({
           </tr>
         </thead>
         <tbody>
-          <template v-for="entry in periods" :key="`${entry.fiscalYear}-${entry.fiscalQuarter}`">
+          <template v-for="(entry, index) in periods" :key="`${entry.fiscalYear}-${entry.fiscalQuarter}`">
             <tr>
               <th scope="row">{{ periodLabel(entry) }}</th>
               <td v-for="rateCode in rateCodes" :key="rateCode" class="seo-table__num" :title="nullReasonTitle(entry.values[rateCode])">{{ withoutUnit(reasonedCellText(entry.values[rateCode], fixedRateText), '%') }}</td>
               <td>{{ rateCodes.map(rateCode => entry.values[rateCode]?.knowledgeDate).find(Boolean) ?? '－' }}</td>
             </tr>
-            <tr v-if="entry.remark" class="seo-table__remark">
-              <td :colspan="rateCodes.length + 2"><span class="seo-table__remark-text">{{ entry.remark }}</span></td>
+            <tr v-if="remarks[index]" class="seo-table__remark">
+              <td :colspan="rateCodes.length + 2"><span class="seo-table__remark-text">{{ remarks[index] }}</span></td>
             </tr>
           </template>
         </tbody>

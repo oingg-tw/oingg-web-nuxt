@@ -132,18 +132,21 @@ const rows = computed(() => {
 // 逐期表：只列五個數字齊全的期別。缺一個就整列不印——這一頁的主題是它們之間的關係，印一列殘缺的數字
 // 會讓讀者以為關係算不出來。remark 是那一期底下的說明（更正、重編…，2026-12-16 補上，其他歷年表都有）。
 const TABLE_CODES = ['inventoryDays', 'receivablesDays', 'payablesDays', 'operatingCycle', 'cashConversionCycle']
-const history = computed(() =>
-  [...entries.value].reverse()
+const history = computed(() => {
+  const list = [...entries.value].reverse()
     .filter(entry => TABLE_CODES.every(codeName => entry.values[codeName]?.value != null))
     .map(entry => ({
-      remark: periodNotesText(TABLE_CODES.map(codeName => entry.values[codeName])),
-      period: `${entry.fiscalYear} Q${entry.fiscalQuarter}`,
+      texts: periodNoteList(TABLE_CODES.map(codeName => entry.values[codeName])),
+      label: `${entry.fiscalYear} Q${entry.fiscalQuarter}`,
       inventory: entry.values.inventoryDays!.value!,
       receivables: entry.values.receivablesDays!.value!,
       payables: entry.values.payablesDays!.value!,
       cycle: entry.values.operatingCycle!.value!,
       cash: entry.values.cashConversionCycle!.value!
-    })))
+    }))
+  const remarks = tableRemarks(list)
+  return list.map((row, index) => ({ ...row, period: row.label, remark: remarks[index] }))
+})
 
 const historyText = computed(() => historyTableText({ shortName: stockShortName.value, code: code.value, topic: '現金循環', basis: '近四季', count: history.value.length, from: history.value.at(-1)?.period ?? '', to: history.value[0]?.period ?? '' }))
 const historyAnswer = computed(() => (history.value.length < 2 ? null : historyText.value.answer))

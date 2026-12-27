@@ -213,7 +213,7 @@ const MIXED_RESTATEMENT = 'trailing_quarters_before_restatement'
 // 換了會計準則、比較的那一季沒有重編（數據中台 2026-12-27，讀者先行；使用者在它那邊說「我認為可以照寫並備註，重點是照寫才不破壞溯源」）：
 // 前後算法不同的數字照申報的寫，差在哪裡寫在底下。不說變好變壞
 const STANDARD_CHANGED = 'accounting_standard_changed'
-const NEW_STANDARDS: Record<string, string> = { ifrs_17: '2026 年起保險合約改用新的會計準則（IFRS 17）' }
+const NEW_STANDARDS: Record<string, string> = { ifrs_17: '2026 年起保險合約改用新的會計準則（IFRS\u00A017）' }
 const PRIOR_AS_FILED = 'prior_year_quarter_not_restated'
 const RESTATED_FOR: Record<string, string> = {
   reclassification: '科目改分類',
@@ -282,8 +282,28 @@ function noteTexts(point: NotedPoint, unsplit: boolean, periods?: string): strin
 
 // 同一期好幾支指標帶同一則說明（三率都帶 large_net_other_income_expenses、更正帶在每一格）：同一句只寫一次。沒有申報的期別也寫原因
 //（月營收的列也傳進來，它只有 notes）
+export function periodNoteList(points: NotedPoint[], unsplit = false): string[] {
+  return [...new Set(points.flatMap(point => noteTexts(point, unsplit)))]
+}
 export function periodNotesText(points: NotedPoint[], unsplit = false): string {
-  return [...new Set(points.flatMap(point => noteTexts(point, unsplit)))].join('')
+  return periodNoteList(points, unsplit).join('')
+}
+
+// 歷年表（由新到舊）每一列底下的說明。跨過換會計準則、近四季混到重編前後的那一句，連著好幾期一字不差（2881 本益比三列，手機上各四、五行，
+// 2026-12-28）：只寫在最新的那一列，主詞換成「2026 Q1～2026 Q3」。其他的句子說的是那一期自己的事，照舊一列一句
+const spanText = (text: string, span: string) => {
+  const period = `${span}${/\d$/.test(span) ? ' ' : ''}`
+  if (text.includes('這個數字用到')) return text.replace('這個數字用到', `${period}的數字用到`)
+  return text.startsWith('近四季裡的 ') ? text.replace('近四季裡的 ', `${period}的近四季裡，`) : null
+}
+export function tableRemarks(rows: { label: string; texts: string[] }[]): string[] {
+  return rows.map(({ label, texts }, index) => texts.map((text) => {
+    if (!spanText(text, label)) return text
+    if (rows[index - 1]?.texts.includes(text)) return ''
+    const next = rows.findIndex((row, i) => i > index && !row.texts.includes(text))
+    const oldest = rows.at(next < 0 ? -1 : next - 1)!.label
+    return oldest === label ? text : spanText(text, `${oldest}～${label}`)
+  }).join(''))
 }
 
 // 好幾期併成一列（歷年表把連續幾期同一個原因算不出來的寫成「2021 Q4～2024 Q4（13 期）」）或一句（組成頁說哪幾期拆不開），一格是一期：

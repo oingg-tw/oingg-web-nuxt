@@ -51,7 +51,7 @@ const rows = computed(() => {
     if (entry.point?.value === null && head?.value === null && head.nullReason === entry.point.nullReason) groups.at(-1)!.push(entry)
     else groups.push([entry])
   }
-  return groups.map((group) => {
+  const list = groups.map((group) => {
     const newest = group[0]!
     const label = periodLabel(newest, props.timeframe)
     // 這一期的說明（2026-11-21，使用者 11-12 說「好」）：寫在那一期底下的一整列；併成一列的好幾期寫成一句「這 13 期…」
@@ -59,9 +59,11 @@ const rows = computed(() => {
     const parts = group.length === 1 ? splitParts.value.get(key) ?? null : null
     // 拆不開的那一期（有合計、成分加不起來）：成分格是「－」，為什麼寫在底下（數據中台的說明在成分那幾格，同圖的「未拆解」）
     const unsplit = partColumns.value.length > 0 && !parts && newest.point?.value != null
-    const remark = unsplit ? periodNotesText([newest.point, ...props.partCodes!.map(code => newest.values[code])], true) : mergedPeriodNotesText(group.map(entry => entry.point))
-    return { key, entry: newest, remark, parts, period: group.length > 1 ? `${periodLabel(group.at(-1)!, props.timeframe)}～${label}（${group.length} 期）` : label }
+    const texts = unsplit ? periodNoteList([newest.point, ...props.partCodes!.map(code => newest.values[code])], true) : group.length > 1 ? [mergedPeriodNotesText(group.map(entry => entry.point))] : periodNoteList([newest.point])
+    return { key, entry: newest, label, texts, parts, period: group.length > 1 ? `${periodLabel(group.at(-1)!, props.timeframe)}～${label}（${group.length} 期）` : label }
   })
+  const remarks = tableRemarks(list)
+  return list.map((row, index) => ({ ...row, remark: remarks[index] }))
 })
 </script>
 

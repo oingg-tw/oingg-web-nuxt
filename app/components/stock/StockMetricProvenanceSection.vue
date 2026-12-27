@@ -24,6 +24,8 @@ const props = defineProps<{
   // 表格上面的那一句，只有頁面上方的數字跟這張表算的不是同一個時才需要（河流圖三頁，StockMetricDetailPage）。原本是在來源裡找「收盤價」、
   // 把那一格再念一次，沒有說兩個數字為什麼不同（2026-12-16）
   answer?: string | null
+  // 這個數字的說明（換了會計準則、比較的那一季沒有重編）：歷年表列的是另一種期別時才給，不然上面那張表已經寫了（2026-12-28）
+  note?: string | null
 }>()
 
 // 對帳（2026-10-01）。analysis-ts 通知約 25 支指標的溯源數值跟指標本身還有落差，平均分母類最明顯，
@@ -94,6 +96,7 @@ const periodUnder = (item: MetricProvenanceEntry) => (item.fiscalYear === null |
       </tbody>
     </SharedTable>
     <p v-if="provenance.methodologyNote" class="stock-answer">{{ provenance.methodologyNote }}</p>
+    <p v-if="note" class="stock-answer">{{ note }}</p>
     <slot />
   </StockQuestionSection>
 </template>
