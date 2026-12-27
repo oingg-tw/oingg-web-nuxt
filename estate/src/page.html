@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{title}}</title>
+<meta name="description" content="{{desc}}">
+<link rel="canonical" href="https://estate.oingg.com{{path}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="安盈選房">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{desc}}">
+<meta property="og:url" content="https://estate.oingg.com{{path}}">
+<meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1e1e1e" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="/site.css">
+<link rel="preload" href="/towns.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="/ways.js">
+<script type="module" src="/app.js"></script>
+</head>
+<body data-way="{{way}}">
+<div class="app">
+  <header class="bar gut">
+    <a href="/">安盈選房</a>
+    <nav aria-label="主選單"><!--home--><a href="/" aria-current="page">自己住</a><a href="/airbnb">放 Airbnb</a><!--/home--><!--airbnb--><a href="/">自己住</a><a href="/airbnb" aria-current="page">放 Airbnb</a><!--/airbnb--></nav>
+    <span>行情到 2026 年 11 月</span>
+  </header>
+  <main class="body">
+    <section class="ask gut">
+      <h1>{{h1}}</h1>
+<!--airbnb-->
+      <div class="ways">
+        <fieldset class="seg"><legend class="vh">房子怎麼來？</legend>
+          <label><input type="radio" name="own" value="buy"{{buy}}>自己買</label><label><input type="radio" name="own" value="rent"{{rent}}>當二房東</label></fieldset>
+        <fieldset class="seg"><legend class="vh">怎麼租出去？</legend>
+          <label><input type="radio" name="mode" value="day"{{day}}>日租</label><label><input type="radio" name="mode" value="month"{{month}}>月租</label></fieldset>
+      </div>
+<!--/airbnb-->
+      <p class="rule">{{rule}}</p>
+    </section>
+    <div class="map">
+      <svg class="land" role="img" aria-label="台灣鄉鎮市區地圖，符合條件的地方會亮起來；同樣的結果在清單裡"><defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="6" height="6"><rect class="hatch-back" width="6" height="6"/><rect class="hatch-line" width="1.6" height="6"/></pattern></defs><path class="sel"/></svg>
+      <canvas aria-hidden="true"></canvas>
+      <svg class="names" aria-hidden="true"></svg>
+      <div class="zoom"><button type="button" data-z="1.6" aria-label="放大">＋</button><button type="button" data-z="0.625" aria-label="縮小">−</button><button type="button" data-z="0" aria-label="看全台">⤢</button></div>
+    </div>
+    <ul class="legend gut"><li><a href="#sources">資料來源</a></li></ul>
+    <section class="panel gut" aria-label="條件與結果">
+      <div class="head"><h2 aria-live="polite">資料載入中</h2><button type="button" class="btn toggle">調條件</button></div>
+      <p class="note" hidden></p>
+      <div class="chips peek"></div>
+      <div class="scroll">
+        <div class="pick" hidden></div>
+        <div class="conds"></div>
+        <div class="add" hidden><p>加條件</p><div class="chips"></div></div>
+        <table><thead></thead><tbody></tbody></table>
+        <p class="small more" hidden>清單只列前 60 個，其他的看地圖。</p>
+        <noscript><p>這一頁的地圖和清單要開啟 JavaScript 才看得到。</p></noscript>
+<!--airbnb-->
+        <details><summary></summary><div class="law"></div></details>
+<!--/airbnb-->
+        <section class="src" id="sources" tabindex="-1">
+<!--home-->
+          <h3>數字怎麼算的</h3>
+          <p>房價是 2025 年 12 月到 2026 年 11 月成交的買賣，共 75,735 筆，取中位數；車位已經扣掉，親友之間這類特殊交易不算。一個地方成交不到 10 筆的，當作沒有資料。最近一兩個月的還會再增加。新竹市、嘉義市的來源只寫到整個市，所以那幾區不比房價。</p>
+          <p>幾年所得，是總價除以那一區報稅戶所得的中位數（2023 年）。人口是 2026 年 11 月的，跟 2021 年 11 月比。</p>
+<!--/home-->
+<!--airbnb-->
+          <h3>數字怎麼算的</h3>
+          <p>民宿的收入和住用率是 2025 年業者自己申報的。一間房一年收多少，是一年的房租收入除以開放出租的房間數，當作整年都開放。</p>
+          <p>房價和月租是 2025 年 12 月到 2026 年 11 月的實價登錄，取中位數，月租不含社會住宅；透天整棟的月租取近三年的租約。民宿不到 10 家、成交或租約不到 10 筆的，當作沒有資料。新竹市、嘉義市的房價和月租只有整個市的數字。</p>
+          <p>Airbnb 沒有公布各地的月租，登記的短租約又集中在少數幾棟，不能當行情，所以這裡用的是一般租約的月租。</p>
+<!--/airbnb-->
+          <h3>資料來源</h3>
+          <ul>
+            <li>內政部地政司（2026）<a href="https://data.gov.tw/dataset/18703" target="_blank" rel="noopener">非本期發布之實價批次資料<span class="vh">（另開新視窗）</span></a></li>
+            <li>內政部戶政司（2026）<a href="https://data.gov.tw/dataset/77132" target="_blank" rel="noopener">村里戶數、單一年齡人口（新增區域代碼）<span class="vh">（另開新視窗）</span></a></li>
+            <li>財政部財政資訊中心（2023）<a href="https://data.gov.tw/dataset/103066" target="_blank" rel="noopener">綜稅綜合所得總額全國各縣市鄉鎮村里統計分析表<span class="vh">（另開新視窗）</span></a></li>
+            <li>交通部觀光署（2026）<a href="https://data.gov.tw/dataset/7780" target="_blank" rel="noopener">旅館民宿 - 觀光資訊資料庫<span class="vh">（另開新視窗）</span></a></li>
+            <li>內政部國土測繪中心（2021）<a href="https://data.gov.tw/dataset/7441" target="_blank" rel="noopener">鄉鎮市區界線（TWD97 經緯度）<span class="vh">（另開新視窗）</span></a>，經 taiwan-atlas 整理（<a href="/licenses.txt">MIT 授權</a>）；金門、馬祖移到左上角並放大</li>
+          </ul>
+          <p>此開放資料依政府資料開放授權條款（Open Government Data License）進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款<span class="vh">（另開新視窗）</span></a></p>
+<!--airbnb-->
+          <p>民宿的收入、住用率與每晚收費：交通部觀光署台灣旅宿網<a href="https://www.taiwanstay.net.tw/TSA/web_page/TSA040400.jsp?type=5" target="_blank" rel="noopener">民宿營運報表<span class="vh">（另開新視窗）</span></a>，2025 年 1～12 月。</p>
+<!--/airbnb-->
+          <h3>關於安盈選房</h3>
+          <p>這裡只整理公開資料，不仲介買賣或租屋，也沒有刊登物件。數字是整個區域的統計，不代表某一間房子的價格<!--airbnb-->或收入。規定以主管機關的說明為準，動手前先問當地的縣市政府。本站與 Airbnb 沒有合作關係<!--/airbnb-->。</p>
+          <p>不用登入，也沒有 Cookie<!--airbnb-->；你填的數字只留在這一頁，關掉就沒了<!--/airbnb-->。</p>
+        </section>
+      </div>
+    </section>
+    <section class="card" aria-label="選到的地方" hidden></section>
+  </main>
+</div>
+</body>
+</html>

@@ -270,6 +270,7 @@
   - Cookie 同意在每個網址各問一次；外觀設定共用（cookie 設在 `.oingg.com`）
   - 三份法律文件寫的「本網站」要不要寫明包含子網域，先問使用者
   - 接好後跑 `MAIN_URL=https://oingg.com node scripts/check-sub-sites.mjs`
+- **安盈選房 `estate.oingg.com`（2026-12-27 上線，使用者：「發佈」）：** 獨立的靜態網站，自己的 Worker `oingg-estate`，程式在 `estate/`，跟安盈選股分開上線。oingg.com 公開那天要做：拿掉 `estate/src/_headers` 的 noindex、把內容寫進 HTML、加 sitemap、頁尾連回安盈選股
 - **Cloudflare 後台兩個開關（管整個 oingg.com；2026-12-27 月輪 lab.oingg.com 公開時看到的）：** Web Analytics 預設會把它的統計程式自動塞進經過 Cloudflare 的網頁，而隱私權政策只寫了同意後才用的 Google Analytics：公開前關掉（Web Analytics → oingg.com 的 Manage site → Disable），或寫進政策。別用 `Cache-Control: public, no-transform` 去擋，那會連壓縮一起關掉。「Always Use HTTPS」（SSL/TLS → Edge Certificates）沒開時，http 開得起來、不會轉到 https
 - **canonical、og:url：** 這些都用 `useRequestURL().origin`（`useHubPageSeo.ts` 等）。`*.workers.dev` 的網址要關掉、`www.oingg.com` 要 301 到 `oingg.com`，不然會產生自己指向自己的重複頁面。
 - **使用者影響：**

@@ -1,0 +1,9 @@
+# 每個檔都帶的標頭。noindex：先不給搜尋引擎收錄，等 oingg.com 公開那天再拿掉那一行
+/*
+  X-Robots-Tag: noindex
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+# 裡面有中文，不寫編碼有的瀏覽器會變亂碼
+/licenses.txt
+  Content-Type: text/plain; charset=utf-8
