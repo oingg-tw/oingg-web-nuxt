@@ -78,7 +78,7 @@ a { color: var(--accent) }
 .chips { display: flex; flex-wrap: wrap; gap: 8px }
 .peek { padding-block: 8px 14px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px }
 .scroll { display: none; position: relative; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 20px }
-.open { border-top: 1px solid var(--frame) }
+.open { flex-shrink: 1; border-top: 1px solid var(--frame) }
 .open .scroll { display: block }
 .open .peek { display: none }
 .cond { padding-block: 12px 6px; border-bottom: 1px solid var(--line) }
