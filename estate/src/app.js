@@ -246,11 +246,12 @@ wide.onchange = () => { screen(); redo(); home(true) }
 // 走進一區看社區、退回來選區。一區一個檔，走進去才讀；每一區有自己的網址
 const here = () => state.way === 'home' || inside() ? towns.find((t) => t.s?.[1] && location.pathname === `/${t.s[0]}`) : undefined
 let turn = 0, ahead = null
+const again = () => { $('[role=status]').textContent = '社區沒有載入，請再按一次'; for (const b of all('.into')) ($('b', b) ?? b).textContent = '再試一次' }
 async function enterPlace(t, push = true) {
   const now = ++turn, into = all('.into'); for (const b of into) { b.disabled = true; $('b', b)?.replaceChildren('讀取中'); if (!$('b', b)) b.textContent = '讀取中' }
   const early = ahead; ahead = null; let d; try { d = await (early ?? get(`/blocks/${t.s[0].replace('/', '-')}.json`)) } catch { /* 下面說 */ }
   if (now !== turn) return false // 等的時候又走去別的地方
-  if (!d) { card(); $('[role=status]').textContent = '社區沒有載入，請再按一次'; for (const b of all('.into')) (($('b', b)) ?? b).textContent = '再試一次'; return false }
+  if (!d) { card(); again(); return false }
   drawn = null; place = Object.assign(prepare(d), { town: t, path: `/${t.s[0]}` }); WAYS.blocks.at(place); state.sel = ''; state.tile = 'total'
   if (push) history.pushState({ at: 'map', sel: '' }, '', place.path)
   $('.here').textContent = `${t.t}有 ${int(t.s[2])} 筆成交畫在地圖上${t.s[3] ? `，另外 ${int(t.s[3])} 筆沒有門牌位置，不在裡面` : ''}。`; $('.here').hidden = false
@@ -430,7 +431,7 @@ screen(); change(state.way, true); if (direct) $('.ask h1').textContent = asked
 Promise.all([get('/towns.json'), state.way === 'home' ? [] : get('/dots.json')]).then(async ([d, p]) => {
   ({ towns, county } = d); dots = p; draw(); update(); home(true)
   const { at: next, sel: key } = history.state ?? {}, t = here()
-  if (t) { state.sel = t.c + t.t; if (await enterPlace(t, false)) { if (phone() && key) { state.sel = key; if (!sel()) state.sel = ''; screen(next === 'area' && !state.sel ? 'map' : next); card(); if (state.sel) go(sel()) } return arrived() } arrived(); $('.ask h1').textContent = W().h1; document.title = W().title; history.replaceState(null, '', '/'); screen(); card(); return go(sel()) } // 那一區讀不到就停在選區
+  if (t) { state.sel = t.c + t.t; if (await enterPlace(t, false)) { if (phone() && key) { state.sel = key; if (!sel()) state.sel = ''; screen(next === 'area' && !state.sel ? 'map' : next); card(); if (state.sel) go(sel()) } return arrived() } arrived(); $('.ask h1').textContent = W().h1; document.title = W().title; history.replaceState(null, '', '/'); screen(); card(); again(); return go(sel()) } // 那一區讀不到就停在選區
   arrived(); if (!phone()) return pick(hits[0] ?? null)
   state.sel = key ?? ''; if (!sel()) state.sel = ''; screen(next === 'area' && !state.sel ? 'map' : next); card(); if (state.sel) go(sel())
 }, () => { arrived(); for (const s of ['.head h2', '.edit']) $(s).textContent = '資料沒有載入，請重新整理這一頁' })
