@@ -1,30 +1,28 @@
 <script setup lang="ts">
-import type { LineSeriesSpec } from '~/components/stock/StockMultiSeriesLineChart.vue'
 import type { MacroPageData } from '#shared/types/hub'
 import type { MacroPageDefinition } from '#shared/utils/macro-pages'
 
 // 總經的參考序列頁（2026-11-24，使用者 11-23：總經頁加回來、不疊大盤）：最新一期一句話、走勢圖（近N年與自訂區間）、這一頁自己的第二段
-//（M2 組成、CPI 分項、各需求項目）、近 5 年的逐期表、定義與出處。只寫數字是什麼，不寫對股市的解讀
+//（M2 組成、CPI 分項、各需求項目、貨品別、海關進出口、住宅建照）、近 5 年的逐期表、定義與出處。只寫數字是什麼，不寫對股市的解讀
 const props = defineProps<{ page: MacroPageDefinition; data: MacroPageData }>()
 
-const unit = props.page.unit
-const valueText = (value: number | null | undefined) => (value === null || value === undefined ? '尚無資料' : minusSign(`${value.toFixed(2)}${unit === '%' ? '%' : ` ${unit}`}`))
-// 頭尾每一支都沒有值的期別不畫（1987 年貨幣總計數的頭 12 個月沒有年增率），中間的留空白
+const { unit } = props.page
+const perYear = props.page.quarterly ? 4 : 12
 const points = computed(() => trimEmptyEnds(props.data.series, point => props.page.series.some(spec => point.values[spec.key] != null)))
 const latest = computed(() => points.value.at(-1) ?? null)
-
-const answer = computed(() => {
-  const row = latest.value
-  if (!row) return `目前沒有${props.page.topic}的資料。`
-  const single = props.page.series.length === 1
-  const parts = props.page.series.map(spec => (single ? valueText(row.values[spec.key]) : `${spec.name} ${valueText(row.values[spec.key])}`))
-  return `${row.period} 的${props.page.topic}：${parts.join('、')}。`
+const answer = computed(() => macroSectionAnswer(props.page, latest.value))
+// 外銷訂單的貨品別：11 類加起來小於總額（來源沒有列出其餘的貨品），占比用總額當分母，不湊一列「其他」
+const goodsAnswer = computed(() => {
+  const [first, second] = props.data.exportGoods ?? []
+  const total = latest.value?.values[props.page.series[0]!.key]
+  if (!first?.amount || !second?.amount || !total) return ''
+  return `${latest.value!.period} 最大的兩類是${first.name}和${second.name}，合計占全部訂單的 ${Math.round((first.amount + second.amount) / total * 100)}%。`
 })
-
-const entries = computed(() => points.value.map(point => ({ label: point.period, values: Object.fromEntries(props.page.series.map(spec => [spec.key, { value: point.values[spec.key] ?? null }])) })))
-const series = computed<LineSeriesSpec[]>(() => props.page.series.map(spec => ({ code: spec.key, name: spec.name, lineType: spec.lineType, symbol: spec.symbol, format: valueText })))
-const perYear = props.page.quarterly ? 4 : 12
-const { period, shown } = useChartPeriod({ all: entries, keyOf: entry => entry.label, perYear })
+// 逐期表的欄：每一支序列，有變動率的多一欄
+const columns = props.page.series.flatMap(spec => [
+  { key: spec.key, name: `${spec.name}${unit ? `（${unit}）` : ''}`, digits: props.page.digits },
+  ...(spec.change ? [{ key: spec.change.key, name: `${spec.change.name}（%）`, digits: 2 }] : [])
+])
 
 // 逐期表：最近 12 個月或 8 季，新的在上（月資料 5 年是 60 列，表比圖還長；更早的看圖的自訂區間）
 const tableCount = props.page.quarterly ? 8 : 12
@@ -39,19 +37,16 @@ function metaDescription(): string {
   return clampDescription(full) === full ? full : clampDescription(`${lead}${props.page.source.split('（')[0]}。`)
 }
 
+const breadcrumbs = [
+  { label: '首頁', to: '/macro' },
+  { label: props.page.label ?? props.page.topic, to: macroPagePath(props.page.slug) }
+]
 useHubPageSeo({
   title: props.page.titleKeywords,
   description: metaDescription,
   path: macroPagePath(props.page.slug),
-  breadcrumbs: [
-    { label: '首頁', to: '/macro' },
-    { label: props.page.topic, to: macroPagePath(props.page.slug) }
-  ]
+  breadcrumbs
 })
-const breadcrumbs = [
-  { label: '首頁', to: '/macro' },
-  { label: props.page.topic, to: macroPagePath(props.page.slug) }
-]
 </script>
 
 <template>
@@ -60,14 +55,29 @@ const breadcrumbs = [
     <StockBreadcrumb :items="breadcrumbs" />
     <MacroNav />
 
-    <section class="stock-page-section" aria-labelledby="macro-latest-heading">
-      <h2 id="macro-latest-heading" class="stock-page-section__title">最新一期的{{ page.topic }}是多少？</h2>
-      <p class="hub-answer">{{ answer }}</p>
-      <SharedChartCard v-if="entries.length > 1" :period="period">
-        <StockMultiSeriesLineChart :entries="shown" :series="series" palette="accent" :unit="unit" :format="valueText" />
-      </SharedChartCard>
-    </section>
+    <MacroSeriesSection id="latest" :section="page" :points="data.series" :per-year="perYear" />
 
+    <section v-if="data.exportGoods?.length && latest" class="stock-page-section" aria-labelledby="macro-goods-heading">
+      <h2 id="macro-goods-heading" class="stock-page-section__title">訂單主要是哪些貨品？</h2>
+      <p v-if="goodsAnswer" class="hub-answer">{{ goodsAnswer }}</p>
+      <SharedTable :label="`${latest.period} 外銷訂單的貨品別`">
+        <thead>
+          <tr>
+            <th scope="col">貨品</th>
+            <th scope="col" class="seo-table__num">億美元</th>
+            <th scope="col" class="seo-table__num">年增（%）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="item in data.exportGoods" :key="item.code">
+            <th scope="row" class="seo-table__text">{{ item.name }}</th>
+            <td class="seo-table__num">{{ macroNumberText(item.amount, 1) }}</td>
+            <td class="seo-table__num">{{ macroNumberText(item.yoyChangePct) }}</td>
+          </tr>
+        </tbody>
+      </SharedTable>
+    </section>
+    <MacroSeriesSection v-if="page.second && data.second?.length" id="second" :section="page.second" :points="data.second" :per-year="perYear" />
     <MacroCompositionSection v-if="data.composition?.length" :rows="data.composition" />
     <MacroCpiItemsSection v-if="data.cpiItems?.length" :items="data.cpiItems" />
     <MacroGdpComponentsSection v-if="data.gdpComponents?.length" :components="data.gdpComponents" />
@@ -78,13 +88,13 @@ const breadcrumbs = [
         <thead>
           <tr>
             <th scope="col">期別</th>
-            <th v-for="spec in page.series" :key="spec.key" scope="col" class="seo-table__num seo-table__text">{{ spec.name }}（{{ unit }}）</th>
+            <th v-for="column in columns" :key="column.key" scope="col" class="seo-table__num">{{ column.name }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="row in tableRows" :key="row.period">
             <th scope="row">{{ row.period }}</th>
-            <td v-for="spec in page.series" :key="spec.key" class="seo-table__num">{{ row.values[spec.key] == null ? '－' : minusSign(row.values[spec.key]!.toFixed(2)) }}</td>
+            <td v-for="column in columns" :key="column.key" class="seo-table__num">{{ macroNumberText(row.values[column.key], column.digits) }}</td>
           </tr>
         </tbody>
       </SharedTable>

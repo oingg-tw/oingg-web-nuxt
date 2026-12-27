@@ -52,6 +52,7 @@ function targetsControl(selector, classes) {
 
 // 只有一處用、但有理由自己一個檔的元件：名稱 → 理由
 const SINGLE_USE = {
+  MacroSeriesSection: '總經參考序列頁的一段（問題、答句、走勢圖）：同一頁畫兩次（外銷訂單與海關進出口、買賣移轉與住宅建照），各有自己的期間選單',
   AppSubSiteHeader: '子網站（安盈總經、安盈選貸）的頁首，全站外殼 AppShell 的一段：跟 AppHeaderMenu、AppMobileHeader 一樣自己量高度，寫進外殼會跟另外兩條混在一起',
   ScreenerFillConditions: '一次填好幾個條件的表單：自己的草稿、送出檢查與分布讀取，寫進三組篩選共用的 ScreenerPageShell 會跟結果區混在一起',
   StockDisposalGainSection: '每股盈餘頁的一段，自己的期間與疊柱圖；寫進六十幾頁共用的 StockMetricDetailPage，每一頁都要帶著它',

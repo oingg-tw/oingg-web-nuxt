@@ -6,17 +6,20 @@ export interface MacroNavNode {
   heading?: string
 }
 
-const page = (slug: string, heading?: string): MacroNavNode => ({ label: findMacroPage(slug)!.topic, to: macroPagePath(slug), heading })
+const page = (slug: string, heading?: string): MacroNavNode => ({ label: findMacroPage(slug)!.label ?? findMacroPage(slug)!.topic, to: macroPagePath(slug), heading })
 
 export const MACRO_NAV_ITEMS: MacroNavNode[] = [
   { label: '最新數字', to: '/macro' },
   { label: '景氣時鐘', to: '/macro/business-cycle-clock', heading: '景氣' },
   page('gdp-growth'),
+  page('purchasing-managers-index'),
+  page('export-orders'),
   page('inflation', '物價與就業'),
   page('unemployment'),
   page('policy-rate', '利率與資金'),
   page('bond-yield'),
   page('money-supply'),
-  page('exchange-rate', '匯率'),
+  page('exchange-rate', '匯率與房市'),
+  page('housing'),
   { label: '大事件年表', to: '/macro/market-events', heading: '台股' }
 ]

@@ -1,7 +1,12 @@
 // 總經參考序列頁的資料整理（shared/utils/macro-series.ts）：政策利率換成每月、M2 組成加起來等於 M2、CPI 分項的層級
 // Run: node scripts/check-macro-series.mjs
 import assert from 'node:assert/strict'
-import { cpiTree, m2Composition, policyRateMonths } from '../shared/utils/macro-series.ts'
+import { cpiTree, exportGoods, m2Composition, policyRateMonths } from '../shared/utils/macro-series.ts'
+import { groupThousands } from '../shared/utils/number-format.ts'
+import { findMacroPage } from '../shared/utils/macro-pages.ts'
+
+Object.assign(globalThis, { groupThousands })
+const { macroSectionAnswer } = await import('../app/utils/macro-text.ts')
 
 // 重貼現率是當月底適用的那一個：月中調整的那個月算新利率；拆款利率沒有的月份是 null；畫到兩者較晚的那個月
 const months = policyRateMonths(
@@ -47,4 +52,22 @@ const coded = cpiTree([
   { itemCode: 'meat', itemName: '肉類', parentItemCode: 'food', parentItemName: '食物類', itemOrder: 3, entries: [entry('2026-10', 3.1)] }
 ])
 assert.deepEqual(coded.map(item => item.depth), [-1, 0, 1])
+
+// 外銷訂單的貨品別：跟總額同一個月，百萬美元換成億美元，金額大的在前；那個月還沒有的排最後
+const goods = exportGoods([
+  { productCode: 'a', productName: '紡織品', entries: [{ yearMonth: '2026-11', amountMillionUsd: 780.5, yoyChangePct: -1.2 }] },
+  { productCode: 'b', productName: '資訊與通信產品', entries: [{ yearMonth: '2026-10', amountMillionUsd: 1 }, { yearMonth: '2026-11', amountMillionUsd: 61234.5, yoyChangePct: 130.1 }] },
+  { productCode: 'c', productName: '其他', entries: [{ yearMonth: '2026-10', amountMillionUsd: 99 }] }
+], '2026-11')
+assert.deepEqual(goods.map(item => `${item.name} ${item.amount} ${item.yoyChangePct}`), ['資訊與通信產品 612.345 130.1', '紡織品 7.805 -1.2', '其他 null null'])
+
+// 答句：一支序列不寫名字、兩支各寫；變動率照正負寫年增或年減，沒有就不寫；12 個月合計寫到哪個月為止；沒畫的序列不進答句
+const orders = findMacroPage('export-orders')
+const housing = findMacroPage('housing')
+assert.equal(macroSectionAnswer(orders, { period: '2026-11', values: { amountMillionUsd: 1309.76, yoyChangePct: 79.42 } }), '2026-11 的外銷訂單：1,310 億美元，年增 79.42%。')
+assert.equal(macroSectionAnswer(orders, { period: '1984-01', values: { amountMillionUsd: 24.1, yoyChangePct: null } }), '1984-01 的外銷訂單：24 億美元。')
+assert.equal(macroSectionAnswer(orders.second, { period: '2026-11', values: { exportsMillionUsd: 927.3, exportsYoyChangePct: 44.8, importsMillionUsd: 768.4, importsYoyChangePct: -3 } }), '2026-11 的海關進出口：出口 927 億美元，年增 44.80%；進口 768 億美元，年減 3.00%。')
+assert.equal(macroSectionAnswer(housing, { period: '2026-10', values: { buildingCount12m: 260693, buildingCount12mYoyChangePct: -3.22, buildingCount: 21919 } }), '到 2026-10 為止的 12 個月，買賣移轉 260,693 棟，比前一年同期少 3.22%。')
+assert.equal(macroSectionAnswer(findMacroPage('purchasing-managers-index'), { period: '2026-11', values: { manufacturingPmi: 58.6, nonManufacturingNmi: 55.3 } }), '2026-11 的採購經理人指數：製造業 58.6、非製造業 55.3。')
+assert.equal(macroSectionAnswer(findMacroPage('exchange-rate'), null), '目前沒有新台幣兌美元匯率的資料。')
 console.log('PASS: macro series')

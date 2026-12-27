@@ -72,3 +72,13 @@ export const GDP_COMPONENTS = [
   { category: 'imports', name: '輸入' }
 ] as const
 export const GDP_COMPONENT_QUARTERS = 8
+
+// 外銷訂單的貨品別：最新那個月（跟總額同一個月，那個月還沒有的寫 null），百萬美元 → 億美元，金額大的在前
+export function exportGoods(products: { productCode: string; productName: string; entries: Record<string, unknown>[] }[], yearMonth: string): { code: string; name: string; amount: number | null; yoyChangePct: number | null }[] {
+  const number = (raw: unknown) => (typeof raw === 'number' ? raw : null)
+  return products.map((product) => {
+    const entry = product.entries.find(item => item.yearMonth === yearMonth)
+    const amount = number(entry?.amountMillionUsd)
+    return { code: product.productCode, name: product.productName, amount: amount === null ? null : amount / 100, yoyChangePct: number(entry?.yoyChangePct) }
+  }).sort((a, b) => (b.amount ?? -1) - (a.amount ?? -1))
+}

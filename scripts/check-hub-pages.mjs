@@ -98,6 +98,9 @@ const ROUTES = [
   { path: '/macro/inflation', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
   { path: '/macro/gdp-growth', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
   { path: '/macro/unemployment', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
+  { path: '/macro/purchasing-managers-index', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
+  { path: '/macro/export-orders', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 2 },
+  { path: '/macro/housing', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
   // 新手專區（2026-12-04 改版）：首頁是七堂課；舊版的指標教學頁、六組、指標辭典 2026-12-06 淘汰（下面的轉址）
   { path: '/learn', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0 },
   // 七堂課：每一堂的開場、每一步、小結各一頁（假設的店，沒有個股列表；小結連到台積電的指標頁）

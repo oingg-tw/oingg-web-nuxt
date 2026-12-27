@@ -39,7 +39,9 @@ export interface LineSeriesSpec {
   //
   // 跟 negativeBand 是互補不是重複：色帶標「哪幾個月是負的」，基準線給「零在哪裡」這個參考，兩者
   // 一起看才讀得出「剛好在零附近」那種狀態。
-  baseline?: boolean
+  //
+  // 給數字就畫在那個值（2026-12-28 採購經理人指數的 50）
+  baseline?: boolean | number
   // Shade the PERIODS in which this series was negative — full-height vertical bands on the time
   // axis, the recession-shading idiom（2026-09-23）.
   //
@@ -366,7 +368,7 @@ const chartOption = computed(() => {
               // 用 baseline 的墨色而不是資料線的顏色：它是刻度不是資料，要讀得出來但不能跟線爭。
               lineStyle: { color: chartInk.value.baseline, width: 1, type: 'solid' },
               label: { show: false },
-              data: [{ yAxis: 0 }]
+              data: [{ yAxis: Number(series.baseline === true ? 0 : series.baseline) }]
             }
           }
         : {}),
