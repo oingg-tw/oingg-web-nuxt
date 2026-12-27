@@ -45,6 +45,7 @@ a { color: var(--accent) }
 .map svg, .map canvas { position: absolute; inset: 0; width: 100%; height: 100% }
 .map noscript p { position: relative; margin: 0; padding: 16px }
 .map canvas, .map .names { pointer-events: none }
+.map canvas { transform-origin: 0 0; will-change: transform }
 .map .land { touch-action: none; cursor: grab; user-select: none }
 .t { fill: var(--land); stroke: var(--land-line); stroke-width: .6; vector-effect: non-scaling-stroke; cursor: pointer; transition: fill .15s }
 .t.hit { fill: var(--accent); stroke: var(--land) }
@@ -59,7 +60,7 @@ a { color: var(--accent) }
 .all { position: absolute; top: 12px; right: max(12px, env(safe-area-inset-right, 0px)); min-height: 44px; padding: 0 16px; border: 1px solid var(--frame); border-radius: 999px; background: var(--card); font-size: .9375rem }
 .legend { grid-area: 1 / 1; align-self: end; position: relative; display: flex; justify-content: space-between; margin: 0; padding-block: 0 6px; list-style: none; font-size: .75rem; color: var(--fg2); pointer-events: none }
 .legend li { padding: 0 6px; border-radius: 4px; background: var(--sea) }
-.legend li:last-child { margin-left: auto; pointer-events: auto }
+.legend li:last-child { flex: none; margin-left: auto; pointer-events: auto }
 .legend .lit { display: none }
 .legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; background: var(--accent); vertical-align: -1px }
 .legend .hatch { background: repeating-linear-gradient(135deg, var(--none) 0 2px, var(--land) 2px 5px) }
@@ -264,3 +265,47 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 /* 找不到的頁 */
 .lost { padding-block: 48px; display: grid; gap: 16px; justify-items: start }
 .lost h1, .lost p { margin: 0 }
+
+/* 選社區 */
+.map .over { display: none }
+.map.in .land g, .map.in .land .county, .map.in .land .sel { display: none }
+.map.in .over { position: absolute; inset: 10px 12px auto; display: flex; justify-content: space-between; align-items: center; pointer-events: none }
+.over > * { pointer-events: auto }
+.back { min-height: 44px; padding: 0 14px 0 10px; border: 1px solid var(--frame); border-radius: 999px; background: var(--card); font-size: .9375rem }
+.over .seg { padding: 3px; border: 1px solid var(--frame); border-radius: 999px; background: var(--card) }
+.over .seg label { min-height: 38px; padding: 0 16px; border-radius: 999px; font-size: .9375rem }
+.glyph { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-right: 4px; border-radius: 4px; color: #fff; font-size: .6875rem; font-style: normal; font-weight: 700; line-height: 1; vertical-align: 1px }
+.glyph.price { background: linear-gradient(135deg, #d9c0d8, #9a6b9e); vertical-align: -3px }
+.spot.two .facts { grid-template-columns: repeat(2, minmax(0, 1fr)) auto auto }
+.spot.two .facts p:nth-child(3) { display: none }
+.more-of.plain { background: var(--tonal); color: var(--fg); min-width: 0 }
+.top { margin-top: 8px }
+.cap { margin: 20px 0 0; font-size: .9375rem }
+.deals { margin-top: 0 }
+.deals th, .deals td { padding: 7px 0 7px 6px }
+.deals tbody th { font-size: .9375rem; font-weight: 400; text-align: left; padding-left: 8px }
+.deals thead th:first-child { padding-left: 8px }
+.deals td { vertical-align: middle; line-height: 1.35 }
+.deals td:last-child, .deals th:last-child { padding-right: 8px }
+.deals small { display: block; color: var(--fg3); font-size: .75rem }
+.deals .hit { background: var(--tonal) }
+.deals .hit td:last-child { font-weight: 700 }
+.nearby { list-style: none; margin: 0; padding: 0 }
+.nearby li { display: flex; align-items: center; gap: 8px; min-height: 40px; border-bottom: 1px solid var(--line) }
+.nearby i { flex: none; width: 20px; height: 20px; border-radius: 4px; color: #fff; font: 700 .75rem/20px inherit; font-family: inherit; font-style: normal; text-align: center; font-size: .75rem; font-weight: 700; line-height: 20px }
+.nearby span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.nearby b { font-weight: 600; font-variant-numeric: tabular-nums }
+.dots-chart { display: block; width: 100%; margin-top: 6px }
+.dots-chart path { stroke: var(--line); fill: none }
+.dots-chart text { fill: var(--fg3); font-size: 11px }
+.dots-chart circle { fill: none; stroke: var(--rest); stroke-width: 1.5 }
+.dots-chart .hit { fill: var(--accent); stroke: var(--card); stroke-width: .8 }
+.layers { display: none; padding-block: 12px 4px }
+.layers p { margin: 0 0 8px; font-size: .875rem; color: var(--fg3) }
+.layers .chip { padding: 0 12px }
+.chip[aria-pressed=true] { background: var(--accent); color: var(--on-accent) }
+.legend.in li:nth-child(2):not(:last-child) { margin-right: auto }
+@media (min-width: 900px) and (min-height: 480px) { .layers { display: block } .over .seg { display: none } .map.in .over { inset: 12px auto auto 72px } .pick select { padding: 0 8px } }
+.legend .scale i { margin: 0 3px 0 6px; background: var(--a) }
+@media (prefers-color-scheme: dark) { .legend .scale i { background: var(--b) } }
+@media not all and (min-width: 900px) { .legend.scaled li:not(.scale):not(:last-child) { display: none } }
