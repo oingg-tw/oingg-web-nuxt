@@ -167,11 +167,13 @@ export function sheet(g, row, d) {
     ['淹水紀錄', g.w ? `${g.w[1]} 年` : '沒有查到', g.w ? g.w[0] ? `離 ${g.w[0]} 公尺` : '就在旁邊' : '300 公尺內，2021～2025 年'],
     ['斷層', ...where(g.q, '在範圍裡', typeof g.q === 'string' ? `${g.q}地質敏感區` : '已公告的 22 條，另外 5 條還沒有範圍檔')],
     ['山崩', ...where(g.l, '在範圍裡', '山崩與地滑地質敏感區')]].filter(Boolean).map((r) => row(...r)).join('')}</dl><p class="small">${FLOOD_SIM ? '淹水模擬圖依規定只供防災參考。' : ''}沒有查到、不在範圍裡，都不代表不會發生；靠近邊界的以公告的圖為準。${d.risk.includes('sink') ? '地層下陷只有線，看地圖。' : ''}</p>`
-  const deals = l.slice(0, 40).map((s) => `<tr${some && hit.has(s) ? ' class="hit"' : ''}><th scope="row">${ym(s[0])}</th><td>${g.k === 'h' ? '整棟' : s[1]}</td><td>${fmt(s[2])}</td><td>${int(s[4])}${s[6] ? `<small>含車位${s[6] > 0 ? ` ${int(s[6])}` : ''}</small>` : ''}</td><td>${s[5] ? fmt(s[5]) : '－'}</td></tr>`)
+  // 完工前簽的約（預售），交屋後才登錄，日期和價錢都是簽約那時候的
+  const done = g.y ? (g.y.slice(0, 4) - 2023) * 12 + +g.y.slice(5, 7) - 12 : -1, early = l.filter((s) => s[0] < done)
+  const deals = l.slice(0, 40).map((s) => `<tr${some && hit.has(s) ? ' class="hit"' : ''}><th scope="row">${ym(s[0])}${s[0] < done ? '<small>預售</small>' : ''}</th><td>${g.k === 'h' ? '整棟' : s[1]}</td><td>${fmt(s[2])}</td><td>${int(s[4])}${s[6] ? `<small>含車位${s[6] > 0 ? ` ${int(s[6])}` : ''}</small>` : ''}</td><td>${s[5] ? fmt(s[5]) : '－'}</td></tr>`)
   return `${g.nm || g.o > 1 ? `<p class="small top">${many(g)}</p>` : ''}<dl>${facts.filter(Boolean).join('')}</dl>
     ${good.length ? `<h3 class="cap">附近（直線距離）</h3>${around(good)}` : ''}
     <h3 class="cap">嫌惡設施（直線 1 公里內）</h3>${bad.length ? around(bad) : ''}<p class="small">${bad.length ? '' : '圖上查不到。'}沒列出來的不代表沒有，看房子的時候要在附近走一圈。</p>${risk}${chart(u, hit)}
-    <h3 class="cap">近三年成交 ${l.length} 筆${some ? '，有底色的符合條件' : ''}</h3><table class="deals"><thead><tr><th scope="col">成交</th><th scope="col">樓層</th><th scope="col">坪數</th><th scope="col">總價<br>（萬元）</th><th scope="col">每坪<br>（萬元）</th></tr></thead><tbody>${deals.join('')}</tbody></table>${l.length > 40 ? '<p class="small">只列最近 40 筆。</p>' : ''}`
+    <h3 class="cap">近三年成交 ${l.length} 筆${some ? '，有底色的符合條件' : ''}</h3>${early.length ? `<p class="small">${early.length === l.length ? '都' : `其中 ${early.length} 筆`}是蓋好之前簽的預售約，價錢是簽約那時候談的。</p>` : ''}<table class="deals"><thead><tr><th scope="col">成交</th><th scope="col">樓層</th><th scope="col">坪數</th><th scope="col">總價<br>（萬元）</th><th scope="col">每坪<br>（萬元）</th></tr></thead><tbody>${deals.join('')}</tbody></table>${l.length > 40 ? '<p class="small">只列最近 40 筆。</p>' : ''}`
 }
 // 近三年每坪：一筆一個點，符合條件的是實心
 function chart(u, hit) {
