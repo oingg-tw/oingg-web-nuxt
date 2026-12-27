@@ -1,6 +1,7 @@
 // 選社區的設施點：放進 blocks/ 每一區的檔（poi）。換一批設施不用重算社區，跑這支就好
 // 用法：node estate/data/make-poi.mjs <原始檔資料夾>。資料夾裡有：
 //   gov-facilities.csv  捷運站、醫院、學校、宮廟…（政府資料後台整理，一筆一個點，沒有位置的留空）
+//   gov-care.csv        全國的日照中心（同一個後台整理，衛福部長照服務地圖）；gov-facilities.csv 裡的日照中心只有六個縣市，不用
 //   osm-far.json        開放街圖的加油站、變電所、高壓電塔；osm-tomb.json 公墓的範圍。政府的變電所只寫到路名、公墓多半只有地號、沒有電塔。
 //                       各一次 Overpass 查詢：area["ISO3166-1"="TW"][admin_level=2]->.t; (nwr[amenity=fuel](area.t); nwr[power=substation](area.t); node[power=tower](area.t);); out tags geom qt;
 //                       和 (wr[landuse=cemetery](area.t); wr[amenity=grave_yard](area.t);); out body geom qt;
@@ -11,10 +12,10 @@ const K = 1113.2, COS = Math.cos(23.8 * Math.PI / 180), X = lon => (lon - 119.3)
 const n = s => s.replaceAll('臺', '台').replace(/[<>&]/g, '')
 function cells(l) { const o = []; let c = '', q = false; for (let i = 0; i < l.length; i++) { const h = l[i]; if (q) { if (h === '"') { if (l[i + 1] === '"') { c += '"'; i++ } else q = false } else c += h } else if (h === '"') q = true; else if (h === ',') { o.push(c); c = '' } else c += h } o.push(c); return o }
 
-const KIND = { 捷運站: 'mrt', 輕軌站: 'mrt', 火車站: 'rail', 高鐵站: 'rail', 醫院: 'hosp', 國小: 'el', 國中: 'jr', 高中: 'hi', 日照中心: 'care', 停車場: 'lot' }
+const KIND = { 捷運站: 'mrt', 輕軌站: 'mrt', 火車站: 'rail', 高鐵站: 'rail', 醫院: 'hosp', 國小: 'el', 國中: 'jr', 高中: 'hi', 停車場: 'lot' }
 // 棄置場址不放：含已經清完的，標出來會冤枉那塊地。變電所只到路名，用開放街圖的
 const FAR = [['殯葬設施', 'tomb'], ['寺廟', 'shrine'], ['加油站', 'gas'], ['焚化廠', 'waste'], ['垃圾掩埋場', 'waste'], ['土壤及地下水污染場址', 'dirt'], ['液化石油氣分裝場', 'lpg'], ['污水處理廠', 'sewage']]
-const SOME = { care: '新北市桃園市高雄市新竹縣嘉義縣嘉義市', lot: '台北市新北市' } // 只有這幾個縣市公布（gov-coverage.csv）。沒公布的縣市整層不列，免得隔壁縣市的那幾個看起來像全部
+const SOME = { lot: '台北市新北市' } // 只有這幾個縣市公布（gov-coverage.csv）。沒公布的縣市整層不列，免得隔壁縣市的那幾個看起來像全部
 const poi = [], add = (k, name, x, z, ring) => poi.push([k, name, r2(x), r2(z), ...ring ? [ring] : []]), close = (l, x, z, m) => l.some(p => Math.hypot(p[2] - x, p[3] - z) < m)
 
 /* ---------- 開放街圖 ---------- */
@@ -47,11 +48,16 @@ for (const l of lines) {
 }
 for (const [name, x, z] of oil) if (!close(known, x, z, .8)) add('gas', name, x, z)
 
+const towns = JSON.parse(readFileSync(new URL('towns.json', import.meta.url), 'utf8')).towns, blocks = new Map(readdirSync(DIR).filter(f => f !== 'index.json').map(f => [f, JSON.parse(readFileSync(new URL(f, DIR), 'utf8'))]))
+// 來源的坐標有幾家標到別的縣市去（苗栗市的標在 248 公里外）：離自己寫的那一區兩公里以上的不放
+const boxes = new Map([...blocks.values()].map(d => [towns[d.i].c + towns[d.i].t, d.box])), lost = (c, x, z) => { const b = boxes.get(c); return b && Math.max(b[0] - x, x - b[2], b[1] - z, z - b[3]) > 20 }
+{ const [head, ...lines] = read('gov-care.csv').trim().split(/\r?\n/).map(cells), at = k => head.indexOf(k), seen = new Set
+  for (const l of lines) { if (l[at('種類')] !== '日照中心' || !l[at('經度')]) continue; const p = ['care', n(l[at('名稱')]).replace(/^.*附設(?=.{4})/, '').replace(/^.{2}[縣市](?=私立)/, '').replace(/^私立(?=.{4})/, ''), /* 只留機構自己的名字，前面的法人名稱太長 */ X(+l[at('經度')]), Y(+l[at('緯度')])], key = p.map(v => typeof v === 'number' ? v.toFixed(1) : v).join(); if (lost(n(l[at('縣市')] + l[at('鄉鎮市區')]), p[2], p[3])) { console.log('位置不對，沒放：', p[1]); continue } if (!seen.has(key)) { seen.add(key); add(...p) } } }
+
 const count = {}; for (const [k] of poi) count[k] = (count[k] ?? 0) + 1
-const towns = JSON.parse(readFileSync(new URL('towns.json', import.meta.url), 'utf8')).towns; let most = [0, '']
-for (const f of readdirSync(DIR)) {
-  if (f === 'index.json') continue
-  const at = new URL(f, DIR), d = JSON.parse(readFileSync(at, 'utf8')), t = towns[d.i], [x1, y1, x2, y2] = d.box; d.poi = {}
+let most = [0, '']
+for (const [f, d] of blocks) {
+  const at = new URL(f, DIR), t = towns[d.i], [x1, y1, x2, y2] = d.box; d.poi = {}
   for (const [k, ...p] of poi) if (SOME[k]?.includes(t.c) !== false && p[1] > x1 - 20 && p[1] < x2 + 20 && p[2] > y1 - 20 && p[2] < y2 + 20) (d.poi[k] ??= []).push(p)
   const out = JSON.stringify(d); writeFileSync(at, out); if (out.length > most[0]) most = [out.length, t.t]
 }
