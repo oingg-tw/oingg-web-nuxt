@@ -245,10 +245,10 @@ wide.onchange = () => { screen(); redo(); home(true) }
 
 // 走進一區看社區、退回來選區。一區一個檔，走進去才讀；每一區有自己的網址
 const here = () => state.way === 'home' || inside() ? towns.find((t) => t.s?.[1] && location.pathname === `/${t.s[0]}`) : undefined
-let turn = 0
+let turn = 0, ahead = null
 async function enterPlace(t, push = true) {
   const now = ++turn, into = all('.into'); for (const b of into) { b.disabled = true; $('b', b)?.replaceChildren('讀取中'); if (!$('b', b)) b.textContent = '讀取中' }
-  let d; try { d = await get(`/blocks/${t.s[0].replace('/', '-')}.json`) } catch { /* 下面說 */ }
+  const early = ahead; ahead = null; let d; try { d = await (early ?? get(`/blocks/${t.s[0].replace('/', '-')}.json`)) } catch { /* 下面說 */ }
   if (now !== turn) return false // 等的時候又走去別的地方
   if (!d) { card(); $('[role=status]').textContent = '社區沒有載入，請再按一次'; for (const b of all('.into')) (($('b', b)) ?? b).textContent = '再試一次'; return false }
   drawn = null; place = Object.assign(prepare(d), { town: t, path: `/${t.s[0]}` }); WAYS.blocks.at(place); state.sel = ''; state.tile = 'total'
@@ -423,11 +423,14 @@ function visit(t, p) {
 /* ---------- 開始 ---------- */
 // 條件先畫出來，數字到了再畫地圖與清單；手機重新整理的時候，剛才打開的地方和那一頁還在
 const get = (f) => fetch(f).then((r) => r.ok ? r.json() : Promise.reject(new Error(`${f} ${r.status}`)))
-screen(); change(state.way, true)
+// 直接打開某一區的網址：那一區的檔跟總表一起讀，到齊之前先不畫，才不會閃一下「選哪一區」
+const direct = state.way === 'home' && location.pathname !== '/', asked = $('.ask h1').textContent, arrived = () => document.body.classList.remove('arriving')
+if (direct) { document.body.classList.add('arriving'); ahead = get(`/blocks/${location.pathname.slice(1).replace('/', '-')}.json`); ahead.catch(() => {}) }
+screen(); change(state.way, true); if (direct) $('.ask h1').textContent = asked
 Promise.all([get('/towns.json'), state.way === 'home' ? [] : get('/dots.json')]).then(async ([d, p]) => {
   ({ towns, county } = d); dots = p; draw(); update(); home(true)
   const { at: next, sel: key } = history.state ?? {}, t = here()
-  if (t) { state.sel = t.c + t.t; if (await enterPlace(t, false)) { if (phone() && key) { state.sel = key; if (!sel()) state.sel = ''; screen(next === 'area' && !state.sel ? 'map' : next); card(); if (state.sel) go(sel()) } return } history.replaceState(null, '', '/'); screen(); card(); return go(sel()) } // 那一區讀不到就停在選區
-  if (!phone()) return pick(hits[0] ?? null)
+  if (t) { state.sel = t.c + t.t; if (await enterPlace(t, false)) { if (phone() && key) { state.sel = key; if (!sel()) state.sel = ''; screen(next === 'area' && !state.sel ? 'map' : next); card(); if (state.sel) go(sel()) } return arrived() } arrived(); $('.ask h1').textContent = W().h1; document.title = W().title; history.replaceState(null, '', '/'); screen(); card(); return go(sel()) } // 那一區讀不到就停在選區
+  arrived(); if (!phone()) return pick(hits[0] ?? null)
   state.sel = key ?? ''; if (!sel()) state.sel = ''; screen(next === 'area' && !state.sel ? 'map' : next); card(); if (state.sel) go(sel())
-}, () => { for (const s of ['.head h2', '.edit']) $(s).textContent = '資料沒有載入，請重新整理這一頁' })
+}, () => { arrived(); for (const s of ['.head h2', '.edit']) $(s).textContent = '資料沒有載入，請重新整理這一頁' })

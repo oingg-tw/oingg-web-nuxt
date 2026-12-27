@@ -6,7 +6,7 @@
 //   gov-facilities.csv     捷運站、醫院、學校…的位置（同上；一筆一個點，沒有位置的留空）
 //   gov-parking-deals.csv  只賣車位的成交（同上；含只租的，這裡不用）
 //   ways.ndjson 開放街圖的路、鐵路、水、公園、界線（osm-extract.py 從 Geofabrik 的台灣檔抽的）
-import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createReadStream, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { join } from 'node:path'
 const [IN, ...ONLY] = process.argv.slice(2), OUT = new URL('blocks/', import.meta.url), SINCE = '2023-12', MONTHS = 36, LEAST = 10

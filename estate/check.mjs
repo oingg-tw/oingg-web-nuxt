@@ -53,7 +53,7 @@ if (existsSync(at('data/in/map.json'))) {
 }
 
 const browser = await chromium.launch()
-const ready = async p => { await p.waitForFunction(() => document.querySelectorAll('.t').length > 300 && /\d/.test(document.querySelector('.go b').textContent)); await p.waitForTimeout(200) }
+const ready = async p => { await p.waitForFunction(() => document.querySelectorAll('.t').length > 300 && /\d/.test(document.querySelector('.go b').textContent) && !document.body.classList.contains('arriving')); await p.waitForTimeout(200) }
 async function open(way = 'home', o = {}) {
   const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...o }), p = await c.newPage(); p.bad = []
   p.on('pageerror', e => p.bad.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.bad.push(m.text()) })
@@ -170,7 +170,9 @@ for (const [name, size] of [['新北市板橋區', [390, 664]], ['桃園市中�
     for (const g of d.list) { n++; assert.ok(Number.isFinite(g.x + g.z) && g.s.length && g.s.every(s => s.length === 7 && s[4] >= 0 && s.every(v => v !== null)) && g.a && !name.test(g.a + (g.nm ?? '')), t.t + JSON.stringify(g).slice(0, 200)) } } console.log(n, '個社區的檔案都對') }
 for (const name of ['花蓮縣花蓮市', '南投縣埔里鎮', '台北市大安區']) { const p = await open('/' + town(name).s[0]), out = await p.evaluate(async () => { const bad = []; let seen = 0; for (const type of ['e', 'p', 'h']) { const s = document.querySelector('#type'); s.value = type; s.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(r => setTimeout(r, 60))
     for (const b of [...document.querySelectorAll('tbody button')].slice(0, 60)) { if (!b.isConnected) continue; b.click(); seen++; const t = document.querySelector('.card').innerText; if (/NaN|undefined|null|Infinity/.test(t)) bad.push(t.slice(0, 90)) } } return { bad, seen } }); assert.deepEqual(out.bad, [], name); assert.ok(out.seen > 30, `${name} 只點到 ${out.seen}`); await done(p) }
-{ const c = await browser.newContext(PHONE), p = await c.newPage(); await p.route('**/blocks/*.json', r => r.abort()); await p.goto(`${BASE}/${town('新北市板橋區').s[0]}`); await ready(p); await p.waitForTimeout(300); assert.equal(path(p), '/'); await c.close() } // 讀不到那一區就停在選區
+// 網路慢的時候：那一區還沒到，不先閃一下「選哪一區」
+{ const c = await browser.newContext(), p = await c.newPage(); await p.route('**/blocks/*.json', async r => { await new Promise(s => setTimeout(s, 900)); await r.continue() }); await p.goto(`${BASE}/${town('桃園市中壢區').s[0]}`); await p.waitForFunction(() => document.querySelectorAll('.t').length > 300); assert.equal(await text(p, 'h1'), '中壢區，選哪個社區？'); assert.equal(await p.locator('.panel').isVisible(), false); await ready(p); assert.equal(await text(p, 'h1'), '中壢區，選哪個社區？'); assert.ok(await p.locator('.panel').isVisible()); await c.close() }
+{ const c = await browser.newContext(PHONE), p = await c.newPage(); await p.route('**/blocks/*.json', r => r.abort()); await p.goto(`${BASE}/${town('新北市板橋區').s[0]}`); await ready(p); await p.waitForTimeout(300); assert.equal(path(p), '/'); assert.equal(await p.title(), WAYS.home.title); assert.ok(await p.locator('.tune').isVisible()); await c.close() } // 讀不到那一區就停在選區
 console.log('選社區：清單、走進走出、重新整理都對')
 // 9. 無障礙與窄螢幕：每一頁、每個分頁、手機的每個畫面
 const TWO = ['home', 'rent-month'], folded = p => p.evaluate(() => [...document.querySelectorAll('.edit label')].filter(l => { const r = document.createRange(); r.selectNode(l.lastChild); return r.getClientRects().length > 1 }).map(l => l.textContent)) // 選項的字折成兩行的

@@ -269,6 +269,9 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 /* 選社區 */
 .map .over { display: none }
 .map.in .land g, .map.in .land .county, .map.in .land .sel { display: none }
+/* 直接打開某一區的網址，那一區還沒到 */
+.arriving :is(.tune, .panel, .legend, .map > *) { visibility: hidden }
+.arriving .map::after { content: '讀取中'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--fg2) }
 .map.in .over { position: absolute; inset: 10px 12px auto; display: flex; justify-content: space-between; align-items: center; pointer-events: none }
 .over > * { pointer-events: auto }
 .back { min-height: 44px; padding: 0 14px 0 10px; border: 1px solid var(--frame); border-radius: 999px; background: var(--card); font-size: .9375rem }
