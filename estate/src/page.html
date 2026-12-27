@@ -44,31 +44,35 @@
       <svg class="land" role="img" aria-label="台灣鄉鎮市區地圖，符合條件的地方會亮起來；同樣的結果在清單裡"><defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="6" height="6"><rect class="hatch-back" width="6" height="6"/><rect class="hatch-line" width="1.6" height="6"/></pattern></defs><path class="sel"/></svg>
       <canvas aria-hidden="true"></canvas>
       <svg class="names" aria-hidden="true"></svg>
+      <noscript><p>這一頁的地圖和清單要開啟 JavaScript 才看得到。</p></noscript>
       <div class="zoom"><button type="button" data-z="1.6" aria-label="放大">＋</button><button type="button" data-z="0.625" aria-label="縮小">−</button><button type="button" data-z="0" aria-label="看全台">⤢</button></div>
+      <button type="button" class="all" hidden>看全台</button>
     </div>
     <ul class="legend gut"><li><a href="#sources">資料來源</a></li></ul>
-    <section class="panel gut" aria-label="條件與結果">
-      <div class="head"><h2 aria-live="polite">資料載入中</h2><button type="button" class="btn toggle">調條件</button></div>
-      <p class="note" hidden></p>
-      <div class="chips peek"></div>
-      <div class="scroll">
+    <section class="tune" aria-label="條件"><div class="tiles"></div><button type="button" class="tile go" disabled><span>符合</span><b>－</b></button><div class="edit"></div></section>
+    <section class="spot" aria-label="選到的地方" hidden></section>
+    <section class="panel" aria-label="條件與結果">
+      <div class="head gut"><h2 tabindex="-1">資料載入中</h2><button type="button" class="x" aria-label="關閉">×</button></div>
+      <p class="note gut" hidden></p>
+      <div class="scroll gut">
         <div class="pick" hidden></div>
         <div class="conds"></div>
         <div class="add" hidden><p>加條件</p><div class="chips"></div></div>
         <table><thead></thead><tbody></tbody></table>
         <p class="small more" hidden>清單只列前 60 個，其他的看地圖。</p>
-        <noscript><p>這一頁的地圖和清單要開啟 JavaScript 才看得到。</p></noscript>
 <!--airbnb-->
         <details><summary></summary><div class="law"></div></details>
 <!--/airbnb-->
         <section class="src" id="sources" tabindex="-1">
 <!--home-->
           <h3>數字怎麼算的</h3>
+          <p>一打開看到的條件只是起點，每一個都可以改；拉到最寬的那一頭就是不限，不拿來篩。</p>
           <p>房價是 2025 年 12 月到 2026 年 11 月成交的買賣，共 75,735 筆，取中位數；車位已經扣掉，親友之間這類特殊交易不算。一個地方成交不到 10 筆的，當作沒有資料。最近一兩個月的還會再增加。新竹市、嘉義市的來源只寫到整個市，所以那幾區不比房價。</p>
           <p>幾年所得，是總價除以那一區報稅戶所得的中位數（2023 年）。人口是 2026 年 11 月的，跟 2021 年 11 月比。</p>
 <!--/home-->
 <!--airbnb-->
           <h3>數字怎麼算的</h3>
+          <p>一打開看到的條件只是起點，每一個都可以改；拉到最寬的那一頭就是不限，不拿來篩。</p>
           <p>民宿的收入和住用率是 2025 年業者自己申報的。一間房一年收多少，是一年的房租收入除以開放出租的房間數，當作整年都開放。</p>
           <p>房價和月租是 2025 年 12 月到 2026 年 11 月的實價登錄，取中位數，月租不含社會住宅；透天整棟的月租取近三年的租約。民宿不到 10 家、成交或租約不到 10 筆的，當作沒有資料。最近一兩個月的還會再增加。新竹市、嘉義市的房價和月租只有整個市的數字。</p>
           <p>Airbnb 沒有公布各地的月租，登記的短租約又集中在少數幾棟，不能當行情，所以這裡用的是一般租約的月租。</p>
@@ -87,11 +91,12 @@
 <!--/airbnb-->
           <h3>關於安盈選房</h3>
           <p>這裡只整理公開資料，不仲介買賣或租屋，也沒有刊登物件。數字是整個區域的統計，不代表某一間房子的價格<!--airbnb-->或收入。規定以主管機關的說明為準，動手前先問當地的縣市政府。本站與 Airbnb 沒有合作關係<!--/airbnb-->。</p>
-          <p>不用登入，也沒有 Cookie<!--airbnb-->；你填的數字只留在這一頁，關掉就沒了<!--/airbnb-->。</p>
+          <p>不用登入，也沒有 Cookie；你調的條件<!--airbnb-->和填的數字<!--/airbnb-->只留在這個分頁，關掉就沒了。</p>
         </section>
       </div>
     </section>
-    <section class="card" aria-label="選到的地方" hidden></section>
+    <section class="card" aria-label="選到的地方，細節" hidden></section>
+    <p class="vh" role="status"></p>
   </main>
 </div>
 </body>

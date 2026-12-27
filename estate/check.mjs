@@ -49,10 +49,11 @@ if (existsSync(at('data/in/map.json'))) {
 }
 
 const browser = await chromium.launch()
+const ready = async p => { await p.waitForFunction(() => document.querySelectorAll('.t').length > 300 && /\d/.test(document.querySelector('.go b').textContent)); await p.waitForTimeout(200) }
 async function open(way = 'home', o = {}) {
   const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...o }), p = await c.newPage(); p.bad = []
   p.on('pageerror', e => p.bad.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/cloudflareinsights/.test(m.text())) p.bad.push(m.text()) })
-  await p.goto(BASE + WAYS[way].path); await p.waitForFunction(() => document.querySelectorAll('.t').length > 300 && document.querySelector('.head h2 b')); await p.waitForTimeout(200); return p
+  await p.goto(BASE + WAYS[way].path); await ready(p); return p
 }
 const text = (p, s) => p.locator(s).innerText(), set = (p, name, value) => p.locator(`[name=${name}][value=${value}]`).check({ force: true }), path = p => new URL(p.url()).pathname
 const done = async p => { assert.deepEqual(p.bad, []); await p.context().close() }
@@ -82,14 +83,18 @@ console.log('試算跟另外算的一樣')
   await set(p, 'mode', 'month'); assert.equal(path(p), '/airbnb/rent-month'); assert.equal((await text(p, '.rule')).replace(/\n/g, ''), WAYS['rent-month'].rule)
   await p.locator('.cond button').first().click(); assert.equal(await p.locator('.cond').count(), 2); assert.equal(await p.evaluate(() => document.activeElement.id), 'a-times')
   await set(p, 'own', 'buy'); assert.equal(await p.locator('.cond').count(), 3); await set(p, 'own', 'rent'); assert.equal(await p.locator('.cond').count(), 2)
-  await p.locator('.add .chip').first().click(); assert.equal(await p.locator('.cond').count(), 3); assert.equal(await p.evaluate(() => document.activeElement.type), 'range')
+  { const before = await text(p, '.head h2'); await p.locator('.add .chip').first().click(); assert.equal(await p.locator('.cond').count(), 3); assert.equal(await p.evaluate(() => document.activeElement.type), 'range'); assert.equal(await p.locator('.cond b').last().innerText(), '不限'); assert.equal(await text(p, '.head h2'), before)
+    for (let i = 0; i < 8; i++) await p.keyboard.press('ArrowRight'); await p.waitForTimeout(60); assert.notEqual(await p.locator('.cond b').last().innerText(), '不限'); assert.notEqual(await text(p, '.head h2'), before) }
   await p.keyboard.press('Escape'); assert.equal(await p.locator('.card').isVisible(), false)
   await p.locator('[name=own]:checked').focus(); await p.keyboard.press('ArrowLeft'); assert.equal(path(p), '/airbnb/buy-month')
   await p.locator('tbody button').first().click(); assert.equal(await p.evaluate(() => document.activeElement.tagName), 'H2'); await set(p, 'tab', 'visit'); await p.locator('.list input').first().check(); assert.match(await text(p, '.done'), /已經確認 1 件/)
   await set(p, 'own', 'rent'); assert.match(await text(p, '.done'), /這 9 件，已經確認 1 件/)
-  await p.reload(); await p.waitForFunction(() => document.querySelector('.head h2 b')); assert.equal(await p.locator('[name=own]:checked').getAttribute('value'), 'rent'); assert.equal(await p.locator('[name=mode]:checked').getAttribute('value'), 'month'); await done(p) }
+  await p.reload(); await ready(p); assert.equal(await p.locator('[name=own]:checked').getAttribute('value'), 'rent'); assert.equal(await p.locator('[name=mode]:checked').getAttribute('value'), 'month')
+  // 自己選的條件：重新整理、換到自己住再回來都還在；新的分頁是一開始的樣子
+  const mine = await text(p, '.conds'); await p.locator('.bar nav a').first().click(); await ready(p); await p.locator('.cond button').first().click(); await p.locator('.bar nav a').last().click(); await ready(p); await set(p, 'own', 'rent'); await set(p, 'mode', 'month'); assert.equal(await text(p, '.conds'), mine)
+  await p.locator('.bar nav a').first().click(); await ready(p); assert.equal(await p.locator('.cond').count(), 1); await done(p) }
 // 自己住：換成透天，價錢的條件跟著換；成交太少的畫斜線
-{ const p = await open('home'); await p.locator('.add .chip', { hasText: '每坪單價' }).click(); await p.locator('#type').selectOption('h'); assert.equal(await p.evaluate(() => document.activeElement.id), 'type'); assert.match(await text(p, '.conds'), /透天總價\s*1,200 萬元以下/)
+{ const p = await open('home'); await p.locator('.add .chip', { hasText: '每坪單價' }).click(); await p.locator('#type').selectOption('h'); assert.equal(await p.evaluate(() => document.activeElement.id), 'type'); assert.match(await text(p, '.conds'), /透天總價\s*不限/)
   const drawn = await p.locator('.t').evaluateAll(l => l.filter(x => x.style.fill.includes('hatch')).length); assert.ok(drawn > 0); assert.equal(num((await text(p, '.note')).match(/\d+/)[0]), drawn); assert.match(await text(p, '.legend'), /不到 10 筆或沒有資料/); await done(p) }
 console.log('換做法、條件、清單的勾都留得住')
 // 4. 滾輪放大、點地圖選得到對的地方；沒有民宿的地方說清楚，換看月租
@@ -107,17 +112,48 @@ console.log('點地圖選得到對的地方')
       for (const e of document.querySelectorAll('.t')) { e.dispatchEvent(new MouseEvent('click', { bubbles: true })); if (!w) look(e.t.t); else for (const k of ['area', 'sum', 'visit']) { press('tab', k); look(`${w} ${e.t.c}${e.t.t} ${k}`) } } if (w) press('tab', 'area') }
     return { bad: bad.slice(0, 10), seen } }); assert.deepEqual(out.bad, []); seen += out.seen; await done(p) } console.log(seen, '張卡片都沒有壞掉的數字') }
 // 6. 讀不到資料要說；找不到的網址是 404；標頭在
-{ const c = await browser.newContext(), p = await c.newPage(); await p.route('**/towns.json', r => r.abort()); await p.goto(BASE + '/'); await p.waitForFunction(() => /沒有載入/.test(document.querySelector('.head h2').textContent)); await c.close() }
+{ const c = await browser.newContext(), p = await c.newPage(); await p.route('**/towns.json', r => r.abort()); await p.goto(BASE + '/'); await p.waitForFunction(() => /沒有載入/.test(document.querySelector('.head h2').textContent) && /沒有載入/.test(document.querySelector('.edit').textContent)); await c.close() }
 { const r = await fetch(BASE + '/airbnb/nothing'), h = (await fetch(BASE + '/')).headers; assert.equal(r.status, 404); assert.match(await r.text(), /找不到這一頁/); assert.equal(h.get('x-robots-tag'), 'noindex'); assert.match(h.get('content-security-policy'), /default-src 'none'/); assert.equal(h.get('set-cookie'), null) }
-// 7. 無障礙與窄螢幕：每一頁、每個分頁、打開條件
-for (const [name, o] of [['桌機淺色', {}], ['桌機深色', { colorScheme: 'dark' }], ['手機', { viewport: { width: 390, height: 844 } }], ['320 寬', { viewport: { width: 320, height: 640 } }]]) for (const way of Object.keys(want)) {
+// 7. 手機：地圖從頭到尾都佔大半，點哪個條件就只調哪個，返回鍵一次退一層
+const PHONE = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true } // iPhone 的 Safari 扣掉網址列和工具列
+{ const map = p => p.evaluate(() => { const m = document.querySelector('.map').getBoundingClientRect(), b = [...document.querySelectorAll('.tune, .spot')].find(x => x.offsetHeight).getBoundingClientRect(); return (b.left > m.left + 9 ? m.height : b.top - m.top) / innerHeight })
+  const spot = p => p.locator('.spot h2').innerText(), count = async p => num((await text(p, '.go b')).match(/\d+/)[0]), drag = (p, v) => p.locator('.edit input').evaluate((i, v) => { i.value = v === 'loose' ? (i.className === 'max' ? i.max : i.min) : v; i.dispatchEvent(new Event('input', { bubbles: true })) }, v).then(() => p.waitForTimeout(80))
+  const label = (p, name) => p.locator('.names text', { hasText: new RegExp('^' + name) }).first().boundingBox().then(b => [b.x + b.width / 2, b.y + b.height / 2]), shown = p => p.evaluate(() => [...document.querySelectorAll('.map, .tune, .spot')].map(e => e.innerText ?? '').join('')).then(t => t.replace(/\s/g, ''))
+  for (const [way, size, least] of [['home', [390, 664], .7], ['home', [375, 553], .65], ['buy-day', [390, 664], .7], ['buy-month', [375, 553], .65], ['rent-day', [320, 568], .65], ['rent-month', [390, 664], .7]]) {
+    const p = await open(way, { ...PHONE, viewport: { width: size[0], height: size[1] } }), n = await p.locator('.tile[aria-pressed]').count(), hits = await count(p); assert.ok(await map(p) >= least, `${way} 地圖只有 ${await map(p)}`); assert.doesNotMatch(await shown(p), /。/, `${way} 地圖畫面上有句子`)
+    for (let i = 0; i < n; i++) { const t = p.locator('.tile[aria-pressed]').nth(i); await t.click(); await p.waitForTimeout(30); assert.equal(await t.getAttribute('aria-pressed'), 'true'); assert.equal(await p.locator('.tile[aria-pressed=true]').count(), 1); assert.equal(await p.locator('.edit :is(.seg, input[type=range])').count(), 1); assert.equal(await count(p), hits, '只是點開不能改結果'); assert.ok(await map(p) >= least) }
+    await done(p)
+  }
+  const p = await open('home', PHONE), pop = t => one((t.n / t.a[0] - 1) * 100), years = t => !t.w && t.e[0] >= 10 ? one(t.e[1] * 30 / (t.i / 10)) : null
+  await p.locator('#t-years').click(); await drag(p, 15); assert.equal(await text(p, '#t-years b'), '15 年以內'); assert.equal(await count(p), towns.filter(t => years(t) !== null && years(t) <= 15 && pop(t) >= 0).length)
+  await drag(p, 'loose'); assert.equal(await text(p, '#t-years b'), '不限'); assert.equal(await count(p), towns.filter(t => pop(t) >= 0).length); await p.locator('#t-pop').click(); await drag(p, 'loose'); assert.equal(await count(p), towns.length) // 全部不限就是全部符合
+  await drag(p, 0); await p.locator('#t-years').click(); await drag(p, 20); const all = towns.filter(want.home), town = all.filter(t => t.c === '桃園市')
+  assert.match(await p.locator('.names text', { hasText: '桃園' }).textContent(), new RegExp(`^桃園${town.length}$`)); await p.touchscreen.tap(...await label(p, '桃園')); await p.waitForTimeout(500); assert.ok(await p.locator('.all').isVisible())
+  await p.touchscreen.tap(...await label(p, '桃園區')); assert.equal(await spot(p), '桃園市桃園區'); assert.equal(await text(p, '.spot small >> nth=0'), `${town.sort((a, b) => years(a) - years(b)).findIndex(t => t.t === '桃園區') + 1}／${town.length}`); assert.match(await text(p, '.facts'), new RegExp(years(town.find(t => t.t === '桃園區')).toFixed(1))); assert.ok(await map(p) >= .7)
+  await p.reload(); await ready(p); assert.equal(await spot(p), '桃園市桃園區') // 重新整理還在同一個地方
+  await p.locator('.more-of').click(); assert.equal(await text(p, '.card h2'), '桃園市桃園區'); assert.equal(await p.evaluate(() => document.querySelector('.map').inert), true); await p.goBack(); assert.equal(await p.locator('.card').isVisible(), false); assert.equal(await spot(p), '桃園市桃園區')
+  await p.goBack(); assert.equal(await p.locator('.spot').isVisible(), false); assert.ok(await p.locator('.tune').isVisible()); await p.locator('.all').click(); await p.waitForTimeout(500); assert.equal(await p.locator('.all').isVisible(), false)
+  await p.locator('.go').click(); assert.equal(await p.locator('tbody tr').count(), all.length); await p.locator('tbody button').nth(2).click(); await p.waitForTimeout(400); assert.equal(await text(p, '.spot small >> nth=0'), `3／${all.length}`); const third = await spot(p); await p.locator('.step').nth(1).click(); assert.notEqual(await spot(p), third); assert.equal(await p.evaluate(() => document.activeElement.getAttribute('aria-label')), '下一個地方'); await p.locator('.step').nth(0).click(); assert.equal(await spot(p), third)
+  await p.locator('.spot .x').click(); await p.waitForTimeout(100); assert.ok(await p.locator('.tune').isVisible()); await p.locator('.go').click(); await p.setViewportSize({ width: 1440, height: 900 }); await p.waitForTimeout(100); assert.equal(await p.locator('.cond').count(), 2); assert.ok(await p.locator('.zoom').isVisible()); assert.equal(await p.evaluate(() => document.querySelector('.map').inert), false); await done(p) }
+{ const p = await open('buy-day', PHONE); await p.locator('.edit label', { hasText: '當二房東' }).click(); assert.equal(path(p), '/airbnb/rent-day'); await p.locator('.brief').click(); assert.equal(await text(p, '.head h2'), WAYS['rent-day'].brief); assert.ok((await text(p, '.law')).includes(WAYS['rent-day'].rule)); assert.match(await text(p, '.law'), /10 萬到 100 萬元/); assert.equal(await p.locator('.src').isVisible(), false); await p.goBack()
+  await p.locator('.legend a').click(); assert.match(await text(p, '.src'), /政府資料開放授權條款/); assert.equal(path(p), '/airbnb/rent-day'); await p.goBack(); await p.locator('.go').click(); await p.locator('tbody button').first().click(); await p.locator('.more-of').click()
+  for (let i = 0; i < 20 && !await p.locator('.swap').count(); i++) { await p.goBack(); await p.locator('.step').nth(1).click(); await p.locator('.more-of').click() } const town = await text(p, '.card h2') // 找一個也有月租行情的
+  await p.locator('.swap').click(); assert.equal(path(p), '/airbnb/rent-month'); assert.equal(await text(p, '.card h2'), town); await p.goBack(); assert.equal(await p.locator('.spot h2').innerText(), town); assert.equal(path(p), '/airbnb/rent-month')
+  await p.setViewportSize({ width: 750, height: 330 }); await p.waitForTimeout(100); assert.ok(await p.evaluate(() => { const m = document.querySelector('.map').getBoundingClientRect(), s = document.querySelector('.spot').getBoundingClientRect(); return s.left >= m.right - 1 && m.height > 270 && document.documentElement.scrollHeight <= innerHeight })); await done(p) }
+console.log('手機：地圖佔六成五以上，點條件、放大、換地方、返回鍵都對')
+// 8. 無障礙與窄螢幕：每一頁、每個分頁、手機的每個畫面
+const TWO = ['home', 'rent-month']
+for (const [name, o, ways = Object.keys(want)] of [['桌機淺色', {}], ['桌機深色', { colorScheme: 'dark' }, TWO], ['手機', PHONE], ['手機深色', { ...PHONE, colorScheme: 'dark' }, TWO], ['320 寬', { ...PHONE, viewport: { width: 320, height: 568 } }, TWO], ['手機橫放', { ...PHONE, viewport: { width: 750, height: 330 } }, TWO]]) for (const way of ways) {
   const p = await open(way, o), look = async (at) => {
     const r = await new AxeBuilder({ page: p }).analyze(); assert.deepEqual(r.violations.map(v => `${v.id} ${v.nodes[0].target} ${v.nodes[0].failureSummary.slice(0, 160)}`), [], `${name} ${way} ${at}`)
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight), `${name} ${way} ${at} 整頁捲動`)
   }
   await look('打開')
-  if (o.viewport) { await p.locator('.legend a').click(); assert.ok(await p.locator('#sources').isVisible()); await look('條件'); await p.locator('tbody button').first().click() }
+  if (o.viewport) {
+    await p.locator('.legend a').click(); await p.waitForTimeout(250); await look('來源'); await p.goBack(); if (way !== 'home') { await p.locator('.brief').click(); await p.waitForTimeout(250); await look('規定'); await p.goBack() }
+    await p.locator('.tile[aria-pressed]').last().click(); await p.waitForTimeout(350); await look('拉桿'); await p.locator('.go').click(); await p.waitForTimeout(250); await look('清單'); await p.locator('tbody button').first().click(); await p.waitForTimeout(400); await look('一個地方'); await p.locator('.more-of').click(); await p.waitForTimeout(250)
+  }
   for (const tab of way === 'home' ? ['area'] : ['area', 'sum', 'visit']) { if (way !== 'home') await set(p, 'tab', tab); await look(tab) }
   await done(p)
 }
-console.log('axe 沒有違規，四種寬度與深淺色都不用左右捲'); await browser.close(); server?.close()
+console.log('axe 沒有違規，每一種寬度與深淺色都不用整頁捲'); await browser.close(); server?.close()
