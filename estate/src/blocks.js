@@ -1,11 +1,23 @@
 // 第二層：一個鄉鎮市區裡的社區。條件比的是「成交過的房子」：同一筆成交要同時符合總價、坪數、房數、每坪，社區才亮
 // 一區一個檔（data/make-blocks.mjs 算的）：list 社區 { a 門牌, nm 名稱, o 幾個門牌, k 大樓 e／公寓 p／透天 h, n 樓層, y 完工年月, x、z 位置, s 成交 }，
 // 一筆成交 [第幾個月（2023-12 是 0）, 樓層, 坪數, 房數, 總價, 每坪, 車位]，總價與車位是萬元；車位 0 是沒有、-1 是有但價錢沒分開寫，這種每坪是 0
-import { TYPES, WAYS, fmt, int, loose, state } from './ways.js'
+import { FLOOD_SIM, TYPES, WAYS, fmt, int, loose, state } from './ways.js'
 // 圖層：名稱、地圖上的字、顏色。前面是「離它多近」，FAR 那幾個是嫌惡設施，「離它多遠以外」
 export const LAYERS = { mrt: ['捷運', '捷', '#2b6a99'], rail: ['火車站', '火', '#4a4a4a'], hosp: ['醫院', '醫', '#b0443a'], el: ['國小', '小', '#3b7a49'], jr: ['國中', '中', '#1f7774'], hi: ['高中', '高', '#6656a3'], care: ['日照中心', '日', '#a34d7c'], nurse: ['安養護理', '養', '#3a4699'], lot: ['停車場', 'P', '#4c6177'],
   tomb: ['殯葬設施', '殯', '#5a3247'], shrine: ['宮廟', '廟', '#5a3247'], gas: ['加油站', '油', '#5a3247'], sub: ['變電所', '變', '#5a3247'], tower: ['高壓電塔', '塔', '#5a3247'], waste: ['垃圾處理場', '垃', '#5a3247'], dirt: ['污染場址', '污', '#5a3247'], lpg: ['瓦斯分裝場', '瓦', '#5a3247'], sewage: ['污水處理廠', '水', '#5a3247'] }
 const FAR = new Set(['tomb', 'shrine', 'gas', 'sub', 'tower', 'waste', 'dirt', 'lpg', 'sewage']), TINY = new Set(['lot', 'tower', 'shrine']) // TINY：太多了，沒放大時只畫小方塊
+// 災害範圍：一次看一種，只畫出來，不當條件。範圍的檔打開才讀
+export const RISKS = { flood: '淹水模擬', wet: '淹水紀錄', fault: '斷層', slide: '山崩', sink: '地層下陷' }
+const DEEP = [['#a9cfe6', '#2f4d60'], ['#7db3d6', '#356a8c'], ['#4e8fbe', '#4489b5'], ['#2c6a9a', '#68add6'], ['#174468', '#a9d8f2']], RED = ['#b0452c', '#e08a72']
+export const inRisk = (g, k) => k === 'flood' ? g.f > 0 : k === 'fault' ? typeof g.q === 'string' : g.l > 0
+const swatch = ([a, b], c = '') => `<i class="${c}" style="--a:${a};--b:${b}"></i>`
+export const riskKey = (k, d) => ({
+  flood: () => `淹水幾公尺 ${[.3, .5, 1, 2, 3].map((v, i) => `<span>${swatch(DEEP[i])}${v}${v === 3 ? '\u00a0以上' : ''}</span>`).join(' ')}`,
+  wet: () => `${swatch(DEEP[4], 'dia')}2021～2025 年淹過的地方`,
+  fault: () => `${swatch(RED, 'area')}活動斷層地質敏感區${d.hazard?.fault ? `：${d.hazard.fault.map(([n]) => n).join('、')}` : ''}`,
+  slide: () => `${swatch(RED, 'area')}山崩與地滑地質敏感區`,
+  sink: () => `${swatch(RED, 'line')}線上是一年下陷幾公分${d.hazard?.year ? `（${d.hazard.year} 年量的）` : ''}`
+})[k]()
 export const groupOf = (k) => FAR.has(k) ? 'far' : k in LAYERS || k === 'spot' ? 'near' : 'house', GROUPS = { near: '附近有什麼', far: '嫌惡設施' }
 const MONTHS = 36, YEAR = 2026 // 三年的成交，最後一個月在哪一年
 export const med = (a) => { const s = a.filter((v) => v).sort((x, y) => x - y), n = s.length; return n ? n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2 : null }
@@ -55,6 +67,15 @@ export function prepare(d) {
   d.paths = Object.fromEntries(['ring', 'water', 'park', 'rail'].map((k) => [k, new Path2D(d[k])])); d.lines = Object.fromEntries(Object.entries(d.road).map(([k, v]) => [k, new Path2D(v)]))
   return d
 }
+export const prepareRisk = (h) => ({ ...h, flood: h.flood?.map((p) => new Path2D(p)), fault: h.fault?.map(([n, p]) => [n, new Path2D(p)]), slide: new Path2D(h.slide ?? ''), sink: h.sink?.map(([v, p, ...at]) => [v, new Path2D(p), ...at]) })
+// 畫在路的底下。檔裡的單位是公尺，從那一區的左上角算起
+function hazard(ink, h, k, dark, px) {
+  ink.save(); ink.translate(...h.at); ink.scale(.01, .01); const red = RED[+dark]
+  if (k === 'flood') { h.flood.forEach((p, i) => { ink.fillStyle = DEEP[i][+dark]; ink.fill(p, 'evenodd') }); }
+  else if (k === 'sink') { ink.strokeStyle = red; ink.lineWidth = px * 200; for (const [, p] of h.sink) ink.stroke(p) }
+  else for (const p of k === 'slide' ? [h.slide] : h.fault.map((l) => l[1])) { ink.fillStyle = ink.strokeStyle = red; ink.globalAlpha = .3; ink.fill(p, 'evenodd'); ink.globalAlpha = .8; ink.lineWidth = px * 100; ink.stroke(p); ink.globalAlpha = 1 }
+  ink.restore()
+}
 export function match(g, used) {
   const o = state.on.blocks, c = WAYS.blocks.conds, ok = (k, v) => v !== null && (c[k].max ? v <= o[k] : v >= o[k]), { beds, span, type } = state.block
   g.off = g.k !== type; if (g.off) { g.hit = false; return }
@@ -68,11 +89,11 @@ const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n
 const ringOf = (l) => { const p = new Path2D(); for (let i = 0; i < l.length; i += 2) p.lineTo(l[i], l[i + 1]); p.closePath(); return p }
 const area = document.createElement('canvas'), ground = document.createElement('canvas')
 let last = '' // 底圖上一次是照什麼畫的；拉條件時底圖不變，舊手機才跟得上
-export function paint(top, d, view, w, h, r, { shown, set, sel, hits, taken }) {
+export function paint(top, d, view, w, h, r, { shown, set, sel, hits, taken, risk }) {
   let ink = ground.getContext('2d')
   const k = view.k, s = r / k, unit = (px) => px * k, world = (c) => c.setTransform(s, 0, 0, s, -view.x * s, -view.y * s), px = (x, z) => [(x - view.x) / k, (z - view.y) / k]
   const dark = matchMedia('(prefers-color-scheme: dark)').matches
-  const same = JSON.stringify([d.i, view, w, h, r, dark, shown.includes('spot'), shown.includes('tomb')]), old = same === last; last = same
+  const same = JSON.stringify([d.i, view, w, h, r, dark, shown.includes('spot'), shown.includes('tomb'), risk, !!d.hazard?.at]), old = same === last; last = same
   if (!old) {
     if (ground.width !== top.canvas.width || ground.height !== top.canvas.height) { ground.width = top.canvas.width; ground.height = top.canvas.height }
     ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = 1; ink.fillStyle = css('--land'); ink.fillRect(0, 0, w * r, h * r); world(ink)
@@ -80,6 +101,7 @@ export function paint(top, d, view, w, h, r, { shown, set, sel, hits, taken }) {
     else { ink.fillStyle = dark ? '#2f3a30' : '#eaefe0'; ink.fill(d.paths.park) }
     ink.fillStyle = dark ? '#1b2a33' : '#d3e0e6'; ink.fill(d.paths.water)
     if (shown.includes('tomb')) { ink.fillStyle = dark ? '#5b4351' : '#c9b5c0'; for (const [, , , ring] of d.poi.tomb) if (ring) ink.fill(ringOf(ring)) }
+    if (risk && risk !== 'wet' && d.hazard?.at) hazard(ink, d.hazard, risk, dark, k)
     const line = (p, color, width) => { ink.strokeStyle = color; ink.lineWidth = unit(width); ink.stroke(p) }, z = Math.min(1, .1 / k), road = dark ? '#565656' : '#fff', edge = dark ? '#262626' : '#d8d0c1'
     ink.lineJoin = ink.lineCap = 'round'
     if (k < .11) line(d.lines.small, dark ? '#474747' : '#e4dccd', Math.max(.6, Math.min(5, .12 / k)))
@@ -110,6 +132,8 @@ export function paint(top, d, view, w, h, r, { shown, set, sel, hits, taken }) {
   ink.fillStyle = css('--fg3'); ink.globalAlpha = .5; ink.beginPath(); for (const g of d.list) { if (g.off || g.hit) continue; const [x, y] = px(g.x, g.z); if (!inView(x, y)) continue; ink.moveTo(x + small, y); ink.arc(x, y, small, 0, 7) } ink.fill(); ink.globalAlpha = 1
   const lit = hits.map((g) => [g, ...px(g.x, g.z)]).filter(([, x, y]) => inView(x, y))
   ink.fillStyle = css('--accent'); ink.strokeStyle = css('--card'); ink.lineWidth = near ? 1.5 : .8; for (const [, x, y] of lit) { ink.beginPath(); ink.arc(x, y, on, 0, 7); ink.fill(); ink.stroke() }
+  // 淹水紀錄也是點，畫在社區上面，不然市區的全被蓋住
+  if (risk === 'wet' && d.hazard?.wet) { ink.fillStyle = DEEP[4][+dark]; ink.lineWidth = 1; for (const [a, b] of d.hazard.wet) { const [x, y] = px(d.hazard.at[0] + a / 100, d.hazard.at[1] + b / 100); if (!inView(x, y)) continue; ink.beginPath(); ink.moveTo(x, y - 6); ink.lineTo(x + 6, y); ink.lineTo(x, y + 6); ink.lineTo(x - 6, y); ink.closePath(); ink.fill(); ink.stroke(); boxes.push([x, y, 1, 1]) } }
   const chosen = sel && d.list.find((g) => g.key === sel)
   const tag = (g, x, y, strong) => {
     const text = String(Math.round(WAYS.blocks.conds.unit.get(g) ?? 0) || '－'); ink.font = `700 ${strong ? 15 : 13}px ${font}`; const bw = ink.measureText(text).width / 2 + (strong ? 9 : 6), bh = strong ? 14 : 11
@@ -119,6 +143,7 @@ export function paint(top, d, view, w, h, r, { shown, set, sel, hits, taken }) {
   // 成交多的先掛價錢牌，擠不下的留著點，放大就掛得上
   { let n = 0; const most = k > .14 ? 16 : w * h / 5200; for (const [g, x, y] of lit) { if (n >= most) break; if (g.key === sel || !free(x, y, 17, 12) || !WAYS.blocks.conds.unit.get(g)) continue; tag(g, x, y); n++ } }
   for (const [n, x, y, color] of signs) { ink.font = `600 12px ${font}`; const tw = ink.measureText(n).width / 2; if (tw > 80 || !free(x, y, tw, 6)) continue; ink.lineWidth = 3; ink.strokeStyle = css('--land'); ink.strokeText(n, x, y); ink.fillStyle = dark ? css('--fg') : color; ink.fillText(n, x, y); boxes.push([x, y, tw, 6]) }
+  if (risk === 'sink' && d.hazard?.at) for (const [v, , a, b] of d.hazard.sink) { const [x, y] = px(d.hazard.at[0] + a / 100, d.hazard.at[1] + b / 100); if (!inView(x, y) || !free(x, y, 16, 9)) continue; ink.font = `700 13px ${font}`; ink.lineWidth = 7; ink.strokeStyle = css('--land'); ink.strokeText(-v, x, y); ink.fillStyle = RED[+dark]; ink.fillText(-v, x, y); boxes.push([x, y, 16, 9]) }
   // 路名
   ink.font = `500 12px ${font}`; for (const [n, big, l] of d.names) { if (/專用道|公路|線$|高架|匝道|隧道|橋$/.test(n)) continue; if (!big && k > .06) continue; for (const [a, b] of l) { const [x, y] = px(a, b), tw = ink.measureText(n).width / 2; if (x < tw || y < 50 || x > w - tw || y > h - 10 || !free(x, y, tw + 6, 10)) continue; ink.lineWidth = 3; ink.strokeStyle = css('--land'); ink.strokeText(n, x, y); ink.fillStyle = css('--fg3'); ink.fillText(n, x, y); boxes.push([x, y, tw + 24, 24]); break } }
   if (chosen) { const [x, y] = px(chosen.x, chosen.z); tag(chosen, x, y, true) }
@@ -129,17 +154,23 @@ export const shades = (d) => { const l = [...new Set(d.step)]; return [...l, Inf
 
 /* ---------- 一個社區 ---------- */
 const ym = (m) => `${2023 + Math.floor((m + 11) / 12)}/${(m + 11) % 12 + 1}` // 0 是 2023/12
-export function sheet(g, row) {
+export function sheet(g, row, d) {
   const price = WAYS.blocks.conds.unit.get(g), l = g.s, some = g.hit && g.now.length < l.length, hit = new Set(g.hit ? g.now : []), u = l.filter((s) => s[5]), list = (group, m) => Object.keys(LAYERS).filter((k) => groupOf(k) === group && g.near[k]?.[0] <= m)
   const facts = [g.hit && row('總價', `${int(med(g.now.map((s) => s[4])))} 萬元`, `${some ? '符合條件的' : '近三年'} ${g.now.length} 筆，中位數`),
     row('每坪', price ? `${fmt(price)} 萬元` : '－', price ? g.hit ? '同樣這幾筆' : '沒有符合的，這是全部成交的中位數' : '車位的價錢沒有分開寫，算不出來'),
     row('屋齡', g.age === null ? '－' : `${g.age} 年`, g.y ? `${g.y.slice(0, 4)} 年 ${+g.y.slice(5)} 月完工${g.n ? `・${g.n} 層樓` : ''}` : ''),
     g.spot && row('附近的車位', `${int(g.spot)} 萬元`, '一個車位，近三年的中位數')]
   const around = (l) => `<ul class="nearby">${l.map((k) => `<li><i style="background:${LAYERS[k][2]}">${LAYERS[k][1]}</i><span>${g.near[k][1]}</span><b>${int(g.near[k][0])} 公尺</b></li>`).join('')}</ul>`, good = list('near', 2000), bad = list('far', 1000).sort((a, b) => g.near[a][0] - g.near[b][0])
+  // 在範圍裡、旁邊 50 公尺內有、不在
+  const where = (v, yes, name) => v && v !== -1 ? [yes, name] : [v ? '旁邊 50 公尺內有' : '不在範圍裡', name], risk = `<h3 class="cap">災害範圍</h3><dl>${[
+    FLOOD_SIM && ['淹水模擬', ...d.risk.includes('flood') ? where(g.f, `${['0.3～0.5', '0.5～1', '1～2', '2～3', '3'][g.f - 1]} 公尺${g.f === 5 ? '以上' : ''}`, '一天下 500 毫米雨的模擬') : ['沒有資料', '']],
+    ['淹水紀錄', g.w ? `${g.w[1]} 年` : '沒有查到', g.w ? g.w[0] ? `離 ${g.w[0]} 公尺` : '就在旁邊' : '300 公尺內，2021～2025 年'],
+    ['斷層', ...where(g.q, '在範圍裡', typeof g.q === 'string' ? `${g.q}地質敏感區` : '已公告的 22 條，另外 5 條還沒有範圍檔')],
+    ['山崩', ...where(g.l, '在範圍裡', '山崩與地滑地質敏感區')]].filter(Boolean).map((r) => row(...r)).join('')}</dl><p class="small">${FLOOD_SIM ? '淹水模擬圖依規定只供防災參考。' : ''}沒有查到、不在範圍裡，都不代表不會發生；靠近邊界的以公告的圖為準。${d.risk.includes('sink') ? '地層下陷只有線，看地圖。' : ''}</p>`
   const deals = l.slice(0, 40).map((s) => `<tr${some && hit.has(s) ? ' class="hit"' : ''}><th scope="row">${ym(s[0])}</th><td>${g.k === 'h' ? '整棟' : s[1]}</td><td>${fmt(s[2])}</td><td>${int(s[4])}${s[6] ? `<small>含車位${s[6] > 0 ? ` ${int(s[6])}` : ''}</small>` : ''}</td><td>${s[5] ? fmt(s[5]) : '－'}</td></tr>`)
   return `${g.nm || g.o > 1 ? `<p class="small top">${many(g)}</p>` : ''}<dl>${facts.filter(Boolean).join('')}</dl>
     ${good.length ? `<h3 class="cap">附近（直線距離）</h3>${around(good)}` : ''}
-    <h3 class="cap">嫌惡設施（直線 1 公里內）</h3>${bad.length ? around(bad) : ''}<p class="small">${bad.length ? '' : '圖上查不到。'}沒列出來的不代表沒有，看房子的時候要在附近走一圈。</p>${chart(u, hit)}
+    <h3 class="cap">嫌惡設施（直線 1 公里內）</h3>${bad.length ? around(bad) : ''}<p class="small">${bad.length ? '' : '圖上查不到。'}沒列出來的不代表沒有，看房子的時候要在附近走一圈。</p>${risk}${chart(u, hit)}
     <h3 class="cap">近三年成交 ${l.length} 筆${some ? '，有底色的符合條件' : ''}</h3><table class="deals"><thead><tr><th scope="col">成交</th><th scope="col">樓層</th><th scope="col">坪數</th><th scope="col">總價<br>（萬元）</th><th scope="col">每坪<br>（萬元）</th></tr></thead><tbody>${deals.join('')}</tbody></table>${l.length > 40 ? '<p class="small">只列最近 40 筆。</p>' : ''}`
 }
 // 近三年每坪：一筆一個點，符合條件的是實心

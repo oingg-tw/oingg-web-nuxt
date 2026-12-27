@@ -279,6 +279,16 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 .back { min-height: 44px; padding: 0 14px 0 10px; border: 1px solid var(--frame); border-radius: 999px; background: var(--card); font-size: .9375rem }
 .over .seg { padding: 3px; border: 1px solid var(--frame); border-radius: 999px; background: var(--card) }
 .over .seg label { min-height: 38px; padding: 0 16px; border-radius: 999px; font-size: .9375rem }
+@media not all and (min-width: 390px) { .over .seg label { padding: 0 9px } .back { padding: 0 10px 0 6px; font-size: .875rem } }
+/* 災害範圍的圖例：電腦在地圖角落，手機在底下那條 */
+.key { margin: 0; font-size: .8125rem; line-height: 1.7; color: var(--fg2) }
+.key span { margin-right: 6px; white-space: nowrap }
+.key i { display: inline-block; width: 14px; height: 14px; --c: var(--a); margin: 0 4px 0 0; border-radius: 3px; background: var(--c); vertical-align: -2px }
+.key .area { border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 30%, transparent) }
+.key .dia { width: 9px; height: 9px; margin: 0 6px 0 3px; border-radius: 0; transform: rotate(45deg); vertical-align: 0 }
+.key .line { height: 3px; border-radius: 0; vertical-align: 4px }
+@media (prefers-color-scheme: dark) { .key i { --c: var(--b) } }
+.edit .key { flex: 1 }
 .glyph { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-right: 4px; border-radius: 4px; color: #fff; font-size: .6875rem; font-style: normal; font-weight: 700; line-height: 1; vertical-align: 1px }
 .glyph.price { background: linear-gradient(135deg, #d9c0d8, #9a6b9e); vertical-align: -3px }
 .spot.two .facts { grid-template-columns: repeat(2, minmax(0, 1fr)) auto auto }
