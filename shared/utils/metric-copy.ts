@@ -204,13 +204,13 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   revenueGrowthRate: {
-    pin: '94fa3fec3522',
+    pin: 'a08329dca5de',
     definition:
       '營收比一年前同一段期間多了或少了多少：單季對去年同季、近四季對前一年的近四季、年度對前一年度。跟去年同期比而不是跟上一期比，是為了不受淡旺季造成的落差影響。'
   },
 
   netIncomeGrowthRate: {
-    pin: 'd79bc7d434f2',
+    pin: 'b48fcf2b867f',
     definition:
       '賺的錢比一年前同一段期間多了或少了多少（單季對去年同季、近四季對前一年的近四季、年度對前一年度）。學術上研究「盈餘動能」時，最常用的就是單季對去年同季這個定義。'
   },
