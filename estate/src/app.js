@@ -305,7 +305,7 @@ function months(t) {
   const hi = Math.max(...c.m), lo = Math.min(...c.m)
   return `<figure><figcaption>${c.c}的民宿，2025 年每個月住滿多少（%）</figcaption><div class="year" role="img" aria-label="${c.m.map((v, i) => `${i + 1} 月 ${Math.round(v)}%`).join('、')}">${c.m.map((v, i) => `<div>${v === hi || v === lo ? `<span>${Math.round(v)}</span>` : ''}<i style="height:${v / 40 * 52}px"></i><span>${i + 1}</span></div>`).join('')}</div></figure>`
 }
-const lands = (t) => t.o?.slice(0, 4).some(Boolean) ? bars('登記的民宿在哪種土地（家，有的同時算兩種）', t.o.map((n, i) => [LANDS[i], n && FEW, n]), 1) : ''
+const lands = (t) => t.o?.slice(0, 4).some(Boolean) ? bars('登記的民宿在哪種土地（家，有的同時算兩種）', t.o.map((n, i) => [LANDS[i], n && FEW, n]), 1) + '<p class="small">這只看得出民宿在哪種地區，不能判斷一塊地能不能登記。全台登記的民宿有 35% 在「其他」。</p>' : ''
 function bars(title, list, least = 2) {
   const l = list.filter((x) => x[1] >= FEW), m = Math.max(...l.map((x) => x[2]))
   return l.length < least ? '' : `<figure><figcaption>${title}</figcaption><div class="kinds">${l.map(([n, , v]) => `<span>${n}</span><i style="width:${v / m * 100}%"></i><b>${int(v)}</b>`).join('')}</div></figure>`

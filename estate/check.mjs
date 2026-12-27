@@ -33,6 +33,8 @@ const want = {
 // 0. towns.json 跟原始檔對得起來（有原始檔的電腦才跑）；公開的檔不帶不到 10 家、10 筆的數字
 if (existsSync(at('data/in/map.json'))) {
   const csv = f => read(`data/in/${f}.csv`).trim().split(/\r?\n/).slice(1).map(l => l.split(',')), raw = new Map(JSON.parse(read('data/in/map.json')).towns.map(t => [t.c + t.t, t]))
+  const spots = csv('homestay-zones').filter(r => r[5]), none = Math.round(spots.reduce((s, r) => s + +r[9], 0) / spots.reduce((s, r) => s + +r[4], 0) * 100) // 沒有非都市土地圖的金門、連江不算
+  for (const f of ['src/app.js', 'src/page.html']) assert(read(f).includes(`全台登記的民宿有 ${none}% `), `${f}：四種分區都不在的是 ${none}%`)
   const rent = new Map(csv('rent-12m').map(r => [n(r[0] + r[1]) + r[2], r])), rooms = new Map(csv('rent-rooms-12m').map(r => [n(r[0] + r[1]) + r[2] + r[3], r])), whole = new Map(csv('rent-house-36m').map(r => [n(r[0] + r[1]), r]))
   for (const [f, c, d, type, q] of csv('rent-one-address')) { const [m, k, i] = { 'rent-12m': [rent, type, 8], 'rent-rooms-12m': [rooms, type + q, 4], 'rent-house-36m': [whole, '', 2] }[f]; m.get(n(c + d) + k)[i] = -1 } // 集中在同一棟的不列
   const inns = new Map(); { let c, span; for (const line of read('data/in/occupancy-2025.txt').split(/\r?\n/)) { const h = line.match(/^\f?\s*(\S+)\s+各鄉鎮民宿\s+營運報表/); if (h) { c = n(h[1]); continue } if (/各縣市民宿營運報表/.test(line)) c = null; const p = line.match(/資料期間：\s*\d+\s*年\s*(\d+)\s*月\s*至\s*\d+\s*年\s*(\d+)\s*月/); if (p) span = `${p[1]}-${p[2]}`; const r = line.match(/^\f?\s*[\d.]+%\s+(\S+)\s+([\d,]+)\s+([\d,]+)\s+([\d.]+)%\s+[\d,]+\s+([\d,]+)\s+([\d,]+)/); if (r && c && span === '1-12') inns.set(c + n(r[1]), r) } }
