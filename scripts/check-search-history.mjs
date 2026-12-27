@@ -2,7 +2,8 @@
 // 對著跑著的網站，真的瀏覽器：
 //   node scripts/check-search-history.mjs            （BASE 可覆寫，例如 DEV 的網址）
 // 電腦版：沒有紀錄時聚焦不開下拉；搜過之後聚焦打開「最近搜尋」，新的在前，最後一列是「清除搜尋紀錄」，方向鍵＋Enter 選得到；重新整理還在。
-// 手機版：搜尋層還沒打字就列出來，「清除」之後焦點回到輸入框。
+// 手機版：搜尋層還沒打字就列出來，最後是「清除搜尋紀錄」，按了焦點回到輸入框；搜尋層與首頁的下拉都不寫「最近搜尋」（2026-12-27，
+// 使用者：「手機版的search不需要最近搜尋四個字,用戶看到歷史就知道了」），名字只給讀屏器。
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)('playwright')
 
@@ -82,11 +83,22 @@ await phone.waitForLoadState('networkidle')
 await openLayer()
 const recent = (await results().allInnerTexts()).map(text => text.replace(/\s+/g, ' '))
 expect(recent.length === 1 && recent[0].includes('2454'), `手機版：搜尋層還沒打字時列的是 ${recent.join('／') || '沒有'}`)
-await phone.locator('.landing-stock-search__recent-clear').click()
+const title = () => phone.locator(':text("最近搜尋"):visible').count()
+expect(await title() === 0, '手機版：搜尋層還寫著「最近搜尋」')
+expect(await phone.getByRole('list', { name: '最近搜尋' }).count() === 1, '手機版：搜尋紀錄的清單沒有名字，讀屏器不知道這一串是什麼')
+await phone.goto(`${base}/`, { waitUntil: 'networkidle', timeout: 240000 })
+await phone.locator('.landing-band .landing-stock-search input').tap()
+await phone.waitForTimeout(800)
+const home = (await phone.locator('.landing-stock-search__popper li:visible').allInnerTexts()).map(text => text.replace(/\s+/g, ' '))
+expect(home.length === 2 && home[0].includes('2454') && home[1] === '清除搜尋紀錄' && await title() === 0, `手機版：首頁的下拉是 ${home.join('／') || '沒有打開'}，標題 ${await title()} 個`)
+await openLayer()
+const clear = phone.locator('.landing-stock-search__recent-clear')
+expect((await clear.innerText()).trim() === '清除搜尋紀錄', '手機版：搜尋層的清除沒有寫清的是搜尋紀錄')
+await clear.click()
 await phone.waitForTimeout(400)
 expect(await results().count() === 0, '手機版：清除之後還有紀錄')
 expect(await phone.evaluate(() => document.activeElement?.tagName === 'INPUT' && !!document.activeElement.closest('.landing-stock-search--layer')), '手機版：清除之後焦點不在輸入框')
 
 await browser.close()
-console.log(failures.length ? failures.map(failure => `FAIL ${failure}`).join('\n') : 'ok   電腦版聚焦打開紀錄、清除列，找得到下市的公司；手機版直接列出、清除，打字前後與清單捲動時輸入框不動')
+console.log(failures.length ? failures.map(failure => `FAIL ${failure}`).join('\n') : 'ok   電腦版聚焦打開紀錄、清除列，找得到下市的公司；手機版直接列出、不寫標題、清除，打字前後與清單捲動時輸入框不動')
 process.exit(failures.length ? 1 : 0)

@@ -69,7 +69,7 @@ function handleSubmit() {
     </el-input>
     <!-- 符合幾筆唸出來（4.1.3）；畫面上的提示在清單裡 -->
     <p id="layer-search-status" class="visually-hidden" role="status">{{ keyword.trim() ? `${results.length} 筆符合` : '' }}</p>
-    <!-- 結果與最近搜尋：只有這一塊捲動，輸入框留在上面 -->
+    <!-- 結果與搜尋紀錄：只有這一塊捲動，輸入框留在上面 -->
     <div class="landing-stock-search__list">
       <ul v-if="keyword.trim()" class="landing-stock-search__results">
         <li v-for="item in results.slice(0, RESULT_LIMIT)" :key="item.code">
@@ -80,19 +80,17 @@ function handleSubmit() {
         <li v-if="!results.length" class="landing-stock-search__hint">找不到符合的股票代號或名稱</li>
         <li v-else-if="results.length > RESULT_LIMIT" class="landing-stock-search__hint">還有 {{ results.length - RESULT_LIMIT }} 筆，再多打幾個字縮小範圍</li>
       </ul>
-      <!-- 還沒打字：最近選過的股票直接列出來，同一種列 -->
+      <!-- 還沒打字：最近選過的股票直接列出來，同一種列。畫面上不寫「最近搜尋」（2026-12-27，使用者：「手機版的search不需要最近搜尋四個字,
+           用戶看到歷史就知道了」），名字只給讀屏器；「清除搜尋紀錄」跟下拉一樣在最後 -->
       <template v-else-if="history?.length">
-        <div class="landing-stock-search__recent-head">
-          <p id="layer-search-recent" class="landing-stock-search__recent-title">最近搜尋</p>
-          <button type="button" class="landing-stock-search__recent-clear" @click="clearRecent">清除</button>
-        </div>
-        <ul class="landing-stock-search__results" aria-labelledby="layer-search-recent">
+        <ul class="landing-stock-search__results" aria-label="最近搜尋">
           <li v-for="item in history" :key="item.code">
             <NuxtLink :to="routeFor(item)" class="landing-stock-search__result" @click="pick(item)">
               <StockSearchOption :item="item" />
             </NuxtLink>
           </li>
         </ul>
+        <button type="button" class="landing-stock-search__recent-clear" @click="clearRecent">清除搜尋紀錄</button>
       </template>
     </div>
   </div>
@@ -267,23 +265,10 @@ function handleSubmit() {
   font-weight: 600;
 }
 
-/* 搜尋紀錄（2026-11-20）：搜尋層的標題列與「清除」，下拉裡的標題與最後一列「清除搜尋紀錄」 */
-.landing-stock-search__recent-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.landing-stock-search__recent-title {
-  margin: 0;
-  color: var(--el-text-color-secondary);
-}
-
+/* 搜尋紀錄最後的「清除搜尋紀錄」：字對齊上面的名稱；只有字那麼寬，點最後一檔點偏了不會按到 */
 .landing-stock-search__recent-clear {
-  min-width: 44px;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0 4px;
   border: 0;
   border-radius: var(--el-border-radius-base);
   background: none;

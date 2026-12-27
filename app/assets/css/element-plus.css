@@ -480,7 +480,8 @@ html .el-calendar__button-group .el-button-group {
    Element 的樣式表載在這個檔之後，所以選擇器都多一層、比它的重
    - 死區：Element 預設 .el-autocomplete-suggestion__wrap 上下各 10px，下拉看起來開著、那一截卻點不到（「我剛誤以為我滑鼠壞掉」），歸零
    - 列高 34 → 40，觸控時照控制項的 44：名稱、ETF／特別股標籤與代號原本擠成一團
-   - 「最近搜尋」是這一串的標題，不是選項：小一號、灰字，上面 12px、下面 4px；不畫 Element 預設那條 3:1 的灰線
+   - 「最近搜尋」是這一串的標題，不是選項：小一號、灰字，上面 12px、下面 4px；不畫 Element 預設那條 3:1 的灰線。手機不寫標題（2026-12-27，
+     使用者：「手機版的search不需要最近搜尋四個字,用戶看到歷史就知道了」），搜尋層（LandingStockSearch 的 inLayer）也沒有
    - 「清除搜尋紀錄」是動作，留在最後一列（方向鍵走得到）：主題色，上面一條線跟股票分開。線畫在字那一層、左右伸到列的邊（列是 Element 畫的 li，左右內距 20px） */
 .app-search-popper .el-autocomplete-suggestion__wrap {
   padding: 0;
@@ -493,6 +494,12 @@ html .el-calendar__button-group .el-button-group {
 .app-search-popper .el-autocomplete-suggestion__header {
   padding: 12px 20px 4px;
   border-bottom: 0;
+}
+
+@media not all and (min-width: 768px) {
+  .app-search-popper .el-autocomplete-suggestion__header {
+    display: none;
+  }
 }
 
 .app-search-popper__head {
