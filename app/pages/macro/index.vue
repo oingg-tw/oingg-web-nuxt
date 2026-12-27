@@ -21,7 +21,7 @@ const periodText = (period: string) => {
 }
 const rowOf = ({ slug, name, digits, unit }: MacroHomeRow) => {
   const point = data.value![slug]
-  const text = (value: number | null | undefined) => (value == null ? '－' : minusSign(`${value.toFixed(digits)}${unit ?? ''}`))
+  const text = (value: number | null | undefined) => (value == null ? '－' : `${macroNumberText(value, digits)}${unit ?? ''}`)
   return {
     slug,
     name,
@@ -51,11 +51,11 @@ function sparkPath(line: readonly (number | null)[]): string {
 
 useHubPageSeo({
   title: '台灣經濟最新數據：景氣、物價、利率、匯率',
-  description: '景氣領先指標、經濟成長率、消費者物價、失業率、利率、貨幣供給與新台幣匯率，最新一期跟去年同期放在一起，每一項都能往回看歷年走勢，只列官方公布的數字。',
+  description: '景氣領先指標、經濟成長率、外銷訂單、消費者物價、失業率、利率、新台幣匯率與房屋買賣，最新一期跟去年同期放在一起，每一項都能往回看歷年走勢，只列官方公布的數字。',
   path: '/macro',
   breadcrumbs: []
 })
-const SOURCE = '國家發展委員會（2026）景氣指標及燈號；行政院主計總處（2026）國民所得統計-國內生產毛額及平減指數依支出分-季(1981以後)、消費者物價基本分類指數、人力資源調查失業率；中央銀行（2026）中央銀行利率、資本市場利率、貨幣總計數、美元即期匯率及遠期信用狀美金利率'
+const SOURCE = '國家發展委員會（2026）景氣指標及燈號、臺灣採購經理人指數；行政院主計總處（2026）國民所得統計-國內生產毛額及平減指數依支出分-季(1981以後)、消費者物價基本分類指數、人力資源調查失業率；中央銀行（2026）中央銀行利率、資本市場利率、貨幣總計數、美元即期匯率及遠期信用狀美金利率；經濟部（2026）外銷訂單；內政部統計處（2026）建物所有權登記─按區域別登記項目別分'
 </script>
 
 <template>
@@ -64,7 +64,7 @@ const SOURCE = '國家發展委員會（2026）景氣指標及燈號；行政院
       <div>
         <h1 id="macro-home-title" class="landing-band__title">台灣的經濟<wbr>現在怎麼樣？</h1>
         <p class="landing-band__lead">景氣、物價、利率、匯率，官方統計的最新數字放在一起，每一項都能往回看歷年走勢。</p>
-        <p class="landing-band__source">資料來自中央銀行、行政院主計總處、國家發展委員會。只列公布的數字，不做預測。</p>
+        <p class="landing-band__source">資料來自中央銀行、主計總處、國發會、經濟部與內政部。只列公布的數字，不做預測。</p>
       </div>
       <ul class="macro-home__leads" aria-label="四個主要數字">
         <li v-for="row in leads" :key="row.slug"><span>{{ row.name }}</span> <b>{{ row.value }}</b> <small>{{ row.period }}</small></li>

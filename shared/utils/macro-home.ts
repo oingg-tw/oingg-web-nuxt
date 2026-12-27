@@ -12,7 +12,9 @@ export interface MacroHomeRow {
 export const MACRO_HOME_GROUPS: { title: string; rows: MacroHomeRow[] }[] = [
   { title: '景氣', rows: [
     { slug: 'business-cycle-clock', key: 'leading', name: '領先指標', digits: 2 },
-    { slug: 'gdp-growth', key: 'realYoyChangePct', name: '經濟成長率', digits: 2, unit: '%' }
+    { slug: 'gdp-growth', key: 'realYoyChangePct', name: '經濟成長率', digits: 2, unit: '%' },
+    { slug: 'purchasing-managers-index', key: 'manufacturingPmi', name: '製造業採購經理人指數', digits: 1 },
+    { slug: 'export-orders', key: 'amountMillionUsd', name: '外銷訂單（億美元）', digits: 0 }
   ] },
   { title: '物價與就業', rows: [
     { slug: 'inflation', key: 'yoyChangePct', name: '物價年增率', digits: 2, unit: '%' },
@@ -23,8 +25,9 @@ export const MACRO_HOME_GROUPS: { title: string; rows: MacroHomeRow[] }[] = [
     { slug: 'bond-yield', key: 'yieldPct', name: '10 年期公債', digits: 2, unit: '%' },
     { slug: 'money-supply', key: 'm2YoyPct', name: 'M2 年增率', digits: 2, unit: '%' }
   ] },
-  { title: '匯率', rows: [
-    { slug: 'exchange-rate', key: 'interbankClosingRate', name: '1 美元換台幣', digits: 2 }
+  { title: '匯率與房市', rows: [
+    { slug: 'exchange-rate', key: 'interbankClosingRate', name: '1 美元換台幣', digits: 2 },
+    { slug: 'housing', key: 'buildingCount12m', name: '房屋買賣移轉（近 12 個月，棟）', digits: 0 }
   ] }
 ]
 // 最上面那一條放的四個

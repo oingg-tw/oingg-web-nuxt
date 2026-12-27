@@ -375,6 +375,10 @@ export interface MacroPageData {
   cpiItems?: { code: string; name: string; parent: string | null; depth: number; yearMonth: string | null; yoyChangePct: number | null }[]
   // 經濟成長率頁的各需求項目（同日，/macro/gdp-expenditures）：近 8 季的實質年增率
   gdpComponents?: { category: string; entries: { period: string; realYoyChangePct: number | null }[] }[]
+  // 頁面定義的第二段（MacroPageDefinition 的 second）：外銷訂單頁的海關進出口、房市頁的住宅建照
+  second?: MacroSeriesPoint[]
+  // 外銷訂單的 11 個貨品別，最新一個月（億美元），金額大的在前
+  exportGoods?: { code: string; name: string; amount: number | null; yoyChangePct: number | null }[]
 }
 // /industries/dividend 的散佈圖（2026-09-30）— 每個證交所類股一個點：Y 軸是殖利率的中位數、X 軸是
 // 持股股利 5 年成長率的中位數（2026-11-04 起，之前是股利 3 年成長率）。

@@ -1,4 +1,4 @@
-import type { MacroPageDefinition } from '#shared/utils/macro-pages'
+import type { MacroPageDefinition, MacroSeriesSpec } from '#shared/utils/macro-pages'
 import type { MacroPageData, MacroSeriesPoint, MarketEventDay, MarketEventMonth, MarketEventsPageData, TaiexPoint } from '#shared/types/hub'
 
 // 總經特區（/macro/*）的資料：大事件年表、總經序列頁（股票風險溢酬那一頁 2026-12-05 拿掉），2026-10-08 從 hub-data.ts 拆出（2026-10-11 精簡：
@@ -68,6 +68,15 @@ export const getMarketEvents = defineCachedFunction(
 type LooseEntry = Record<string, unknown>
 const numberOf = (raw: unknown): number | null => (typeof raw === 'number' ? raw : null)
 const pick = (entry: LooseEntry, keys: string[]) => Object.fromEntries(keys.map(key => [key, numberOf(entry[key])]))
+// 每月一點的端點：序列與它的變動率，金額換成畫面的單位
+const monthlySeries = (entries: LooseEntry[], specs: MacroSeriesSpec[]): MacroSeriesPoint[] => entries.flatMap((entry) => {
+  if (typeof entry.yearMonth !== 'string') return []
+  const values = specs.flatMap((spec) => {
+    const value = numberOf(entry[spec.key])
+    return [[spec.key, value === null ? null : value / (spec.divide ?? 1)], ...(spec.change ? [[spec.change.key, numberOf(entry[spec.change.key])]] : [])]
+  })
+  return [{ period: entry.yearMonth, values: Object.fromEntries(values) }]
+})
 const quarterOf = (entry: LooseEntry) => `${entry.year} Q${entry.quarter}`
 
 // 一支參考序列頁的資料：序列加上它自己的第二段
@@ -89,6 +98,19 @@ async function referencePage(page: MacroPageDefinition): Promise<Omit<MacroPageD
         category,
         entries: entriesOf(category).slice(-GDP_COMPONENT_QUARTERS).map(entry => ({ period: quarterOf(entry), realYoyChangePct: numberOf(entry.realYoyChangePct) }))
       }))
+    }
+  }
+  if (page.second) {
+    const { second } = page
+    const [main, extra] = await Promise.all([
+      businessFetch<{ entries: LooseEntry[]; products?: { productCode: string; productName: string; entries: LooseEntry[] }[] }>(page.endpoint),
+      // 第二段讀不到就少那一段，不讓整頁打不開
+      settle(businessFetch<{ entries: LooseEntry[] }>(second.endpoint))
+    ])
+    return {
+      series: monthlySeries(main.entries, page.series),
+      ...(extra ? { second: monthlySeries(extra.entries, second.series) } : {}),
+      ...(main.products ? { exportGoods: exportGoods(main.products, String(main.entries.at(-1)?.yearMonth)) } : {})
     }
   }
   const source = await businessFetch<{ entries: LooseEntry[] }>(page.endpoint)
