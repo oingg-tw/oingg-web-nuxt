@@ -17,6 +17,7 @@ import type { MaterialAnnouncementsResponse } from '#shared/types/material-annou
 import type { RadarBreakdown } from '~/utils/six-dimensions'
 import type { CyclicalityBreakdown } from '~/utils/cyclicality'
 import type { UlcerBreakdown } from '~/utils/ulcer-index'
+import type { MacroPageData } from '#shared/types/hub'
 import type { StockVolumePage } from '#shared/utils/trading-flows'
 import type { RiverCellsByTimeframe, RiverLatest, RiverMissing } from '#shared/types/stock-metric-page'
 import type { RiverKind } from '#shared/utils/metric-pages'
@@ -117,7 +118,8 @@ const knownField = (field: string | null) => (field && isKnownField(field) ? fie
 const rows = computed(() =>
   pinnedSlugs.value.flatMap(slug => {
     const node = METRIC_INDEX_BY_SLUG.get(slug)
-    if (!node) return []
+    // 別的類股專用的（全國房市）不列，釘選留著
+    if (!node || (node.sector && node.sector !== profile.value?.sectorCode)) return []
     const field = knownField(fieldOf(slug))
     const holding = knownField(holdingFieldOf(slug))
     const shown = holding && values.value[field ?? '']?.value == null && values.value[holding]?.value != null ? holding : field
@@ -240,6 +242,8 @@ const BODY_DEFAULTS: Partial<Record<QuickViewChart['kind'] | 'kd', [string, stri
   // 杜邦（2026-12-19 加「ROE 三項／淨利率三項」切換）：窄卡片多一列切換鈕（控制項高度加間距 8）；沒有切換的公司（金融業等）圖補上那一列的高度（StockDupontChart），一樣高
   'dupont': ['calc(2 * var(--app-control-height) + 484px)', CHART_BODY],
   'ulcer-index': PRICE_PANE_BODY,
+  // 圖底下還有一句說明，結尾是連結（窄卡片三行、寬卡片兩行）
+  'housing': ['calc(var(--app-control-height) + 521px)', 'calc(var(--app-control-height) + 415px)'],
   'moving-averages': PRICE_PANE_BODY,
   'technical': PRICE_PANE_BODY,
   // 窄卡片上：KD 的「日／週」多一列，成交量的圖例折成兩行
@@ -333,7 +337,7 @@ async function useTool(key: string, slug: string, label: string) {
     selectedSlug.value = (rows.value[index] ?? rows.value[index - 1])?.slug ?? null
     if (!selectedSlug.value) editing.value = false
   } else {
-    move(slug, key === 'up' ? -1 : 1)
+    move(slug, key === 'up' ? -1 : 1, rows.value.map(row => row.slug))
     announcement.value = `${label} 移到第 ${rows.value.findIndex(row => row.slug === slug) + 1} 個`
   }
   await nextTick()
@@ -348,9 +352,9 @@ async function useTool(key: string, slug: string, label: string) {
 // 跟側邊欄共用同一份清單，所以沒有「確定」鈕——關掉就是完成。
 const pickerOpen = ref(false)
 const slugOf = navSlug
-const pickerGroups = STOCK_METRIC_INDEX
+const pickerGroups = computed(() => metricIndexFor(profile.value?.sectorCode)
   .map(group => ({ label: group.label, children: (group.children ?? []).filter(link => hasPinnableChart(slugOf(link))) }))
-  .filter(group => group.children.length)
+  .filter(group => group.children.length))
 // 搜尋（2026-11-15，使用者：「加入指標彈窗 這邊要放搜尋欄位」）：名稱、英文縮寫或型錄別名裡有就列，沒有的分組整組不畫；比對同篩選挑指標（searchKey：全形、
 // 大小寫、臺／台）。每次打開清空
 const pickerQuery = ref('')
@@ -359,9 +363,9 @@ const { texts: metricTexts, load: loadMetricTexts } = useMetricTexts()
 const shownPickerGroups = computed(() => {
   const query = searchKey(pickerQuery.value)
   // 沒打字時不列只有搜尋才出現的（searchOnly，個股輪廓）；已經釘了的照列，才取消得了
-  if (!query) return pickerGroups.map(group => ({ ...group, children: group.children.filter(link => !link.searchOnly || isPinned(slugOf(link))) }))
+  if (!query) return pickerGroups.value.map(group => ({ ...group, children: group.children.filter(link => !link.searchOnly || isPinned(slugOf(link))) }))
   const catalogSlugs = catalogPageSlugs(metricTexts.value, query)
-  return pickerGroups
+  return pickerGroups.value
     .map(group => ({ ...group, children: group.children.filter(link => searchKey(link.label).includes(query) || matchesStockNavKeyword(link, query) || catalogSlugs.has(slugOf(link))) }))
     .filter(group => group.children.length)
 })
@@ -396,11 +400,13 @@ const PAGE_DATA: Record<Exclude<QuickViewChart['kind'], 'river' | 'metric' | 'pr
   // 技術面（2026-12-25）：KD、RSI、MACD、MFI、OBV 五張讀同一份，釘幾張都只抓一次
   'technical': 'technical-indicators',
   'volume': 'volume',
-  'moving-averages': 'moving-averages'
+  'moving-averages': 'moving-averages',
+  // 全國房市（2026-12-28）：安盈總經房市頁的同一份，跟哪一家公司無關（pageUrl）
+  'housing': '/api/hub/macro/housing'
 }
 // 經 /api/cached 讀數據中台個股明細的那幾張（其餘讀 /api/stock）。興櫃有潰瘍指數，所以這一組跟 LISTED_ONLY_KINDS 分開
 const CACHED_KINDS: ReadonlySet<string> = new Set(['six-dimensions', 'cyclicality', 'ulcer-index'])
-const pageUrl = (kind: keyof typeof PAGE_DATA) => (CACHED_KINDS.has(kind) ? `/api/cached/stocks/${code.value}/${PAGE_DATA[kind]}` : `/api/stock/${code.value}/${PAGE_DATA[kind]}`)
+const pageUrl = (kind: keyof typeof PAGE_DATA) => (kind === 'housing' ? PAGE_DATA[kind] : CACHED_KINDS.has(kind) ? `/api/cached/stocks/${code.value}/${PAGE_DATA[kind]}` : `/api/stock/${code.value}/${PAGE_DATA[kind]}`)
 // 這兩張的 404 是查無資料（不在比較範圍），當成讀到了、沒有值：卡片才分得出「沒有」與讀不到（讀不到留空，見下面 loadedEmpty）
 const NOT_FOUND: Partial<Record<keyof typeof PAGE_DATA, unknown>> = {
   'six-dimensions': { asOf: null, entries: [] },
@@ -468,6 +474,7 @@ const ulcerHead = computed(() => (typeof ulcer.value?.current?.ulcerIndex === 'n
 const technical = usePageData<{ page: TechnicalPage | null }>('technical')
 const volumeData = usePageData<StockVolumePage>('volume')
 const movingAverages = usePageData<{ page: MovingAveragePage | null }>('moving-averages')
+const housing = usePageData<MacroPageData>('housing')
 const volumeHead = computed(() => { const day = volumeData.value?.days.findLast(item => item.volume !== null); return day ? volumeLots(day.volume) : '' })
 // 金融業的資產負債表不分流動與非流動，那兩塊沒有可畫的期別：落到下面的空卡，不要整格消失
 const hasBalanceRows = (part: BalanceCompositionKind) => !!balanceComposition.value?.periods.some(period => pickBalanceComposition(part, period))
@@ -696,6 +703,9 @@ const { breadcrumbs } = useStockPageSeo({ code, shortName: stockShortName, topic
         <StockVolumeChart v-else-if="item.spec.kind === 'volume' && volumeData?.months.length" compact :page="volumeData">
           <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="volumeHead" @remove="removeRow(item.slug, item.label)" /></template>
         </StockVolumeChart>
+        <StockHousingCard v-else-if="item.spec.kind === 'housing' && housing && housingMonths(housing).length > 1" :page="housing" :short-name="stockShortName">
+          <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" :value="housingHead(housing)" @remove="removeRow(item.slug, item.label)" /></template>
+        </StockHousingCard>
         <StockMovingAverageChart v-else-if="item.spec.kind === 'moving-averages' && (movingAverages?.page?.days.dates.length ?? 0) > 1" :page="movingAverages!.page!">
           <template #header><StockQuickViewChartHead :to="item.to" :label="item.label" value="" @remove="removeRow(item.slug, item.label)" /></template>
         </StockMovingAverageChart>

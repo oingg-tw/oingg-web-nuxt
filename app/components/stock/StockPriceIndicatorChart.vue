@@ -24,7 +24,9 @@ const props = defineProps<{
   lines: IndicatorLine[]
   // 指標的單位，寫在它那一格的左上角；沒有單位的（KD、RSI）不給
   unit?: string
-  format?: (value: number) => string
+  format?: (value: number, index: number) => string
+  // 上面那一格不是收盤價時（全國房市的卡片，2026-12-28）：名稱、單位與提示框裡的寫法
+  top?: { name: string; unit: string; format: (value: number, index: number) => string }
   // 刻度固定 0～100（KD、RSI）
   percentile?: boolean
   // 指標速覽的卡片：寬的時候跟同一排的折線圖一樣高（320）
@@ -70,13 +72,19 @@ const byDay = computed(() => props.dates.length > 1 && props.dates[0]!.length > 
 const dateLabel = (date: string) => (byDay.value ? `${Number(date.slice(5, 7))}/${Number(date.slice(8))}` : date.slice(0, 7))
 function valueText(line: IndicatorLine, index: number): string {
   const value = line.data[index]
-  if (value != null) return props.format ? props.format(value) : value.toFixed(2)
+  if (value != null) return props.format ? props.format(value, index) : value.toFixed(2)
   const reason = line.nullReasons?.[index]
   return reason ? nullReasonShortText(reason) : '－'
 }
 
 const bounds = computed(() => (props.lines.some(line => line.fenceCap) ? fenceBounds(props.lines.map(line => line.data.filter(value => value !== null))) : null))
 const barColor = (line: IndicatorLine) => (line.signed ? directions.value.up : ink.value.muted)
+const topName = computed(() => props.top?.name ?? '收盤價')
+function topText(index: number): string {
+  const value = props.close[index]
+  if (!props.top) return `${averagePriceText(value)} 元`
+  return value == null ? '－' : props.top.format(value, index)
+}
 const byDirection = (direction: number) => ({ color: direction > 0 ? directions.value.up : direction < 0 ? directions.value.down : ink.value.muted, opacity: 0.6 })
 const legend = computed<ChartLegendGroup[]>(() => [{
   unit: props.unit,
@@ -107,7 +115,7 @@ const option = computed(() => ({
     trigger: 'axis',
     formatter: (params: { dataIndex: number }[]) => {
       const index = params[0]?.dataIndex ?? 0
-      const rows = [`收盤價：${averagePriceText(props.close[index])} 元`, ...props.lines.map(line => `${line.name}：${valueText(line, index)}`)]
+      const rows = [`${topName.value}：${topText(index)}`, ...props.lines.map(line => `${line.name}：${valueText(line, index)}`)]
       return `<div style="font-size:1rem"><div style="font-weight:600;margin-bottom:4px">${props.dates[index]}</div>${rows.map(row => `<div>${row}</div>`).join('')}</div>`
     }
   },
@@ -117,10 +125,11 @@ const option = computed(() => ({
   ],
   yAxis: [
     { type: 'value', gridIndex: 0, scale: true, splitNumber: 4 },
-    { type: 'value', gridIndex: 1, splitNumber: 3, ...(props.percentile ? { min: 0, max: 100, interval: 50 } : bounds.value) }
+    // 上面那格不是股價時兩格都是量，刻度用同一種（都不從 0），起伏才能互相比
+    { type: 'value', gridIndex: 1, scale: !!props.top, splitNumber: props.top ? 2 : 3, ...(props.percentile ? { min: 0, max: 100, interval: 50 } : bounds.value) }
   ],
   series: [
-    { name: '收盤價', type: 'line', symbol: 'none', data: props.close, lineStyle: { width: 2.5, color: closeColor.value }, itemStyle: { color: closeColor.value } },
+    { name: topName.value, type: 'line', symbol: 'none', data: props.close, lineStyle: { width: 2.5, color: closeColor.value }, itemStyle: { color: closeColor.value } },
     ...props.lines.map((line, index) => ({
       name: line.name, xAxisIndex: 1, yAxisIndex: 1,
       ...(line.bar
@@ -133,7 +142,7 @@ const option = computed(() => ({
 
 <template>
   <div class="price-indicator">
-    <SharedChartLegend :groups="[{ unit: '元', items: [{ name: '收盤價', color: closeColor, kind: 'line' }] }]" />
+    <SharedChartLegend :groups="[{ unit: top?.unit ?? '元', items: [{ name: topName, color: closeColor, kind: 'line' }] }]" />
     <div class="price-indicator__plot" :style="{ height: `${height}px` }">
       <SharedChart :option="option" autoresize />
       <SharedChartLegend ref="legendRef" class="price-indicator__legend" :style="{ bottom: `${height - linesTop}px` }" :groups="legend" />

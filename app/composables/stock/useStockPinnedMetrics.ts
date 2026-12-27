@@ -117,10 +117,11 @@ export function useStockPinnedMetrics() {
 
   // 排序（2026-10-06「請設計機制可以排 sidebar 項目的順序」；2026-10-07 起操作介面在指標速覽的表格裡）。
   // 換一個新陣列而不是原地 splice：同步的 watcher 看的是 ref 本身換掉，原地改不會觸發存檔。
-  function move(slug: string, offset: -1 | 1) {
+  // 跟畫面上的前一個或後一個（shown）對調：釘選裡可能有這家公司看不到的（全國房市），照原始清單的隔壁換，按一下會看不出變化
+  function move(slug: string, offset: -1 | 1, shown: string[]) {
     const from = pinnedSlugs.value.indexOf(slug)
-    const to = from + offset
-    if (from < 0 || to < 0 || to >= pinnedSlugs.value.length) return
+    const to = pinnedSlugs.value.indexOf(shown[shown.indexOf(slug) + offset] ?? '')
+    if (from < 0 || to < 0) return
     const next = [...pinnedSlugs.value]
     ;[next[from], next[to]] = [next[to]!, next[from]!]
     pinnedSlugs.value = next

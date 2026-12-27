@@ -360,7 +360,7 @@ export type QuickViewChart =
   | { kind: 'river'; river: 'pe' | 'pb' | 'ps' }
   | { kind: 'metric'; metricCode: string; holdingMetricCode?: string; bankOnly?: string; topic: string; timeframe: MetricPageTimeframe; partCodes?: string[]; negatedPartCodes?: string[]; partOthers?: Record<string, string>; partTotals?: Record<string, string>; compareMetricCode?: string; rightMetricCode?: string; rightMetricBar?: boolean; line?: boolean }
   | { kind: 'balance'; part: 'current' | 'noncurrent' | 'debt' | 'bankAssets' | 'equity' | 'intangible' }
-  | { kind: 'dividend' | 'monthly-revenue' | 'monthly-revenue-growth' | 'dupont' | 'book-value-flow' | 'margins' | 'solvency' | 'cash-cycle' | 'cash-flow' | 'profile' | 'holders' | 'news' | 'announcements' | 'six-dimensions' | 'cyclicality' | 'ulcer-index' | 'cash-dividend' | 'audit-and-funds' | 'volume' | 'moving-averages' }
+  | { kind: 'dividend' | 'monthly-revenue' | 'monthly-revenue-growth' | 'dupont' | 'book-value-flow' | 'margins' | 'solvency' | 'cash-cycle' | 'cash-flow' | 'profile' | 'holders' | 'news' | 'announcements' | 'six-dimensions' | 'cyclicality' | 'ulcer-index' | 'cash-dividend' | 'audit-and-funds' | 'volume' | 'moving-averages' | 'housing' }
   | { kind: 'technical'; indicator: TechnicalIndicator }
 
 // 組成頁的圖＝母項的互動卡片加上成分，StockMetricCompositionPage 畫的就是這張
@@ -404,6 +404,8 @@ const RELATIONSHIP_PAGES: Record<string, { topic: string; chart?: QuickViewChart
   // 現金股利（2026-12-21，使用者選甲一）：七個數字的清單卡片（cash-dividend-card.ts），沒有自己的頁，標題連到配股配息（stock-page-nav 那個節點的 slug）。
   // 不要列進別頁的 related：related 連到 /stock/{code}/{slug}，這一支沒有那個網址
   'cash-dividend': { topic: '現金股利', chart: { kind: 'cash-dividend' } },
+  // 全國房市（2026-12-28，使用者選甲）：建材營造公司才有（stock-page-nav 那個節點的 sector），沒有自己的頁，標題連到安盈總經的房市頁
+  'housing-market': { topic: '全國房市', chart: { kind: 'housing' } },
   margins: { topic: '財報三率', chart: { kind: 'margins' } },
   solvency: { topic: '償債能力比率', chart: { kind: 'solvency' } },
   dupont: { topic: '杜邦分析', chart: { kind: 'dupont' } },

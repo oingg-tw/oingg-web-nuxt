@@ -74,10 +74,11 @@ const [{ data: notApplicable }, { data: moreMetrics }, { data: construction }, {
 const constructionText = computed(() => (construction.value ? constructionAnswer(construction.value.profile, construction.value.metrics) : null))
 const financialText = computed(() => (financial.value && hasFinancialCard(financial.value.profile) ? financialAnswer(financial.value.profile) : null))
 const hidden = computed(() => new Set([...notApplicable.value, ...marketHiddenSlugs(profile.value?.market, profile.value?.departed)]))
-const hiddenLinks = computed(() => STOCK_METRIC_INDEX.flatMap(group => group.children ?? []).filter(link => hidden.value.has(slugOf(link))))
+const index = computed(() => metricIndexFor(profile.value?.sectorCode))
+const hiddenLinks = computed(() => index.value.flatMap(group => group.children ?? []).filter(link => hidden.value.has(slugOf(link))))
 
 // 6 大類，每一類底下是原本的母項（metricIndexSections，utils/stock-page-nav.ts）
-const sections = computed(() => metricIndexSections(STOCK_METRIC_INDEX, hidden.value))
+const sections = computed(() => metricIndexSections(index.value, hidden.value))
 const groups = computed(() => sections.value.flatMap(section => section.groups))
 // 目錄正文已經列了的（財報綜合分數那五支也是照型錄自動開的頁）不重複
 const moreGroups = computed(() => moreMetrics.value
@@ -141,7 +142,7 @@ const matches = computed(() => {
   // 打中名字的那一項淹掉。實測：「現金」直接命中 4 項、整組命中 11 項；「稀釋」只有整組命中。
   const direct: { link: StockNavNode; group: string }[] = []
   const byGroup: { link: StockNavNode; group: string }[] = []
-  for (const group of metricIndexSections(STOCK_METRIC_INDEX, hidden.value, true).flatMap(section => section.groups)) {
+  for (const group of metricIndexSections(index.value, hidden.value, true).flatMap(section => section.groups)) {
     const groupHit = searchKey(group.label).includes(q) || searchKey(group.answer ?? '').includes(q)
     for (const link of group.links) {
       if (linkMatches(link, q)) direct.push({ link, group: group.label })

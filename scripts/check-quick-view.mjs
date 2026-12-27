@@ -14,6 +14,7 @@ import { chromium } from 'playwright'
 //     不比圖表卡高、軸名不黏在一起
 //   - 現金股利（2026-12-21，使用者選甲一、取代）：預設第五張，七列的數字清單、不比圖表卡高；現金殖利率的圖不在預設、照樣能釘；
 //     320 寬灰字放不下時換到數字下面，不截字
+//   - 全國房市（2026-12-28）：只有建材營造公司加得到、畫得出來；換到別的類股卡片、側欄與彈窗都沒有它，釘選留著，換回來還在
 // 用法：先開伺服器（正式建置：PORT=3100 node --env-file=.env .output/server/index.mjs），
 //   BASE=http://localhost:3100 node scripts/check-quick-view.mjs
 const baseUrl = process.env.BASE ?? 'http://localhost:3000'
@@ -292,6 +293,38 @@ for (const width of [375, 1440]) {
   expect('2412', '320 寬現金股利卡沒有截字', cut.length === 0, cut.join(' | '))
   const rows = await card.locator('.fact-list__item').evaluateAll(items => items.map(item => Math.round(item.getBoundingClientRect().height)))
   expect('2412', '320 寬現金股利卡七列一樣高', new Set(rows).size === 1, rows.join(','))
+  await context.close()
+}
+
+// 全國房市：2542 興富發（建材營造業）加得到，2330 看不到；站內換頁，釘選留在記憶體
+{
+  console.log('\n== 全國房市 2542 → 2330 → 2542')
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const page = await context.newPage()
+  await page.goto(`${baseUrl}/stock/2542`, { waitUntil: 'networkidle' })
+  await pinOnly(page, ['ROE', '全國房市', '每股盈餘'])
+  const card = cardOf(page, '全國房市')
+  expect('2542', '全國房市畫得出來', await waitFor(() => hasChart(card)))
+  expect('2542', '標題後面是近 12 個月的棟數，圖底下寫明是全國的數字', /[\d.]+萬棟（年[增減] [\d.]+%）/.test(await card.innerText()) && (await card.innerText()).includes('全國的數字，不是興富發的'))
+  const sidebar = page.locator('.app-nav-rail').getByRole('link', { name: exact('全國房市') })
+  expect('2542', '側欄有全國房市', (await sidebar.count()) === 1)
+  const goTo = async code => { await page.evaluate(path => window.useNuxtApp().$router.push(path), `/stock/${code}`); await page.waitForURL(`**/stock/${code}`); await page.waitForLoadState('networkidle') }
+  await goTo('2330')
+  expect('2330', '別的類股沒有這張卡片，其他兩張照舊', await waitFor(async () => (await cardOf(page, 'ROE').count()) === 1 && (await cardOf(page, '每股盈餘').count()) === 1 && (await card.count()) === 0))
+  expect('2330', '側欄也沒有', (await sidebar.count()) === 0)
+  await page.getByRole('button', { name: '加入指標' }).click()
+  const dialog = page.getByRole('dialog', { name: '加入指標' })
+  await dialog.getByRole('textbox', { name: '搜尋指標名稱' }).fill('全國房市')
+  expect('2330', '彈窗搜不到', await waitFor(() => dialog.getByText('沒有符合的指標').isVisible(), 10000))
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'hidden' })
+  // 中間隔著看不到的那一支，上移照樣按一下就換
+  await page.getByRole('button', { name: '編輯自選指標' }).click()
+  await page.locator('.stock-quick-view-page__table').getByText('每股盈餘', { exact: true }).click()
+  await page.getByRole('button', { name: '把「每股盈餘」上移' }).click()
+  expect('2330', '上移按一下就換到前面', (await page.locator('.stock-quick-view-page__grid h3 a').first().textContent())?.trim() === '每股盈餘')
+  await goTo('2542')
+  expect('2542', '換回來，全國房市還在', await waitFor(() => hasChart(card)))
   await context.close()
 }
 

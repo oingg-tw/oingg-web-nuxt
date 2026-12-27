@@ -52,6 +52,8 @@ export interface StockNavNode {
   // 只有打字搜尋才出現（個股輪廓，2026-12-23，使用者：「個股輪廓要藏起來喔，只有打字搜索才會出現」）：指標總覽的清單、速覽的「加入指標」
   // 與手機底部的前後頁都不列；頁面照舊，釘了的人照樣在側欄與速覽看到。篩選的挑選器是 PICKER_SEARCH_ONLY_METRICS
   searchOnly?: true
+  // 只有這個類股的公司才列（全國房市只給建材營造業）：指標總覽與速覽的「加入指標」都讀 metricIndexFor；別的公司的速覽不畫那張卡片，釘選留著
+  sector?: string
 }
 
 // 釘選用的代號：卡片寫了 slug 就用它，否則從 `to` 推（見 METRIC_INDEX_BY_SLUG）
@@ -85,6 +87,7 @@ export const STOCK_NAV_ITEMS: StockNavNode[] = [
 //   2. 每一組先放新手最常查的那一支（現金殖利率、ROE、毛利率、每股盈餘、每股淨值、負債比率），再放把它拆開看的頁，每股金額的細項最後；
 //      損益表那條每股的鏈（營收 → 營業成本 → 毛利 → 營業費用 → 營業利益）內部仍照報表由上往下。關係頁照舊排第一的只剩財報三率、
 //      現金循環：它們本身就是那一組的總覽；杜邦排在 ROE 後面、償債能力比率排在負債比率後面
+const CONSTRUCTION_SECTOR = '14'
 export const STOCK_METRIC_INDEX: StockNavNode[] = [
   // 公司（2026-11-08，使用者：「這個卡片要跟指標一樣 可以自選」）：基本資料不是指標，但在指標速覽是一張可以自選的表格卡片，所以進目錄、
   // 能釘，側邊欄也就從自選指標進得去。排第一組：先知道這是什麼公司（設計頁 https://claude.ai/artifact/56HsmA1SowvPxnZ4vJzha4）
@@ -113,7 +116,9 @@ export const STOCK_METRIC_INDEX: StockNavNode[] = [
       // 新聞從 2026-11 才開始收，同新聞頁的答句
       { label: '近期新聞', to: code => `/stock/${code}/news`, hook: '最近的新聞標題與來源，點了到原網站看全文', brief: '最近的新聞標題與來源' },
       // 重大訊息（2026-11-21）：上市與上櫃公司的每日重大訊息，原文照錄
-      { label: '重大訊息', to: code => `/stock/${code}/announcements`, hook: '公司自己發布的重大公告，點開看全文' }
+      { label: '重大訊息', to: code => `/stock/${code}/announcements`, hook: '公司自己發布的重大公告，點開看全文' },
+      // 全國房市（2026-12-28）：沒有自己的頁，連到安盈總經的房市頁；88 家建材營造公司都有（使用者 12-26 選的）
+      { label: '全國房市', slug: 'housing-market', sector: CONSTRUCTION_SECTOR, to: () => macroPagePath('housing'), hook: '全國一年賣了幾棟房子、核准蓋多少住宅，不是這家公司的數字', brief: '全國賣了幾棟、核准蓋多少' }
     ]
   },
   // 交易（2026-11-24，使用者 11-23 選的信用交易與三大法人買賣超）：看的是誰在買賣這檔股票，不是公司自己的數字，所以自成一組、排在公司後面
@@ -496,6 +501,10 @@ export function stockPageSequence(code: string, path: string, hidden: ReadonlySe
   const index = pages.findIndex(page => page.to === path)
   return { current: pages[index] ?? null, ...pageNeighbours(pages, index) }
 }
+
+// 這家公司看得到的目錄：別的類股專用的那幾項拿掉。它們不是「這家公司沒有的指標」，所以不進指標總覽「沒有的 N 項」
+export const metricIndexFor = (sectorCode: string | null | undefined): StockNavNode[] =>
+  STOCK_METRIC_INDEX.map(group => (group.children?.some(link => link.sector) ? { ...group, children: group.children.filter(link => !link.sector || link.sector === sectorCode) } : group))
 
 // 指標總覽的版面（2026-11-29）：藏掉這家公司用不到的（hidden），空掉的組與類整個不畫；相鄰、section 相同的母項併成一類。
 // id 用母項原本的位置，藏掉一組也不會讓後面的錨點換號

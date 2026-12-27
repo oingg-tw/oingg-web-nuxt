@@ -35,14 +35,14 @@ const note = computed(() => (sequence.value.current?.section ? `指標總覽・$
 
 // 自選指標可以拖曳排序（StockPageNavList 的 sortableItems），順序就是 pinnedSlugs，同步進帳號（useStockPinnedMetricsSync）。
 // 那一段不寫小標題、只畫分隔線，同 ETF 與類股的面向（2026-11-30，使用者：「Sidebar自選指標的四個字現在似乎略顯多餘」）
-const pinnedNodes = useStockPinnedMetricNodes()
+const pinnedNodes = useStockPinnedMetricNodes(() => profile.value?.sectorCode)
 const { pinnedSlugs } = useStockPinnedMetrics()
 function reorderPinned(oldIndex: number, newIndex: number) {
-  // 清單上看得到的才參與排序；存了但已下架的 slug（pinnedNodes 濾掉的）原樣留在後面
-  const visible = pinnedSlugs.value.filter(slug => METRIC_INDEX_BY_SLUG.has(slug))
+  // 清單上看得到的才參與排序；存了但這裡沒列的 slug（已下架的、別的類股專用的，pinnedNodes 濾掉的）原樣留在後面
+  const visible = pinnedNodes.value.map(navSlug)
   const [moved] = visible.splice(oldIndex, 1)
   visible.splice(newIndex, 0, moved!)
-  pinnedSlugs.value = [...visible, ...pinnedSlugs.value.filter(slug => !METRIC_INDEX_BY_SLUG.has(slug))]
+  pinnedSlugs.value = [...visible, ...pinnedSlugs.value.filter(slug => !visible.includes(slug))]
 }
 </script>
 

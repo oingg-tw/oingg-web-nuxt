@@ -3,8 +3,9 @@
 // 版面的 metricIndexSections、上市櫃別的 marketHiddenSlugs 與手機底部條照它走的前後頁 stockPageSequence（app/utils/stock-page-nav.ts）。Run: node scripts/check-metric-index.mjs（pnpm selfcheck 會跑）
 import assert from 'node:assert/strict'
 import { APPLICABILITY_PROBES, METRIC_PAGES, findMetricPage, hasPinnableChart, metricPageSlug, notApplicableSlugs } from '../shared/utils/metric-pages.ts'
+import { macroPagePath } from '../shared/utils/macro-pages.ts'
 import { searchKey } from '../app/utils/search-text.ts'
-import { METRIC_INDEX_BY_SLUG, STOCK_METRIC_INDEX, catalogPageSlugs, marketHiddenSlugs, matchesStockNavKeyword, metricIndexSections, navSlug, pageNeighbours, stockPageSequence } from '../app/utils/stock-page-nav.ts'
+import { METRIC_INDEX_BY_SLUG, STOCK_METRIC_INDEX, catalogPageSlugs, marketHiddenSlugs, matchesStockNavKeyword, metricIndexFor, metricIndexSections, navSlug, pageNeighbours, stockPageSequence } from '../app/utils/stock-page-nav.ts'
 
 const slugOf = navSlug
 const indexSlugs = new Set(STOCK_METRIC_INDEX.flatMap(group => group.children.map(slugOf)))
@@ -60,6 +61,12 @@ const statements = STOCK_METRIC_INDEX.find(group => group.label === '原始財�
 assert.equal(metricIndexSections(STOCK_METRIC_INDEX, new Set(statements.children.map(slugOf))).length, 5)
 assert.equal(sections[2].id, `stock-metric-section-${STOCK_METRIC_INDEX.findIndex(group => group.label === '資本報酬')}`)
 
+// 全國房市只給建材營造業（2026-12-28）：別的公司、還不知道類股的時候，目錄裡沒有它，其他每一項照舊；它沒有自己的頁，頁序不走
+const slugsFor = sector => metricIndexFor(sector).flatMap(group => group.children.map(slugOf))
+assert.ok(slugsFor('14').includes('housing-market'))
+for (const sector of ['24', null, undefined]) assert.deepEqual(slugsFor(sector), [...indexSlugs].filter(slug => slug !== 'housing-market'))
+assert.ok(hasPinnableChart('housing-market'))
+
 // 手機版一次看一類：每一類有自己的網址代號（?section=），每一項的說明一行放得下（375 寬、右邊放 ＋ 的時候 19 個全形字；360 寬 18 個）
 assert.deepEqual(sections.map(section => section.slug), ['company', 'price', 'profit', 'cash', 'balance', 'statements'])
 const lineWidth = text => [...text].reduce((sum, char) => sum + (/[ -~]/.test(char) ? 0.55 : 1), 0)
@@ -112,7 +119,7 @@ assert.deepEqual(pageNeighbours([{ label: '甲', to: '/a' }, { label: '乙', to:
 assert.deepEqual(pageNeighbours([{ label: '甲', to: '/a' }, { label: '乙', to: '/b' }], 1), { prev: { label: '甲', to: '/a' }, next: null })
 
 // 搜尋：篩選與個股輪廓上看到的名稱、型錄的俗稱都找得到那一格連去的頁；找不到的回空的（2026-12-24）
-Object.assign(globalThis, { findMetricPage, searchKey, metricPageSlug })
+Object.assign(globalThis, { findMetricPage, searchKey, metricPageSlug, macroPagePath })
 const texts = {
   compositeShareIssuance1y: { name: '近 1 年 綜合股份發行' },
   nonManagerialEmployeeSalaryMean: { name: '非主管全時員工薪資平均數' },
