@@ -126,7 +126,7 @@ const option = computed(() => ({
   yAxis: [
     { type: 'value', gridIndex: 0, scale: true, splitNumber: 4 },
     // 上面那格不是股價時兩格都是量，刻度用同一種（都不從 0），起伏才能互相比
-    { type: 'value', gridIndex: 1, scale: !!props.top, splitNumber: props.top ? 2 : 3, ...(props.percentile ? { min: 0, max: 100, interval: 50 } : bounds.value) }
+    { type: 'value', gridIndex: 1, scale: !!props.top, splitNumber: 3, ...(props.percentile ? { min: 0, max: 100, interval: 50 } : bounds.value) }
   ],
   series: [
     { name: topName.value, type: 'line', symbol: 'none', data: props.close, lineStyle: { width: 2.5, color: closeColor.value }, itemStyle: { color: closeColor.value } },
