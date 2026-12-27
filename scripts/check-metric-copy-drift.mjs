@@ -74,8 +74,8 @@ if (!response.ok) {
 // 換成篩選器用的那組鍵（同網站）
 const catalog = metricsCatalogFromBusiness(await response.json())
 const byCode = new Map()
-for (const category of catalog.entries ?? []) {
-  for (const metric of category.metrics ?? []) byCode.set(metric.key, metric)
+for (const category of catalog.categories) {
+  for (const metric of category.metrics) byCode.set(metric.key, metric)
 }
 
 const drifted = []
@@ -118,9 +118,10 @@ if (holes.length) {
 }
 
 // 頁名（2026-10-11 生態系詞彙表）：頁面就是那支指標本身時，頁名一律等於型錄（數據中台）的 `name`；只有「同一支指標、不同頁面」
-// （設了 valueTopic）可以有自己的頁名。有後綴的指標（近 3 年／近 5 年 現金流量股利保障倍數）頁名是「後綴 名稱」，同篩選器的 metricDisplayName
+// （設了 valueTopic）可以有自己的頁名。後綴是回看期間的（近 1 年、近 8 季）頁面把它寫成期別、不寫進頁名（StockMetricDetailPage 的 windowLabel），
+// 其他後綴的頁名是「後綴 名稱」，同篩選器的 metricDisplayName
 // ponytail: topic 仍寫在 metric-pages.ts（SSR 標題、側欄、sitemap 都同步讀它），這裡只擋漂移；要完全不存一份得把頁名改成執行期讀型錄。
-const displayNameOf = metric => (metric.nameSuffix ? `${metric.nameSuffix} ${metric.name}` : metric.name)
+const displayNameOf = metric => (metric.nameSuffix && !metric.nameSuffix.startsWith('近') ? `${metric.nameSuffix} ${metric.name}` : metric.name)
 const renamed = pages.filter(page => page.ownName && page.topic && byCode.get(page.metricCode) && displayNameOf(byCode.get(page.metricCode)) !== page.topic)
 if (renamed.length) {
   console.log(`\n⚠ ${renamed.length} 頁的頁名與 /metrics name 不一致：`)
