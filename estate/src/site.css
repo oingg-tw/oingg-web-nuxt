@@ -87,8 +87,9 @@ a { color: var(--accent) }
 .more-of { font-weight: 600; font-size: .9375rem }
 .edit { grid-column: 1 / 3; display: flex; align-items: center; gap: 8px; min-height: 50px; padding-left: max(16px, env(safe-area-inset-left, 0px)) }
 .edit .seg { flex: 1 }
+.edit .seg:not(:only-child) { display: grid; grid: auto / auto-flow 1fr; min-width: max-content } /* 選項一樣寬、字不折，放不下時由旁邊的連結在頓號折 */
 .edit .seg label { min-height: 44px; padding: 0 4px; font-size: .9375rem; line-height: 1.2 }
-.edit .brief { flex: none; min-height: 44px; padding: 0 0 0 4px; border: 0; background: none; color: var(--accent); font-size: .875rem }
+.edit .brief { min-height: 44px; padding: 0 0 0 4px; border: 0; background: none; color: var(--accent); font-size: .875rem; line-height: 1.3; text-align: left; word-break: keep-all }
 .spot { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-top: 4px; touch-action: pan-y }
 .spot header { display: flex; align-items: center; min-height: 48px }
 .spot h2 { min-width: 0; margin: 0 8px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.125rem; outline: none }
@@ -166,7 +167,7 @@ dl { margin: 0; display: grid; grid-template-columns: auto 1fr; font-variant-num
 dt, dd { margin: 0; padding-block: 9px; border-bottom: 1px solid var(--line) }
 dt { color: var(--fg2); padding-right: 16px }
 dd { text-align: right; font-weight: 600 }
-dd small { display: block; font-weight: 400; color: var(--fg3); font-size: .8125rem }
+dd small { display: block; font-weight: 400; color: var(--fg3); font-size: .8125rem; word-break: keep-all; overflow-wrap: anywhere }
 .say { margin: 0; padding-block: 12px }
 figure { margin: 14px 0 0 }
 figcaption { font-size: .875rem; color: var(--fg2) }

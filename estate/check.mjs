@@ -24,7 +24,7 @@ if (!BASE) {
 
 /* 每一頁第一次打開時符合的地方 */
 const want = {
-  home: t => !t.w && t.e[0] >= 10 && one(t.e[1] * 30 / (t.i / 10)) <= 20 && t.n >= t.a[0] * .9995,
+  home: t => t.e[0] >= 10 && one(t.e[1] * 30 / (t.i / 10)) <= 20 && t.n >= t.a[0] * .9995,
   'buy-day': t => t.b[0] >= 30 && t.b[4] >= 20 && t.h[0] >= 10 && t.h[2] <= 1200,
   'buy-month': t => t.e[0] >= 10 && t.e[3] >= 10 && one(t.e[4] * 20 * 12 / Math.round(t.e[1] * 20) / 100) >= 3 && t.e[1] * 20 <= 800 && t.e[4] * 20 >= 10000,
   'rent-day': t => t.b[0] >= 10 && t.b[4] >= 20 && t.y[0] >= 10 && t.y[1] <= 30000,
@@ -34,9 +34,10 @@ const want = {
 if (existsSync(at('data/in/map.json'))) {
   const csv = f => read(`data/in/${f}.csv`).trim().split(/\r?\n/).slice(1).map(l => l.split(',')), raw = new Map(JSON.parse(read('data/in/map.json')).towns.map(t => [t.c + t.t, t]))
   const rent = new Map(csv('rent-12m').map(r => [n(r[0] + r[1]) + r[2], r])), rooms = new Map(csv('rent-rooms-12m').map(r => [n(r[0] + r[1]) + r[2] + r[3], r])), whole = new Map(csv('rent-house-36m').map(r => [n(r[0] + r[1]), r]))
+  for (const [f, c, d, type, q] of csv('rent-one-address')) { const [m, k, i] = { 'rent-12m': [rent, type, 8], 'rent-rooms-12m': [rooms, type + q, 4], 'rent-house-36m': [whole, '', 2] }[f]; m.get(n(c + d) + k)[i] = -1 } // 集中在同一棟的不列
   const inns = new Map(); { let c, span; for (const line of read('data/in/occupancy-2025.txt').split(/\r?\n/)) { const h = line.match(/^\f?\s*(\S+)\s+各鄉鎮民宿\s+營運報表/); if (h) { c = n(h[1]); continue } if (/各縣市民宿營運報表/.test(line)) c = null; const p = line.match(/資料期間：\s*\d+\s*年\s*(\d+)\s*月\s*至\s*\d+\s*年\s*(\d+)\s*月/); if (p) span = `${p[1]}-${p[2]}`; const r = line.match(/^\f?\s*[\d.]+%\s+(\S+)\s+([\d,]+)\s+([\d,]+)\s+([\d.]+)%\s+[\d,]+\s+([\d,]+)\s+([\d,]+)/); if (r && c && span === '1-12') inns.set(c + n(r[1]), r) } }
   for (const t of towns) {
-    const m = raw.get(t.c + t.t), k = t.w ? t.c + t.c : t.c + t.t
+    const m = raw.get(t.c + t.t), k = t.c + t.t
     assert.deepEqual([t.n, ...t.a, t.i], [m.n, m.n5, m.y, m.m, m.o, m.i], t.t)
     for (const [a, b, name] of [['e', 'e', '電梯大樓'], ['p', 'p', '公寓'], ['h', 't', '透天']]) {
       const h = m.h?.[b], r = rent.get(k + name); assert.deepEqual(t[a], [...h?.[0] >= 10 ? [h[0], h[2], h[4]] : [h?.[0] ?? 0, 0, 0], ...+r?.[8] >= 10 ? [+r[8], +r[10], +r[9]] : [+(r?.[8] ?? 0), 0, 0]], t.t + name)
@@ -44,6 +45,7 @@ if (existsSync(at('data/in/map.json'))) {
     }
     const y = whole.get(k); assert.deepEqual(t.y, +y?.[2] >= 10 ? [+y[2], +y[3]] : [+(y?.[2] ?? 0)])
     const s = inns.get(t.c + t.t); if (t.b[0] >= 10 && num(s?.[2] ?? 0)) assert.deepEqual(t.b.slice(2), [+s[4], num(s[5]), Math.round(num(s[6]) / (num(s[2]) / 365) / 1e3) / 10], t.t); else assert.equal(t.b.length, 2, t.t)
+    if (t.o) assert.ok(t.o.every(x => x <= t.b[0]) && t.o.reduce((a, x) => a + x) >= t.b[0], t.t + '的土地') // 每一家至少算進一種
   }
   console.log('towns.json 跟原始檔一樣，不到 10 家、10 筆的都沒有數字')
 }
@@ -124,7 +126,7 @@ const PHONE = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile:
     for (let i = 0; i < n; i++) { const t = p.locator('.tile[aria-pressed]').nth(i); await t.click(); await p.waitForTimeout(30); assert.equal(await t.getAttribute('aria-pressed'), 'true'); assert.equal(await p.locator('.tile[aria-pressed=true]').count(), 1); assert.equal(await p.locator('.edit :is(.seg, input[type=range])').count(), 1); assert.equal(await count(p), hits, '只是點開不能改結果'); assert.ok(await map(p) >= least) }
     await done(p)
   }
-  const p = await open('home', PHONE), pop = t => one((t.n / t.a[0] - 1) * 100), years = t => !t.w && t.e[0] >= 10 ? one(t.e[1] * 30 / (t.i / 10)) : null
+  const p = await open('home', PHONE), pop = t => one((t.n / t.a[0] - 1) * 100), years = t => t.e[0] >= 10 ? one(t.e[1] * 30 / (t.i / 10)) : null
   await p.locator('#t-years').click(); await drag(p, 15); assert.equal(await text(p, '#t-years b'), '15 年以內'); assert.equal(await count(p), towns.filter(t => years(t) !== null && years(t) <= 15 && pop(t) >= 0).length)
   await drag(p, 'loose'); assert.equal(await text(p, '#t-years b'), '不限'); assert.equal(await count(p), towns.filter(t => pop(t) >= 0).length); await p.locator('#t-pop').click(); await drag(p, 'loose'); assert.equal(await count(p), towns.length) // 全部不限就是全部符合
   await drag(p, 0); await p.locator('#t-years').click(); await drag(p, 20); const all = towns.filter(want.home), town = all.filter(t => t.c === '桃園市')
@@ -142,7 +144,7 @@ const PHONE = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile:
   await p.setViewportSize({ width: 750, height: 330 }); await p.waitForTimeout(100); assert.ok(await p.evaluate(() => { const m = document.querySelector('.map').getBoundingClientRect(), s = document.querySelector('.spot').getBoundingClientRect(); return s.left >= m.right - 1 && m.height > 270 && document.documentElement.scrollHeight <= innerHeight })); await done(p) }
 console.log('手機：地圖佔六成五以上，點條件、放大、換地方、返回鍵都對')
 // 8. 無障礙與窄螢幕：每一頁、每個分頁、手機的每個畫面
-const TWO = ['home', 'rent-month']
+const TWO = ['home', 'rent-month'], folded = p => p.evaluate(() => [...document.querySelectorAll('.edit label')].filter(l => { const r = document.createRange(); r.selectNode(l.lastChild); return r.getClientRects().length > 1 }).map(l => l.textContent)) // 選項的字折成兩行的
 for (const [name, o, ways = Object.keys(want)] of [['桌機淺色', {}], ['桌機深色', { colorScheme: 'dark' }, TWO], ['手機', PHONE], ['手機深色', { ...PHONE, colorScheme: 'dark' }, TWO], ['320 寬', { ...PHONE, viewport: { width: 320, height: 568 } }, TWO], ['手機橫放', { ...PHONE, viewport: { width: 750, height: 330 } }, TWO]]) for (const way of ways) {
   const p = await open(way, o), look = async (at) => {
     const r = await new AxeBuilder({ page: p }).analyze(); assert.deepEqual(r.violations.map(v => `${v.id} ${v.nodes[0].target} ${v.nodes[0].failureSummary.slice(0, 160)}`), [], `${name} ${way} ${at}`)
@@ -150,6 +152,7 @@ for (const [name, o, ways = Object.keys(want)] of [['桌機淺色', {}], ['桌�
   }
   await look('打開')
   if (o.viewport) {
+    for (const t of await p.locator('.tile[aria-pressed]').all()) { await t.click(); await p.waitForTimeout(30); assert.deepEqual(await folded(p), [], `${name} ${way} 選項折行`) } await p.locator('.tile[aria-pressed]').first().click()
     await p.locator('.legend a').click(); await p.waitForTimeout(250); await look('來源'); await p.goBack(); if (way !== 'home') { await p.locator('.brief').click(); await p.waitForTimeout(250); await look('規定'); await p.goBack() }
     await p.locator('.tile[aria-pressed]').last().click(); await p.waitForTimeout(350); await look('拉桿'); await p.locator('.go').click(); await p.waitForTimeout(250); await look('清單'); await p.locator('tbody button').first().click(); await p.waitForTimeout(400); await look('一個地方'); await p.locator('.more-of').click(); await p.waitForTimeout(250)
   }

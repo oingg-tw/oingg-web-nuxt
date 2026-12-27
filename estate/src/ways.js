@@ -3,20 +3,22 @@
 export const fmt = (v) => v.toFixed(1).replace('-', '−'), int = (v) => Math.round(v).toLocaleString('en-US')
 const one = (v) => Math.round(v * 10) / 10, two = (v) => Math.round(v * 100) / 100 // 比的數字跟畫面上寫的一樣，才不會寫著 3.0 卻不算 3 以上
 export const FEW = 10 // 不到 10 家或 10 筆的當作沒有資料
-export const TYPES = { e: '電梯大樓', p: '公寓', h: '透天' }, ROOMS = { r: '雅房', g: '套房' }
+export const TYPES = { e: '電梯大樓', p: '公寓', h: '透天' }, ROOMS = { r: '雅房', g: '套房' }, LANDS = ['非都市土地', '國家公園', '休閒農業區', '國家風景區', '其他']
 // live 是自己住的房子，flat 是買來月租的房子，sub 是二房東租來分租的房子（n 是房數）
 export const state = { way: 'home', live: { type: 'e', size: 30 }, flat: { type: 'e', size: 20 }, sub: { type: 'p', n: 3, as: 'r' }, tab: 'area', sel: '', typed: {}, ticked: {},
   on: { home: { years: 20, pop: 0 }, 'buy-day': { rev: 20, price: 1200, cnt: 30 }, 'buy-month': { yield: 3, cost: 800, rent: 10000 }, 'rent-day': { rev: 20, house: 30000, cnt: 10 }, 'rent-month': { times: 1.2, floor: 40000, room: 5000 } } }
 
 /* ---------- 一區的數字（data/towns.json，data/make.mjs 算的） ----------
    e、p、h 大樓、公寓、透天 [成交筆數, 每坪, 總價, 租約份數, 每坪月租, 整戶月租]；k 各類每坪單價的第 25、75 百分位
-   n 人口、a [五年前的人口, 0～14 歲, 30～39 歲, 65 歲以上]、i 所得中位數（千元）；w 只有整個市的行情（新竹市、嘉義市）
-   b 民宿 [家, 間, 住用率%, 每晚, 一間房一年收]；s 獨立套房、g 分租套房、r 雅房 [份數, 月租]；q 整戶依房數（2、3、4 房以上）[份數, 月租]
-   y 透天整棟近三年 [份數, 月租]；z 透天依土地 [非都市, 都市] */
+   n 人口、a [五年前的人口, 0～14 歲, 30～39 歲, 65 歲以上]、i 所得中位數（千元）
+   b 民宿 [家, 間, 住用率%, 每晚, 一間房一年收]、o 民宿在哪種土地（LANDS 的順序，家，一家可以同時在好幾種）；s 獨立套房、g 分租套房、r 雅房 [份數, 月租]；q 整戶依房數（2、3、4 房以上）[份數, 月租]
+   y 透天整棟近三年 [份數, 月租]；z 透天依土地 [非都市, 都市]。份數 -1 是很多都在同一棟，不當行情 */
 export const tall = () => state.live.type === 'h' // 透天的單價含土地，看總價
-export const deal = (t) => { const k = t[state.live.type]; return !t.w && k[0] >= FEW ? k : null } // 整個市的行情跟一個區的所得對不起來，當作沒有
+export const deal = (t) => { const k = t[state.live.type]; return k[0] >= FEW ? k : null }
 const share = (i) => (t) => one(t.a[i] / t.n * 100)
 export const inn = (t) => t.b[0] >= FEW && t.b.length > 2 ? t.b : null
+// 各區是用門牌坐標分的，新大樓的門牌還沒有坐標
+export const newer = (t, type) => t.c === '新竹市' && type === 'e' ? '<br>2024 年以後的新大樓多半沒算進來' : ''
 const enough = (a) => a && a[0] >= FEW ? a[1] : null
 export const whole = () => state.flat.type === 'h' // 透天看整棟，大樓、公寓看每坪乘坪數
 export const unit = () => whole() ? '透天' : `${state.flat.size} 坪`
@@ -69,7 +71,7 @@ const INN = {
 }
 const { rev, ...inns } = INN, wan = (v) => `${int(v)} 萬元以下`
 const age = (i, name, range, max) => ({ name: () => `${name}的人`, short: name, unit: '%', col: () => `${name}<br>（%）`, get: share(i), max, range, text: (v) => `占 ${v}% ${max ? '以下' : '以上'}`, cell: fmt })
-const kinds = Object.entries(TYPES), sizes = (list) => list.map((n) => [n, `${n} 坪`]), few = (what) => (n) => `另外 ${n} 個地方的${what}太少，沒拿來比`
+const kinds = Object.entries(TYPES), sizes = (list) => list.map((n) => [n, `${n} 坪`]), few = (what) => (n) => `另外 ${n} 個地方的${what}，沒拿來比`
 const AIRBNB = '想放上 Airbnb，選哪裡的房子？'
 export const WAYS = {
   home: {
@@ -95,7 +97,7 @@ export const WAYS = {
     path: '/airbnb', h1: AIRBNB, title: '買房子放 Airbnb 日租，選哪裡？｜安盈選房',
     desc: '日租要登記民宿，公寓大廈的一戶不能登記，所以這裡比透天。看各鄉鎮市區的民宿一間房一年收多少、住滿幾晚，還有透天總價，再算要住滿幾晚才打平。',
     brief: '要登記、自己經營', rule: '要登記民宿：本人實際使用、自己經營，一人一家。公寓大廈的一戶不能登記，這裡比透天。',
-    few: few('民宿或透天成交'), law: ['沒登記會怎樣？', 'day', 'now', 'minsu'],
+    few: few('民宿或透天成交太少'), law: ['沒登記會怎樣？', 'day', 'now', 'minsu'],
     conds: { rev, price: { name: () => '透天總價', unit: '萬', col: () => '透天<br>總價<br>（萬元）', get: price, max: true, range: [300, 3000, 50], text: wan, cell: int }, ...inns },
     fields: ['price', 'down', 'rate', 'years', 'fit', 'rooms', 'adr', 'cost', 'fix'],
     visit: { head: '看房子時確認', groups: [['', ['self', 'land', 'use', 'flat', 'stairs', 'size', 'safe']]], end: MINSU }
@@ -104,7 +106,7 @@ export const WAYS = {
     path: '/airbnb/buy-month', h1: AIRBNB, title: '買房子放 Airbnb 月租，選哪裡？｜安盈選房',
     desc: '租給要長住的人，哪裡的租金占房價比較高？看各鄉鎮市區的月租、總價和成交，再算月租收多少才打平。',
     brief: '只租給長住的人', rule: '租給要長住的人，每次簽 30 天以上。租給旅客，按月訂房也可能被當成沒登記的旅館。',
-    few: few('成交或租約'), law: ['被當成沒登記的旅館會怎樣？', 'page', 'day', 'now'],
+    few: few('成交或租約太少'), law: ['被當成沒登記的旅館會怎樣？', 'page', 'day', 'now'],
     pick: () => [
       { id: 'type', name: '房子', list: kinds, now: state.flat.type, set: kind },
       ...(whole() ? [] : [{ id: 'size', name: '坪數', list: sizes([10, 15, 20, 30, 40]), now: state.flat.size, set: (v) => { state.flat.size = +v } }])
@@ -122,7 +124,7 @@ export const WAYS = {
     path: '/airbnb/rent-day', h1: AIRBNB, title: '當二房東做 Airbnb 日租，選哪裡？｜安盈選房',
     desc: '跟房東租整棟透天、登記民宿來日租，哪裡收得回房租？看各鄉鎮市區的透天月租和民宿收入，再算要住滿幾晚才打平。',
     brief: '要登記、自己經營', rule: '要登記民宿：房東出同意書，本人實際使用、自己經營。公寓大廈的一戶不能登記，這裡比整棟透天。',
-    few: few('民宿或透天租約'), law: ['沒登記會怎樣？', 'day', 'now', 'minsu'],
+    few: few('民宿或透天租約太少'), law: ['沒登記會怎樣？', 'day', 'now', 'minsu'],
     conds: { rev, house: { name: () => '透天整棟月租', short: '整棟月租', unit: '元', col: () => '整棟<br>月租<br>（元）', get: house, max: true, range: [10000, 80000, 1000], text: (v) => `${int(v)} 元以下`, cell: int }, ...inns },
     fields: ['pay', 'years2', 'fit', 'rooms', 'adr', 'cost', 'fix'],
     visit: { head: '簽約之前確認', groups: [
@@ -132,8 +134,8 @@ export const WAYS = {
   'rent-month': {
     path: '/airbnb/rent-month', h1: AIRBNB, title: '當二房東做 Airbnb 月租，選哪裡？｜安盈選房',
     desc: '房東書面同意轉租，一間一間分租出去，收的是付的幾倍？看各鄉鎮市區的整戶月租和雅房、套房月租，再算每間收多少才打平。',
-    brief: '房東要書面同意', rule: '房東書面同意轉租，租給要長住的人，每次 30 天以上。租給旅客，按月訂房也可能被當成沒登記的旅館。長期當生意做，要開公司、領包租業許可。',
-    few: few('租約'), law: ['沒照規定會怎樣？', 'sub', 'page', 'day', 'now'],
+    brief: '只租長住、房東要同意', rule: '房東書面同意轉租，租給要長住的人，每次 30 天以上。租給旅客，按月訂房也可能被當成沒登記的旅館。長期當生意做，要開公司、領包租業許可。',
+    few: few('租約太少或集中在同一棟'), law: ['沒照規定會怎樣？', 'sub', 'page', 'day', 'now'],
     pick: () => [
       { id: 'type', name: '跟房東租', list: [kinds[1], kinds[0], kinds[2]], now: state.sub.type, set: (v) => { state.sub.type = v } },
       { id: 'n', name: '房數', list: [[2, '2 房'], [3, '3 房'], [4, '4 房以上']], now: state.sub.n, set: (v) => { state.sub.n = +v } },

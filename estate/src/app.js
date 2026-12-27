@@ -1,6 +1,6 @@
 // 畫面：地圖、條件與結果、選到的地方、試算。每一頁比什麼、規定怎麼寫都在 ways.js；數字是 data/make.mjs 算好的兩個 json。
 // 電腦：條件和清單在左邊，選到的地方浮在地圖上。手機：地圖佔滿，底下只有一排條件，清單、規定、細節點了才整頁打開
-import { CHECK, FEW, LAW, ROOMS, TYPES, WAYS, cost, deal, floor, fmt, house, inn, int, kind, layer, lines, loose, price, rent, room, state, tall, times, unit, whole } from './ways.js'
+import { CHECK, FEW, LANDS, LAW, ROOMS, TYPES, WAYS, cost, deal, floor, fmt, house, inn, int, kind, layer, lines, loose, newer, price, rent, room, state, tall, times, unit, whole } from './ways.js'
 const $ = (s, root = document) => root.querySelector(s), all = (s, root = document) => [...root.querySelectorAll(s)]
 state.way = document.body.dataset.way
 // 調過的條件、填過的數字、打過的勾：同一個分頁裡重新整理、換頁都還在，關掉就沒了。改了這幾樣的長相就換一個名字
@@ -180,7 +180,7 @@ function tune() {
   box.scrollLeft = left
   const x = l.find((i) => i.id === state.tile), edit = $('.edit')
   if (!x.list) { const i = range(x.id, 'e-range'), b = $(`#t-${x.id}`); i.addEventListener('input', () => { $('b', b).textContent = says(x.id); b.classList.toggle('off', !used(x.id)) }); return edit.replaceChildren(i) }
-  edit.innerHTML = `<div class="seg" role="radiogroup" aria-label="${x.name}">${x.list.map(([v, text]) => `<label><input type="radio" name="e-${x.id}" value="${v}"${String(v) === String(x.now) ? ' checked' : ''}>${text}</label>`).join('')}</div>${x.id === 'own' || x.id === 'mode' ? `<button type="button" class="brief">${W().brief} ›</button>` : ''}`
+  edit.innerHTML = `<div class="seg" role="radiogroup" aria-label="${x.name}">${x.list.map(([v, text]) => `<label><input type="radio" name="e-${x.id}" value="${v}"${String(v) === String(x.now) ? ' checked' : ''}>${text}</label>`).join('')}</div>${x.id === 'own' || x.id === 'mode' ? `<button type="button" class="brief">${W().brief} ›</button>` : ''}`
   for (const r of all('input', edit)) r.onchange = () => { x.set(r.value); focus('.edit :checked') }
   if ($('.brief')) $('.brief').onclick = () => enter('law')
 }
@@ -250,10 +250,9 @@ function card() {
 }
 function pane() { const p = $('.pane'), tab = W().fields ? state.tab : 'area'; p.scrollTop = 0; p.setAttribute('aria-label', TABS[tab]); ({ area: AREA[state.way], sum, visit })[tab](sel(), p) } // 自己住沒有分頁
 
-const row = (k, v, s) => `<dt>${k}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd>`
-const city = (t) => t.w ? `整個${t.c}・` : ''
-// 沒有數字的原因：一筆都沒有，或太少不列
-const lack = (n, what, span = '一年') => n ? `${span}只有 ${n} ${what}，太少不列` : `${span === '一年' ? '這一年' : span}沒有${what.slice(1)}`
+const row = (k, v, s) => `<dt>${k}</dt><dd>${v}${s ? `<small>${s.replaceAll(' ', '\u00a0')}</small>` : ''}</dd>` // 數字不跟單位分開，只在標點後面折
+// 沒有數字的原因：一筆都沒有、太少，或集中在同一棟
+const lack = (n, what, span = '一年') => n < 0 ? '很多是同一棟的租約，不列' : n ? `${span}只有 ${n} ${what}，太少不列` : `${span === '一年' ? '這一年' : span}沒有${what.slice(1)}`
 function minsu(t) {
   if (inn(t)) return ''
   const c = county.find((x) => x.c === t.c)
@@ -263,35 +262,35 @@ const income = (t) => { const b = inn(t); return b ? row('一間房一年收', `
 const AREA = {
   home(t, p) {
     const h = deal(t), k = t[state.live.type], q = t.k[state.live.type], { years, pop, kid, old } = W().conds, n = pop.get(t), what = tall() ? '透天總價' : `${TYPES[state.live.type]}每坪`
-    p.innerHTML = `<dl>${h ? row(what, `${tall() ? int(h[2]) : fmt(h[1])} 萬元`, `${tall() ? `每坪 ${fmt(h[1])} 萬元，含土地` : `一半落在 ${fmt(q[0])}～${fmt(q[1])} 萬元`}・${int(h[0])} 筆`) + row(years.name(), `${fmt(years.get(t))} 年`)
-      : row(what, '－', t.w && k[0] >= FEW ? `整個${t.c}是 ${tall() ? int(k[2]) : fmt(k[1])} 萬元，沒有分區的` : lack(k[0], '筆成交'))}${
+    p.innerHTML = `<dl>${h ? row(what, `${tall() ? int(h[2]) : fmt(h[1])} 萬元`, `${tall() ? `每坪 ${fmt(h[1])} 萬元，含土地` : `一半落在 ${fmt(q[0])}～${fmt(q[1])} 萬元`}・${int(h[0])} 筆${newer(t, state.live.type)}`) + row(years.name(), `${fmt(years.get(t))} 年`)
+      : row(what, '－', lack(k[0], '筆成交'))}${
       row('所得中位數', `${fmt(t.i / 10)} 萬元`, '2023 年，每個報稅戶')}${row('人口', `${int(t.n)} 人`, n ? `五年${n < 0 ? '減少' : '增加'} ${fmt(Math.abs(n))}%` : '跟五年前差不多')}${
       row('0～14 歲', `${fmt(kid.get(t))}%`)}${row('65 歲以上', `${fmt(old.get(t))}%`)}</dl>`
   },
   'buy-day'(t, p) {
     const [out, town] = t.z.map((z) => z[0] >= FEW && z)
-    p.innerHTML = minsu(t) + `<dl>${income(t)}${price(t) ? row('透天總價', `${int(price(t))} 萬元`, city(t) + (out && town ? `非都市土地 ${int(out[1])} 萬・${out[0]} 筆<br>都市土地 ${int(town[1])} 萬・${town[0]} 筆` : `一年成交 ${t.h[0]} 筆`)) : row('透天總價', '－', lack(t.h[0], '筆成交'))}</dl>` + months(t)
+    p.innerHTML = minsu(t) + `<dl>${income(t)}${price(t) ? row('透天總價', `${int(price(t))} 萬元`, out && town ? `非都市土地 ${int(out[1])} 萬・${out[0]} 筆<br>都市土地 ${int(town[1])} 萬・${town[0]} 筆` : `一年成交 ${t.h[0]} 筆`) : row('透天總價', '－', lack(t.h[0], '筆成交'))}</dl>` + months(t) + lands(t)
     if (t.h[3] >= FEW) swap(p, 'buy-month', '看月租', '透天整棟租出去', `一個月大約 ${int(t.h[5])} 元`, () => kind('h'))
     else if (rent(t)) swap(p, 'buy-month', '看月租', `${TYPES[state.flat.type]} ${state.flat.size} 坪`, `一個月大約 ${int(rent(t))} 元`)
   },
   'buy-month'(t, p) {
     const k = t[state.flat.type], a = cost(t), r = rent(t), y = W().conds.yield.get(t), per = !whole(), what = per ? `買 ${state.flat.size} 坪` : '透天總價'
-    p.innerHTML = `<dl>${r ? row(`${unit()}月租`, `${int(r)} 元`, `${city(t)}${per ? `每坪 ${int(k[4])} 元・` : ''}${int(k[3])} 份租約`) : row(`${unit()}月租`, '－', lack(k[3], '份租約'))}${
-      a ? row(what, `${int(a)} 萬元`, `${per ? `每坪 ${fmt(k[1])} 萬元・` : ''}成交 ${int(k[0])} 筆`) : row(what, '－', lack(k[0], '筆成交'))}${
+    p.innerHTML = `<dl>${r ? row(`${unit()}月租`, `${int(r)} 元`, `${per ? `每坪 ${int(k[4])} 元・` : ''}${int(k[3])} 份租約`) : row(`${unit()}月租`, '－', lack(k[3], '份租約'))}${
+      a ? row(what, `${int(a)} 萬元`, `${per ? `每坪 ${fmt(k[1])} 萬元・` : ''}成交 ${int(k[0])} 筆${newer(t, state.flat.type)}`) : row(what, '－', lack(k[0], '筆成交'))}${
       y ? row('一年租金占房價', `${fmt(y)}%`, `租滿 12 個月，還沒扣花費${per ? '' : '；買賣和出租的坪數不同，只能粗略看'}`) : ''}</dl>`
       + bars('不同房子，整間租一個月（元）', [['電梯大樓', t.e[3], t.e[5]], ['公寓', t.p[3], t.p[5]], ['透天', t.h[3], t.h[5]], ['獨立套房', ...t.s]])
     if (inn(t)) swap(p, 'buy-day', '看日租', '登記的民宿', `一間房一年收 ${fmt(t.b[4])} 萬元`)
   },
   'rent-day'(t, p) {
     const h = house(t), b = inn(t)
-    p.innerHTML = minsu(t) + `<dl>${income(t)}${h ? row('透天整棟月租', `${int(h)} 元`, `${city(t)}近三年 ${t.y[0]} 份租約`) : row('透天整棟月租', '－', lack(t.y[0], '份租約', '近三年'))}${
-      h && b ? row('4 間房一年收', `${int(b[4] * 4)} 萬元`, `是一年房租的 ${fmt(b[4] * 4e4 / (h * 12))} 倍，還沒扣花費`) : ''}</dl>` + months(t)
+    p.innerHTML = minsu(t) + `<dl>${income(t)}${h ? row('透天整棟月租', `${int(h)} 元`, `近三年 ${t.y[0]} 份租約`) : row('透天整棟月租', '－', lack(t.y[0], '份租約', '近三年'))}${
+      h && b ? row('4 間房一年收', `${int(b[4] * 4)} 萬元`, `是一年房租的 ${fmt(b[4] * 4e4 / (h * 12))} 倍，還沒扣花費`) : ''}</dl>` + months(t) + lands(t)
     if (times(t)) swap(p, 'rent-month', '看月租', `租 ${layer()}，分租 ${state.sub.n} 間${ROOMS[state.sub.as]}`, `收的是付的 ${fmt(times(t))} 倍`)
   },
   'rent-month'(t, p) {
     const f = floor(t), r = room(t), n = state.sub.n, as = ROOMS[state.sub.as]
-    p.innerHTML = `<dl>${f ? row(`租 ${layer()}`, `${int(f)} 元`, `${city(t)}${t.q[state.sub.type][n - 2][0]} 份租約`) : row(`租 ${layer()}`, '－', lack(t.q[state.sub.type][n - 2][0], '份租約'))}${
-      r ? row(`分租一間${as}`, `${int(r)} 元`, `${city(t)}${int(t[state.sub.as][0])} 份租約`) : row(`分租一間${as}`, '－', lack(t[state.sub.as][0], '份租約'))}${
+    p.innerHTML = `<dl>${f ? row(`租 ${layer()}`, `${int(f)} 元`, `${t.q[state.sub.type][n - 2][0]} 份租約`) : row(`租 ${layer()}`, '－', lack(t.q[state.sub.type][n - 2][0], '份租約'))}${
+      r ? row(`分租一間${as}`, `${int(r)} 元`, `${int(t[state.sub.as][0])} 份租約`) : row(`分租一間${as}`, '－', lack(t[state.sub.as][0], '份租約'))}${
       f && r ? row(`${n} 間都租出去`, `${int(n * r)} 元`, `是付給房東的 ${times(t).toFixed(2)} 倍，還沒扣花費`) : ''}</dl>`
       + bars('一間房租一個月（元）', [['雅房', ...t.r], ['分租套房', ...t.g], ['獨立套房', ...t.s]])
     if (inn(t)) swap(p, 'rent-day', '看日租', '登記的民宿', `一間房一年收 ${fmt(t.b[4])} 萬元`)
@@ -306,9 +305,10 @@ function months(t) {
   const hi = Math.max(...c.m), lo = Math.min(...c.m)
   return `<figure><figcaption>${c.c}的民宿，2025 年每個月住滿多少（%）</figcaption><div class="year" role="img" aria-label="${c.m.map((v, i) => `${i + 1} 月 ${Math.round(v)}%`).join('、')}">${c.m.map((v, i) => `<div>${v === hi || v === lo ? `<span>${Math.round(v)}</span>` : ''}<i style="height:${v / 40 * 52}px"></i><span>${i + 1}</span></div>`).join('')}</div></figure>`
 }
-function bars(title, list) {
+const lands = (t) => t.o?.slice(0, 4).some(Boolean) ? bars('登記的民宿在哪種土地（家，有的同時算兩種）', t.o.map((n, i) => [LANDS[i], n && FEW, n]), 1) : ''
+function bars(title, list, least = 2) {
   const l = list.filter((x) => x[1] >= FEW), m = Math.max(...l.map((x) => x[2]))
-  return l.length < 2 ? '' : `<figure><figcaption>${title}</figcaption><div class="kinds">${l.map(([n, , v]) => `<span>${n}</span><i style="width:${v / m * 100}%"></i><b>${int(v)}</b>`).join('')}</div></figure>`
+  return l.length < least ? '' : `<figure><figcaption>${title}</figcaption><div class="kinds">${l.map(([n, , v]) => `<span>${n}</span><i style="width:${v / m * 100}%"></i><b>${int(v)}</b>`).join('')}</div></figure>`
 }
 
 /* ---------- 算一算 ---------- */
