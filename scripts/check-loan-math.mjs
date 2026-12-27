@@ -1,6 +1,7 @@
 // 安盈選貸的試算（app/utils/loan-math.ts）。Run: node scripts/check-loan-math.mjs（pnpm selfcheck 會跑）
 import assert from 'node:assert/strict'
 import { annualCostRate, installments, monthlyPayment, monthsText, payoffPlan } from '../app/utils/loan-math.ts'
+import { amountAnswer, amountTable, cardAnswer, cardBandName, inCardBand, mineOf, rateAnswer, rateTable } from '../app/utils/loan-averages.ts'
 import { penaltyAnswer, penaltyRows, penaltyYears } from '../app/utils/loan-penalties.ts'
 
 assert.equal(Math.round(monthlyPayment(1e7, 2.6, 360)), 40034)
@@ -56,4 +57,33 @@ assert.deepEqual(penaltyRows(penalties).map(row => [row.bank, row.plan, row.note
 ])
 assert.equal(penaltyAnswer(penalties), '5 家銀行有寫比率：第一年收 1% 到 2%，最多的是 1%，滿 3 年就不收。這是 2025-09-30 的條款，以你的契約為準。')
 assert.equal(penaltyAnswer(null), '')
+
+// 跟別人比：2026-10 的真數字。房貸最年輕的一組叫 20～30 歲，跟 30 歲以下同一列；金額千元換成萬元
+const ages = (codes, rates) => codes.map((ageGroup, index) => ({ ageGroup, averageRatePct: rates[index] }))
+const statistics = {
+  balancesByAge: [
+    { loanType: 'mortgage', yearMonth: '2026-09', ageGroups: ages(['age_20_30', 'age_30_40', 'age_40_50', 'age_50_60', 'age_60_over'], [2.25, 2.25, 2.31, 2.36, 2.44]) },
+    { loanType: 'personal_loan', yearMonth: '2026-10', ageGroups: ages(['age_30_under', 'age_30_40', 'age_40_50', 'age_50_60', 'age_60_over'], [8.48, 6.98, 6.56, 6.27, null]) }
+  ],
+  balancePerBorrower: [
+    { loanType: 'mortgage', yearMonth: '2026-10', p25Amount: 1732, medianAmount: 4463, p75Amount: 8229 },
+    { loanType: 'student_loan', yearMonth: '2026-10', p25Amount: 79, medianAmount: 158, p75Amount: 274 },
+    { loanType: 'total', yearMonth: '2026-10', p25Amount: 389, medianAmount: 1493, p75Amount: 5970 }
+  ]
+}
+const rates = rateTable(statistics)
+assert.equal(rates.months, '房貸 2026-09，信貸 2026-10')
+assert.deepEqual([rates.rows[0], rates.rows[4]], [{ name: '30 歲以下', cells: [2.25, 8.48] }, { name: '60 歲以上', cells: [2.44, null] }])
+assert.equal(rateAnswer(rates), '各年齡的平均利率：房貸 2.25%～2.44%，信貸 6.27%～8.48%。')
+const amounts = amountTable(statistics)
+assert.equal(amounts.months, '2026-10')
+assert.deepEqual(amounts.columns.map(column => column.name), ['房貸', '學貸'], '全部貸款不是一種貸款，不列')
+assert.equal(amountAnswer(amounts), '有房貸的人，一半還欠不到 446 萬元；學貸是 16 萬元。')
+const cardRates = { yearMonth: '2026-10', entries: [{ rateFromPct: 6, rateToPct: 8, sharePct: 37.19 }, { rateFromPct: 12, rateToPct: 14, sharePct: 8.06 }, { rateFromPct: 14, rateToPct: null, sharePct: 15.27 }] }
+assert.equal(cardAnswer(cardRates), '2026-10 最多的一級是 6%～8%，占 37.19%；14% 以上的占 15.27%。')
+assert.deepEqual([8, 12, 14, 15].map(rate => cardRates.entries.filter(entry => inCardBand(entry, rate)).map(cardBandName).join()), ['', '12%～14%', '14% 以上', '14% 以上'])
+// 兩筆信貸：欠款加總，利率照欠款加權；利率空著的不拉低平均
+const loan = (kind, balance, ratePct) => ({ id: 1, kind, balance, ratePct, years: 5 })
+assert.deepEqual(mineOf([loan('personal_loan', 30, 6), loan('personal_loan', 10, 10), loan('personal_loan', 5, ''), loan('mortgage', '', 2)], 'personal_loan'), { ratePct: 7, balance: 45 })
+assert.deepEqual(mineOf([loan('mortgage', '', 2)], 'mortgage'), { ratePct: null, balance: null })
 console.log('check-loan-math: ok')

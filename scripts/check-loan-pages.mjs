@@ -22,6 +22,8 @@ for (const width of [390, 1280]) {
   await cards.first().getByLabel('還欠幾萬').fill('777')
   await cards.first().getByLabel('利率（%）').fill('2.4')
   assert.equal(await interest(), '19,790 元')
+  // 跟別人比：自己的那一列跟著改，信用卡 12% 落在 12%～14% 那一級（含下限）
+  assert.deepEqual(await page.locator('.seo-table__result').allInnerTexts().then(rows => rows.map(row => row.replace(/\s+/g, ' ').trim())), ['你的 2.40 7.50 －', '你的 777 60 － －', '12%～14%（你的） 8.06'])
   await page.getByRole('button', { name: '＋ 學貸' }).click()
   assert.equal(await cards.count(), 4)
   assert.ok(await cards.last().getByLabel('還欠幾萬').evaluate(input => input === document.activeElement), '加了一筆，焦點在它的第一格')

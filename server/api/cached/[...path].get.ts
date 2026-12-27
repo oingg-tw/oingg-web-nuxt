@@ -78,6 +78,8 @@ const ALLOW_LIST: { pattern: RegExp; ttl: 'minute' | 'quote' | 'hourly' | 'daily
   { pattern: /^market\/block-trades$/, ttl: 'hourly' },
   // 各銀行提前還款違約金（2026-12-28，/loan/prepayment-penalty）：金管會不定期更新，全部銀行一份、沒有參數，一天
   { pattern: /^loans\/prepayment-penalties$/, ttl: 'daily' },
+  // 貸款借款人統計與信用卡利率分布（2026-12-28，/loan）：聯合徵信中心每季更新，沒有參數，一天
+  { pattern: /^loans\/(borrower-statistics|credit-card-rates)$/, ttl: 'daily' },
   // 開休市日（2026-11-28，記一筆交易的預設日期）：證交所一年公告一份、整份幾十列，一天。不收 from、to：每一組查詢字串各是一個快取鍵
   { pattern: /^market\/calendar$/, ttl: 'daily' },
   // 現金增資（2026-11-26，/calendar/capital-increases 與個股配息頁那一行）：數據中台三個陣列，全市場一份、個股照 symbols 查，一小時
