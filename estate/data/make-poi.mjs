@@ -1,7 +1,7 @@
 // 選社區的設施點：放進 blocks/ 每一區的檔（poi）。換一批設施不用重算社區，跑這支就好
 // 用法：node estate/data/make-poi.mjs <原始檔資料夾>。資料夾裡有：
 //   gov-facilities.csv  捷運站、醫院、學校、宮廟…（政府資料後台整理，一筆一個點，沒有位置的留空）
-//   gov-care.csv        全國的日照中心（同一個後台整理，衛福部長照服務地圖），還有其他八種長照，沒用
+//   gov-care.csv        全國的日照中心、安養與養護機構、護理之家、住宿式長照（同一個後台整理），還有其他五種長照，沒用
 //   osm-far.json        開放街圖的加油站、變電所、高壓電塔；osm-tomb.json 公墓的範圍。政府的變電所只寫到路名、公墓多半只有地號、沒有電塔。
 //                       各一次 Overpass 查詢：area["ISO3166-1"="TW"][admin_level=2]->.t; (nwr[amenity=fuel](area.t); nwr[power=substation](area.t); node[power=tower](area.t);); out tags geom qt;
 //                       和 (wr[landuse=cemetery](area.t); wr[amenity=grave_yard](area.t);); out body geom qt;
@@ -49,8 +49,20 @@ for (const l of lines) {
 for (const [name, x, z] of oil) if (!close(known, x, z, .8)) add('gas', name, x, z)
 
 const towns = JSON.parse(readFileSync(new URL('towns.json', import.meta.url), 'utf8')).towns, blocks = new Map(readdirSync(DIR).filter(f => f !== 'index.json').map(f => [f, JSON.parse(readFileSync(new URL(f, DIR), 'utf8'))]))
+// 只留機構自己的名字：前面的法人、縣市和「委託誰經營」，後面括號裡的類型都太長。拿掉以後只剩「護理之家」的，把附設它的醫院留著
+function own(s) {
+  s = s.replace(/\s+/g, '').replace(/[（(][^（）()]*(型|委託[^（）()]*)[）)]$/, '').replace(/^.*委託.*(?:經營(?:管理)?|辦理)(?!附設)(?=.{4})/, '')
+  const t = s.replace(/^.*附設/, '').replace(/^.{2}[縣市](?=私立)/, '').replace(/^私立(?=.{4})/, '')
+  return /^(一般)?(護理之家|住宿|綜合|社區|日間|長照|長期|小規模|老人)/.test(t) ? s.replace(/^.*法人(?!附設)(?=.{4})/, '') : t
+}
 { const [head, ...lines] = read('gov-care.csv').trim().split(/\r?\n/).map(cells), at = k => head.indexOf(k), seen = new Set
-  for (const l of lines) { if (l[at('種類')] !== '日照中心' || !l[at('經度')]) continue; const p = ['care', n(l[at('名稱')]).replace(/^.*附設(?=.{4})/, '').replace(/^.{2}[縣市](?=私立)/, '').replace(/^私立(?=.{4})/, ''), /* 只留機構自己的名字，前面的法人名稱太長 */ X(+l[at('經度')]), Y(+l[at('緯度')])], key = p.map(v => typeof v === 'number' ? v.toFixed(1) : v).join(); if (!seen.has(key)) { seen.add(key); add(...p) } } }
+  // 精神護理之家是給精神病人住的，不是長輩要找的，不放
+  const HOME = { 日照中心: 'care', 安養與養護機構: 'nurse', 護理之家: 'nurse', 住宿式長照機構: 'nurse' }
+  for (const l of lines) {
+    const k = HOME[l[at('種類')]]; if (!k || !l[at('經度')] || l[at('細類')] === '精神護理之家') continue
+    const name = own(n(l[at('名稱')]))
+    const p = [k, name, X(+l[at('經度')]), Y(+l[at('緯度')])], key = p.map(v => typeof v === 'number' ? v.toFixed(1) : v).join(); if (!seen.has(key)) { seen.add(key); add(...p) }
+  } }
 
 const count = {}; for (const [k] of poi) count[k] = (count[k] ?? 0) + 1
 let most = [0, '']
