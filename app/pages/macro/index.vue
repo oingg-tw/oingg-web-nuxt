@@ -85,7 +85,7 @@ const SOURCE = '國家發展委員會（2026）景氣指標及燈號、臺灣採
         <tbody v-for="group in groups" :key="group.title">
           <tr class="seo-table__group"><th scope="rowgroup" colspan="4">{{ group.title }}</th></tr>
           <tr v-for="row in group.rows" :key="row.slug">
-            <th scope="row"><NuxtLink :to="macroPagePath(row.slug)">{{ row.name }}</NuxtLink><small class="seo-table__sub">{{ row.period }}</small></th>
+            <th scope="row" class="macro-home__name"><NuxtLink :to="macroPagePath(row.slug)"><span v-for="part in row.name.split(/(?=（)/)" :key="part">{{ part }}</span></NuxtLink><small class="seo-table__sub">{{ row.period }}</small></th>
             <td class="app-wide-only"><svg v-if="row.path" class="macro-home__spark" :viewBox="`0 0 ${SPARK.width} ${SPARK.height}`" aria-hidden="true"><path :d="row.path" /></svg></td>
             <td class="seo-table__num macro-home__latest">{{ row.value }}</td>
             <td class="seo-table__num">{{ row.yearAgo }}</td>
@@ -181,6 +181,15 @@ const SOURCE = '國家發展委員會（2026）景氣指標及燈號、臺灣採
   small {
     font-size: 0.875rem;
     color: var(--app-band-muted);
+  }
+}
+
+/* 名稱長的在括號前折行，手機上三欄才放得下 */
+.macro-home__name {
+  white-space: normal;
+
+  span {
+    display: inline-block;
   }
 }
 
