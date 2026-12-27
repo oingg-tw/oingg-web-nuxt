@@ -18,7 +18,7 @@ for (const [way, w] of Object.entries(WAYS)) write(way, w)
 all.towns.forEach((t, i) => {
   t.s = index.towns[i]; const [slug, n] = t.s; if (!n) return
   mkdirSync(at(`dist/${slug.split('/')[0]}/`), { recursive: true })
-  write('home', { path: `/${slug}`, h1: `${t.t}，選哪個社區？`, title: `${t.c}${t.t}，選哪個社區？｜安盈選房`, desc: `${t.c}${t.t}三年內成交過的 ${int(n)} 個社區，地圖上標著每坪多少。拉總價、坪數、屋齡、離學校或醫院多遠，符合的社區就亮起來，點開看每一筆成交。`, rule: '成交過符合條件的房子，那個社區就亮起來。' })
+  write('home', { path: `/${slug}`, h1: `${t.t}，選哪個社區？`, title: `${t.c}${t.t}，選哪個社區？｜安盈選房`, desc: `${t.c}${t.t}三年內成交過的 ${int(n)} 個社區，地圖上標著每坪多少。拉總價、坪數、屋齡、離捷運、學校或嫌惡設施多遠，符合的社區就亮起來，點開看每一筆成交。`, rule: '成交過符合條件的房子，那個社區就亮起來。' })
 })
 writeFileSync(at('dist/towns.json'), JSON.stringify(all))
 cpSync(at('data/blocks/'), at('dist/blocks/'), { recursive: true }); rmSync(at('dist/blocks/index.json'))

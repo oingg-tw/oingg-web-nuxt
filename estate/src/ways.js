@@ -6,7 +6,7 @@ export const FEW = 10 // 不到 10 家或 10 筆的當作沒有資料
 export const TYPES = { e: '電梯大樓', p: '公寓', h: '透天' }, ROOMS = { r: '雅房', g: '套房' }, LANDS = ['非都市土地', '國家公園', '休閒農業區', '國家風景區', '其他']
 // live 是自己住的房子，flat 是買來月租的房子，sub 是二房東租來分租的房子（n 是房數）
 export const state = { way: 'home', live: { type: 'e', size: 30 }, flat: { type: 'e', size: 20 }, sub: { type: 'p', n: 3, as: 'r' }, tab: 'area', sel: '', typed: {}, ticked: {},
-  on: { home: { years: 20, pop: 0 }, 'buy-day': { rev: 20, price: 1200, cnt: 30 }, 'buy-month': { yield: 3, cost: 800, rent: 10000 }, 'rent-day': { rev: 20, house: 30000, cnt: 10 }, 'rent-month': { times: 1.2, floor: 40000, room: 5000 } } }
+  on: {} }
 
 /* ---------- 一區的數字（data/towns.json，data/make.mjs 算的） ----------
    e、p、h 大樓、公寓、透天 [成交筆數, 每坪, 總價, 租約份數, 每坪月租, 整戶月租]；k 各類每坪單價的第 25、75 百分位
@@ -153,8 +153,11 @@ export const WAYS = {
       ['租給房客', ['term', 'page', 'rules', 'deposit']]], end: '' }
   }
 }
-// 買來月租的換成透天：價錢跟一戶大樓差很多，條件跟著換
+// 一打開列出哪幾個條件，全部不限：先幫人設一個數字，沒亮的地方看起來就像不能買
+const start = (way, keys) => { state.on[way] = Object.fromEntries(keys.map((k) => [k, loose(WAYS[way].conds[k])])) }
+for (const [way, keys] of Object.entries({ home: ['years', 'pop'], 'buy-day': ['rev', 'price', 'cnt'], 'buy-month': ['yield', 'cost', 'rent'], 'rent-day': ['rev', 'house', 'cnt'], 'rent-month': ['times', 'floor', 'room'] })) start(way, keys)
+// 買來月租的換成透天：價錢跟一戶大樓差很多，原來拉的不能用
 export function kind(v) {
   const was = whole(), o = state.on['buy-month'], c = WAYS['buy-month'].conds; state.flat.type = v; if (was === whole()) return
-  for (const [k, now] of Object.entries(whole() ? { cost: 1500, yield: 2 } : { cost: 800, yield: 3 })) if (k in o && o[k] !== loose(c[k])) o[k] = now
+  for (const k of ['cost', 'yield']) if (k in o) o[k] = loose(c[k])
 }

@@ -1,9 +1,9 @@
 // 第二層「選社區」的資料：每個鄉鎮市區一個檔 → blocks/<縣市>-<鄉鎮>.json，和總表 blocks/index.json。
 // blocks/ 不進版控（全國幾十 MB），上線的電腦要有；build.mjs 會把它放進 dist/。
+// 做完接著跑 make-poi.mjs，把捷運站、醫院、嫌惡設施的位置放進每一區的檔
 // 用法：node estate/data/make-blocks.mjs <原始檔資料夾> [只做哪幾區，例如 板橋區]。資料夾裡有：
 //   sales.csv   實價登錄買賣（政府資料後台給的，一筆一列，有門牌坐標）
 //   gov-communities.csv    七個縣市的公寓大廈管理組織名冊（政府資料後台整理，負責人那一類已經拿掉）
-//   gov-facilities.csv     捷運站、醫院、學校…的位置（同上；一筆一個點，沒有位置的留空）
 //   gov-parking-deals.csv  只賣車位的成交（同上；含只租的，這裡不用）
 //   ways.ndjson 開放街圖的路、鐵路、水、公園、界線（osm-extract.py 從 Geofabrik 的台灣檔抽的）
 import { createReadStream, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -68,14 +68,14 @@ for await (const r of rows('sales.csv')) {
 
 /* ---------- 名冊：組織名稱與它管的門牌 ---------- */
 // 沒有管委會的，名冊寫的常是負責人的姓名（新北 1,313 筆「管理負責人」裡兩百多筆，政府資料後台已經整批拿掉）。姓名不能配著地址公開，剩下長得像姓名的也不用，寧可少幾個社區名稱
-const PERSON = /^[陳林黃張李王吳劉蔡楊許鄭謝洪郭邱曾廖賴徐周葉蘇莊呂江何蕭羅高潘簡朱鍾游彭詹胡施沈余盧梁趙顏柯翁魏孫戴范方宋鄧杜傅侯曹薛丁卓馬阮董唐藍蔣紀姚馮程湯康姜汪鄒尤巫鐘涂龔嚴韓袁陸夏柳凃邵錢]{1,2}[\u4e00-\u9fff?]{2}$/
+const PERSON = /^[陳林黃張李王吳劉蔡楊許鄭謝洪郭邱曾廖賴徐周葉蘇莊呂江何蕭羅高潘簡朱鍾游彭詹胡施沈余盧梁趙顏柯翁魏孫戴范方宋鄧杜傅侯曹薛丁卓馬阮董唐藍蔣紀姚馮程湯康姜汪鄒尤巫鐘涂龔嚴韓袁陸夏柳凃邵錢]{1,2}[\u4e00-\u9fff?]{2}$|等[\d一二三四五六七八九十]+[人戶名位]/
 const reg = new Map, near = new Map; let regs = 0, read = 0, people = 0
 for await (const r of rows('gov-communities.csv')) {
   const c = n(r.縣市), x = r.經度 && X(+r.經度), z = r.經度 && Y(+r.緯度), t = byName.get(c + n(r.鄉鎮市區)) ?? (x ? towns.find(t => t.c === c && inside(t, x, z)) : null); regs++; if (!t) continue
   const strip = s => s.replace(new RegExp(`^(${t.c}|台北縣|台南縣|桃園縣)?(${t.t}|${t.t.slice(0, -1)}[區市鎮鄉])?`), '')
   const name = strip(n(half(r.社區名稱))).replace(/[(（].*$|-.*補登.*$/, '').replace(/(公寓大廈)?(臨時)?(管理(委|負|組織|人)|管委).*$/, '').replace(/公寓大廈$|社區$/, '')
-  if (/負責人/.test(r.社區名稱) || PERSON.test(name.replace(/(大樓|大廈|住宅)$/, ''))) { people++; continue }
-  if (name.length < 2 || /公司|使字|號$/.test(name)) continue
+  if (/負責人/.test(r.社區名稱) || PERSON.test(name.replace(/(大樓|大廈|住宅|公寓|華廈)$/, ''))) { people++; continue }
+  if (name.length < 2 || /公司|使字|號$|[?%]/.test(name)) continue // 問號是來源缺字
   // 「15號4樓」的 4 不是門牌；「12-2號」是 12 號之 2，「12-20號」才是一段
   const a = street(strip(n(half(r.地址)))).replace(/[\d~\-,、.]+[樓Ff].*$/, ''), m = a.match(/^(.*?(?:路|街|大道|巷|弄|段))([\d、,.~\-之號－()單雙及至]+)/)
   const nums = m ? [...m[2].matchAll(/(\d+)(?:之\d+)?號?\s*[~\-至]\s*(\d+)|(\d+)(?:之\d+)?/g)].map(q => q[1] ? [+q[1], Math.max(+q[1], +q[2])] : [+q[3], +q[3]]).filter(([p, q]) => q - p < 200) : []
@@ -98,9 +98,6 @@ const area = p => Math.abs(p.reduce((s, [x, y], i) => { const [a, b] = p[(i + 1)
 // 大河、水庫切到這一區的範圍，不要整條帶著
 const cut = (p, [x1, y1, x2, y2]) => [[0, x1, 1], [0, x2, -1], [1, y1, 1], [1, y2, -1]].reduce((l, [i, v, s]) => l.flatMap((q, j) => { const o = l.at(j - 1), a = (q[i] - v) * s >= 0, b = (o[i] - v) * s >= 0, f = (v - o[i]) / (q[i] - o[i]), c = () => { const r = [o[0] + (q[0] - o[0]) * f, o[1] + (q[1] - o[1]) * f]; r[i] = v; return r }; return a ? b ? [q] : [c(), q] : b ? [c()] : [] }), p)
 
-const POI = { 捷運站: 'mrt', 輕軌站: 'mrt', 火車站: 'rail', 高鐵站: 'rail', 醫院: 'hosp', 國小: 'el', 國中: 'jr', 高中: 'hi', 日照中心: 'care', 停車場: 'lot' }, poi = []
-for await (const r of rows('gov-facilities.csv')) if (POI[r.種類] && r.經度 && !(r.種類 === '停車場' && r.汽車位 === '0')) poi.push([POI[r.種類], (r.種類 === '高鐵站' ? '高鐵' : '') + n(r.名稱), r2(X(+r.經度)), r2(Y(+r.緯度))])
-const SOME = { care: '新北市桃園市高雄市新竹縣嘉義縣嘉義市', lot: '台北市新北市' } // 只有這幾個縣市公布（gov-coverage.csv）。沒公布的縣市整層不列，免得隔壁縣市的那幾個看起來像全部
 // 只賣車位的也算進車位行情；親友、員工這類特殊關係和持分的不是行情
 for await (const r of rows('gov-parking-deals.csv')) if (r.交易 === '買賣' && r.經度 && r.年月 >= SINCE && !/親友|親屬|二親等|員工|關係人|特殊|瑕疵|債|持分|機車/.test(r.備註)) push(spots, `${Math.floor(X(+r.經度) / 5)},${Math.floor(Y(+r.緯度) / 5)}`, +r.總價或月租_元 / +r.車位數 / 1e4)
 const cell = [...spots].filter(([, a]) => a.length >= 10).map(([k, a]) => [...k.split(',').map(Number), Math.round(med(a))])
@@ -128,10 +125,8 @@ for (const t of towns) {
     else for (const r of rings) { const p = dp(cut(r, wide), .06); if (p.length < 4 || area(p) < (k === 'park' ? .1 : .2)) continue; if (k === 'park') park += path(p, 'z'); else water += path(p, 'z') }
   }
   const ring = t.rings.filter(r => meets(boxOf(r), wide)).map(r => path(dp(r, .05), 'z')).join('')
-  const near = {}; for (const [k, name, x, y] of poi) if (SOME[k]?.includes(t.c) !== false && x > box[0] - 20 && x < box[2] + 20 && y > box[1] - 20 && y < box[3] + 20) (near[k] ??= []).push([name, x, y])
   const cells = cell.filter(([x, y]) => meets([x * 5, y * 5, x * 5 + 5, y * 5 + 5], box)), q = cells.map(c => c[2]).sort((a, b) => a - b), step = [.25, .5, .75].map(p => Math.round((q[Math.floor(q.length * p)] ?? 0) / 10) * 10)
-  const mid = Object.fromEntries(['e', 'p', 'h'].map(k => [k, Math.ceil((med(list.filter(g => g.k === k).flatMap(g => g.s.map(s => s[4]))) ?? 0) / 100) * 100]))
-  const out = JSON.stringify({ i: t.i, box, ring, road, names: [...names].map(([name, o]) => [n(name), o.big, o.l.sort((a, b) => b[1] - a[1]).slice(0, 8).map(l => l[0].map(r2))]), water, park, rail, poi: near, ...cells.length > 3 && { spots: cells, step }, mid, list })
+  const out = JSON.stringify({ i: t.i, box, ring, road, names: [...names].map(([name, o]) => [n(name), o.big, o.l.sort((a, b) => b[1] - a[1]).slice(0, 8).map(l => l[0].map(r2))]), water, park, rail, poi: {}, ...cells.length > 3 && { spots: cells, step }, list })
   writeFileSync(new URL(t.slug.replace('/', '-') + '.json', OUT), out); bytes += out.length; if (out.length > most[0]) most = [out.length, t.t]
 }
 if (!ONLY.length) writeFileSync(new URL('index.json', OUT), JSON.stringify({ last, towns: index }))
