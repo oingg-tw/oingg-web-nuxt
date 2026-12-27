@@ -100,7 +100,7 @@ useHubPageSeo({
     <section class="stock-page-section" aria-labelledby="loan-compare-guide-heading">
       <h2 id="loan-compare-guide-heading" class="stock-page-section__title">總費用年百分率是什麼？</h2>
       <p class="hub-answer">把利息和開辦費、帳管費這些一次收的錢合在一起，換算成一年的利率。銀行的貸款廣告也要寫這個數字，算法跟這裡一樣，所以可以直接拿來比。</p>
-      <p class="hub-answer">這裡用本息平均攤還算，優惠期結束後照剩下的本金重算。換銀行時，原本那家的違約金、新銀行的設定費和代書費，都加進「一次收的費用」。</p>
+      <p class="hub-answer">這裡用本息平均攤還算，優惠期結束後照剩下的本金重算。換銀行時，原本那家的<NuxtLink to="/loan/prepayment-penalty" class="hub-inline-link">提前還款違約金</NuxtLink>、新銀行的設定費和代書費，都加進「一次收的費用」。</p>
     </section>
   </div>
 </template>
