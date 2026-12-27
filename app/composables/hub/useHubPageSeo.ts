@@ -25,11 +25,24 @@ export function useHubPageSeo(options: HubPageSeoOptions) {
   const origin = useRequestURL().origin
   const { mainUrl } = useRuntimeConfig().public
   const urlOf = (path: string) => publicUrl(path, origin, mainUrl)
-  const site = siteOf(toValue(options.path)).name
+  const site = siteOf(toValue(options.path))
   const title = computed(() => toValue(options.title))
   const description = computed(() => toValue(options.description))
   const pageUrl = computed(() => urlOf(toValue(options.path)))
   const breadcrumbs = computed(() => toValue(options.breadcrumbs))
+  // 各網站的首頁寫 WebSite：搜尋結果上的網站名稱從這裡來，Google 只認網域與子網域的首頁，子網域沒寫時可能拿主站的名字
+  //（https://developers.google.com/search/docs/appearance/site-names）。其他頁寫麵包屑
+  const structuredData = computed(() => toValue(options.path) === site.home
+    ? { '@type': 'WebSite', name: site.name, url: pageUrl.value }
+    : {
+        '@type': 'BreadcrumbList',
+        itemListElement: breadcrumbs.value.map((item, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: item.label,
+          item: urlOf(item.to)
+        }))
+      })
   const robots = computed<string | undefined>(() => (options.robots ? toValue(options.robots) : toValue(options.noindex) ? 'noindex, follow' : undefined))
 
   useSeoMeta({
@@ -39,7 +52,7 @@ export function useHubPageSeo(options: HubPageSeoOptions) {
     ogDescription: description,
     ogType: 'website',
     ogUrl: pageUrl,
-    ogSiteName: site,
+    ogSiteName: site.name,
     ogLocale: 'zh_TW',
     twitterCard: 'summary',
     robots
@@ -50,18 +63,7 @@ export function useHubPageSeo(options: HubPageSeoOptions) {
     script: [
       {
         type: 'application/ld+json',
-        innerHTML: computed(() =>
-          JSON.stringify({
-            '@context': 'https://schema.org',
-            '@type': 'BreadcrumbList',
-            itemListElement: breadcrumbs.value.map((item, index) => ({
-              '@type': 'ListItem',
-              position: index + 1,
-              name: item.label,
-              item: urlOf(item.to)
-            }))
-          })
-        )
+        innerHTML: computed(() => JSON.stringify({ '@context': 'https://schema.org', ...structuredData.value }))
       }
     ]
   })

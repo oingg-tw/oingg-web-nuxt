@@ -265,11 +265,12 @@
   - `wrangler.jsonc` 的正式環境每個網址加一條 `{ "pattern": "macro.oingg.com", "custom_domain": true }`，部署時 Cloudflare 自己建 DNS 紀錄與憑證
   - 正式環境設 `NUXT_PUBLIC_MAIN_URL=https://oingg.com`（安盈選股的網址，結尾不加斜線）。設了之後安盈選股的 `/macro/…`、`/loan/…` 全部 301 過去
   - Firebase Browser API key 的網站限制加這兩個網址（統計用）；它們不用登入，Authorized domains 與 LINE 的回呼不用加
-  - Search Console 每個網址都要驗證：sitemap 只有一份，在安盈選股，裡面有子網站的網址
+  - Search Console 用「網域」資源驗證 `oingg.com` 一次（DNS 紀錄），子網域都涵蓋；sitemap 只有一份，在安盈選股，裡面有子網站的網址，有驗證過才收
+  - 網址在公開那天就定下來：公開後才搬，排名會有幾週的起伏，舊網址的 301 至少留一年（Google 的網站搬家說明）
   - Cookie 同意在每個網址各問一次；外觀設定共用（cookie 設在 `.oingg.com`）
   - 三份法律文件寫的「本網站」要不要寫明包含子網域，先問使用者
   - 接好後跑 `MAIN_URL=https://oingg.com node scripts/check-sub-sites.mjs`
-- **canonical、og:url：** 這些都用 `useRequestURL().origin`（`useHubPageSeo.ts` 等）。`*.workers.dev` 的網址要關掉，不然會產生自己指向自己的重複頁面。
+- **canonical、og:url：** 這些都用 `useRequestURL().origin`（`useHubPageSeo.ts` 等）。`*.workers.dev` 的網址要關掉、`www.oingg.com` 要 301 到 `oingg.com`，不然會產生自己指向自己的重複頁面。
 - **使用者影響：**
   - 登入狀態、同意 cookie 都綁在舊網域，搬完大家要重新登入、重新同意。
   - 已經分享出去的 `hosted.app` 連結要靠舊站 301 轉址。

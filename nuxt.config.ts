@@ -20,8 +20,10 @@ export default defineNuxtConfig({
   // `x-robots-tag: noindex, nofollow`, and every page's own <meta name="robots"> says the same.
   // The header is the strongest of the three — it covers non-HTML responses too.
   //
-  // public/_robots.txt 是這個模組的輸入檔（它會讀進去再產生 robots.txt），裡面的 Disallow 列著個人頁；
-  // 那些頁同時各自宣告 noindex、也在下面的 sitemap.exclude 裡——三層都在。
+  // public/_robots.txt 是這個模組的輸入檔（它會讀進去再產生 robots.txt）。個人頁不列在裡面（2026-12-27）：它們各自宣告 noindex、也在下面的
+  // sitemap.exclude 裡，而被 robots.txt 擋住的頁，爬蟲讀不到它的 noindex，網址還是可能出現在搜尋結果
+  //（https://developers.google.com/search/docs/crawling-indexing/block-indexing）。Disallow 又是開頭相同就擋：原本的 /calendar 連公開的
+  // /calendar/months、/calendar/capital-increases 一起擋了
   robots: {},
   // @nuxtjs/sitemap auto-discovers static routes from app/pages/ (including /blog itself). The
   // blog posts come from 業務中台 through server/api/__sitemap__/blog.get.ts (published only,
@@ -31,12 +33,12 @@ export default defineNuxtConfig({
   // posts), `hubs` (below) and `stocks` (the per-stock URLs, fed at request time by the Nitro
   // handler server/api/__sitemap__/stocks.get.ts, chunked: the stock list lives in 業務中台).
   sitemap: {
-    // Per-visitor pages (settings, holdings, watchlist, account, calendar) carry `robots: noindex`
+    // Per-visitor pages (settings, holdings, watchlist, account, calendar, today) carry `robots: noindex`
     // in their own useSeoMeta and must not be advertised here either — a noindex URL inside a sitemap is a contradiction Search Console reports (2026-09-19).
     // /industries/sensitivity：2026-11-04 先隱藏、導到 /industries/cycle（見那一頁），導走的網址不放進網站地圖
     // /industries 與 /industries/overview：2026-11-09 產業索引先隱藏，/industries 畫殖利率分析（標準網址是 /industries/dividend），overview 導回 /industries
     // /industries/** 與 /industry/**：產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」），轉到首頁（見 routeRules）
-    exclude: ['/appearance', '/holdings', '/holdings/**', '/watchlist', '/watchlist/**', '/profile', '/account', '/account/**', '/newsletter/**', '/calendar', '/auth/**', '/share/**', '/industries/sensitivity', '/industries', '/industries/overview', '/industries/**', '/industry/**'],
+    exclude: ['/appearance', '/holdings', '/holdings/**', '/watchlist', '/watchlist/**', '/profile', '/account', '/account/**', '/newsletter/**', '/calendar', '/today', '/auth/**', '/share/**', '/industries/sensitivity', '/industries', '/industries/overview', '/industries/**', '/industry/**'],
     sitemaps: {
       pages: {
         includeAppSources: true,

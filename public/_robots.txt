@@ -1,7 +1,2 @@
 User-Agent: *
-Disallow: /profile
-Disallow: /calendar
-Disallow: /appearance
-Disallow: /holdings
-Disallow: /watchlist
 Disallow: /api/

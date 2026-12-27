@@ -14,6 +14,7 @@
 // console message mentioning Hydration, the SSR text of every [data-ssr-table] identical to the
 // live text, and axe（wcag2a/wcag2aa/best-practice）clean. Status expectations（404 for unknown
 // codes/slugs, 301 for a stale sector slug）are checked without a browser.
+import { readFileSync } from 'node:fs'
 import { siteOf } from '../shared/utils/sub-sites.ts'
 import { BANNED_WORDS_PATTERN } from '../shared/utils/compliance-words.ts'
 import { LEARN_LESSONS, learnLessonPaths, learnRealPath } from '../shared/utils/learn-lessons.ts'
@@ -298,6 +299,8 @@ async function fillTemplate(name, page, calls) {
   await context.close()
 }
 
+// Disallow 是開頭相同就擋（2026-12-27，為個人月曆寫的 /calendar 擋掉了公開的 /calendar/months）
+const DISALLOWED = [...readFileSync(new URL('../public/_robots.txt', import.meta.url), 'utf8').matchAll(/^Disallow: *(\S+)/gm)].map(match => match[1])
 for (const route of ROUTES.filter(entry => entry.path.startsWith(only))) {
   const url = `${baseUrl}${route.path}`
   const context = await browser.newContext({ viewport: { width, height: 900 } })
@@ -331,7 +334,10 @@ for (const route of ROUTES.filter(entry => entry.path.startsWith(only))) {
   expect(route.path, 'description 60–90', route.path === '/' || route.noindex || route.noDescriptionWindow || (cjkLength(description) >= 60 && cjkLength(description) <= 90), `${cjkLength(description)}`)
   // canonicalPath：同一份內容掛在兩個網址時，指向標準的那一個（/industries 畫殖利率分析）
   expect(route.path, 'self canonical', canonical === `${baseUrl}${route.canonicalPath ?? route.path}` && !canonical.includes('?'), canonical)
-  expect(route.path, 'BreadcrumbList', route.path === '/' || route.noBreadcrumb || ssr.includes('"BreadcrumbList"'))
+  // 各網站的首頁寫站名（搜尋結果上的網站名稱），其他頁寫麵包屑
+  const site = siteOf(route.path)
+  if (route.path === site.home) expect(route.path, 'WebSite name', ssr.includes(`"@type":"WebSite","name":"${site.name}"`))
+  else expect(route.path, 'BreadcrumbList', route.noBreadcrumb || ssr.includes('"BreadcrumbList"'))
   if (route.metricLinksMin) expect(route.path, `metric links ≥ ${route.metricLinksMin}`, new Set(internalHrefs.filter(href => /^\/learn\/[a-z0-9-]+$/.test(href))).size >= route.metricLinksMin)
   expect(route.path, 'no query links', internalHrefs.every(href => !href.includes('?') || QUERY_LINK_ALLOW.some(pattern => pattern.test(href))), internalHrefs.filter(href => href.includes('?')).slice(0, 3).join(' '))
   expect(route.path, 'no banned words', banned.every(word => backendOwned.some(phrase => phrase.includes(word))), banned.join(','))
@@ -348,6 +354,7 @@ for (const route of ROUTES.filter(entry => entry.path.startsWith(only))) {
   // A condition page shows a count, never the matching companies.
   if (route.noStockLinks) expect(route.path, 'no stock list', internalHrefs.every(href => !/^\/stock\/\d{4}$/.test(href)))
   expect(route.path, 'scroll regions labelled', [...ssr.matchAll(/class="shared-table-scroll[^>]*>/g)].every(match => match[0].includes('tabindex="0"') && match[0].includes('aria-label=')))
+  expect(route.path, 'robots.txt 沒有擋', route.noindex || !DISALLOWED.some(prefix => route.path.startsWith(prefix)))
   if (route.noindex) expect(route.path, 'noindex, follow', robots.includes('noindex') && robots.includes('follow'), robots)
 
   await page.goto(url, { waitUntil: 'load', timeout: 180000 })

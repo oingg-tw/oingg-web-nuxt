@@ -85,6 +85,11 @@ if (main) {
   assert.equal(missing.status, 404, '總經的網址沒有個股頁')
   assert.match(missing.body, /<title>[^<]*｜安盈總經</, '404 也是安盈總經的樣子')
   assert.equal((await get(`${main}/inflation`)).status, 404, '安盈選股沒有沒帶 /macro 的總經頁')
+  // 搜尋結果上的網站名稱：每個網址的首頁各寫自己的站名與自己的網址（useHubPageSeo）
+  for (const site of [mainSite, ...SUB_SITES]) {
+    const url = publicUrl(site.home, '', main)
+    assert.ok((await get(url)).body.includes(`"@type":"WebSite","name":"${site.name}","url":"${url}"`), `${url} 沒有寫站名`)
+  }
   const { chromium } = await import('playwright')
   const browser = await chromium.launch()
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })

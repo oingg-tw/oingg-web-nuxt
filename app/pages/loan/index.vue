@@ -21,7 +21,7 @@ useHubPageSeo({
   title: TITLE,
   description: '把房貸、信貸、車貸、學貸與信用卡欠款填在一起，算出一個月付多少利息、每個月至少要還多少，再看先還哪一筆利息最少。不用登入，數字只留在你的瀏覽器裡。',
   path: '/loan',
-  breadcrumbs: [{ label: '首頁', to: '/loan' }]
+  breadcrumbs: []
 })
 </script>
 

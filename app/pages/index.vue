@@ -14,13 +14,15 @@ import type { SiteMapGroup } from '~/utils/app-features'
 // 沒有側欄的版面，見 layouts/landing.vue
 definePageMeta({ layout: 'landing' })
 
-useSeoMeta({
+useHubPageSeo({
   title: '安盈選股 — 普通股篩選與財報分析工具',
-  // Opts out of nuxt.config.ts's global `titleTemplate` (added 2026-09-19) — this title already
-  // leads with the brand, so the template's own「｜安盈選股」suffix would double it.
-  titleTemplate: '%s',
-  description: '安盈選股整理公開財報與交易所資料，陪你篩選、比較、看懂每一檔上市櫃公司的財報指標與股價數據。'
+  description: '安盈選股整理公開財報與交易所資料，陪你篩選、比較、看懂每一檔上市櫃公司的財報指標與股價數據。',
+  path: '/',
+  breadcrumbs: []
 })
+// Opts out of app.vue's global `titleTemplate` (added 2026-09-19) — this title already
+// leads with the brand, so the template's own「｜安盈選股」suffix would double it.
+useHead({ titleTemplate: '%s' })
 
 // 每一塊讀不到就是 null，那一塊不畫（server/api/hub/home.get.ts）
 const { data: home } = await useFetch<HomePageData>('/api/hub/home', { key: 'hub-home' })
@@ -104,9 +106,6 @@ const companyInfo = useCompanyInfo()
 // 刻意省略（見檔頭），logo 也省（沒有真的圖檔，指向不存在的網址比沒有更糟）。Organization.legalName 2026-09-07 依 Footer.md §4 加：
 // name 是品牌 安盈選股，legalName 是頁尾版權列的登記實體（useCompanyInfo），爬蟲看到同一個實體的兩個正確型別的名字。
 useHead({
-  // Self canonical (2026-09-19, the SEO build) — the landing page had none; every other indexable
-  // page declares one, and a tracking-parameter visit（?utm_…）must resolve to this URL.
-  link: [{ rel: 'canonical', href: `${requestUrl.origin}/` }],
   script: [
     {
       type: 'application/ld+json',
