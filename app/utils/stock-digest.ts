@@ -383,7 +383,9 @@ export function clampDescription(text: string, max = META_DESCRIPTION_MAX): stri
   // 收在完整的一句，除非那樣不到 60 字：收在逗號會留下半句（「數字越低。」，臺企銀的成本收入比，2026-12-26）
   const sentence = head.slice(0, head.lastIndexOf('。') + 1)
   if (cjkWidth(sentence) >= META_DESCRIPTION_MIN) return sentence
-  const cut = Math.max(head.lastIndexOf('；'), head.lastIndexOf('、'), head.lastIndexOf('，'), head.lastIndexOf('。'))
+  // 頓號最後才用：停在並列的詞中間會剩「跟證交所。」這種半句（每股淨值，2026-12-28）
+  const clause = Math.max(head.lastIndexOf('；'), head.lastIndexOf('，'), head.lastIndexOf('。'))
+  const cut = cjkWidth(head.slice(0, clause)) >= META_DESCRIPTION_MIN ? clause : Math.max(clause, head.lastIndexOf('、'))
   return `${cut > 20 ? head.slice(0, cut) : head}。`
 }
 

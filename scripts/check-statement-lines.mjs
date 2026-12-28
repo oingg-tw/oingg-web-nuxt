@@ -21,6 +21,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const full = `${'一'.repeat(64)}。`
 assert(clampDescription(`${full}數字越低，${'二'.repeat(30)}。`) === full, '描述收在完整的一句')
 assert(clampDescription(`短。${'三'.repeat(70)}，${'四'.repeat(30)}。`) === `短。${'三'.repeat(70)}。`, '一句太短時收在逗號')
+assert(clampDescription(`短。${'三'.repeat(62)}，跟證交所、櫃買中心${'四'.repeat(30)}。`) === `短。${'三'.repeat(62)}。`, '收在逗號，不停在並列的詞中間')
 // 描述裡的百分位：最新值比歷史每一筆都高時是 100，不是 133（6965 的四筆）
 assert(percentileRank([1, 2, 3, 4], 9) === 100 && percentileRank([1, 2, 3, 4], 1) === 0 && percentileRank([1, 2, 3, 4], 0) === 0, '百分位在 0～100 之間')
 
