@@ -61,6 +61,8 @@ a { color: var(--accent) }
 .names .far { font-size: 12px }
 .names text { text-anchor: middle; dominant-baseline: central; fill: var(--fg); paint-order: stroke; stroke: var(--land); stroke-width: .22em; stroke-linejoin: round }
 .names text.hit { fill: var(--on-accent); stroke: var(--accent) }
+.names .zone { font-size: 15px; font-weight: 700 }
+.names .dim { font-size: 12px; fill: var(--fg2) }
 .names .zero { fill: var(--fg3) }
 .names tspan { fill: var(--accent); font-weight: 700 }
 .zoom { display: none }
