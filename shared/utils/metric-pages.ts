@@ -558,10 +558,11 @@ const NOT_LISTED = /^(?:exchangePeRatio|exchangePbRatio|dividendYield|keyManagem
 const TOGETHER_MEMBERS = new Set(Object.entries(CALCULATED_TOGETHER).flatMap(([lead, { codes }]) => codes.filter(code => code !== lead)))
 const PROVENANCE_WINDOW: Record<string, string> = { beta: '5Y_1M', peRatioRiverBand: '5Y_1D', pbRatioRiverBand: '5Y_1D', psrRiverBand: '5Y_1D' }
 export interface PageCalculation { code: string; timeframe: string; codes: string[]; label?: string }
-export function pageCalculations(slug: string, support: Record<string, { timeframes: string[]; provenance: boolean } | undefined>): PageCalculation[] {
+export function pageCalculations(slug: string, support: Record<string, { timeframes: string[]; provenance: boolean; filterable?: boolean } | undefined>): PageCalculation[] {
   return Object.entries(METRIC_PAGE_ALIASES).flatMap(([code, page]) => {
     const metric = support[code]
-    if (page !== slug || !metric?.provenance || TOGETHER_MEMBERS.has(code) || NOT_LISTED.test(code)) return []
+    // 不能篩選的也不列：值從篩選的端點讀（calculations.get.ts），問到一支不收的，整段都沒有
+    if (page !== slug || !metric?.provenance || metric.filterable === false || TOGETHER_MEMBERS.has(code) || NOT_LISTED.test(code)) return []
     const together = CALCULATED_TOGETHER[code]
     const timeframes = metric.timeframes.every(timeframe => timeframe.endsWith('Y_EOD')) ? metric.timeframes : [PROVENANCE_WINDOW[code] ?? metric.timeframes[0]!]
     return timeframes.map(timeframe => ({ code, timeframe, codes: together?.codes ?? [code], ...(together ? { label: together.label } : {}) }))

@@ -68,6 +68,8 @@ const calculations = (slug, off = []) => pageCalculations(slug, Object.fromEntri
 assert.equal(calculations('technical-indicators'), 'dailyKdK+dailyKdD.EOD rsi14.EOD')
 assert.equal(calculations('technical-indicators', ['rsi14']), 'dailyKdK+dailyKdD.EOD')
 assert.equal(calculations('pe-ratio'), 'livePeRatio.EOD peRatioRiverBand.5Y_1D')
+// 不能篩選的不列（2026-12-28）：值從篩選的端點讀
+assert.deepEqual(pageCalculations('pe-ratio', { epsExchangeBasis: { timeframes: ['TTM'], provenance: true, filterable: false }, riverPeRatio: { timeframes: ['EOD'], provenance: true, filterable: true } }).map(item => item.code), ['riverPeRatio'])
 assert.equal(calculations('dividend'), 'holdingDividendGrowthRate.1Y_EOD holdingDividendGrowthRate.3Y_EOD')
 assert.equal(calculations('profile'), '')
 assert.equal(calculations('cyclicality'), 'revenueMaxDrawdown.EOD')
