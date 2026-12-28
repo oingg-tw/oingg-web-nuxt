@@ -25,12 +25,12 @@
     // 數據中台 DEV：打業務中台時順手叫醒它（2026-10-28，見 server/utils/business.ts 的 wakeAnalysis）；網址兼 IAM audience
     "NUXT_ANALYSIS_BASE": "https://oingg-data-rust-dev-188704795199.asia-southeast1.run.app",
     "NUXT_SITE_ENV": "preview",
-    "NUXT_PUBLIC_FIREBASE_API_KEY": "AIzaSyD_fVz_HBT2USKSLCrJ17tBcAEE5DgrPUo",
-    "NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN": "oingg-web-dev.firebaseapp.com",
-    "NUXT_PUBLIC_FIREBASE_PROJECT_ID": "oingg-web-dev",
-    "NUXT_PUBLIC_FIREBASE_STORAGE_BUCKET": "oingg-web-dev.firebasestorage.app",
-    "NUXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID": "358046545416",
-    "NUXT_PUBLIC_FIREBASE_APP_ID": "1:358046545416:web:875cc4888a65d9c7a9c3bd",
+    "NUXT_PUBLIC_FIREBASE_API_KEY": "AIzaSyAlWd6R7DPcSjmbgRqPxSBJ-2AoMkDLsus",
+    "NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN": "oingg-auth-dev.firebaseapp.com",
+    "NUXT_PUBLIC_FIREBASE_PROJECT_ID": "oingg-auth-dev",
+    "NUXT_PUBLIC_FIREBASE_STORAGE_BUCKET": "oingg-auth-dev.firebasestorage.app",
+    "NUXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID": "794462247534",
+    "NUXT_PUBLIC_FIREBASE_APP_ID": "1:794462247534:web:5df20af2f9e2979d71247f",
     "NUXT_PUBLIC_FIREBASE_MEASUREMENT_ID": "G-FC52QRB5NP"
   }
 }
