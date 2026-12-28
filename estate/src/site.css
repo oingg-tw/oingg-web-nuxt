@@ -14,7 +14,7 @@
 :root { padding-top: env(safe-area-inset-top, 0px); -webkit-tap-highlight-color: transparent } /* 不要手機瀏覽器點下去的藍色閃塊 */
 body { margin: 0; background: var(--shell); color: var(--fg); font: inherit; line-height: 1.6 }
 button, select, input { font: inherit; color: inherit }
-button, select, summary { cursor: pointer }
+button, select { cursor: pointer }
 button:active:enabled { opacity: .7 }
 a { color: var(--accent) }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
@@ -27,7 +27,10 @@ a { color: var(--accent) }
 .bar nav { display: flex; gap: 4px; margin-left: auto }
 .bar nav a { display: flex; align-items: center; min-height: 44px; padding: 0 10px; border-radius: 8px; color: var(--fg2); text-decoration: none }
 .bar nav a[aria-current] { color: var(--fg); font-weight: 700; box-shadow: inset 0 -2px var(--accent); border-radius: 0 }
-.bar span { display: none; color: var(--fg3); font-size: .875rem }
+.bar nav span { display: none }
+.bar a { white-space: nowrap }
+@media not all and (min-width: 360px) { .bar { gap: 6px } .bar nav a { padding: 0 6px } }
+.bar > span { display: none; color: var(--fg3); font-size: .875rem }
 /* 手機：地圖鋪滿，底下那條蓋在上面；標題給讀屏器和搜尋引擎，畫面上只留地圖和按得到的東西 */
 .body { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) }
 .ask { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
@@ -93,6 +96,7 @@ a { color: var(--accent) }
 .edit .seg { flex: 1 }
 .edit .seg:not(:only-child) { display: grid; grid: auto / auto-flow 1fr; min-width: max-content } /* 選項一樣寬、字不折，放不下時由旁邊的連結在頓號折 */
 .edit .seg label { min-height: 44px; padding: 0 4px; font-size: .9375rem; line-height: 1.2 }
+.brief { display: inline-flex; align-items: center; flex: none; text-decoration: none }
 .edit .brief { min-height: 44px; padding: 0 0 0 4px; border: 0; background: none; color: var(--accent); font-size: .875rem; line-height: 1.3; text-align: left; word-break: keep-all }
 .spot { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-top: 4px; touch-action: pan-y }
 .spot header { display: flex; align-items: center; min-height: 48px }
@@ -122,9 +126,7 @@ a { color: var(--accent) }
 @keyframes up { from { transform: translateY(24px); opacity: 0 } }
 .head, .card header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; min-height: 56px; border-bottom: 1px solid var(--line) }
 .head h2 { margin: 0; font-size: 1.125rem; line-height: 1.4; outline: none }
-.pick, .conds, .add, [data-part=list] :is(details, .src), [data-part=law] :is(.hits, .more, .src, summary), [data-part=src] :is(.hits, .more, details) { display: none }
-[data-part=law] details { margin: 12px 0 0; border: 0 }
-[data-part=law] .law p:first-child { color: var(--fg); font-size: 1rem }
+.rules, .pick, .conds, .add, [data-part=list] .src, [data-part=src] :is(.hits, .more) { display: none }
 .head h2 b { color: var(--accent); font-size: 1.5rem; font-variant-numeric: tabular-nums }
 .note, .rule { margin: 0; color: var(--fg3); font-size: .875rem }
 .note { padding-top: 10px }
@@ -151,16 +153,9 @@ td { text-align: right; padding: 4px 0 4px 10px; border-bottom: 1px solid var(--
 tbody th { font-size: 1rem; vertical-align: middle; padding-block: 4px }
 tbody button { border: 0; background: none; padding: 0; min-height: 44px; text-align: left; line-height: 1.35; font-weight: 600; color: var(--fg) }
 tbody small { display: block; font-weight: 400; color: var(--fg3); font-size: .8125rem }
-details { border-block: 1px solid var(--line); margin-top: 12px }
-.law h3 { margin: 16px 0 6px; font-size: .9375rem }
 .split { margin: 0 0 12px }
 .split :is(th, td) { padding: 8px 0 8px 10px; text-align: left; vertical-align: top; white-space: normal; font-size: .875rem; line-height: 1.5 }
 .split tbody th { width: 5.4em; padding-left: 0; color: var(--fg2) }
-summary { min-height: 44px; display: flex; align-items: center; gap: 10px; list-style: none; font-weight: 600 }
-summary::-webkit-details-marker { display: none }
-summary::before { content: ""; width: 7px; height: 7px; border: solid var(--fg3); border-width: 0 2px 2px 0; rotate: -45deg; transition: rotate .15s }
-details[open] summary::before { rotate: 45deg }
-details p { margin: 0 0 12px; font-size: .9375rem; color: var(--fg2) }
 .src { display: flow-root; margin-top: 4px; font-size: .8125rem; color: var(--fg3); overflow-wrap: anywhere; outline: none }
 .src h3 { margin: 16px 0 4px; font-size: inherit; color: var(--fg2) }
 .src p, .src ul { margin: 0 0 8px }
@@ -235,7 +230,8 @@ figcaption { font-size: .875rem; color: var(--fg2) }
   .app { min-height: 520px }
   .bar { height: 60px }
   .bar nav { margin-left: 12px }
-  .bar span { display: block; margin-left: auto }
+  .bar nav span { display: inline }
+  .bar > span { display: block; margin-left: auto }
   .body { position: relative; grid-template: auto minmax(0, 1fr) / 400px minmax(0, 1fr) }
   .ask { position: static; width: auto; height: auto; clip-path: none; padding-block: 18px 4px; border-right: 1px solid var(--frame); background: var(--card) }
   .ask h1 { margin: 0; font-size: 1.3125rem; line-height: 1.4 }
@@ -254,7 +250,9 @@ figcaption { font-size: .875rem; color: var(--fg2) }
   .pick { display: flex }
   [type=range] { --knob: 20px; height: 36px }
   .conds, .add { display: block }
-  .tune, .spot, .all, .panel .x, .law p:first-child { display: none }
+  .tune, .spot, .all, .panel .x { display: none }
+  .rules { display: block; margin: 0; border-block: 1px solid var(--line) }
+  .rules a { display: flex; align-items: center; min-height: 44px; font-weight: 600 }
   .zoom { position: absolute; inset: 12px auto auto 12px; display: grid; gap: 8px }
   .zoom button { width: 44px; height: 44px; border: 1px solid var(--frame); border-radius: 8px; background: var(--card); font-size: 1.25rem; line-height: 1 }
   .card { position: absolute; z-index: 2; inset: auto 16px 16px auto; display: flex; width: 392px; max-height: calc(100% - 32px); border: 1px solid var(--frame); border-radius: 12px }
@@ -273,6 +271,18 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 /* 找不到的頁 */
 .lost { padding-block: 48px; display: grid; gap: 16px; justify-items: start }
 .lost h1, .lost p { margin: 0 }
+/* 收租站的規定、外國客景點：一般的文字頁 */
+.doc { max-width: 720px; margin: 0 auto; padding-block: 24px 56px }
+.doc h1 { margin: 0 0 8px; text-wrap: balance; font-size: 1.5rem; line-height: 1.4 }
+.doc h2 { margin: 36px 0 8px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 1.1875rem; line-height: 1.4 }
+.doc h3 { margin: 20px 0 4px; font-size: 1rem }
+.doc p { margin: 0 0 12px }
+.doc .split { margin: 16px 0 }
+.doc .split :is(th, td) { font-size: 1rem }
+.who { display: flex; align-items: center; gap: 12px; margin-top: 16px }
+.doc .count { margin: 10px 0 0; color: var(--fg2) }
+.seen a:not([href]) { color: inherit }
+.seen a[href] { display: inline-flex; align-items: center; min-height: 32px }
 
 /* 選社區 */
 .map .over { display: none }
@@ -338,3 +348,12 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 .legend .scale i { margin: 0 4px; background: var(--shade, var(--a)) }
 @media (prefers-color-scheme: dark) { .legend .scale i { background: var(--shade, var(--b)) } }
 @media not all and (min-width: 900px) { .legend.scaled li:not(.scale, .lack):not(:last-child) { display: none } }
+/* 外國客去過的景點 */
+.from { flex: 1; min-width: 0; min-height: 44px; padding: 0 10px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--card); font-size: 1rem }
+[type=range] + .from { flex: none; width: 7.5rem }
+.legend .round i { width: 12px; height: 12px; border-radius: 50%; background: #1c4e80; border: 1px solid #fff }
+.seen { margin-top: 4px }
+.seen tbody th { padding-block: 8px; line-height: 1.4; font-weight: 600 }
+.nearby small { color: var(--fg3); font-size: .8125rem; white-space: nowrap }
+.whose { display: flex; align-items: center; gap: 12px; padding-top: 10px }
+.seen thead th { white-space: nowrap }

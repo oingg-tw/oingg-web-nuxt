@@ -1,0 +1,39 @@
+// 外國客去過的景點：觀光署逐筆問卷算的比例（數據核心中臺）＋景點範圍（政府資料後台）→ data/visitors.json
+// 用法：node estate/data/make-visitors.mjs <2025.json> <2025-regions.json> <attraction-shapes.geojson>
+import { readFileSync, writeFileSync } from 'node:fs'
+const [all, by, geo] = process.argv.slice(2).map(f => JSON.parse(readFileSync(f, 'utf8')))
+const { towns } = JSON.parse(readFileSync(new URL('towns.json', import.meta.url), 'utf8'))
+const K = 1113.2, COS = Math.cos(23.8 * Math.PI / 180), X = lon => (lon - 119.3) * K * COS, Y = lat => (25.4 - lat) * K, r2 = v => Math.round(v * 100) / 100 // 跟 make-blocks.mjs 同一個投影，一單位 100 公尺
+const n = s => s.replaceAll('臺', '台').replaceAll('(', '（').replaceAll(')', '）').replace(/[<>&]/g, '')
+const WIDE = new Set(['235', '339', '178']) // 阿里山、太平山、武陵：範圍是整座山，不拿來量房子離多遠
+// 只差不到 3 公尺的轉角拿掉（一單位 100 公尺）
+function thin(l, e = .03) {
+  if (l.length < 3) return l
+  const [a, b] = [l[0], l.at(-1)]; let m = 0, at = 0
+  for (let i = 1; i < l.length - 1; i++) { const u = b[0] - a[0], v = b[1] - a[1], t = Math.max(0, Math.min(1, ((l[i][0] - a[0]) * u + (l[i][1] - a[1]) * v) / (u * u + v * v || 1))), d = Math.hypot(a[0] + t * u - l[i][0], a[1] + t * v - l[i][1]); if (d > m) { m = d; at = i } }
+  return m <= e ? [a, b] : [...thin(l.slice(0, at + 1), e).slice(0, -1), ...thin(l.slice(at), e)]
+}
+const flat = l => thin(l.map(([a, b]) => [X(a), Y(b)])).flat().map(r2)
+const shape = new Map(geo.features.map(f => [f.properties.survey_attraction_code, f]))
+// 路徑只有 M、l、z：M 是起點，後面每一點都是跟上一點差多少
+const rings = d => d.split('M').slice(1).map(p => { const q = p.match(/-?[\d.]+/g).map(Number), o = [[q[0], q[1]]]; for (let i = 2; i < q.length; i += 2) o.push([o.at(-1)[0] + q[i], o.at(-1)[1] + q[i + 1]]); return o })
+const inTown = (x, y) => towns.findIndex(t => { let c = false; for (const q of rings(t.d)) for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > y) !== (q[j][1] > y) && x < (q[j][0] - q[i][0]) * (y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) c = !c; return c })
+for (const a of all.attractions) if ([a.visitedRespondentPct, ...Object.values(by).map(l => l.a[a.surveyAttractionCode])].some(v => typeof v !== 'number')) throw new Error(`${a.attractionName} 有一種旅客沒有比例（受訪的不到 30 人），網頁還沒有「樣本太少」的寫法`)
+const lands = all.residenceRegions.map(r => r.residenceRegionName), at = new Map(towns.map((t, i) => [t.c + t.t, i]))
+const list = all.attractions.filter(a => !/其他/.test(a.attractionName)).map(a => {
+  const f = shape.get(a.surveyAttractionCode), g = f?.geometry, o = { n: n(a.attractionName), c: n(a.countyName), p: [a.visitedRespondentPct, ...lands.map(l => by[l].a[a.surveyAttractionCode])] }
+  let pos = a.longitude === null ? null : [a.longitude, a.latitude]
+  if (g?.type === 'Point') pos = g.coordinates
+  else if (g) {
+    const rings = g.type === 'MultiPolygon' ? g.coordinates.map(p => p[0]) : g.coordinates; o.g = rings.map(flat); o.k = g.type === 'MultiPolygon' ? 'area' : 'line'
+    if (f.properties.is_urban_planning_zone) o.plan = 1; if (WIDE.has(a.surveyAttractionCode)) o.wide = 1
+    const b = rings.flat().reduce(([a, b, c, d], [x, y]) => [Math.min(a, x), Math.min(b, y), Math.max(c, x), Math.max(d, y)], [999, 999, -999, -999]); pos = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]
+  }
+  if (pos) { o.x = r2(X(pos[0])); o.z = r2(Y(pos[1])) }
+  const t = at.get(n(a.countyName) + n(a.townshipName ?? '')) ?? (pos ? inTown(o.x, o.z) : -1); if (t >= 0) o.t = t
+  return o
+}).sort((a, b) => b.p[0] - a.p[0])
+// 出處：位置和範圍用到的每一個資料集
+const src = [...new Map(geo.features.filter(f => f.geometry && all.attractions.some(a => a.surveyAttractionCode === f.properties.survey_attraction_code)).map(({ properties: p }) => [p.source_url, [p.source_agency, (p.data_date ?? p.updated_at).slice(0, 4), p.source_dataset_name, p.source_url, p.source_license]])).values()]
+writeFileSync(new URL('visitors.json', import.meta.url), JSON.stringify({ year: all.year, n: all.respondentCount, lands: lands.map(l => [n(l), by[l].n]), src, list }))
+console.log(list.length, '個，有位置', list.filter(o => o.x !== undefined).length, '，有範圍', list.filter(o => o.g).length, '，有位置卻沒有鄉鎮', list.filter(o => o.x !== undefined && o.t === undefined).map(o => o.n), '不列', all.attractions.filter(a => /其他/.test(a.attractionName)).map(a => a.attractionName + a.visitedRespondentPct).join('、'))

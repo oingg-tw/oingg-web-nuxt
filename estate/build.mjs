@@ -2,7 +2,7 @@
 // 登入版（公司登記後才開放，先測試用）：node estate/build.mjs login → dist-login/，多了 member.js、member.css、登入的程式與 LINE 回來的那一頁
 // data/blocks/ 不在版控裡，沒有就先跑 data/make-blocks.mjs
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { FLOOD_SIM, SITES, WAYS, YEAR, lines, siteOf } from './src/ways.js'
+import { FLOOD_SIM, MAYBE, SITES, WAYS, YEAR, lines, siteOf } from './src/ways.js'
 const LOGIN = process.argv[2] === 'login', OUT = LOGIN ? 'dist-login' : 'dist'
 const at = f => new URL(f, import.meta.url), text = f => readFileSync(at(f), 'utf8'), both = Object.keys(SITES), out = (site, f, t) => writeFileSync(at(`${OUT}/${site}/${f}`), t), read = f => JSON.parse(text(f))
 // 改一處，對不到就停：來源改過、這裡沒跟著改
@@ -11,8 +11,9 @@ const page = text('src/page.html').replace(/<!--(login|guest)-->\n([\s\S]*?)<!--
 if (!existsSync(at('data/risk/'))) throw new Error('沒有 data/risk/，先跑 node estate/data/make-risk.mjs <原始檔資料夾>')
 if (!existsSync(at('data/blocks/index.json'))) throw new Error('沒有 data/blocks/，先跑 node estate/data/make-blocks.mjs <原始檔資料夾>')
 const index = read('data/blocks/index.json'), all = read('data/towns.json'), int = n => n.toLocaleString('en-US')
-// 每一頁都一樣的：站名、網址、連到另一站的那一句
-const about = site => { const o = SITES[both.find(s => s !== site)]; return { site: SITES[site].name, host: SITES[site].host, other: `<a href="${o.host}/">${o.ask}${o.name}</a>` } }
+// 每一頁都一樣的：站名、網址、頁首的連結（這一站的其他頁、另一站；<span> 裡的字手機不顯示）
+const PAPERS = [['/rules', '<span>日租、月租的</span>規定'], ['/attractions', '外國客<span>去的景點</span>']]
+const about = (site, path) => { const o = SITES[both.find(s => s !== site)]; return { site: SITES[site].name, host: SITES[site].host, nav: [...site === 'rent' ? PAPERS.map(([p, t]) => `<a href="${p}"${p === path ? ' aria-current="page"' : ''}>${t}</a>`) : [], `<a href="${o.host}/">${site === 'rent' ? `<span>${o.ask}</span>` : o.ask}${o.name}</a>`].join('') } }
 const put = (t, fill) => t.replace(/\{\{(\w+)\}\}/g, (_, name) => { if (!(name in fill)) throw new Error(`{{${name}}} 沒有值`); return fill[name] })
 rmSync(at(OUT), { recursive: true, force: true }); for (const s of both) mkdirSync(at(`${OUT}/${s}/`), { recursive: true })
 function write(way, w) {
@@ -27,7 +28,7 @@ all.towns.forEach((t, i) => {
   if ('s' in t) throw new Error('towns.json 已經有 s，會被蓋掉')
   t.s = index.towns[i]; const [slug, n, , lost] = t.s; if (!n) { t.s[2] = rest[i]?.length ?? (t.s[2] + lost ? null : 0); return }
   mkdirSync(at(`${OUT}/home/${slug.split('/')[0]}/`), { recursive: true })
-  write('home', { path: `/${slug}`, h1: `${t.t}，選哪個社區？`, title: `${t.c}${t.t}，選哪個社區？｜${SITES.home.name}`, desc: `${t.c}${t.t}三年內成交過的 ${int(n)} 個社區，地圖上標著每坪多少。拉總價、坪數、屋齡、離捷運、學校或嫌惡設施多遠，符合的社區就亮起來，點開看每一筆成交。`, rule: '成交過符合條件的房子，那個社區就亮起來。滑到隔壁，就換隔壁那一區的。' })
+  write('home', { path: `/${slug}`, h1: `${t.t}，選哪個社區？`, title: `${t.c}${t.t}，選哪個社區？｜${SITES.home.name}`, desc: `${t.c}${t.t}三年內成交過的 ${int(n)} 個社區，地圖上標著每坪多少。拉總價、坪數、屋齡、走到捷運或學校幾分鐘、離嫌惡設施多遠，符合的社區就亮起來，點開看每一筆成交。`, rule: '成交過符合條件的房子，那個社區就亮起來。滑到隔壁，就換隔壁那一區的。' })
 })
 // 每一筆成交濃縮成四個位元組，照 towns 的順序排，選區的地圖才能照條件數筆數（app.js 的 tally 照這個拆）：
 // 房子與幾房 4 位、是不是近一年 1 位、總價幾百萬（無條件進位）6 位、屋齡 6 位、坪數 7 位、每坪幾萬（無條件進位）8 位。沒有寫的：總價、屋齡是 63，每坪是 0
@@ -37,10 +38,24 @@ if (packed.length !== all.towns.reduce((n, t) => n + t.s[2], 0)) throw new Error
 const planes = Buffer.alloc(packed.length * 4); packed.forEach((v, i) => { for (let b = 0; b < 4; b++) planes[b * packed.length + i] = v >>> (24 - b * 8) & 255 }) // 同一種位元組放一起，壓縮後小三成
 // 地政機關的造字沒有通用的碼位，畫面上是空框；來源沒換成正字就不出檔
 for (const f of readdirSync(at('data/blocks/'))) { const w = readFileSync(at('data/blocks/' + f), 'utf8').match(/.{0,12}[\p{Co}\uFFFD].{0,12}/u); if (w) throw new Error(`data/blocks/${f} 有顯示不出來的字：${w[0]}`) }
+// 安盈收租的文字頁：規定、外國客去過的景點
+function paper(path, title, desc, body, fill, script = '') {
+  const all = { ...about('rent', path), path, title: `${title}｜${SITES.rent.name}`, desc, ...fill }, head = text('src/page.html').match(/<title>[\s\S]*?(?=<link rel="icon")/)[0]
+  out('rent', `${path.slice(1)}.html`, put(text('src/404.html').replace(/<title>.*\n/, () => head).replace('</head>', () => script + '</head>').replace(/<main[\s\S]*<\/main>/, () => `<main class="doc gut">\n${body}</main>`), all))
+}
+const rule = way => WAYS[way].rule, inns = c => all.towns.filter(t => t.c === c).reduce((n, t) => n + t.b[0], 0)
+paper('/rules', '日租和月租怎麼分？有什麼規定？', '把房子放上 Airbnb，日租要先登記民宿，月租是租給要長住的人。自己買的、跟房東租來的各要什麼，沒照規定會罰多少，每一條都附法條。', text('src/rules.html'), { maybe: MAYBE, buyday: rule('buy-day'), rentday: rule('rent-day'), buymonth: rule('buy-month'), rentmonth: rule('rent-month') })
+{ const v = read('data/visitors.json'), list = v.list.map(o => ({ ...o, p: o.p.map(Math.round) })).filter(o => Math.max(...o.p) >= 1), shown = list.filter(o => o.p[0] >= 1).length, LICENSE = { gov_open_data_v1: '', odbl_1_0: '，© OpenStreetMap contributors，ODbL' }
+  const row = o => { const t = all.towns[o.t], at = t && o.x !== undefined && !o.wide ? t.s[0] : ''; return `    <tr data-p="${o.p.join(' ')}"${at ? ` data-at="${at}"` : ''}${o.p[0] < 1 ? ' hidden' : ''}><th scope="row">${at ? `<a${o.p[0] >= 5 ? ` href="/?at=${at}&amp;from="` : ''}>${o.n}</a>` : o.n}<small>${o.c}${t?.t ?? ''}${o.x === undefined ? '・地圖上沒有，查不到位置' : ''}</small></th><td>${o.p[0]}</td><td>${t ? int(t.b[0]) : '－'}</td></tr>` }
+  paper('/attractions', '外國客都去哪裡？', `${v.year} 年受訪的 ${int(v.n)} 位來台旅客去過哪些景點、各有幾 %，可以換成日本、韓國、美國等 ${v.lands.length} 種旅客看，旁邊寫那一區有幾家登記的民宿。`, text('src/attractions.html'), {
+    lands: `<option value="" data-n="${int(v.n)}">全部（${int(v.n)} 人）</option>${v.lands.map(([n, c]) => `<option value="${n}" data-n="${int(c)}">${n}（${int(c)} 人）</option>`).join('')}`, count: `受訪的 ${int(v.n)} 位旅客，1% 以上的人去過的有 ${shown} 個。`, rows: list.map(row).join('\n'),
+    asked: int(v.n), taipei: `最多人去的景點多半在台北市，台北市登記的民宿只有 ${inns('台北市')} 家。`,
+    sources: v.src.map(([who, year, name, url, license]) => { if (!(license in LICENSE)) throw new Error(`沒看過的授權：${license}`); return `    <li>${who}（${year}）<a href="${url}" target="_blank" rel="noopener">${name}<span class="vh">（另開新視窗）</span></a>${LICENSE[license]}</li>` }).join('\n')
+  }, '<script type="module" src="/attractions.js"></script>\n') }
 for (const site of both) {
   const to = `${OUT}/${site}/`, lost = put(text('src/404.html'), about(site)); out(site, '404.html', lost); out(site, 'towns.json', JSON.stringify(all)); out(site, 'deals.bin', planes)
   cpSync(at('data/blocks/'), at(to + 'blocks/'), { recursive: true }); for (const f of ['index', 'rest']) rmSync(at(`${to}blocks/${f}.json`)); cpSync(at('data/risk/'), at(to + 'risk/'), { recursive: true })
-  for (const f of ['src/app.js', 'src/ways.js', 'src/blocks.js', 'src/site.css', 'src/licenses.txt', 'src/_headers', '../public/favicon.ico', ...site === 'rent' ? ['data/dots.json'] : [], ...LOGIN ? ['src/member.js', 'src/member.css', '../public/images/google-icon.svg', '../public/images/line-icon.svg'] : []]) cpSync(at(f), at(to + f.split('/').at(-1)))
+  for (const f of ['src/app.js', 'src/ways.js', 'src/blocks.js', 'src/site.css', 'src/licenses.txt', 'src/_headers', '../public/favicon.ico', ...site === 'rent' ? ['data/dots.json', 'data/visitors.json', 'src/attractions.js'] : [], ...LOGIN ? ['src/member.js', 'src/member.css', '../public/images/google-icon.svg', '../public/images/line-icon.svg'] : []]) cpSync(at(f), at(to + f.split('/').at(-1)))
   if (!LOGIN) continue
   out(site, 'app.js', swap(text('src/app.js'), /const member = null.*/, "import * as member from './member.js'"))
   // 登入的程式放自己網域，不從 gstatic 載
@@ -53,4 +68,4 @@ for (const site of both) {
   const google = text('src/member.js').match(/authDomain: '(.+?)'/)[1]
   out(site, '_headers', [['script-src \'self\'', "script-src 'self' https://apis.google.com"], ["connect-src 'self'", `connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src https://${google}`], ['Referrer-Policy: no-referrer', 'Referrer-Policy: strict-origin-when-cross-origin']].reduce((t, [a, z]) => swap(t, a, z), text('src/_headers')))
 }
-for (const s of both) console.log(`${OUT}/${s}：`, Object.entries(WAYS).filter(([way]) => siteOf(way) === s).map(([, w]) => w.path).join(' '), ...s === 'home' ? ['，選社區', all.towns.filter(t => t.s[1]).length, '頁'] : [])
+for (const s of both) console.log(`${OUT}/${s}：`, [...Object.entries(WAYS).filter(([way]) => siteOf(way) === s).map(([, w]) => w.path), ...s === 'rent' ? PAPERS.map(([p]) => p) : []].join(' '), ...s === 'home' ? ['，選社區', all.towns.filter(t => t.s[1]).length, '頁'] : [])

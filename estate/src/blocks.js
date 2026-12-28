@@ -4,7 +4,7 @@
 import { FEW, FLOOD_SIM, REG, SITES, TYPE, TYPES, WAYS, YEAR, fmt, int, siteOf, start, state } from './ways.js'
 export { YEAR }
 // 圖層：名稱、地圖上的字、顏色。前面是「離它多近」，FAR 那幾個是嫌惡設施，「離它多遠以外」
-export const LAYERS = { inn: ['登記的民宿', '宿', '#8a4b1f'], mrt: ['捷運', '捷', '#2b6a99'], rail: ['火車站', '火', '#4a4a4a'], hosp: ['醫院', '醫', '#b0443a'], el: ['國小', '小', '#3b7a49'], jr: ['國中', '中', '#1f7774'], hi: ['高中', '高', '#6656a3'], care: ['日照中心', '日', '#a34d7c'], nurse: ['安養護理', '養', '#3a4699'], lot: ['停車場', 'P', '#4c6177'],
+export const LAYERS = { seen: ['外國客景點', '景', '#1c4e80'], inn: ['登記的民宿', '宿', '#8a4b1f'], mrt: ['捷運', '捷', '#2b6a99'], rail: ['火車站', '火', '#4a4a4a'], hosp: ['醫院', '醫', '#b0443a'], el: ['國小', '小', '#3b7a49'], jr: ['國中', '中', '#1f7774'], hi: ['高中', '高', '#6656a3'], care: ['日照中心', '日', '#a34d7c'], nurse: ['安養護理', '養', '#3a4699'], lot: ['停車場', 'P', '#4c6177'],
   tomb: ['殯葬設施', '殯', '#5a3247'], shrine: ['宮廟', '廟', '#5a3247'], gas: ['加油站', '油', '#5a3247'], sub: ['變電所', '變', '#5a3247'], tower: ['高壓電塔', '塔', '#5a3247'], waste: ['垃圾處理場', '垃', '#5a3247'], dirt: ['污染場址', '污', '#5a3247'], lpg: ['瓦斯分裝場', '瓦', '#5a3247'], sewage: ['污水處理廠', '水', '#5a3247'] }
 const FAR = new Set(['tomb', 'shrine', 'gas', 'sub', 'tower', 'waste', 'dirt', 'lpg', 'sewage']), TINY = new Set(['lot', 'tower', 'shrine', 'inn']) // TINY：太多了，沒放大時只畫小方塊
 // 災害範圍：一次看一種，只畫出來，不當條件。範圍的檔打開才讀
@@ -27,8 +27,11 @@ export const DEAL = ['total', 'size', 'unit', 'age'] // 房子的條件：選區
 const only = () => state.block.type
 // 這一區有沒有這一層：附近兩公里內一個都沒有，或那個縣市沒有公布，就不列
 export const inPlace = (d, k) => k === 'spot' ? !!d.spots : !!d.poi[k]
-const far = (k) => ({ name: () => `離${LAYERS[k][0]}`, short: LAYERS[k][0], unit: '公尺', layer: k, col: () => `離${LAYERS[k][0]}<br>（公尺）`, get: (g) => g.near[k]?.[0] ?? null, range: [0, 1000, 100], text: (v) => `${int(v)} 公尺外`, cell: int })
-const near = (k) => ({ name: () => `離${LAYERS[k][0]}`, short: LAYERS[k][0], unit: '公尺', layer: k, col: () => `離${LAYERS[k][0]}<br>（公尺）`, get: (g) => g.near[k]?.[0] ?? null, max: true, range: [100, 2000, 100], text: (v) => `${int(v)} 公尺內`, cell: int })
+// 距離都寫成走路幾分鐘：直線乘 1.3（路要繞；各國城市量出來多在 1.14～1.5 倍）、一分鐘走 80 公尺，也就是一分鐘約直線 62 公尺。附近的不滿一分鐘算一分鐘，嫌惡設施的捨去，兩邊都不會把好處講多
+// shortcut: 沒有照真的路算，隔著河、鐵路的會低估；要準就拿 OpenStreetMap 的路先算好每個社區到每一種設施幾分鐘
+const WALK = 80 / 1.3, walk = (m) => Math.max(1, Math.ceil(m / WALK)), apart = (m) => Math.floor(m / WALK), mins = (v) => v ? `${v} 分鐘` : '不到 1 分鐘'
+const far = (k) => ({ name: () => `離${LAYERS[k][0]}`, short: LAYERS[k][0], unit: '分鐘', layer: k, col: () => `走到${LAYERS[k][0]}<br>（分鐘）`, get: (g) => g.near[k] ? apart(g.near[k][0]) : null, range: [0, 15, 1], text: (v) => `走路 ${v} 分鐘外`, cell: int })
+const near = (k) => ({ name: () => `離${LAYERS[k][0]}`, short: LAYERS[k][0], unit: '分鐘', layer: k, col: () => `走到${LAYERS[k][0]}<br>（分鐘）`, get: (g) => g.near[k] ? walk(g.near[k][0]) : null, max: true, range: [1, 30, 1], text: (v) => `走路 ${v} 分鐘內`, cell: int })
 WAYS.blocks = {
   // 走進一區：標題、網址、規定換成那一區的
   at(t) {
@@ -63,6 +66,17 @@ function edge(l, x, y) {
   for (let i = 0; i < l.length; i += 2) { const j = (i + 2) % l.length, a = l[i], b = l[i + 1], u = l[j] - a, v = l[j + 1] - b, t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1))); m = Math.min(m, (a + t * u - x) ** 2 + (b + t * v - y) ** 2); if ((b > y) !== (l[j + 1] > y) && x < u * (y - b) / v + a) c = !c }
   return c ? 0 : m
 }
+// 外國客去過的景點（data/visitors.json，跟選區的地圖共用）：p 是比例，第一個是全部旅客，後面照 lands 的順序；g 是範圍或路段，沒有的只有中心點
+export const pct = (o) => Math.round(o.p[state.block.land]), CUT = 5 // 5% 以上才拿來量離多遠
+const path = (o) => o.path ??= (() => { const p = new Path2D(); for (const l of o.g) { for (let i = 0; i < l.length; i += 2) p[i ? 'lineTo' : 'moveTo'](l[i], l[i + 1]); if (o.k === 'area') p.closePath() } return p })()
+const away2 = (o, x, y) => { if (!o.g) return (o.x - x) ** 2 + (o.z - y) ** 2; let m = Infinity; for (const l of o.g) { if (o.k === 'area') m = Math.min(m, edge(l, x, y)); else for (let i = 0; i < l.length - 2; i += 2) { const a = l[i], b = l[i + 1], u = l[i + 2] - a, v = l[i + 3] - b, t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1))); m = Math.min(m, (a + t * u - x) ** 2 + (b + t * v - y) ** 2) } } return m }
+export function look(d, all) {
+  const here = all.list.filter((o) => o.x !== undefined && o.x > d.box[0] - 25 && o.x < d.box[2] + 25 && o.z > d.box[1] - 25 && o.z < d.box[3] + 25); d.seen = here.filter((o) => pct(o) >= 1)
+  const l = d.seen.filter((o) => pct(o) >= CUT && !o.wide)
+  // 有一種旅客去過的就一直列著，不然換了一種旅客，選單跟著不見，換不回來
+  if (here.some((o) => !o.wide && o.p.some((v) => Math.round(v) >= CUT))) d.poi = { ...d.poi, seen: l.map((o) => [o.n, o.x, o.z, null, o]) }; else delete d.poi.seen
+  for (const g of d.list) { g.spots = d.seen.filter((o) => !o.wide).map((o) => [o, Math.sqrt(away2(o, g.x, g.z)) * 100]).filter(([, m]) => walk(m) <= 30).sort((a, b) => a[1] - b[1]); const b = l.map((o) => [away2(o, g.x, g.z), o]).sort((a, b) => a[0] - b[0])[0]; if (b) g.near.seen = [Math.round(Math.sqrt(b[0]) * 10) * 10, b[1].n]; else delete g.near.seen }
+}
 export function prepare(d) {
   const spot = new Map((d.spots ?? []).map(([x, y, v]) => [`${x},${y}`, v]))
   d.list.forEach((g, i) => {
@@ -80,6 +94,24 @@ function hazard(ink, h, k, dark, px) {
   else if (k === 'sink') { ink.strokeStyle = red; ink.lineWidth = px * 200; for (const [, p] of h.sink) ink.stroke(p) }
   else for (const p of k === 'slide' ? [h.slide] : h.fault.map((l) => l[1])) { ink.fillStyle = ink.strokeStyle = red; ink.globalAlpha = .3; ink.fill(p, 'evenodd'); ink.globalAlpha = .8; ink.lineWidth = px * 100; ink.stroke(p); ink.globalAlpha = 1 }
   ink.restore()
+}
+// 一個景點：圈越大去過的人越多，放得下就寫名字和幾 %。選區的地圖也用這一個
+export const size = (o) => 2.4 + Math.sqrt(pct(o)) * .95, call = (o) => o.n.replace(/（.*/, '').replace(/國家森林遊樂區|風景特定區$/, '').replace(/^台北市?(?=永康街|東區)|^(高雄|宜蘭|台中)(?=.+夜市)/, '')
+export function tags(ink, list, boxes, free, font, dark) {
+  const c = SEEN[+dark], out = []
+  for (const [o, x, y] of list) {
+    const name = call(o), n = `${pct(o)}%`, r = size(o); ink.font = `500 12px ${font}`; const a = ink.measureText(name).width; ink.font = `700 12px ${font}`
+    const w = (a + ink.measureText(n).width + 4) / 2 + 5, h = 10; boxes.push([x, y, r * .8, r * .8]) // 只讓開比它大的圈：去過的人多的一定看得到名字
+    const at = [[x, y + r + h + 2], [x, y - r - h - 2], [x + r + w + 2, y], [x - r - w - 2, y], ...[1, -1].flatMap((v) => [1, -1].map((u) => [x + u * (w + r * .5), y + v * (r + h)]))].find(([p, q]) => free(p, q, w, h)); if (!at) continue
+    boxes.push([...at, w, h]); out.push([name, n, ...at, w, h])
+  }
+  return () => {
+    for (const [o, x, y] of [...list].reverse()) { ink.beginPath(); ink.arc(x, y, size(o), 0, 7); ink.fillStyle = SEEN[0]; ink.globalAlpha = .85; ink.fill(); ink.globalAlpha = 1; ink.lineWidth = 1.2; ink.strokeStyle = '#fff'; ink.stroke() }
+    ink.textBaseline = 'middle'; for (const [name, n, p, q, w, h] of out) {
+      ink.beginPath(); ink.roundRect(p - w, q - h, w * 2, h * 2, 6); ink.fillStyle = dark ? '#16324c' : '#fff'; ink.fill(); ink.lineWidth = 1; ink.strokeStyle = c; ink.stroke()
+      ink.textAlign = 'left'; ink.fillStyle = dark ? '#fff' : '#22303c'; ink.font = `500 12px ${font}`; ink.fillText(name, p - w + 5, q + .5); ink.font = `700 12px ${font}`; ink.fillStyle = c; ink.textAlign = 'right'; ink.fillText(n, p + w - 5, q + .5); ink.textAlign = 'center'
+    }
+  }
 }
 export function match(g, used) {
   const o = state.on.blocks, c = WAYS.blocks.conds, ok = (k, v) => v !== null && (c[k].max ? v <= o[k] : v >= o[k]), { beds, span } = state.block, type = only()
@@ -105,12 +137,13 @@ function gather(hits, k) {
     b.n += g.now.length; b.box = [Math.min(b.box[0], g.x), Math.min(b.box[1], g.z), Math.max(b.box[2], g.x), Math.max(b.box[3], g.z)]
   }
 }
+const SEEN = ['#1c4e80', '#7fb2e5']
 let last = '' // 底圖上一次是照什麼畫的；拉條件時底圖不變，舊手機才跟得上
 export function paint(top, d, view, w, h, r, { shown, set, sel, hits, taken, risk }) {
   let ink = ground.getContext('2d')
   const k = view.k, s = r / k, unit = (px) => px * k, world = (c) => c.setTransform(s, 0, 0, s, -view.x * s, -view.y * s), px = (x, z) => [(x - view.x) / k, (z - view.y) / k]
   const dark = matchMedia('(prefers-color-scheme: dark)').matches
-  const same = JSON.stringify([d.i, view, w, h, r, dark, shown.includes('spot'), shown.includes('tomb'), risk, !!d.hazard?.at]), old = same === last; last = same
+  const same = JSON.stringify([d.i, view, w, h, r, dark, shown.includes('spot'), shown.includes('tomb'), shown.includes('seen') && state.block.land, risk, !!d.hazard?.at]), old = same === last; last = same
   if (!old) {
     if (ground.width !== top.canvas.width || ground.height !== top.canvas.height) { ground.width = top.canvas.width; ground.height = top.canvas.height }
     ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = 1; ink.fillStyle = css('--land'); ink.fillRect(0, 0, w * r, h * r); world(ink)
@@ -125,25 +158,27 @@ export function paint(top, d, view, w, h, r, { shown, set, sel, hits, taken, ris
     const mid = 1 + 3 * Math.min(1.6, z * (.1 / Math.max(k, .02)) / 1.6), big = mid * 1.5
     line(d.lines.mid, edge, mid + 1.4); line(d.lines.big, edge, big + 1.4); line(d.lines.mid, road, mid); line(d.lines.big, dark ? '#6b6353' : '#fbe9bf', big)
     line(d.paths.rail, dark ? '#8a8a8a' : '#a79c8a', 1.2)
+    if (shown.includes('seen')) for (const o of d.seen) if (o.g) { ink.fillStyle = ink.strokeStyle = SEEN[+dark]; if (o.k === 'area') { ink.globalAlpha = .28; ink.fill(path(o)); ink.globalAlpha = 1; line(path(o), SEEN[+dark], 1.6) } else { ink.globalAlpha = .55; ink.lineWidth = Math.max(unit(5), .3); ink.stroke(path(o)); ink.globalAlpha = 1 } }
     // 這一區以外的壓淡
     const out = new Path2D(); out.rect(view.x - 9, view.y - 9, w * k + 18, h * k + 18); out.addPath(d.paths.ring); ink.fillStyle = css('--sea'); ink.globalAlpha = .72; ink.fill(out, 'evenodd'); ink.globalAlpha = 1; line(d.paths.ring, css('--county'), 1.6)
   }
   ink = top; ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = 1; ink.drawImage(ground, 0, 0)
   // 設了距離的範圍疊在底圖上，只畫這一區裡面：附近的圈疊在一起，全部都在範圍裡的地方才留著顏色；離嫌惡設施太近的塗暗，公墓照它的範圍往外量
-  const close = set.filter((l) => !FAR.has(l)), away = set.filter((l) => FAR.has(l)), m = (l) => state.on.blocks[l] / 100
+  const close = set.filter((l) => !FAR.has(l)).sort((a, b) => (b === 'seen') - (a === 'seen')), away = set.filter((l) => FAR.has(l)), m = (l) => state.on.blocks[l] * WALK / 100
   const lay = (draw, color, alpha) => {
     area.width = w * r; area.height = h * r; const a = area.getContext('2d'); world(a); a.fillStyle = a.strokeStyle = color; a.lineJoin = 'round'; draw(a)
     ink.save(); world(ink); ink.clip(d.paths.ring); ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = alpha; ink.drawImage(area, 0, 0); ink.restore()
   }
-  const rounds = (l) => { const p = new Path2D(); for (const [, x, z, ring] of d.poi[l]) if (!ring) { p.moveTo(x + m(l), z); p.arc(x, z, m(l), 0, 7) } return p }
-  if (close.length) lay((a) => close.forEach((l, i) => { a.globalCompositeOperation = i ? 'destination-in' : 'source-over'; a.fill(rounds(l)) }), dark ? '#c99a2e' : '#e9b83a', dark ? .36 : .34)
+  const rounds = (l) => { const p = new Path2D(); for (const [, x, z, ring, o] of d.poi[l]) if (!ring && !o?.g) { p.moveTo(x + m(l), z); p.arc(x, z, m(l), 0, 7) } return p }
+  if (close.length) lay((a) => close.forEach((l, i) => { a.globalCompositeOperation = i ? 'destination-in' : 'source-over'; a.fill(rounds(l)); if (l === 'seen') for (const [, , , , o] of d.poi.seen) if (o.g) { a.lineCap = 'round'; a.lineWidth = m(l) * 2; a.stroke(path(o)); if (o.k === 'area') a.fill(path(o)) } }), dark ? '#c99a2e' : '#e9b83a', dark ? .36 : .34)
   if (away.length) lay((a) => { for (const l of away) { a.fill(rounds(l)); a.lineWidth = m(l) * 2; for (const [, , , ring] of d.poi[l]) if (ring) { const p = ringOf(ring); a.stroke(p); a.fill(p) } } }, dark ? '#c98aa8' : '#5a3247', dark ? .3 : .22)
   // 點
   ink.setTransform(r, 0, 0, r, 0, 0); const near = k < .075, small = near ? 2.6 : 1.3, on = near ? 5.5 : Math.min(4.2, Math.max(2.6, .55 / k))
   const inView = (x, y, m = 20) => x > -m && y > -m && x < w + m && y < h + m
   const boxes = [...taken], font = getComputedStyle(document.body).fontFamily; ink.textAlign = 'center'; ink.textBaseline = 'middle'
   const free = (x, y, a, b) => !boxes.some(([p, q, c, e]) => Math.abs(p - x) < a + c && Math.abs(q - y) < b + e), signs = []
-  for (const l of shown) { if (l === 'spot') continue
+  const top5 = shown.includes('seen') ? tags(ink, d.seen.map((o) => [o, ...px(o.x, o.z)]).filter(([, x, y]) => inView(x, y)).sort((a, b) => pct(b[0]) - pct(a[0])), boxes, free, font, dark) : null
+  for (const l of shown) { if (l === 'spot' || l === 'seen') continue
     const [, word, color] = LAYERS[l], q = near ? 10 : TINY.has(l) ? 4 : 7
     for (const [n, a, b] of d.poi[l]) { const [x, y] = px(a, b); if (!inView(x, y)) continue; ink.beginPath(); ink.roundRect(x - q, y - q, q * 2, q * 2, q * .4); ink.fillStyle = dark && q === 4 ? '#b98aa2' : color; ink.fill(); ink.lineWidth = 1; ink.strokeStyle = css('--card'); ink.stroke(); if (q > 4) { ink.fillStyle = '#fff'; ink.font = `700 ${near ? 13 : 10}px ${font}`; ink.fillText(word, x, y + .5) } boxes.push(near ? [x, y, q, q] : [x, y, 1, 1]); if ((near && l !== 'tower' && l !== 'inn') || l === 'mrt') signs.push([n, x, y + q + 9, color]) } }
   const many = !near && !shown.length && !risk && hits.length > 40; if (many) gather(hits, k); else bunches = bunchOf = []
@@ -170,7 +205,7 @@ export function paint(top, d, view, w, h, r, { shown, set, sel, hits, taken, ris
   if (risk === 'sink' && d.hazard?.at) for (const [v, , a, b] of d.hazard.sink) { const [x, y] = px(d.hazard.at[0] + a / 100, d.hazard.at[1] + b / 100); if (!inView(x, y) || !free(x, y, 16, 9)) continue; ink.font = `700 13px ${font}`; ink.lineWidth = 7; ink.strokeStyle = css('--land'); ink.strokeText(-v, x, y); ink.fillStyle = RED[+dark]; ink.fillText(-v, x, y); boxes.push([x, y, 16, 9]) }
   // 路名
   ink.font = `500 12px ${font}`; for (const [n, big, l] of d.names) { if (/專用道|公路|線$|高架|匝道|隧道|橋$/.test(n)) continue; if (!big && k > .06) continue; for (const [a, b] of l) { const [x, y] = px(a, b), tw = ink.measureText(n).width / 2; if (x < tw || y < 50 || x > w - tw || y > h - 10 || !free(x, y, tw + 6, 10)) continue; ink.lineWidth = 3; ink.strokeStyle = css('--land'); ink.strokeText(n, x, y); ink.fillStyle = css('--fg3'); ink.fillText(n, x, y); boxes.push([x, y, tw + 24, 24]); break } }
-  if (chosen) { const [x, y] = px(chosen.x, chosen.z); tag(chosen, x, y, true) }
+  top5?.(); if (chosen) { const [x, y] = px(chosen.x, chosen.z); tag(chosen, x, y, true) }
   return many
 }
 // 車位價格最多四階，照這一區的行情分，越深越貴：[不到多少, 淺色, 深色, 圖例的字]
@@ -180,14 +215,14 @@ export const shades = (d) => { const l = [...new Set(d.step)]; return [...l, Inf
 /* ---------- 一個社區 ---------- */
 export const ym = (m) => `${2023 + Math.floor((m + 11) / 12)}/${(m + 11) % 12 + 1}` // 0 是 2023/12
 export function sheet(g, row, d) {
-  const price = WAYS.blocks.conds.unit.get(g), l = g.s, some = g.hit && g.now.length < l.length, hit = new Set(g.hit ? g.now : []), u = l.filter((s) => s[5]), list = (group, m) => Object.keys(LAYERS).filter((k) => groupOf(k) === group && g.near[k]?.[0] <= m)
+  const price = WAYS.blocks.conds.unit.get(g), l = g.s, some = g.hit && g.now.length < l.length, hit = new Set(g.hit ? g.now : []), u = l.filter((s) => s[5]), least = (k) => WAYS.blocks.conds[k].get(g), list = (group, v) => Object.keys(LAYERS).filter((k) => k !== 'seen' && groupOf(k) === group && g.near[k] && least(k) <= v)
   const facts = [g.hit && row('總價', `${int(med(g.now.map((s) => s[4])))} 萬元`, `${some ? '符合條件的' : '近三年'} ${g.now.length} 筆，中位數`),
     row('每坪', price ? `${fmt(price)} 萬元` : '－', price ? g.hit ? '同樣這幾筆' : '沒有符合的，這是全部成交的中位數' : '車位的價錢沒有分開寫，算不出來'),
     row('屋齡', g.age === null ? '－' : `${g.age} 年`, g.y ? `${g.y.slice(0, 4)} 年 ${+g.y.slice(5)} 月完工${g.n ? `・${g.n} 層樓` : ''}` : ''),
     g.spot && row('附近的車位', `${int(g.spot)} 萬元`, '一個車位，近三年的中位數')]
   // 買到以後可以怎麼租：能不能登記民宿只是說明，不替人篩掉
   const town = d.town, k = town[g.k], use = !state.from.startsWith('buy') ? '' : `<h3 class="cap">買到以後可以怎麼租</h3><dl>${row('租給長住的人', k[3] >= FEW ? `一個月 ${int(k[5])} 元` : '－', k[3] >= FEW ? `${town.t}的${TYPES[g.k]}整間，中位數` : `${town.t}的${TYPES[g.k]}租約太少`)}${g.k === 'h' ? row('日租', '要先登記民宿', `${town.b[0] ? `${town.t}有 ${int(town.b[0])} 家登記的` : `${town.t}還沒有登記的民宿`}；土地、執照都符合才行`) : row('日租', '不能登記民宿', '公寓大廈的一戶不行，整棟一起申請才可以')}</dl>`
-  const around = (l) => `<ul class="nearby">${l.map((k) => `<li><i style="background:${LAYERS[k][2]}">${LAYERS[k][1]}</i><span>${g.near[k][1]}</span><b>${int(g.near[k][0])} 公尺</b></li>`).join('')}</ul>`, good = list('near', 2000), bad = list('far', 1000).sort((a, b) => g.near[a][0] - g.near[b][0])
+  const around = (l) => `<ul class="nearby">${l.map((k) => `<li><i style="background:${LAYERS[k][2]}">${LAYERS[k][1]}</i><span>${g.near[k][1]}</span><b>${mins(least(k))}</b></li>`).join('')}</ul>`, good = list('near', 30), bad = list('far', 15).sort((a, b) => g.near[a][0] - g.near[b][0])
   // 在範圍裡、旁邊 50 公尺內有、不在
   const where = (v, yes, name) => v && v !== -1 ? [yes, name] : [v ? '旁邊 50 公尺內有' : '不在範圍裡', name], risk = `<h3 class="cap">災害範圍</h3><dl>${[
     FLOOD_SIM && ['淹水模擬', ...d.risk.includes('flood') ? where(g.f, `${['0.3～0.5', '0.5～1', '1～2', '2～3', '3'][g.f - 1]} 公尺${g.f === 5 ? '以上' : ''}`, '一天下 500 毫米雨的模擬') : ['沒有資料', '']],
@@ -198,8 +233,9 @@ export function sheet(g, row, d) {
   const done = g.y ? (g.y.slice(0, 4) - 2023) * 12 + +g.y.slice(5, 7) - 12 : -1, early = l.filter((s) => s[0] < done)
   const deals = l.slice(0, 40).map((s) => `<tr${some && hit.has(s) ? ' class="hit"' : ''}><th scope="row">${ym(s[0])}${s[0] < done ? '<small>預售</small>' : ''}</th><td>${g.k === 'h' ? '整棟' : s[1]}</td><td>${fmt(s[2])}</td><td>${int(s[4])}${s[6] ? `<small>含車位${s[6] > 0 ? ` ${int(s[6])}` : ''}</small>` : ''}</td><td>${s[5] ? fmt(s[5]) : '－'}</td></tr>`)
   return `<p class="small top">${TYPES[g.k]}${g.nm || g.o > 1 ? `・${many(g)}` : ''}</p><dl>${facts.filter(Boolean).join('')}</dl>${use}
-    ${good.length ? `<h3 class="cap">附近（直線距離）</h3>${around(good)}` : ''}
-    <h3 class="cap">嫌惡設施（直線 1 公里內）</h3>${bad.length ? around(bad) : ''}<p class="small">${bad.length ? '' : '圖上查不到。'}沒列出來的不代表沒有，看房子的時候要在附近走一圈。</p>${risk}${chart(u, hit)}
+    ${g.spots?.length ? `<h3 class="cap">外國客去過的景點（走路 30 分鐘內）</h3><ul class="nearby">${[...g.spots].sort((a, b) => pct(b[0]) - pct(a[0])).slice(0, 5).map(([o, m]) => `<li><i style="background:${LAYERS.seen[2]}">景</i><span>${o.n}</span><small>${m < 5 ? '在裡面' : `${!o.g ? '走到中心點' : o.plan ? '走到計畫用地' : '走路'} ${walk(m)} 分鐘`}</small><b>${pct(o)}%</b></li>`).join('')}</ul><p class="small">% 是受訪的${state.block.land ? `${d.lands[state.block.land - 1][0]}` : ''}旅客裡去過的比例，2025 年。</p>` : ''}
+    ${good.length ? `<h3 class="cap">附近（估計走路時間）</h3>${around(good)}` : ''}
+    <h3 class="cap">嫌惡設施（走路 15 分鐘內）</h3>${bad.length ? around(bad) : ''}<p class="small">${bad.length ? '' : '圖上查不到。'}沒列出來的不代表沒有，看房子的時候要在附近走一圈。</p>${risk}${chart(u, hit)}
     <h3 class="cap">近三年成交 ${l.length} 筆${some ? '，有底色的符合條件' : ''}</h3>${early.length ? `<p class="small">${early.length === l.length ? '都' : `其中 ${early.length} 筆`}是蓋好之前簽的預售約，價錢是簽約那時候談的。</p>` : ''}<table class="deals"><thead><tr><th scope="col">成交</th><th scope="col">樓層</th><th scope="col">坪數</th><th scope="col">總價<br>（萬元）</th><th scope="col">每坪<br>（萬元）</th></tr></thead><tbody>${deals.join('')}</tbody></table>${l.length > 40 ? '<p class="small">只列最近 40 筆。</p>' : ''}`
 }
 // 近三年每坪：一筆一個點，符合條件的是實心
