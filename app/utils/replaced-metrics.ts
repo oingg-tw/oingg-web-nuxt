@@ -60,9 +60,8 @@ export const PICKER_SEARCH_ONLY_METRICS = ['profileTotalPercentile', ...SIX_DIME
 //（建議）」：數據中台修名稱比對與金控、前 30 大集團逐一人工核對，兩件做完才開放。核完、數據中台 PRD 上線（00175-69c）後拿掉，2026-12-07 晚上：
 // 選擇項目的搜尋框（200 個選項）與結果欄連到 /business-groups#c-代號 先前已做好
 // 成本殖利率 2026-12-09 四個年數合成 yieldOnCost 一支（數據中台 dbff04cd），舊的四支 2026-12-10 離開型錄（f03771fd）
-// 還沒進型錄、先藏好的四支（2026-12-28，數據選股中台給的代號）：照交易所算法的本益比只給個股頁用，篩選照舊用交易所公布的，不多出第二個「本益比」；
-// 普通股每股淨值只有發過特別股的公司有值，跟外資持股三個月變化同一個理由
-export const COMING_METRICS = ['peRatioOnIssuedShares', 'livePeRatioOnIssuedShares', 'epsOnIssuedShares', 'bookValuePerCommonShare']
+// 還沒進型錄、先藏好的（2026-12-28）：普通股每股淨值只有發過特別股的公司有值，跟外資持股三個月變化同一個理由
+export const COMING_METRICS = ['bookValuePerCommonShare']
 export const PICKER_UNLISTED_METRICS = ['yieldOnCost', ...SCORE_METRICS, 'foreignHoldingChange3m', ...COMING_METRICS]
 
 // 挑選器藏哪幾支（ScreenerIndicatorPickerBody）：被換掉的、只藏不換的，以及單位是「分」、型錄還沒帶常用範圍的。分數照單位判斷，不照上面那張表
@@ -71,8 +70,9 @@ export const PICKER_UNLISTED_METRICS = ['yieldOnCost', ...SCORE_METRICS, 'foreig
 // 一律不列，有常用範圍也一樣（2026-12-22，使用者：「希望三率三升從篩選型錄中移除 怎麼看怎麼怪」）。存檔裡的條件與欄位照舊畫；
 // /stock/{code}/margins 的三率三升那一段直接讀這支指標，不受影響。官方篩選範本也不能用（check-replaced-metrics）
 export const PICKER_REMOVED_METRICS = ['threeMarginsRising']
-export const pickerHides = (metric: { key: string; unit?: string | null; rangePresets?: readonly unknown[] | null }): boolean =>
-  PICKER_REMOVED_METRICS.includes(metric.key) ? true : metric.unit === '分' || SCORE_METRICS.includes(metric.key) ? !metric.rangePresets?.length : metric.key in REPLACED_METRICS || PICKER_UNLISTED_METRICS.includes(metric.key)
+export const pickerHides = (metric: { key: string; unit?: string | null; rangePresets?: readonly unknown[] | null; isFilterable?: boolean }): boolean =>
+  // 上游說不能篩選的（2026-12-28，數據選股中台）：照交易所算法的本益比與它的每股盈餘只給個股頁用，篩選照舊用交易所公布的，不多出第二個「本益比」
+  (metric.isFilterable === false || PICKER_REMOVED_METRICS.includes(metric.key)) ? true : metric.unit === '分' || SCORE_METRICS.includes(metric.key) ? !metric.rangePresets?.length : metric.key in REPLACED_METRICS || PICKER_UNLISTED_METRICS.includes(metric.key)
 
 // 改名的欄位 id，整個 id 對（上面那張表是用指標對）：類股欄位 2026-11-16 從 sector.code 改叫 sector.name（詞彙檢核 X17 第 1 步，業務中台兩個都收，
 // 之後才用 migration 改寫存檔、再把 sector.code 改成真的代碼）。不放進上面那張表：它對的是型錄裡的指標，類股是網站自己加的。

@@ -78,6 +78,8 @@ export const NULL_REASON_LABELS: Record<string, string> = {
   // 格子寫「不適用」（NOT_APPLICABLE_REASONS）。帳齡頁只列有附註的季（2018 整年不在帳齡端點裡），篩選格子照舊「－」。
   // 2026-12-20 起證券、期貨商 13 家的每股營業費用每一期都是它（數據中台：他們的申報格式沒有營業費用），所以句子不再寫「當時」「每家公司都一樣」
   not_in_filing_format: '申報格式沒有這一項，所以沒有數字',
+  // 照交易所算法的本益比（數據選股中台 2026-12-28，讀者先行）：每股盈餘跟交易所一樣先取兩位小數，近四季有賺但每股不到 0.01 元的變成 0，除不下去
+  eps_rounds_to_zero: '近四季每股盈餘不到 0.01 元，取到小數第二位是 0',
   // REIT 的近一年分配率（數據中台 2026-11-24，GET /reits/{代號}/distribution-yield-spread，讀者先行）：往前 13 個月查不到任何分配紀錄
   //（多一個月給年配的除息日誤差）。使用者要「讓用戶知道這段不在 MOPS 範圍」，但同一個代碼也包含掛牌後還沒開始分配的月份，分不出是哪一種，
   // 所以兩種都寫。目前是 01001T 2006-03～2008-04、01004T 2007-04～2007-09 與 2008-11～2009-09、01007T 2007-10。格子寫尚無資料
@@ -170,6 +172,8 @@ const NON_POSITIVE_BASE: Record<string, (period: string) => string> = {
 }
 
 export function nonPositiveBaseAnswer(subject: string, period: string, topic: string, riverKind: string | undefined, nullReason: string | null | undefined): string | null {
+  // 有賺、只是每股不到 0.01 元：不能說沒有獲利
+  if (nullReason === 'eps_rounds_to_zero') return `${subject}截至 ${period} 的近四季每股盈餘不到 0.01 元，所以沒有${topic}。`
   const base = nullReason === 'zero_or_negative_denominator' && riverKind ? NON_POSITIVE_BASE[riverKind] : undefined
   return base ? `${subject}${base(period)}，所以沒有${topic}。` : null
 }

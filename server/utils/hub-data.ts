@@ -660,6 +660,8 @@ export const getFilterSchemaCatalog = defineCachedFunction(
             ...(section ? { section } : {}),
             // 沒有計算依據的才寫（少數）：格子要知道這一支有沒有照型錄自動開的頁（autoMetricTimeframe）
             ...(metric.hasProvenance === false ? { hasProvenance: false } : {}),
+            // 不能篩選的才寫（pickerHides）
+            ...(metric.isFilterable === false ? { isFilterable: false } : {}),
             // 長文字不帶（2026-11-13，PageSpeed 第二階段）：英文名、搜尋別名、說明、參考網址、期別的說明與別名占這份的 70 KB，每一頁的
             // payload 都有，卻只有挑指標的面板（打開時）和幾頁的定義段在讀——它們改讀 getMetricTexts（/api/hub/metric-texts）
             ...pickKeys(metric, ['key', 'name', 'nameSuffix', 'unit', 'sort', 'sources', 'kind', 'options']),

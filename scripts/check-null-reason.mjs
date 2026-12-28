@@ -194,6 +194,8 @@ assert.equal(nullValueAnswer('範例', '2026 Q1（單季）', '每股盈餘', 's
 assert.equal(nonPositiveBaseAnswer('連宇', '2026 Q3', '本益比', 'pe', 'zero_or_negative_denominator'), '連宇截至 2026 Q3 的近四季沒有獲利，所以沒有本益比。')
 assert.equal(nonPositiveBaseAnswer('範例', '2026 Q3', '股價淨值比', 'pb', 'zero_or_negative_denominator'), '範例 2026 Q3 的淨值是零或負的，所以沒有股價淨值比。')
 assert.equal(nonPositiveBaseAnswer('範例', '2026 Q3', '本益比', 'pe', 'missing_input'), null)
+assert.equal(nonPositiveBaseAnswer('中傑-KY', '2026 Q3', '本益比', 'pe', 'eps_rounds_to_zero'), '中傑-KY截至 2026 Q3 的近四季每股盈餘不到 0.01 元，所以沒有本益比。')
+assert.equal(nullReasonShortText('eps_rounds_to_zero'), '無法計算')
 assert.equal(nonPositiveBaseAnswer('範例', '2026 Q3', 'ROE', undefined, 'zero_or_negative_denominator'), null)
 assert.equal(nullValueAnswer('範例', '2025 年（年度）', '盈餘發放率', 'no_filing'), '範例 2025 年（年度）的盈餘發放率未申報：沒有申報 XBRL 財報，所以沒有數字。')
 assert.equal(nullValueAnswer('範例', '2025 年（年度）', '每股營業利益', 'eps_too_small_to_derive_shares'), null)

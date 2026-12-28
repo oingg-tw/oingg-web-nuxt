@@ -108,6 +108,7 @@ export interface Metric {
   joinedOptions?: boolean
   // 只有 false：這一支沒有計算依據（沒寫就是有）
   hasProvenance?: false
+  isFilterable?: false
   // 在分類底下屬於哪個小標（MetricCategory.sections 其中一個）；沒分段的分類沒有
   section?: string
 }

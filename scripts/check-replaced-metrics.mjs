@@ -9,6 +9,7 @@ assert.equal(pickerHides({ key: 'grossMarginRising', unit: '分', rangePresets: 
 assert.equal(pickerHides({ key: 'piotroskiFScore', unit: '分', rangePresets: [] }), true)
 assert.equal(pickerHides({ key: 'roe', unit: '%' }), false)
 assert.equal(pickerHides({ key: 'yieldOnCost', unit: '%' }), true)
+assert.equal(pickerHides({ key: 'peRatioExchangeBasis', unit: '倍', isFilterable: false }), true)
 assert.equal(pickerHides({ key: 'threeMarginsRising', unit: '分', rangePresets: [{ min: 3 }] }), true)
 assert.equal(pickerHides({ key: 'grossMarginRising', unit: '分', rangePresets: [{ min: 1 }] }), false)
 assert.equal(pickerHides({ key: Object.keys(REPLACED_METRICS)[0], unit: '%' }), true)
