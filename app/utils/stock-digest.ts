@@ -91,6 +91,8 @@ export interface StockDigestInput {
   peHistory: MetricsHistoryEntry[] | null
   pbHistory: MetricsHistoryEntry[] | null
   summary: StockSummary | null
+  // 河流圖的最後一點，頁面上的本益比就是它（2026-12-28）：報價裡自算的那支是另一種算法，說明會跟頁面兩個數字
+  peRatio: number | null
   nextExDividend: ExDividendNotice | null
 }
 
@@ -233,13 +235,13 @@ function buildPercentile(code: 'peRatio' | 'pbRatio', label: string, history: Me
   }
 }
 
-function valuationClause(summary: StockSummary | null, percentiles: StockDigestPercentile[]): string | null {
+function valuationClause({ summary, peRatio }: StockDigestInput, percentiles: StockDigestPercentile[]): string | null {
   const valuation = summary?.valuation
   if (!valuation) return null
   const parts: string[] = []
   const pe = percentiles.find(item => item.code === 'peRatio')
   const pb = percentiles.find(item => item.code === 'pbRatio')
-  if (valuation.peRatio !== null) parts.push(`本益比 ${valuation.peRatio.toFixed(2)} 倍${pe ? `（${pe.windowLabel}第${pe.percentile}百分位）` : ''}`)
+  if (peRatio !== null) parts.push(`本益比 ${peRatio.toFixed(2)} 倍${pe ? `（${pe.windowLabel}第${pe.percentile}百分位）` : ''}`)
   if (valuation.pbRatio !== null) parts.push(`股價淨值比 ${valuation.pbRatio.toFixed(2)} 倍${pb ? `（${pb.windowLabel}第${pb.percentile}百分位）` : ''}`)
   if (valuation.dividendYield !== null) {
     const dated = valuation.dividendYieldDate === valuation.tradeDate ? '' : `（${valuation.dividendYieldDate}）`
@@ -278,7 +280,7 @@ function buildLead(input: StockDigestInput, facts: StockDigestFact[], percentile
   switch (input.page) {
     case 'index': {
       push(list(['eps', 'roe', 'roa']))
-      const valuation = valuationClause(input.summary, percentiles)
+      const valuation = valuationClause(input, percentiles)
       if (valuation) sentences.push(valuation)
       break
     }
@@ -303,7 +305,7 @@ function buildLead(input: StockDigestInput, facts: StockDigestFact[], percentile
 export function buildStockPageDigest(input: StockDigestInput): StockPageDigest | null {
   const facts = buildFacts(input)
   const percentiles = [
-    buildPercentile('peRatio', '本益比', input.peHistory, input.summary?.valuation?.peRatio),
+    buildPercentile('peRatio', '本益比', input.peHistory, input.peRatio),
     buildPercentile('pbRatio', '股價淨值比', input.pbHistory, input.summary?.valuation?.pbRatio)
   ].filter((item): item is StockDigestPercentile => item !== null)
   if (!facts.length && !percentiles.length) return null

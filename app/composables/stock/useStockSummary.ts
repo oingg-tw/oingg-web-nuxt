@@ -17,7 +17,6 @@ export interface StockSummaryPrice {
 
 export interface StockSummaryValuation {
   tradeDate: string
-  peRatio: number | null
   pbRatio: number | null
   dividendYield: number | null
   // 自算殖利率的資料日（最近一筆有成交的收盤日），可能比 tradeDate 早
@@ -41,8 +40,8 @@ interface RawStockQuote {
   symbol: string
   // 最新交易日那天的收盤（那天沒成交是 null）。2026-11-16 詞彙檢核 X1 前叫 close／tradeDate；之後 close 會改指「最近有成交的」，所以讀 dayClose
   price: { dayCloseTradeDate: string; dayClose: number | null } | null
-  // liveCashDividendYield／…TradeDate：analysis-ts 4532d48e 的 quote 加、業務中台照轉。本益比、淨值比自算與交易所分開給（X9，原本合在 peRatio／pbRatio）
-  valuation: { tradeDate: string; livePeRatio: number | null; exchangePeRatio: number | null; livePbRatio: number | null; exchangePbRatio: number | null; liveCashDividendYield?: number | null; liveCashDividendYieldTradeDate?: string | null } | null
+  // liveCashDividendYield／…TradeDate：analysis-ts 4532d48e 的 quote 加、業務中台照轉。淨值比自算與交易所分開給（X9，原本合在 pbRatio）
+  valuation: { tradeDate: string; livePbRatio: number | null; exchangePbRatio: number | null; liveCashDividendYield?: number | null; liveCashDividendYieldTradeDate?: string | null } | null
   tradingHalt?: TradingHalt | null
   delisting?: Delisting | null
   attention?: TradingStatuses['attention']
@@ -79,8 +78,7 @@ export function useStockSummary(symbol: Ref<string | undefined>) {
           valuation: raw.valuation
             ? {
                 tradeDate: raw.valuation.tradeDate,
-                // 自算的有值用自算，沒有用交易所的：跟業務中台原本合成的 peRatio／pbRatio 同一個規則
-                peRatio: raw.valuation.livePeRatio ?? raw.valuation.exchangePeRatio,
+                // 自算的有值用自算，沒有用交易所的：跟業務中台原本合成的 pbRatio 同一個規則。本益比不從這裡拿：頁面用河流圖的最後一點（2026-12-28）
                 pbRatio: raw.valuation.livePbRatio ?? raw.valuation.exchangePbRatio,
                 // 自算的現金殖利率（2026-10-25，同篩選、排行與配股配息頁的圖）。交易所的 dividendYield 不讀：股票股利按面額算進去，
                 // 3040 會寫 11.78%、圖上卻是 0。沒有值時是 null，殖利率那半句就不出現，不拿交易所值補

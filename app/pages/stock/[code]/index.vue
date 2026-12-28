@@ -39,7 +39,7 @@ const { stock, profile, stockShortName, stockPending, summary } = useStockDetail
 // 摘要只拿來寫 meta description：瀏覽器裡換頁不等它（lazy，2026-10-23 換頁延遲）
 const [, { description }] = await Promise.all([
   useFilterSchema(),
-  useStockPageDigest(code, 'index', { shortName: stockShortName, lazy: true })
+  useStockPageDigest(code, 'index', { shortName: stockShortName, lazy: true, peRatio: () => { const latest = riverLatestByKind.value.pe?.TTM; return latest && 'ratio' in latest ? latest.ratio : null } })
 ])
 const { data: schema } = useNuxtData<{ categories: Parameters<typeof locateFieldInSchema>[0] }>('filter-schema')
 
