@@ -37,17 +37,21 @@ const near = () => view.k < (phone() ? base * .62 : 3.2) // 放大到分得出�
 // 手機底下那條蓋住地圖多高（橫放時在旁邊，沒有蓋住）
 function cover() { if (!phone()) return 0; const m = land.getBoundingClientRect(), p = $(state.sel ? '.spot' : '.tune').getBoundingClientRect(); return p.left < m.right - 1 ? Math.max(0, m.bottom - p.top) : 0 }
 function show(moving) {
-  const { clientWidth: w, clientHeight: h } = land; if (!w) return
+  const { clientWidth: w, clientHeight: h } = land; if (!w || held) return; const low = h - cover() // 先量完再改畫面，不然瀏覽器要重排好幾次
+  cancelAnimationFrame(waiting); waiting = 0
   for (const s of [land, names]) s.setAttribute('viewBox', `${view.x} ${view.y} ${w * view.k} ${h * view.k}`)
   $('#hatch').setAttribute('patternTransform', `scale(${view.k}) rotate(45)`)
-  $('.all').hidden = isHome || inside(); names.replaceChildren(); taken = []; if (inside()) { if (!moving) label(w, h - cover()); paintBlocks(w, h, moving) } else { points(w, h); if (!moving) label(w, h - cover()) }
+  $('.all').hidden = isHome || inside(); names.replaceChildren(); taken = []; if (inside()) { if (!moving) label(w, low); paintBlocks(w, h, moving, low) } else { points(w, h); if (!moving) label(w, low) }
 }
+// 手指、滾輪：一格最多畫一次，兩指放大時一格會來好幾個事件
+let waiting = 0, held = false // held：位置還沒擺好，先不畫，不然大的一區要白畫一次
+const redraw = () => { waiting ||= requestAnimationFrame(() => { waiting = 0; show(inside()) }) }
 const layers = () => Object.keys(W().conds).filter((k) => W().conds[k].layer && inPlace(place, k)), shownLayers = () => phone() ? layers().filter((k) => used(k) || (state.block.group !== 'house' && state.tile === k)) : layers().filter((k) => k in on())
 // 正在看哪一種災害範圍：手機是打開的那一格，電腦是按下去的那一個
 const risk = () => { const k = phone() ? state.block.group === 'risk' && state.tile : state.block.risk; return place.risk.includes(k) ? k : '' }
 // 手指還在動的時候只搬動畫好的那張圖，停下來才重畫：街道很多，舊手機一秒畫不了幾次
 let taken = [], drawn = null, settle = 0
-function paintBlocks(w, h, moving) {
+function paintBlocks(w, h, moving, low) {
   clearTimeout(settle)
   if (moving && drawn) {
     const x = (drawn.x - view.x) / view.k, y = (drawn.y - view.y) / view.k, f = drawn.k / view.k
@@ -57,7 +61,7 @@ function paintBlocks(w, h, moving) {
   const shown = shownLayers(), set = shown.filter((k) => k in LAYERS && used(k)), p = place
   // 走得到的範圍，設了條件才讀；讀不到就不塗，亮起來的社區還是對的
   for (const k of set) if (!FAR.has(k)) for (const [f, o] of reach(p, k)) if (!o.asked) { o.asked = true; raw(`/walk/${p.town.s[0].replace('/', '-')}-${f}.bin`).then((b) => { o.bytes = b; if (place === p) show() }, () => {}) }
-  const many = paint(ink, p, view, w, h, r, { shown, set, sel: state.sel, hits, risk: risk(), taken: phone() ? [[w / 2, 26, w / 2, 30], [w / 2, h - cover() + 20, w / 2, 32]] : [[30, 80, 34, 84]] }); $('.legend').classList.toggle('many', many)
+  const many = paint(ink, p, view, w, h, r, { shown, set, sel: state.sel, hits, risk: risk(), taken: phone() ? [[w / 2, 26, w / 2, 30], [w / 2, low + 20, w / 2, 32]] : [[30, 80, 34, 84]] }); $('.legend').classList.toggle('many', many)
 }
 // 字的大小固定，放得下才寫：先寫縣市，放大到一個程度換成鄉鎮市區，底下一行是符合的成交有幾筆（放 Airbnb 的還沒拉房子的條件時，鄉鎮市區寫租金或民宿的數字）；走進一區，寫隔壁叫什麼
 function label(w, h) {
@@ -130,7 +134,7 @@ function zoom(f, cx, cy) {
   isHome = false; cancelAnimationFrame(flight); eye = cx === undefined ? null : [cx, cy]; const [x, y] = eye ?? [land.clientWidth / 2, land.clientHeight / 2]
   const k = Math.min(inside() && isle(place.town) ? frame(place.box).k * 1.3 : Math.max(9, base), Math.max(inside() ? .012 : .02, view.k / f)); view = { k, x: view.x + x * (view.k - k), y: view.y + y * (view.k - k) }
   if (inside() && f < 1 && where === 'map' && !isle(place.town) && k > fit(place.town) * 2.2) return leavePlace(true, true)
-  show(inside()); if (f > 1) soon()
+  if (eye) redraw(); else show(inside()); if (f > 1) soon()
 }
 
 /* 放大到一區差不多佔滿畫面，就讀那一區的社區；滑到隔壁換隔壁的，縮小退回選區。金門、馬祖在選區的地圖上移過位置，只能用按的走進去 */
@@ -166,7 +170,7 @@ addEventListener('pointermove', (e) => {
   if (moved < 6) return
   if (fingers.size === 1) { // 中心不離開台灣，才不會滑到一片海
     const [x1, y1, x2, y2] = inside() && isle(place.town) ? place.box : TAIWAN, w = land.clientWidth * view.k / 2, h = (land.clientHeight - cover()) * view.k / 2, stay = (v, half, a, b) => Math.min(b, Math.max(a, v + half)) - half
-    isHome = false; eye = null; cancelAnimationFrame(flight); view = { k: view.k, x: stay(view.x - (now[0] - old[0]) * view.k, w, x1, x2), y: stay(view.y - (now[1] - old[1]) * view.k, h, y1, y2) }; show(inside()); soon()
+    isHome = false; eye = null; cancelAnimationFrame(flight); view = { k: view.k, x: stay(view.x - (now[0] - old[0]) * view.k, w, x1, x2), y: stay(view.y - (now[1] - old[1]) * view.k, h, y1, y2) }; redraw(); soon()
   } else { const other = [...fingers].find(([id]) => id !== e.pointerId)[1], d = (p) => Math.hypot(p[0] - other[0], p[1] - other[1]); zoom(d(now) / (d(old) || 1), (now[0] + other[0]) / 2 - box.x, (now[1] + other[1]) / 2 - box.y) }
   fingers.set(e.pointerId, now)
 })
@@ -391,7 +395,7 @@ async function enterPlace(t, push = true, stay = false) {
   t.lost = false; drawn = null; place = Object.assign(prepare(d), { town: t }); if (inns()) { missed = false; if (visitors) joinSeen(); else wantSeen() } WAYS.blocks.at(t); member?.mark(place); state.sel = ''
   if (push) history.pushState({ at: 'map', sel: '' }, '', WAYS.blocks.path); else if (stay) history.replaceState({ at: 'map', sel: '' }, '', WAYS.blocks.path)
   $('.here').textContent = d.list.length ? `${t.t}有 ${int(t.s[2])} 筆成交畫在地圖上${t.s[3] ? `，另外 ${int(t.s[3])} 筆沒有門牌位置，不在裡面` : ''}。` : `${t.t}的成交太少，或沒有門牌位置，地圖上沒有社區，只看得到週邊。`; $('.here').hidden = false
-  change('blocks'); screen(); if (stay) card(); else { isHome = true; home(true); if (!phone()) pick(hits[0] ?? null) } return true
+  held = !stay; change('blocks'); screen(); held = false; if (stay) card(); else { isHome = true; home(true); if (!phone()) pick(hits[0] ?? null) } return true
 }
 function leavePlace(push = true, stay = false) {
   turn++; coming = null; busy(false); clearTimeout(settle); canvas.style.transform = ''; const key = place.town.c + place.town.t

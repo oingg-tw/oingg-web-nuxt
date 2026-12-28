@@ -5,7 +5,7 @@ import { createServer } from 'node:http'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
-import { FLOOD_SIM, SITES, WAYS, islands, siteOf } from './src/ways.js'
+import { FAR, FLOOD_SIM, SITES, WAYS, islands, siteOf } from './src/ways.js'
 import old from './old.js'
 
 const at = f => new URL(f, import.meta.url), read = f => readFileSync(at(f), 'utf8').replace(/^\uFEFF/, '')
@@ -85,8 +85,8 @@ if (existsSync(at('data/in/map.json'))) {
 
 const browser = await chromium.launch()
 const ready = async p => { await p.waitForFunction(() => document.querySelectorAll('.t').length > 300 && /\d/.test(document.querySelector('.go b').textContent) && !document.body.classList.contains('arriving')); await p.waitForTimeout(200) }
-async function open(way = 'home', o = {}) {
-  const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...o }), p = await c.newPage(); p.bad = []
+async function open(way = 'home', { before, ...o } = {}) {
+  const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...o }), p = await c.newPage(); p.bad = []; if (before) await p.addInitScript(before)
   p.on('pageerror', e => p.bad.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.bad.push(m.text()) })
   await p.goto(on[WAYS[way] ? siteOf(way) : way.includes('?at=') ? 'rent' : 'home'] + (WAYS[way]?.path ?? way)); await ready(p); return p
 }
@@ -229,20 +229,24 @@ for (const [name, size] of [['新北市板橋區', [390, 664]], ['桃園市中�
   await p.reload(); await ready(p); await p.waitForTimeout(300); assert.equal(await spot(), first)
   for (let i = 0; i < 4 && path(p) !== '/'; i++) { await p.goBack(); await p.waitForTimeout(500) } assert.equal(path(p), '/'); assert.equal(await p.title(), WAYS.home.title); await p.goForward(); await p.waitForFunction(() => location.pathname !== '/' && /社區/.test(document.title)); await p.waitForTimeout(500)
   await p.locator('.back').click(); await p.waitForTimeout(400); assert.equal(path(p), '/'); await done(p) }
+// 舊 iPhone：往回看的正規式要 iOS 16.4 才看得懂，寫了整頁打不開；畫布上的圓角方塊要 iOS 16，沒有的畫直角，價錢牌照樣掛得上
+for (const f of ['app.js', 'ways.js', 'blocks.js', 'attractions.js']) assert.doesNotMatch(await (await fetch(`${on.rent}/${f}`)).text(), /\(\?<[=!]/, f)
+{ const p = await open('/new-taipei/banqiao', { ...PHONE, before: () => { delete CanvasRenderingContext2D.prototype.roundRect } }); assert.equal(await p.evaluate(() => { const c = document.createElement('canvas').getContext('2d'); c.beginPath(); c.roundRect(2, 2, 4, 4, 2); return c.isPointInPath(2.2, 2.2) }), true, '應該是直角的'); await p.waitForTimeout(300); await done(p) }
 // 每一區都打得開：檔案齊、沒有壞掉的數字、名稱不是人名；畫面抽六區把每一個社區點過
 { let care = 0, nurse = 0; const name = /負責人|先生|女士|[<>?%]|等[\d一二三四五六七八九十]+[人戶名位]/; let n = 0; for (const t of server ? live : ['新北市板橋區', '花蓮縣花蓮市', '南投縣埔里鎮', '宜蘭縣羅東鎮'].map(town)) { const d = await blocks(t); assert.equal(d.list.length, t.s[1], t.t); assert.equal(d.i, live.indexOf(t)); assert.ok(!d.poi.lot || !/雲林|台東|金門|澎湖|連江|屏東|新竹市/.test(t.c), t.t + '：停車場太少，不該列'); care += !!d.poi.care; nurse += !!d.poi.nurse; assert.ok(Object.values(d.poi).flat().every(([a, x, z, l]) => a && !/[<>&]/.test(a) && Number.isFinite(x + z) && (!l || (l.length >= 6 && l.length % 2 === 0 && l.every(Number.isFinite)))), t.t + '的設施'); assert.equal((await fetch(`${BASE}/${t.s[0]}`)).status, t.s[1] ? 200 : 404); assert.ok(d.ring && (t.t === '烏坵鄉' || Object.values(d.road).some(Boolean)), t.t + '的街道'); assert.ok(!d.risk.length || (await fetch(`${BASE}/risk/${t.s[0].replace('/', '-')}.json`)).ok, t.t + '的災害範圍')
     for (const g of d.list) { n++; assert.ok(Number.isFinite(g.x + g.z) && g.s.length && g.s.every(s => s.length === 7 && s[4] >= 0 && s.every(v => v !== null)) && g.a && !name.test(g.a + (g.nm ?? '')), t.t + JSON.stringify(g).slice(0, 200)) } } assert.ok(!server || care > 270, `有日照中心的只有 ${care} 區`); assert.ok(!server || nurse > 250, `有安養護理的只有 ${nurse} 區`); console.log(n, '個社區的檔案都對') }
 for (const name of ['花蓮縣花蓮市', '南投縣埔里鎮', '台北市大安區']) { const p = await open('/' + town(name).s[0]), out = await p.evaluate(async () => { const bad = []; let seen = 0; for (const type of ['e', 'p', 'h']) { const s = document.querySelector('#type'); s.value = type; s.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(r => setTimeout(r, 60))
     for (const b of [...document.querySelectorAll('.hits tbody button')].slice(0, 60)) { if (!b.isConnected) continue; b.click(); seen++; const t = document.querySelector('.card').innerText; if (/NaN|undefined|null|Infinity/.test(t)) bad.push(t.slice(0, 90)) } } return { bad, seen } }); assert.deepEqual(out.bad, [], name); assert.ok(out.seen > 30, `${name} 只點到 ${out.seen}`); await done(p) }
-// 走路幾分鐘（data/make-walk.py）：不會比直線短，也不會比直線最近的那一個還近；地圖塗的格子跟社區的分鐘數對得起來
-{ const line = (g, l) => Math.min(...l.map(([, x, z]) => Math.hypot(x - g.x, z - g.z) * 100)); let n = 0, differ = 0
+// 走路幾分鐘（data/make-walk.py）：不會比直線短，也不會比直線最近的那一個還近；地圖塗的格子跟社區的分鐘數對得起來。嫌惡設施（build.mjs 先算好的）照直線重算一次
+{ const line = (g, l) => Math.min(...l.map(([, x, z]) => Math.hypot(x - g.x, z - g.z) * 100)); let n = 0, differ = 0, harm = 0
   for (const [site, names] of [['home', ['新北市板橋區', '台北市大安區', '高雄市三民區', '花蓮縣花蓮市', '金門縣金城鎮', '南投縣埔里鎮']], ['rent', ['台北市萬華區', '新北市瑞芳區', '宜蘭縣礁溪鄉']]]) for (const name of names) {
     const t = town(name), f = t.s[0].replace('/', '-'), d = await blocks(t, site), { seen = [], ...walk } = d.walk; assert.equal(seen.length > 0, site === 'rent'); assert.equal('inn' in walk, site === 'rent' && JSON.parse(read('data/dots.json'))[d.i].length > 0)
     const cells = async (k, w) => { const r = await fetch(`${on[site]}/walk/${f}-${k}.bin`), b = new Uint8Array(await r.arrayBuffer()), [x, z, a, c] = w.box; assert.ok(r.ok && b.length === a * c, name + k); return g => { const i = Math.floor(g.x * 2) - x, j = Math.floor(g.z * 2) - z; return i < 0 || j < 0 || i >= a || j >= c ? 0 : b[j * a + i] } }
+    assert.deepEqual(Object.keys(d.far).sort(), [...FAR].filter(k => d.poi[k]).sort(), name); for (const [k, w] of Object.entries(d.far)) d.list.forEach((g, i) => { if (i % 9) return; const to = ([, x, z, l]) => l ? gap(g.x, g.z, l) : Math.hypot(x - g.x, z - g.z) * 100, l = d.poi[k].map(p => [p[0], to(p)]), m = Math.min(...l.map(p => p[1])), least = v => Math.floor(Math.max(0, v) * 1.3 / 80); harm++; assert.ok(w.m[i] >= least(m - 6) && w.m[i] <= least(m + 6) && l.some(([n, v]) => n === w.n[w.i[i]] && v < m + 3), `${name} ${g.a} 離${k} ${Math.round(m)} 公尺，寫成 ${w.n[w.i[i]]} ${w.m[i]} 分鐘`) })
     for (const [k, w] of [...Object.entries(walk), ...seen.map((w, i) => ['seen' + i, w])]) { const at = w.box && await cells(k, w), l = d.poi[k]
       d.list.forEach((g, i) => { if (g.x < d.box[0] || g.x > d.box[2] || g.z < d.box[1] || g.z > d.box[3]) return /* 門牌落在這一區外面的幾個，這一區的檔沒有它旁邊的設施 */; const m = w.m[i] ?? null; if (l && m !== null && m <= 25) { /* 再遠的，那個設施可能在隔壁區、不在這一區的檔裡 */ assert.ok(m * 80 >= line(g, l) - ({ mrt: 400, rail: 650 }[k] ?? 1), `${name} ${g.a} ${k} ${m} 分鐘比直線還短`); assert.ok(['mrt', 'rail'].includes(k) /* 走到出入口，不是站的那個點；make-walk.py 自己驗過 */ || !l.some(p => p[0] === w.n[w.i[i]]) || m * 80 >= line(g, l.filter(p => p[0] === w.n[w.i[i]])) - 1) }
         const v = at?.(g) ?? 0, far = v ? v - 1 : 31; n++; if (Math.abs(far - Math.min(31, m ?? 31)) > 2) differ++ }) } }
-  assert.ok(n > 50000 && differ / n < .02, `格子和社區差 2 分鐘以上的有 ${differ}／${n}`); console.log('走路幾分鐘：不比直線短，地圖的格子和社區差 2 分鐘以上的', differ, '／', n) }
+  assert.ok(n > 50000 && differ / n < .02, `格子和社區差 2 分鐘以上的有 ${differ}／${n}`); console.log('走路幾分鐘：不比直線短，地圖的格子和社區差 2 分鐘以上的', differ, '／', n, '；嫌惡設施重算', harm, '個都對') }
 // 災害範圍：檔案打開才讀；每個社區在不在範圍裡，用瀏覽器拿畫的那份圖再判斷一次（畫的圖簡化過，離邊 10 公尺內的可以差）；打開哪一種都不能改結果
 for (const name of ['台中市豐原區', '台南市永康區', '台北市北投區', '花蓮縣花蓮市']) { const t = town(name), d = await blocks(t), h = await (await fetch(`${BASE}/risk/${t.s[0].replace('/', '-')}.json`)).json(), p = await open('/' + t.s[0], PHONE), now = () => text(p, '.go b'), before = await now()
   assert.deepEqual(d.risk, ['flood', 'wet', 'fault', 'slide', 'sink'].filter(k => h[k]), name)

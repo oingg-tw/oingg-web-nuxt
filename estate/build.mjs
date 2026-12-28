@@ -2,7 +2,7 @@
 // 登入版（公司登記後才開放，先測試用）：node estate/build.mjs login → dist-login/，多了 member.js、member.css、登入的程式與 LINE 回來的那一頁
 // data/blocks/ 不在版控裡，沒有就先跑 data/make-blocks.mjs
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { FLOOD_SIM, MAYBE, SITES, WAYS, YEAR, lines, siteOf } from './src/ways.js'
+import { FAR, FLOOD_SIM, MAYBE, SITES, WALK, WAYS, YEAR, lines, siteOf } from './src/ways.js'
 const LOGIN = process.argv[2] === 'login', OUT = LOGIN ? 'dist-login' : 'dist'
 const at = f => new URL(f, import.meta.url), text = f => readFileSync(at(f), 'utf8'), both = Object.keys(SITES), out = (site, f, t) => writeFileSync(at(`${OUT}/${site}/${f}`), t), read = f => JSON.parse(text(f))
 // 改一處，對不到就停：來源改過、這裡沒跟著改
@@ -54,6 +54,17 @@ paper('/rules', '日租和月租怎麼分？有什麼規定？', '把房子放�
     drawn: drawn.length, notes: drawn.map(o => `    <li>${o.n}：${o.note}</li>`).join('\n'),
     sources: v.src.map(s => { if (!LICENSE[s[4]]) throw new Error(`沒看過的授權：${s[4]}`); return `    <li>${LICENSE[s[4]](s)}</li>` }).join('\n')
   }, '<script type="module" src="/attractions.js"></script>\n') }
+// 每個社區離每一種嫌惡設施最近的那一個走路幾分鐘，出檔時先算好，手機不用一個一個比。公墓有範圍，量到最近的那一邊（平方）；在裡面是 0
+function edge(l, x, y) {
+  let m = Infinity, c = false
+  for (let i = 0; i < l.length; i += 2) { const j = (i + 2) % l.length, a = l[i], b = l[i + 1], u = l[j] - a, v = l[j + 1] - b, t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1))); m = Math.min(m, (a + t * u - x) ** 2 + (b + t * v - y) ** 2); if ((b > y) !== (l[j + 1] > y) && x < u * (y - b) / v + a) c = !c }
+  return c ? 0 : m
+}
+const fars = d => Object.fromEntries(Object.entries(d.poi).filter(([k]) => FAR.has(k)).map(([k, l]) => {
+  const n = [], m = [], i = []; for (const g of d.list) { let far = Infinity, best; for (const p of l) { const v = p[3] ? edge(p[3], g.x, g.z) : (p[1] - g.x) ** 2 + (p[2] - g.z) ** 2; if (v < far) { far = v; best = p[0] } } if (!n.includes(best)) n.push(best); m.push(Math.floor(Math.round(Math.sqrt(far) * 10) * 10 / WALK)); i.push(n.indexOf(best)) }
+  return [k, { m, i, n }]
+}))
+const far = {}
 for (const site of both) {
   const to = `${OUT}/${site}/`, lost = put(text('src/404.html'), about(site)); out(site, '404.html', lost); out(site, 'towns.json', JSON.stringify(all)); out(site, 'deals.bin', planes); if (site === 'rent') { const v = read('data/visitors.json'); out(site, 'visitors.json', JSON.stringify({ ...v, list: v.list.map(o => ({ ...o, note: undefined })) })) } // 說明只有名單那一頁用
   cpSync(at('data/risk/'), at(to + 'risk/'), { recursive: true })
@@ -61,7 +72,7 @@ for (const site of both) {
   mkdirSync(at(to + 'blocks/')); mkdirSync(at(to + 'walk/')); for (const f of readdirSync(at('data/walk/'))) {
     if (f.endsWith('.bin')) { if (site === 'rent' || !/-(inn|seen\d+)\.bin$/.test(f)) cpSync(at('data/walk/' + f), at(`${to}walk/${f}`)); continue }
     const d = read('data/blocks/' + f), { inn, seen, ...walk } = read('data/walk/' + f); for (const k in walk) if (walk[k].m.length !== d.list.length) throw new Error(`${f} 的社區換過了，要重跑 make-walk.py`)
-    out(site, 'blocks/' + f, JSON.stringify({ ...d, walk: site === 'rent' ? { ...walk, inn, seen } : walk }))
+    out(site, 'blocks/' + f, JSON.stringify({ ...d, far: far[f] ??= fars(d), walk: site === 'rent' ? { ...walk, inn, seen } : walk }))
   }
   for (const f of ['src/app.js', 'src/ways.js', 'src/blocks.js', 'src/site.css', 'src/licenses.txt', 'src/_headers', '../public/favicon.ico', ...site === 'rent' ? ['data/dots.json', 'src/attractions.js'] : [], ...LOGIN ? ['src/member.js', 'src/member.css', '../public/images/google-icon.svg', '../public/images/line-icon.svg'] : []]) cpSync(at(f), at(to + f.split('/').at(-1)))
   if (!LOGIN) continue

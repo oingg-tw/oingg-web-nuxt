@@ -4,6 +4,8 @@ export const fmt = (v) => v.toFixed(1).replace('-', '−'), int = (v) => Math.ro
 const one = (v) => Math.round(v * 10) / 10, two = (v) => Math.round(v * 100) / 100 // 比的數字跟畫面上寫的一樣，才不會寫著 3.0 卻不算 3 以上
 export const YEAR = 2026 // 三年的成交，最後一個月在哪一年
 export const FEW = 10 // 不到 10 家或 10 筆的當作沒有資料
+// 嫌惡設施不照路算：味道、噪音不會繞路，隔著河的焚化爐照路算反而像很遠。用直線乘 1.3，也就是一分鐘約直線 62 公尺
+export const FAR = new Set(['tomb', 'shrine', 'gas', 'sub', 'tower', 'waste', 'dirt', 'lpg', 'sewage']), WALK = 80 / 1.3
 // 淹水模擬圖（水利署的淹水潛勢圖）：水災潛勢資料公開辦法第 8 條寫「僅供防救災使用」，使用者 2026-12-28 同意放，頁面上那句限制要留著。
 // 要拿掉就改成 false，重跑 data/make-risk.mjs、build.mjs，圖、社區細節、說明和出處會一起消失
 export const FLOOD_SIM = true
@@ -43,7 +45,7 @@ export const times = (t) => floor(t) && room(t) && two(state.sub.n * room(t) / f
 export const loose = (c) => c.range[c.max ? 1 : 0]
 
 // 標題底下那段規定：放得下就一句一行
-export const lines = (s) => s.split(/(?<=。)/).map((x) => `<span>${x}</span>`).join('')
+export const lines = (s) => s.match(/[^。]+。?/g).map((x) => `<span>${x}</span>`).join('')
 
 /* ---------- 規定與看房清單 ---------- */
 export const CHECK = {

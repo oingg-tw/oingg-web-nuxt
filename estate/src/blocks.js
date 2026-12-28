@@ -1,12 +1,13 @@
 // 第二層：一個鄉鎮市區裡的社區和週邊，每一頁走進一區都是這一層。條件比的是「成交過的房子」：同一筆成交要同時符合總價、坪數、房數、每坪，社區才亮
 // 一區一個檔（data/make-blocks.mjs 算的）：list 社區 { a 門牌, nm 名稱, o 幾個門牌, k 大樓 e／公寓 p／透天 h, n 樓層, y 完工年月, x、z 位置, s 成交 }，
 // 一筆成交 [第幾個月（2023-12 是 0）, 樓層, 坪數, 房數, 總價, 每坪, 車位]，總價與車位是萬元；車位 0 是沒有、-1 是有但價錢沒分開寫，這種每坪是 0
-import { FEW, FLOOD_SIM, REG, SITES, TYPE, TYPES, WAYS, YEAR, fmt, int, siteOf, start, state } from './ways.js'
-export { YEAR }
+import { FAR, FEW, FLOOD_SIM, REG, SITES, TYPE, TYPES, WALK, WAYS, YEAR, fmt, int, siteOf, start, state } from './ways.js'
+export { FAR, YEAR }
+CanvasRenderingContext2D.prototype.roundRect ??= function (x, y, w, h) { this.rect(x, y, w, h) } // iOS 15 沒有圓角的方塊，畫直角的
 // 圖層：名稱、地圖上的字、顏色。前面是「離它多近」，FAR 那幾個是嫌惡設施，「離它多遠以外」
 export const LAYERS = { seen: ['外國客景點', '景', '#1c4e80'], inn: ['登記的民宿', '宿', '#8a4b1f'], mrt: ['捷運', '捷', '#2b6a99'], rail: ['火車站', '火', '#4a4a4a'], hosp: ['醫院', '醫', '#b0443a'], el: ['國小', '小', '#3b7a49'], jr: ['國中', '中', '#1f7774'], hi: ['高中', '高', '#6656a3'], care: ['日照中心', '日', '#a34d7c'], nurse: ['安養護理', '養', '#3a4699'], lot: ['停車場', 'P', '#4c6177'],
   tomb: ['殯葬設施', '殯', '#5a3247'], shrine: ['宮廟', '廟', '#5a3247'], gas: ['加油站', '油', '#5a3247'], sub: ['變電所', '變', '#5a3247'], tower: ['高壓電塔', '塔', '#5a3247'], waste: ['垃圾處理場', '垃', '#5a3247'], dirt: ['污染場址', '污', '#5a3247'], lpg: ['瓦斯分裝場', '瓦', '#5a3247'], sewage: ['污水處理廠', '水', '#5a3247'] }
-export const FAR = new Set(['tomb', 'shrine', 'gas', 'sub', 'tower', 'waste', 'dirt', 'lpg', 'sewage']), TINY = new Set(['lot', 'tower', 'shrine', 'inn']) // TINY：太多了，沒放大時只畫小方塊
+export const TINY = new Set(['lot', 'tower', 'shrine', 'inn']) // TINY：太多了，沒放大時只畫小方塊
 // 災害範圍：一次看一種，只畫出來，不當條件。範圍的檔打開才讀
 export const RISKS = { flood: '淹水模擬', wet: '淹水紀錄', fault: '斷層', slide: '山崩', sink: '地層下陷' }
 const DEEP = [['#a9cfe6', '#2f4d60'], ['#7db3d6', '#356a8c'], ['#4e8fbe', '#4489b5'], ['#2c6a9a', '#68add6'], ['#174468', '#a9d8f2']], RED = ['#b0452c', '#e08a72']
@@ -27,9 +28,8 @@ export const DEAL = ['total', 'size', 'unit', 'age'] // 房子的條件：選區
 const only = () => state.block.type
 // 這一區有沒有這一層：附近兩公里內一個都沒有，或那個縣市沒有公布，就不列
 export const inPlace = (d, k) => k === 'spot' ? !!d.spots : !!d.poi[k]
-// 距離都寫成走路幾分鐘，一分鐘 80 公尺。附近的照街道實際走的路，data/make-walk.py 先算好（d.walk），不滿一分鐘算一分鐘。
-// 嫌惡設施不照路算：味道、噪音不會繞路，隔著河的焚化爐照路算反而像很遠。用直線乘 1.3、捨去零頭，也就是一分鐘約直線 62 公尺
-const WALK = 80 / 1.3, mins = (v) => v ? `${v} 分鐘` : '不到 1 分鐘'
+// 距離都寫成走路幾分鐘，一分鐘 80 公尺，出檔前就算好。附近的照街道實際走的路（d.walk，data/make-walk.py），不滿一分鐘算一分鐘；嫌惡設施照直線估（d.far，build.mjs），捨去零頭
+const mins = (v) => v ? `${v} 分鐘` : '不到 1 分鐘'
 const by = (k) => ({ name: () => `離${LAYERS[k][0]}`, short: LAYERS[k][0], unit: '分鐘', layer: k, col: () => `${LAYERS[k][0]}<br>（分鐘）`, get: (g) => g.near[k]?.[0] ?? null, cell: int, ...FAR.has(k) ? { range: [0, 15, 1], text: (v) => `走路 ${v} 分鐘外` } : { max: true, range: [1, 30, 1], text: (v) => `走路 ${v} 分鐘內` } })
 WAYS.blocks = {
   // 走進一區：標題、網址、規定換成那一區的
@@ -59,12 +59,6 @@ for (const w of ['home', 'buy-any', 'buy-day', 'buy-month'].map((k) => WAYS[k]))
 for (const [way, keys] of Object.entries({ blocks: ['total', 'age'], home: ['total', 'age', 'years'], 'buy-any': ['total', 'yield', 'rev'], 'buy-day': ['total', 'rev', 'inns'], 'buy-month': ['total', 'yield', 'rent'] })) start(way, keys)
 export const title = (g) => g.nm ?? g.a
 const many = (g) => g.o > 1 ? `${g.a}等 ${g.o} 個門牌` : g.a
-// 公墓有範圍，量到最近的那一邊（平方）；在裡面是 0
-function edge(l, x, y) {
-  let m = Infinity, c = false
-  for (let i = 0; i < l.length; i += 2) { const j = (i + 2) % l.length, a = l[i], b = l[i + 1], u = l[j] - a, v = l[j + 1] - b, t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1))); m = Math.min(m, (a + t * u - x) ** 2 + (b + t * v - y) ** 2); if ((b > y) !== (l[j + 1] > y) && x < u * (y - b) / v + a) c = !c }
-  return c ? 0 : m
-}
 // 外國客去過的景點（data/visitors.json，跟選區的地圖共用）：p 是比例，第一個是全部旅客，後面照 lands 的順序；g 是範圍或路段，沒有的只有中心點
 export const pct = (o) => Math.round(o.p[state.block.land]), CUT = 5 // 5% 以上才拿來量離多遠
 const path = (o) => o.path ??= (() => { const p = new Path2D(); for (const l of o.g) { for (let i = 0; i < l.length; i += 2) p[i ? 'lineTo' : 'moveTo'](l[i], l[i + 1]); if (o.k === 'area') p.closePath() } return p })()
@@ -80,10 +74,7 @@ export function prepare(d) {
   const spot = new Map((d.spots ?? []).map(([x, y, v]) => [`${x},${y}`, v]))
   d.list.forEach((g, i) => {
     g.key = `b${i}`; g.age = g.y ? Math.max(0, YEAR - +g.y.slice(0, 4)) : null; g.now = g.s; g.spot = spot.get(`${Math.floor(g.x / 5)},${Math.floor(g.z / 5)}`) ?? null
-    g.near = {}; for (const [k, l] of Object.entries(d.poi)) {
-      if (!FAR.has(k)) { const w = d.walk[k]; if (w.m[i] !== null) g.near[k] = [w.m[i], w.n[w.i[i]]]; continue }
-      let far = Infinity, best; for (const p of l) { const m = p[3] ? edge(p[3], g.x, g.z) : (p[1] - g.x) ** 2 + (p[2] - g.z) ** 2; if (m < far) { far = m; best = p[0] } } g.near[k] = [Math.floor(Math.round(Math.sqrt(far) * 10) * 10 / WALK), best]
-    }
+    g.near = {}; for (const k in d.poi) { const w = d.walk[k] ?? d.far[k]; if (w.m[i] !== null) g.near[k] = [w.m[i], w.n[w.i[i]]] }
   })
   d.paths = Object.fromEntries(['ring', 'water', 'park', 'rail'].map((k) => [k, new Path2D(d[k])])); d.lines = Object.fromEntries(Object.entries(d.road).map(([k, v]) => [k, new Path2D(v)]))
   return d
@@ -176,8 +167,8 @@ export function paint(top, d, view, w, h, r, { shown, set, sel, hits, taken, ris
   // 設了距離的範圍疊在底圖上，只畫這一區裡面：附近的疊在一起，每一種都走得到的地方才留著顏色，還沒讀完就先不塗；離嫌惡設施太近的塗暗，公墓照它的範圍往外量
   const close = set.filter((l) => !FAR.has(l)).sort((a, b) => (b === 'seen') - (a === 'seen')), away = set.filter((l) => FAR.has(l)), ready = close.every((l) => reach(d, l).every(([, w]) => w.bytes)), m = (l) => state.on.blocks[l] * WALK / 100
   const lay = (draw, color, alpha) => {
-    area.width = w * r; area.height = h * r; const a = area.getContext('2d'); world(a); a.fillStyle = a.strokeStyle = color; a.lineJoin = 'round'; draw(a); a.globalCompositeOperation = 'source-in'; a.setTransform(1, 0, 0, 1, 0, 0); a.fillRect(0, 0, w * r, h * r)
-    ink.save(); world(ink); ink.clip(d.paths.ring); ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = alpha; ink.drawImage(area, 0, 0); ink.restore()
+    area.width = w; area.height = h; const a = area.getContext('2d'); a.setTransform(1 / k, 0, 0, 1 / k, -view.x / k, -view.y / k); a.fillStyle = a.strokeStyle = color; a.lineJoin = 'round'; draw(a); a.globalCompositeOperation = 'source-in'; a.setTransform(1, 0, 0, 1, 0, 0); a.fillRect(0, 0, w, h) // 半透明的一片，不用畫到螢幕那麼細
+    ink.save(); world(ink); ink.clip(d.paths.ring); ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = alpha; ink.drawImage(area, 0, 0, w * r, h * r); ink.restore()
   }
   if (close.length && ready) lay((a) => close.forEach((l, i) => { const p = reach(d, l); if (!p.length) a.clearRect(view.x, view.y, w * k, h * k); a.globalCompositeOperation = i ? 'destination-in' : 'source-over'; for (const [, o] of p) { const [x, y, c, e] = o.box; a.drawImage(stain(o, state.on.blocks[l]), x / 2, y / 2, c / 2, e / 2) } }), dark ? '#c99a2e' : '#e9b83a', dark ? .36 : .34)
   if (away.length) lay((a) => { for (const l of away) { const p = new Path2D(); for (const [, x, z, ring] of d.poi[l]) if (!ring) { p.moveTo(x + m(l), z); p.arc(x, z, m(l), 0, 7) } a.fill(p); a.lineWidth = m(l) * 2; for (const [, , , ring] of d.poi[l]) if (ring) { const p = ringOf(ring); a.stroke(p); a.fill(p) } } }, dark ? '#c98aa8' : '#5a3247', dark ? .3 : .22)
