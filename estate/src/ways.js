@@ -81,7 +81,7 @@ export const WAYS = {
     path: '/', h1: '想買房子住，選哪一區？', title: '想買房子住，選哪一區？｜安盈選房',
     desc: '拉條件，全台灣符合的鄉鎮市區就在地圖上亮起來：每坪單價或總價、買房要幾年所得、人口增減、年齡和所得。房價是實價登錄近 12 個月的中位數。',
     rule: '拉條件，符合的鄉鎮市區會在地圖上亮起來。', hatch: true,
-    few: (n, keys) => `另外 ${n} 個${keys.some((k) => k !== 'price' && k !== 'years') ? '符合其他條件，但' : ''}成交不到 10 筆或沒有資料`,
+    few: (n, keys) => `另外 ${n} 個${keys.some((k) => k !== 'price' && k !== 'years') ? '符合其他條件，但' : ''}成交太少或集中在同一棟`,
     pick: () => [
       { id: 'type', name: '房子', list: kinds, now: state.live.type, set: (v) => { const was = tall(); state.live.type = v; if (was !== tall() && 'price' in state.on.home) state.on.home.price = loose(WAYS.home.conds.price) } },
       ...(tall() ? [] : [{ id: 'size', name: '坪數', list: sizes([20, 30, 40]), now: state.live.size, set: (v) => { state.live.size = +v } }])
@@ -109,7 +109,7 @@ export const WAYS = {
     path: '/airbnb/buy-month', h1: AIRBNB, title: '買房子放 Airbnb 月租，選哪裡？｜安盈選房',
     desc: '租給要長住的人，哪裡的租金占房價比較高？看各鄉鎮市區的月租、總價和成交，再算月租收多少才打平。',
     brief: '只租給長住的人', rule: '租給要長住的人，每次簽 30 天以上。租給旅客，按月訂房也可能被當成沒登記的旅館。',
-    few: few('成交或租約太少'), law: ['被當成沒登記的旅館會怎樣？', 'page', 'day', 'now'],
+    few: few('成交或租約太少、或集中在同一棟'), law: ['被當成沒登記的旅館會怎樣？', 'page', 'day', 'now'],
     pick: () => [
       { id: 'type', name: '房子', list: kinds, now: state.flat.type, set: kind },
       ...(whole() ? [] : [{ id: 'size', name: '坪數', list: sizes([10, 15, 20, 30, 40]), now: state.flat.size, set: (v) => { state.flat.size = +v } }])

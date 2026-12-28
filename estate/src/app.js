@@ -150,9 +150,9 @@ function update() {
   hits = first ? towns.filter((t) => t.hit).sort((a, b) => (first.get(a) - first.get(b)) * (first.max ? 1 : -1)) : [...towns].sort((a, b) => (c[base].get(b) !== null) - (c[base].get(a) !== null) || b.n - a.n)
   clearTimeout(speak); speak = setTimeout(() => { $('[role=status]').textContent = `${hits.length} 個鄉鎮市區${first ? '符合' : ''}` }, 400) // 手停下來才念，不要拉一格念一次
   $('.go').innerHTML = `<span>${first ? '符合' : '全部'}</span><b>${hits.length} 個${hits.length ? ' ›' : ''}</b>`; $('.go').disabled = !hits.length
-  $('.note').textContent = !few ? '' : first ? w.few(few, keys) : `其中 ${few} 個${w.hatch ? '成交不到 10 筆或沒有資料' : '的資料太少'}，沒有顏色`
+  $('.note').textContent = !few ? '' : first ? w.few(few, keys) : `其中 ${few} 個${w.hatch ? '成交太少或集中在同一棟' : '的資料太少'}，沒有顏色`
   $('.legend').classList.toggle('scaled', !first)
-  $('.legend').innerHTML = `${first ? '<li class="lit"><i></i>符合</li>' : `<li class="scale"><span>${c[base].short ?? c[base].name()}（${c[base].unit}）</span><i class="s0"></i>${step.map((x, i) => `${tidy(x)}<i class="s${i + 1}"></i>`).join('')}</li>`}${day() ? '<li class="dots"><i class="dot"></i>登記的民宿</li>' : ''}${first && w.hatch && few ? `<li><i class="hatch"></i>${phone() ? '資料不夠' : '不到 10 筆或沒有資料'}</li>` : ''}<li><a href="#sources">資料來源</a></li>`
+  $('.legend').innerHTML = `${first ? '<li class="lit"><i></i>符合</li>' : `<li class="scale"><span>${c[base].short ?? c[base].name()}（${c[base].unit}）</span><i class="s0"></i>${step.map((x, i) => `${tidy(x)}<i class="s${i + 1}"></i>`).join('')}</li>`}${day() ? '<li class="dots"><i class="dot"></i>登記的民宿</li>' : ''}${first && w.hatch && few ? `<li><i class="hatch"></i>資料不夠</li>` : ''}<li><a href="#sources">資料來源</a></li>`
   if (!phone() || where === 'list') table()
   show()
 }
@@ -336,7 +336,7 @@ function pane() { const p = $('.pane'), tab = W().fields ? state.tab : 'area'; p
 
 const row = (k, v, s) => `<dt>${k}</dt><dd>${v}${s ? `<small>${s.replaceAll(' ', '\u00a0')}</small>` : ''}</dd>` // 數字不跟單位分開，只在標點後面折
 // 沒有數字的原因：一筆都沒有、太少，或集中在同一棟
-const lack = (n, what, span = '一年') => n < 0 ? '很多是同一棟的租約，不列' : n ? `${span}只有 ${n} ${what}，太少不列` : `${span === '一年' ? '這一年' : span}沒有${what.slice(1)}`
+const lack = (n, what, span = '一年') => n < 0 ? `很多是同一棟的${what.slice(1)}，不列` : n ? `${span}只有 ${n} ${what}，太少不列` : `${span === '一年' ? '這一年' : span}沒有${what.slice(1)}`
 function minsu(t) {
   if (inn(t)) return ''
   const c = county.find((x) => x.c === t.c)

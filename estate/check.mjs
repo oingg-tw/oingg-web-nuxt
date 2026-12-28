@@ -39,12 +39,13 @@ if (existsSync(at('data/in/map.json'))) {
   for (const f of ['src/app.js', 'src/page.html']) assert(read(f).includes(`全台登記的民宿有 ${none}% `), `${f}：四種分區都不在的是 ${none}%`)
   const rent = new Map(csv('rent-12m').map(r => [n(r[0] + r[1]) + r[2], r])), rooms = new Map(csv('rent-rooms-12m').map(r => [n(r[0] + r[1]) + r[2] + r[3], r])), whole = new Map(csv('rent-house-36m').map(r => [n(r[0] + r[1]), r]))
   for (const [f, c, d, type, q] of csv('rent-one-address')) { const [m, k, i] = { 'rent-12m': [rent, type, 8], 'rent-rooms-12m': [rooms, type + q, 4], 'rent-house-36m': [whole, '', 2] }[f]; m.get(n(c + d) + k)[i] = -1 } // 集中在同一棟的不列
+  const deals = new Map(csv('township-12m').map(r => [n(r[1] + r[2]) + r[3], r.slice(4).map(Number)])); assert(read('src/page.html').includes(`共 ${[...deals.values()].reduce((s, d) => s + d[0], 0).toLocaleString('en-US')} 筆`)); for (const [c, d, type] of csv('same-door-plate')) deals.set(n(c + d) + type, [-1])
   const inns = new Map(); { let c, span; for (const line of read('data/in/occupancy-2025.txt').split(/\r?\n/)) { const h = line.match(/^\f?\s*(\S+)\s+各鄉鎮民宿\s+營運報表/); if (h) { c = n(h[1]); continue } if (/各縣市民宿營運報表/.test(line)) c = null; const p = line.match(/資料期間：\s*\d+\s*年\s*(\d+)\s*月\s*至\s*\d+\s*年\s*(\d+)\s*月/); if (p) span = `${p[1]}-${p[2]}`; const r = line.match(/^\f?\s*[\d.]+%\s+(\S+)\s+([\d,]+)\s+([\d,]+)\s+([\d.]+)%\s+[\d,]+\s+([\d,]+)\s+([\d,]+)/); if (r && c && span === '1-12') inns.set(c + n(r[1]), r) } }
   for (const t of towns) {
     const m = raw.get(t.c + t.t), k = t.c + t.t
     assert.deepEqual([t.n, ...t.a, t.i], [m.n, m.n5, m.y, m.m, m.o, m.i], t.t)
-    for (const [a, b, name] of [['e', 'e', '電梯大樓'], ['p', 'p', '公寓'], ['h', 't', '透天']]) {
-      const h = m.h?.[b], r = rent.get(k + name); assert.deepEqual(t[a], [...h?.[0] >= 10 ? [h[0], h[2], h[4]] : [h?.[0] ?? 0, 0, 0], ...+r?.[8] >= 10 ? [+r[8], +r[10], +r[9]] : [+(r?.[8] ?? 0), 0, 0]], t.t + name)
+    for (const [a, name] of [['e', '電梯大樓'], ['p', '公寓'], ['h', '透天']]) {
+      const h = deals.get(k + name), r = rent.get(k + name); assert.deepEqual(t.k[a], h?.[0] >= 10 ? [h[1], h[3]] : undefined); assert.deepEqual(t[a], [...h?.[0] >= 10 ? [h[0], h[2], h[4]] : [h?.[0] ?? 0, 0, 0], ...+r?.[8] >= 10 ? [+r[8], +r[10], +r[9]] : [+(r?.[8] ?? 0), 0, 0]], t.t + name)
       ;['2房', '3房', '4房以上'].forEach((q, i) => { const x = rooms.get(k + name + q); assert.deepEqual(t.q[a][i], +x?.[4] >= 10 ? [+x[4], +x[5]] : [+(x?.[4] ?? 0)], t.t + name + q) })
     }
     const y = whole.get(k); assert.deepEqual(t.y, +y?.[2] >= 10 ? [+y[2], +y[3]] : [+(y?.[2] ?? 0)])
@@ -108,7 +109,7 @@ console.log('試算跟另外算的一樣')
   await p.locator('.bar nav a').first().click(); await ready(p); assert.equal(await p.locator('.cond').count(), 1); await done(p) }
 // 自己住：換成透天，價錢的條件跟著換；成交太少的畫斜線
 { const p = await open('home'); await dial(p, DIAL.home); await p.locator('.add .chip', { hasText: '每坪單價' }).click(); await p.locator('#type').selectOption('h'); assert.equal(await p.evaluate(() => document.activeElement.id), 'type'); assert.match(await text(p, '.conds'), /透天總價\s*不限/)
-  const drawn = await p.locator('.t').evaluateAll(l => l.filter(x => x.style.fill.includes('hatch')).length); assert.ok(drawn > 0); assert.equal(num((await text(p, '.note')).match(/\d+/)[0]), drawn); assert.match(await text(p, '.legend'), /不到 10 筆或沒有資料/); await done(p) }
+  const drawn = await p.locator('.t').evaluateAll(l => l.filter(x => x.style.fill.includes('hatch')).length); assert.ok(drawn > 0); assert.equal(num((await text(p, '.note')).match(/\d+/)[0]), drawn); assert.match(await text(p, '.legend'), /資料不夠/); await done(p) }
 console.log('換做法、條件、清單的勾都留得住')
 // 4. 滾輪放大、點地圖選得到對的地方；沒有民宿的地方說清楚，換看月租
 { const p = await open('buy-day'); await p.keyboard.press('Escape')
