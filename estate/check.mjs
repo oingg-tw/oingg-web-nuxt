@@ -77,6 +77,7 @@ for (const [way, f] of Object.entries(want)) {
   const rows = await p.locator('tbody button').evaluateAll(l => l.map(x => x.querySelector('small').textContent + x.firstChild.textContent)), hits = towns.filter(f).map(t => t.c + t.t)
   assert.deepEqual([...rows].sort(), hits.sort(), way); assert.equal(num((await text(p, '.head h2')).match(/\d+/)[0]), hits.length); assert.equal(await p.locator('.t.hit').count(), hits.length)
   assert.equal(await p.title(), WAYS[way].title); assert.equal(await text(p, 'h1'), WAYS[way].h1); assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'), 'https://estate.oingg.com' + WAYS[way].path)
+  if (way.endsWith('month')) { const t = towns.find(t => t.u[0] >= 10 && t.g[0] >= 10 && t.e[3] >= 10); await p.evaluate(k => [...document.querySelectorAll('.t')].find(e => e.t.c + e.t.t === k).dispatchEvent(new MouseEvent('click', { bubbles: true })), t.c + t.t); assert.match(await text(p, '.kinds'), new RegExp(`獨立套房\\s+${t.u[1].toLocaleString('en-US')}`)) } // 12-28 社區摘要蓋掉過這個數字
   console.log(way, hits.length, '區'); await done(p)
 }
 // 2. 試算：等額本息用逐月攤還另外算一次

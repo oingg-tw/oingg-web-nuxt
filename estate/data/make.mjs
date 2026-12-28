@@ -61,7 +61,7 @@ const towns = map.towns.map(t => {
   return { c: t.c, t: t.t, d: t.d, x: t.x, n: t.n,
     a: [t.n5, t.y, t.m, t.o], i: t.i, // 五年前的人口、0～14 歲、30～39 歲、65 歲以上；所得中位數（千元）
     k: Object.fromEntries([['e', '電梯大樓'], ['p', '公寓'], ['h', '透天']].flatMap(([a, b]) => { const h = at(deals, t, b); return h && h[0] >= FEW ? [[a, [h[1], h[3]]]] : [] })), // 每坪單價的第 25、75 百分位
-    e: kind(t, '電梯大樓'), p: kind(t, '公寓'), h: kind(t, '透天'), s: few(at(rent, t, '獨立套房') || [0]), g: few(at(rent, t, '分租套房') || [0]), r: few(at(rooms, t, '分租雅房') || [0]), y: few(at(house, t, '') || [0]),
+    e: kind(t, '電梯大樓'), p: kind(t, '公寓'), h: kind(t, '透天'), u: few(at(rent, t, '獨立套房') || [0]), g: few(at(rent, t, '分租套房') || [0]), r: few(at(rooms, t, '分租雅房') || [0]), y: few(at(house, t, '') || [0]),
     q: { e: byRooms(t, '電梯大樓'), p: byRooms(t, '公寓'), h: byRooms(t, '透天') },
     z: ['非都市', '都市'].map(k => few(at(zone, t, k) || [0])),
     ...(l.length >= FEW && o[1] && { o: o.slice(1).map(Number) }),
