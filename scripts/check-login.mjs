@@ -123,6 +123,17 @@ try {
   check(authed.length > 0 && failed.length === 0, 'Email：/watchlist 用登入的 token 讀到會員資料', failed.join('、') || `${authed.length} 次呼叫`)
   check(signedIn && await signInButton(page).count() === 0, 'Email：換頁後還是登入狀態')
 
+  // 業務中台自己出問題（502、503）不是登入失效：不登出、不請人重新登入，只說系統暫時沒辦法（2026-12-28）
+  for (const status of [502, 503]) {
+    await page.route('**/api/core/**', route => route.request().headers().authorization
+      ? route.fulfill({ status, contentType: 'application/problem+json', body: `{"status":${status},"title":"上游暫時無法使用","code":"upstream_unavailable"}` })
+      : route.continue())
+    await page.goto(`${base}/watchlist`, { waitUntil: 'networkidle', timeout: 120000 })
+    const sorry = await page.getByText('我們的系統暫時').first().waitFor({ timeout: 30000 }).then(() => true, () => false)
+    check(sorry && await page.getByRole('dialog', { name: '請重新登入' }).count() === 0 && await signInButton(page).count() === 0, `業務中台回 ${status}：說系統暫時沒辦法，還是登入狀態`)
+    await page.unroute('**/api/core/**')
+  }
+
   // 登入失效：業務中台不收這張憑證（撤銷過、換了 Firebase 專案）→ 說一聲、登出、重載後打開登入視窗
   const rejected = []
   await page.route('**/api/core/**', (route) => {
