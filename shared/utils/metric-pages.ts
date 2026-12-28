@@ -537,6 +537,8 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   // 沒有自己的頁、只在那一頁「數字怎麼算出來的」列出來的（2026-12-25，使用者：「溯源通知 web 補上介面」，pageCalculations）：格子點過去就展開那一列。
   // 股價波動頁做好後，volatility1y、idiosyncraticVolatility1m、beta 換過去
   livePegRatio: 'pe-ratio',
+  // 2026-12-28 起照交易所算法的本益比與它的每股盈餘、普通股每股淨值（數據選股中台，還沒進型錄）：不自動開頁，歸到本來那一頁
+  peRatioOnIssuedShares: 'pe-ratio', livePeRatioOnIssuedShares: 'pe-ratio', epsOnIssuedShares: 'pe-ratio', bookValuePerCommonShare: 'bvps',
   livePriceChange: '52-week-high', livePriceChangeRate: '52-week-high', totalReturn1m: '52-week-high', totalReturn12m1m: '52-week-high', maxDailyReturn1m: '52-week-high', distanceFrom52wLow: '52-week-high',
   volatility1y: 'ulcer-index', idiosyncraticVolatility1m: 'ulcer-index', beta: 'ulcer-index',
   holdingDividendGrowthRate: 'dividend',

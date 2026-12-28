@@ -60,7 +60,10 @@ export const PICKER_SEARCH_ONLY_METRICS = ['profileTotalPercentile', ...SIX_DIME
 //（建議）」：數據中台修名稱比對與金控、前 30 大集團逐一人工核對，兩件做完才開放。核完、數據中台 PRD 上線（00175-69c）後拿掉，2026-12-07 晚上：
 // 選擇項目的搜尋框（200 個選項）與結果欄連到 /business-groups#c-代號 先前已做好
 // 成本殖利率 2026-12-09 四個年數合成 yieldOnCost 一支（數據中台 dbff04cd），舊的四支 2026-12-10 離開型錄（f03771fd）
-export const PICKER_UNLISTED_METRICS = ['yieldOnCost', ...SCORE_METRICS, 'foreignHoldingChange3m']
+// 還沒進型錄、先藏好的四支（2026-12-28，數據選股中台給的代號）：照交易所算法的本益比只給個股頁用，篩選照舊用交易所公布的，不多出第二個「本益比」；
+// 普通股每股淨值只有發過特別股的公司有值，跟外資持股三個月變化同一個理由
+export const COMING_METRICS = ['peRatioOnIssuedShares', 'livePeRatioOnIssuedShares', 'epsOnIssuedShares', 'bookValuePerCommonShare']
+export const PICKER_UNLISTED_METRICS = ['yieldOnCost', ...SCORE_METRICS, 'foreignHoldingChange3m', ...COMING_METRICS]
 
 // 挑選器藏哪幾支（ScreenerIndicatorPickerBody）：被換掉的、只藏不換的，以及單位是「分」、型錄還沒帶常用範圍的。分數照單位判斷，不照上面那張表
 //（2026-12-21：個股輪廓新組成的週 DIF 為正、營收年增連四季 20% 以上是 0／1、單位「分」，進型錄時沒有常用範圍，照表判斷就漏進了挑選器）。

@@ -14,6 +14,8 @@ assert.equal(metricPageSlug('grossMargin'), 'gross-margin')
 assert.equal(metricPageSlug('livePeRatio'), 'pe-ratio')
 assert.equal(metricPageSlug('liveCashDividendYield'), 'dividend')
 assert.equal(metricPageSlug('market'), null)
+// 本益比的第二支與普通股每股淨值進型錄時不自動開頁（2026-12-28）
+assert.deepEqual(['livePeRatioOnIssuedShares', 'epsOnIssuedShares', 'bookValuePerCommonShare'].map(metricPageSlug), ['pe-ratio', 'pe-ratio', 'bvps'])
 // 保障倍數的近 3 年、近 5 年併進保障倍數那一頁（2026-12-09）：每個期別的格子都連到那一頁，舊網址轉過去
 assert.equal(stockMetricPath('2330', 'dividendCoverageRatio.3Y_FY'), '/stock/2330/dividend-coverage-ratio')
 assert.equal(stockMetricPath('2330', 'dividendCoverageRatio.10Y_FY'), '/stock/2330/dividend-coverage-ratio')
