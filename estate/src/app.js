@@ -1,6 +1,6 @@
 // 畫面：地圖、條件與結果、選到的地方、試算。每一頁比什麼、規定怎麼寫都在 ways.js；數字是 data/make.mjs 算好的兩個 json。
 // 電腦：條件和清單在左邊，選到的地方浮在地圖上。手機：地圖佔滿，底下只有一排條件，清單、規定、細節點了才整頁打開
-import { CHECK, FEW, LANDS, LAW, MAYBE, ROOMS, SPLIT, TYPES, WAYS, cost, floor, fmt, house, inn, int, layer, leased, liked, lines, loose, newer, ping, price, reg, rent, room, state, sublet, times } from './ways.js'
+import { CHECK, FEW, LANDS, LAW, MAYBE, ROOMS, SPLIT, TYPES, WAYS, cost, floor, fmt, house, inn, int, layer, leased, liked, lines, loose, newer, ping, price, reg, rent, room, siteOf, state, sublet, times } from './ways.js'
 import { DEAL, GROUPS, LAYERS, RISKS, bunches, groupOf, inPlace, inRisk, match, paint, prepare, prepareRisk, riskKey, sheet, shades, title } from './blocks.js'
 const $ = (s, root = document) => root.querySelector(s), all = (s, root = document) => [...root.querySelectorAll(s)]
 state.way = document.body.dataset.way
@@ -335,7 +335,7 @@ $('.go').onclick = () => enter('list'); $('.panel .x').onclick = () => history.b
 $('.legend').onclick = (e) => { if (phone() && e.target.closest('a')) { e.preventDefault(); enter('src') } }
 wide.onchange = () => { screen(); redo(); home(true) }
 
-// 走進一區看社區和週邊、退回來選區。一區一個檔，走進去才讀。網址：自己住的一區一頁，放 Airbnb 的在後面加 ?at=縣市/鄉鎮
+// 走進一區看社區和週邊、退回來選區。一區一個檔，走進去才讀。網址：安盈選家一區一頁，安盈收租在後面加 ?at=縣市/鄉鎮
 const slug = () => new URLSearchParams(location.search).get('at') ?? location.pathname.slice(1)
 const here = () => towns.find((t) => t.s[0] === slug() && mapped(t))
 const MOVED = { 金門縣: [1.6, -950, 1080, 330, 900], 烏坵鄉: [3, 154, 454, 640, 700], 連江縣: [2.6, 646, -841, 620, 400], 東引鄉: [2.6, 1213, -1079, 1150, 300], 莒光鄉: [2.6, 687, -624, 960, 640] } // 離島在選區的地圖上移過位置（data/make.mjs 的 PLACE），民宿的點要移回來
@@ -362,7 +362,7 @@ async function enterPlace(t, push = true, stay = false) {
 }
 function leavePlace(push = true, stay = false) {
   turn++; coming = null; busy(false); clearTimeout(settle); canvas.style.transform = ''; const key = place.town.c + place.town.t
-  change(push ? state.from : Object.keys(WAYS).find((k) => WAYS[k].path === location.pathname) ?? state.from, !push); state.sel = stay && phone() ? '' : key
+  change(push ? state.from : Object.keys(WAYS).find((k) => siteOf(k) === siteOf(state.from) && WAYS[k].path === location.pathname) ?? state.from, !push); state.sel = stay && phone() ? '' : key
   if (push) history.replaceState({ at: 'map', sel: state.sel }, '', W().path); else document.title = W().title
   $('.here').hidden = true; screen(); card(); isHome = false; if (stay) show(); else go(sel())
 }

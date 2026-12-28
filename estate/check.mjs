@@ -1,26 +1,32 @@
-// 安盈選房的檢查：清單與試算另外重算一次，再走一遍操作、無障礙與窄螢幕。用法：node estate/build.mjs && node estate/check.mjs
-// 上線後看真的那一份：BASE=https://house.oingg.com node estate/check.mjs。data/in/ 的原始檔不在版控裡，沒有的話清單跟 towns.json 比
+// 安盈選家、安盈收租的檢查：清單與試算另外重算一次，再走一遍操作、無障礙與窄螢幕。用法：node estate/build.mjs && node estate/check.mjs
+// 上線後看真的那兩份：LIVE=1 node estate/check.mjs。data/in/ 的原始檔不在版控裡，沒有的話清單跟 towns.json 比
 import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
-import { FLOOD_SIM, WAYS } from './src/ways.js'
+import { FLOOD_SIM, SITES, WAYS, siteOf } from './src/ways.js'
+import old from './old.js'
 
 const at = f => new URL(f, import.meta.url), read = f => readFileSync(at(f), 'utf8').replace(/^\uFEFF/, '')
 const n = s => s.replaceAll('臺', '台'), num = s => Number(String(s).replaceAll(',', '')), one = v => Math.round(v * 10) / 10, two = v => Math.round(v * 100) / 100
 const { towns } = JSON.parse(read('data/towns.json'))
 
-/* 本機預覽：網址對應與標頭跟 Cloudflare 的靜態檔一樣（/airbnb 是 airbnb.html，找不到給 404.html） */
-let { BASE } = process.env, server
-if (!BASE) {
-  const headers = read('dist/_headers').split('\n').filter(l => /^ {2}\S/.test(l)).map(l => l.trim().split(/:\s*(.*)/s)), TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', txt: 'text/plain; charset=utf-8', ico: 'image/x-icon', bin: 'text/plain; charset=utf-8' }
+/* 本機預覽：網址對應與標頭跟 Cloudflare 的靜態檔一樣（/rent 是 rent.html，找不到給 404.html），兩個站各開一個 */
+const on = Object.fromEntries(Object.entries(SITES).map(([k, s]) => [k, s.host])); let server
+if (!process.env.LIVE) for (const site in on) {
+  const headers = read(`dist/${site}/_headers`).split('\n').filter(l => /^ {2}\S/.test(l)).map(l => l.trim().split(/:\s*(.*)/s)), TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', txt: 'text/plain; charset=utf-8', ico: 'image/x-icon', bin: 'text/plain; charset=utf-8' }
   server = createServer((q, r) => {
-    const path = q.url.split('?')[0], f = ['', '.html'].map(x => `dist${path === '/' ? '/index' : path}${x}`).find(x => /\.\w+$/.test(x) && existsSync(at(x))) ?? 'dist/404.html'
+    const path = q.url.split('?')[0], f = ['', '.html'].map(x => `dist/${site}${path === '/' ? '/index' : path}${x}`).find(x => /\.\w+$/.test(x) && existsSync(at(x))) ?? `dist/${site}/404.html`
     for (const [k, v] of headers) r.setHeader(k, v)
     r.statusCode = f.endsWith('404.html') ? 404 : 200; r.setHeader('content-type', TYPE[f.split('.').at(-1)]); r.end(readFileSync(at(f)))
-  }); await new Promise(s => server.listen(0, '127.0.0.1', s)); BASE = `http://127.0.0.1:${server.address().port}`
+  }); await new Promise(s => server.listen(0, '127.0.0.1', s)); on[site] = `http://127.0.0.1:${server.address().port}`; server.unref()
 }
+const BASE = on.home
+
+// 舊網址（old.js）：每一種都轉到現在的那一頁
+for (const [a, z] of [['/', 'https://home.oingg.com/'], ['/new-taipei/banqiao', 'https://home.oingg.com/new-taipei/banqiao'], ['/airbnb', 'https://rent.oingg.com/'], ['/airbnb/', 'https://rent.oingg.com/'], ['/airbnb/rent-day', 'https://rent.oingg.com/rent-day'], ['/airbnb?at=yilan/luodong', 'https://rent.oingg.com/?at=yilan/luodong'], ['/airbnbs', 'https://home.oingg.com/airbnbs']])
+  { const r = process.env.LIVE ? await fetch('https://house.oingg.com' + a, { redirect: 'manual' }) : old.fetch(new Request('https://house.oingg.com' + a)); assert.equal(r.status, 301); assert.equal(r.headers.get('location'), z) }
 
 /* 每一頁拉到 DIAL 這幾個數字時符合的地方，和還沒篩選時用哪個數字上色。房子都是不限 */
 const live = (await (await fetch(BASE + '/towns.json')).json()).towns, blocks = async t => (await fetch(`${BASE}/blocks/${t.s[0].replace('/', '-')}.json`)).json()
@@ -82,7 +88,7 @@ const ready = async p => { await p.waitForFunction(() => document.querySelectorA
 async function open(way = 'home', o = {}) {
   const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...o }), p = await c.newPage(); p.bad = []
   p.on('pageerror', e => p.bad.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.bad.push(m.text()) })
-  await p.goto(BASE + (WAYS[way]?.path ?? way)); await ready(p); return p
+  await p.goto(on[WAYS[way] ? siteOf(way) : way.includes('?at=') ? 'rent' : 'home'] + (WAYS[way]?.path ?? way)); await ready(p); return p
 }
 const text = (p, s) => p.locator(s).innerText(), set = (p, name, value) => p.locator(`[name=${name}][value=${value}]`).check({ force: true }), path = p => new URL(p.url()).pathname
 const still = p => p.waitForFunction(() => !document.querySelector('.map').classList.contains('busy')) // 筆數的檔讀完才上色，正式網站要半秒多
@@ -101,7 +107,7 @@ for (const [way, f] of Object.entries(want)) {
   const max = DIAL[way].total, look = await seen(p), hits = live.filter(t => f(t) && (!max || cnt(t, s => s[1] <= max)))
   assert.deepEqual(look.filter(l => l[1]).map(l => l[0]), hits.map(t => t.c + t.t), way); assert.ok(hits.length >= 8, `${way} 只有 ${hits.length} 區，檢查不出什麼`); assert.equal(num((await text(p, '.head h2')).match(/\d+/)[0]), hits.length); assert.equal(await p.locator('.hits tbody tr').count(), Math.min(60, hits.length))
   if (max) { for (const [k, , n] of look) assert.equal(n, cnt({ c: '', t: k }, s => s[1] <= max), k); assert.equal(bare(await p.locator('.go b').textContent()), big(total(hits.map(t => cnt(t, s => s[1] <= max)))) + '›') } else assert.equal(await p.locator('.t.hit').count(), hits.length)
-  assert.equal(await p.title(), WAYS[way].title); assert.equal(await text(p, 'h1'), WAYS[way].h1); assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'), 'https://house.oingg.com' + WAYS[way].path)
+  assert.equal(await p.title(), WAYS[way].title); assert.equal(await text(p, 'h1'), WAYS[way].h1); assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'), SITES[siteOf(way)].host + WAYS[way].path)
   if (way.endsWith('month')) { const t = towns.find(t => t.u[0] >= 10 && t.g[0] >= 10 && t.e[3] >= 10); await p.evaluate(k => [...document.querySelectorAll('.t')].find(e => e.t.c + e.t.t === k).dispatchEvent(new MouseEvent('click', { bubbles: true })), t.c + t.t); assert.match(await text(p, '.kinds'), new RegExp(`獨立套房\\s+${t.u[1].toLocaleString('en-US')}`)) } // 12-28 社區摘要蓋掉過這個數字
   console.log(way, hits.length, '區'); await done(p)
 }
@@ -126,20 +132,20 @@ for (const [way, f] of Object.entries(want)) {
 console.log('試算跟另外算的一樣')
 // 3. 換做法：選到的地方不變、網址與標題跟著、上一次的條件留著；重新整理還在同一頁
 { const p = await open('buy-day'), town = await text(p, '.card h2'); assert.ok(town)
-  await set(p, 'own', 'rent'); assert.equal(await text(p, '.card h2'), town); assert.equal(path(p), '/airbnb/rent-day'); assert.equal(await p.title(), WAYS['rent-day'].title)
-  await set(p, 'mode', 'month'); assert.equal(path(p), '/airbnb/rent-month'); assert.equal((await text(p, '.rule')).replace(/\n/g, ''), WAYS['rent-month'].rule)
+  await set(p, 'own', 'rent'); assert.equal(await text(p, '.card h2'), town); assert.equal(path(p), '/rent-day'); assert.equal(await p.title(), WAYS['rent-day'].title)
+  await set(p, 'mode', 'month'); assert.equal(path(p), '/rent-month'); assert.equal((await text(p, '.rule')).replace(/\n/g, ''), WAYS['rent-month'].rule)
   await p.locator('.cond button').first().click(); assert.equal(await p.locator('.cond').count(), 2); assert.equal(await p.evaluate(() => document.activeElement.id), 'a-times')
   await set(p, 'own', 'buy'); assert.equal(await p.locator('.cond').count(), 3); await set(p, 'own', 'rent'); assert.equal(await p.locator('.cond').count(), 2)
   { const before = await text(p, '.head h2'); await p.locator('.add .chip').first().click(); assert.equal(await p.locator('.cond').count(), 3); assert.equal(await p.evaluate(() => document.activeElement.type), 'range'); assert.equal(await p.locator('.cond b').last().innerText(), '不限'); assert.equal(await text(p, '.head h2'), before)
     for (let i = 0; i < 8; i++) await p.keyboard.press('ArrowRight'); await p.waitForTimeout(60); assert.notEqual(await p.locator('.cond b').last().innerText(), '不限'); assert.notEqual(await text(p, '.head h2'), before) }
   await p.keyboard.press('Escape'); assert.equal(await p.locator('.card').isVisible(), false)
-  await p.locator('[name=own]:checked').focus(); await p.keyboard.press('ArrowLeft'); assert.equal(path(p), '/airbnb/buy-month')
+  await p.locator('[name=own]:checked').focus(); await p.keyboard.press('ArrowLeft'); assert.equal(path(p), '/buy-month')
   await p.locator('.hits tbody button').first().click(); assert.equal(await p.evaluate(() => document.activeElement.tagName), 'H2'); await set(p, 'tab', 'visit'); await p.locator('.list input').first().check(); assert.match(await text(p, '.done'), /已經確認 1 件/)
   await set(p, 'own', 'rent'); assert.match(await text(p, '.done'), /這 9 件，已經確認 1 件/)
   await p.reload(); await ready(p); assert.equal(await p.locator('[name=own]:checked').getAttribute('value'), 'rent'); assert.equal(await p.locator('[name=mode]:checked').getAttribute('value'), 'month')
-  // 自己選的條件：重新整理、換到自己住再回來都還在；新的分頁是一開始的樣子
-  const mine = await text(p, '.conds'); await p.locator('.bar nav a').first().click(); await ready(p); await p.locator('.cond button').first().click(); await p.locator('.bar nav a').last().click(); await ready(p); await set(p, 'own', 'rent'); await set(p, 'mode', 'month'); assert.equal(await text(p, '.conds'), mine)
-  await p.locator('.bar nav a').first().click(); await ready(p); assert.equal(await p.locator('.cond').count(), 2); await done(p) }
+  // 自己選的條件：重新整理、回到首頁再換回來都還在；新的分頁是一開始的樣子
+  const mine = await text(p, '.conds'); await p.locator('.bar > a').click(); await ready(p); await p.locator('.cond button').first().click(); await set(p, 'own', 'rent'); await set(p, 'mode', 'month'); assert.equal(await text(p, '.conds'), mine)
+  await p.locator('.bar > a').click(); await ready(p); assert.equal(await p.locator('.cond').count(), 2); await done(p) }
 // 自己住：房子換成透天，條件的說法跟著換；資料不夠的畫斜線，點下去寫原因
 { const p = await open('home'); await p.locator('#type').selectOption('h'); assert.equal(await p.evaluate(() => document.activeElement.id), 'type'); assert.match(await text(p, '.conds'), /買一間要幾年所得\s*不限/); await dial(p, { years: 20 })
   const drawn = (await seen(p)).filter(l => l[4]).map(l => l[0]); assert.ok(drawn.length > 0); assert.equal(num((await text(p, '.note')).match(/\d+/)[0]), drawn.length); assert.match(await text(p, '.legend'), /資料不夠/)
@@ -150,7 +156,7 @@ console.log('換做法、條件、清單的勾都留得住')
   const middle = () => p.evaluate(() => { const e = [...document.querySelectorAll('.t')].find(x => x.t.c === '台北市' && x.t.t === '大安區'), b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2, b.width] })
   for (let i = 0; i < 12 && (await middle())[2] < 60; i++) { const [x, y] = await middle(); await p.mouse.move(x, y); await p.mouse.wheel(0, -100); await p.waitForTimeout(60) }
   const [x, y] = await middle(); await p.mouse.click(x, y); assert.equal(await text(p, '.card h2'), '台北市大安區'); assert.match(await text(p, '.pane'), /地圖上沒有上色：沒有登記的民宿。[\s\S]*大安區沒有登記的民宿，全台北市也只有 1 家/)
-  await p.locator('.swap:not(.into)').click(); assert.equal(path(p), '/airbnb/buy-month'); assert.equal(await text(p, '.card h2'), '台北市大安區'); await done(p) }
+  await p.locator('.swap:not(.into)').click(); assert.equal(path(p), '/buy-month'); assert.equal(await text(p, '.card h2'), '台北市大安區'); await done(p) }
 console.log('點地圖選得到對的地方')
 // 5. 每一區、每一頁、每一個分頁都打得開，沒有 NaN、undefined
 { let seen = 0; for (const way of ['home', 'buy-day']) { const p = await open(way), out = await p.evaluate(async () => { const bad = []; let seen = 0
@@ -162,7 +168,8 @@ console.log('點地圖選得到對的地方')
     return { bad: bad.slice(0, 10), seen } }); assert.deepEqual(out.bad, []); seen += out.seen; await done(p) } console.log(seen, '張卡片都沒有壞掉的數字') }
 // 6. 讀不到資料要說；找不到的網址是 404；標頭在
 { const c = await browser.newContext(), p = await c.newPage(); await p.route('**/towns.json', r => r.abort()); await p.goto(BASE + '/'); await p.waitForFunction(() => /沒有載入/.test(document.querySelector('.head h2').textContent) && /沒有載入/.test(document.querySelector('.edit').textContent)); await c.close() }
-{ const r = await fetch(BASE + '/airbnb/nothing'), h = (await fetch(BASE + '/')).headers; assert.equal(r.status, 404); assert.match(await r.text(), /找不到這一頁/); assert.equal(h.get('x-robots-tag'), 'noindex'); assert.match(h.get('content-security-policy'), /default-src 'none'/); assert.equal(h.get('set-cookie'), null) }
+// 兩個站各有自己的頁、連到對方；另一站的頁和打錯的是 404
+for (const [site, base] of Object.entries(on)) { const r = await fetch(base + { home: '/rent-day', rent: '/new-taipei/banqiao' }[site]), front = await fetch(base + '/'), h = front.headers, html = await front.text(), to = SITES[site === 'home' ? 'rent' : 'home']; assert.ok(html.includes(`<a href="/">${SITES[site].name}</a>`) && html.includes(`<a href="${to.host}/">${to.ask}${to.name}</a>`) && !/安盈選房|\{\{|<!--(home|rent)/.test(html)); assert.equal(r.status, 404); assert.match(await r.text(), /找不到這一頁/); assert.equal(h.get('x-robots-tag'), 'noindex'); assert.match(h.get('content-security-policy'), /default-src 'none'/); assert.equal(h.get('set-cookie'), null) }
 // 7. 手機：地圖從頭到尾都佔大半，點哪個條件就只調哪個，返回鍵一次退一層
 const PHONE = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true } // iPhone 的 Safari 扣掉網址列和工具列
 { const map = p => p.evaluate(() => { const m = document.querySelector('.map').getBoundingClientRect(), b = [...document.querySelectorAll('.tune, .spot')].find(x => x.offsetHeight).getBoundingClientRect(); return (b.left > m.left + 9 ? m.height : b.top - m.top) / innerHeight })
@@ -184,10 +191,10 @@ const PHONE = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile:
   await p.goBack(); assert.equal(await p.locator('.spot').isVisible(), false); assert.ok(await p.locator('.tune').isVisible()); await p.locator('.all').click(); await p.waitForTimeout(500); assert.equal(await p.locator('.all').isVisible(), false)
   await p.locator('.go').click(); assert.equal(await p.locator('.hits tbody tr').count(), Math.min(60, all.length)); await p.locator('.hits tbody button').nth(2).click(); await p.waitForTimeout(400); assert.equal(await text(p, '.spot small >> nth=0'), `3／${all.length}`); const third = await spot(p); await p.locator('.step').nth(1).click(); assert.notEqual(await spot(p), third); assert.equal(await p.evaluate(() => document.activeElement.getAttribute('aria-label')), '下一個地方'); await p.locator('.step').nth(0).click(); assert.equal(await spot(p), third)
   await p.locator('.spot .x').click(); await p.waitForTimeout(100); assert.ok(await p.locator('.tune').isVisible()); await p.locator('.go').click(); await p.setViewportSize({ width: 1440, height: 900 }); await p.waitForTimeout(100); assert.equal(await p.locator('.cond').count(), 4); assert.ok(await p.locator('.zoom').isVisible()); assert.equal(await p.evaluate(() => document.querySelector('.map').inert), false); await done(p) }
-{ const p = await open('buy-day', PHONE); await p.locator('#t-own').click(); await p.locator('.edit label', { hasText: '當二房東' }).click(); assert.equal(path(p), '/airbnb/rent-day'); await p.locator('#t-mode').click(); await p.locator('.brief').click(); assert.equal(await text(p, '.head h2'), WAYS['rent-day'].brief); assert.ok((await text(p, '.law')).includes(WAYS['rent-day'].rule)); assert.match(await text(p, '.law'), /10 萬到 100 萬元/); assert.equal(await p.locator('.src').isVisible(), false); await p.goBack()
-  await p.locator('.legend a').click(); assert.match(await text(p, '.src'), /政府資料開放授權條款/); assert.equal(path(p), '/airbnb/rent-day'); await p.goBack(); await p.locator('.go').click(); await p.locator('.hits tbody button').first().click(); await p.locator('.more-of:not(.into)').click()
+{ const p = await open('buy-day', PHONE); await p.locator('#t-own').click(); await p.locator('.edit label', { hasText: '當二房東' }).click(); assert.equal(path(p), '/rent-day'); await p.locator('#t-mode').click(); await p.locator('.brief').click(); assert.equal(await text(p, '.head h2'), WAYS['rent-day'].brief); assert.ok((await text(p, '.law')).includes(WAYS['rent-day'].rule)); assert.match(await text(p, '.law'), /10 萬到 100 萬元/); assert.equal(await p.locator('.src').isVisible(), false); await p.goBack()
+  await p.locator('.legend a').click(); assert.match(await text(p, '.src'), /政府資料開放授權條款/); assert.equal(path(p), '/rent-day'); await p.goBack(); await p.locator('.go').click(); await p.locator('.hits tbody button').first().click(); await p.locator('.more-of:not(.into)').click()
   for (let i = 0; i < 20 && !await p.locator('.swap:not(.into)').count(); i++) { await p.goBack(); await p.locator('.step').nth(1).click(); await p.locator('.more-of:not(.into)').click() } const town = await text(p, '.card h2') // 找一個也有月租行情的
-  await p.locator('.swap:not(.into)').click(); assert.equal(path(p), '/airbnb/rent-month'); assert.equal(await text(p, '.card h2'), town); await p.goBack(); assert.equal(await p.locator('.spot h2').innerText(), town); assert.equal(path(p), '/airbnb/rent-month')
+  await p.locator('.swap:not(.into)').click(); assert.equal(path(p), '/rent-month'); assert.equal(await text(p, '.card h2'), town); await p.goBack(); assert.equal(await p.locator('.spot h2').innerText(), town); assert.equal(path(p), '/rent-month')
   await p.setViewportSize({ width: 750, height: 330 }); await p.waitForTimeout(100); assert.ok(await p.evaluate(() => { const m = document.querySelector('.map').getBoundingClientRect(), s = document.querySelector('.spot').getBoundingClientRect(); return s.left >= m.right - 1 && m.height > 270 && document.documentElement.scrollHeight <= innerHeight })); await done(p) }
 console.log('手機：地圖佔六成五以上，點條件、放大、換地方、返回鍵都對')
 // 8. 第二層選社區：清單拿那一區的檔另外算一次；走進去、選一個、返回、前進、重新整理
@@ -233,12 +240,12 @@ for (const name of ['台中市豐原區', '台南市永康區', '台北市北投
   await p.locator('.brief').click(); await p.waitForTimeout(300); assert.ok(await p.locator('#risk').evaluate(e => { const y = e.getBoundingClientRect().y; return y > 40 && y < 140 })); await p.goBack(); await done(p) }
 { const t = town('台中市豐原區'), d = await blocks(t), p = await open('/' + t.s[0]), g = [...d.list].sort((a, b) => b.s.length - a.s.length)[0], n = g.s.filter(s => `${2023 + Math.floor((s[0] + 11) / 12)}-${String((s[0] + 11) % 12 + 1).padStart(2, '0')}` < g.y.slice(0, 7)).length; assert.ok(n > 0 && n < g.s.length); assert.match(await text(p, '.pane'), new RegExp(`其中 ${n} 筆是蓋好之前簽的預售約`)); await p.route('**/risk/*.json', r => r.abort()); await p.locator('#a-fault').click(); await p.waitForFunction(() => /沒有載入/.test(document.querySelector('.legend .key').textContent)); await p.unroute('**/risk/*.json'); await p.locator('#a-slide').click(); await p.waitForTimeout(400); await p.locator('#a-fault').click(); assert.match(await text(p, '.legend .key'), /三義斷層[\s\S]*個社區在範圍裡/); assert.equal(await p.locator('#a-slide').getAttribute('aria-pressed'), 'false'); await p.locator('#a-fault').click(); assert.equal(await p.locator('.legend .key').count(), 0); await p.context().close() }
 // 放 Airbnb 的也走得進每一區：沒有社區的看得到週邊；在裡面換做法留在那一區；沒有登記的民宿就說
-{ const p = await open('/airbnb?at=yilan/luodong', PHONE), at = () => new URL(p.url()).pathname + new URL(p.url()).search; assert.match(await p.title(), /羅東鎮，週邊有什麼？/); assert.equal(await p.locator('.tile[aria-pressed=true]').getAttribute('id'), 't-inn'); assert.ok(await inPhone(p) >= .65); await p.locator('.back').click(); await p.waitForTimeout(400); assert.equal(at(), '/airbnb'); assert.equal(await p.locator('.spot h2').innerText(), '宜蘭縣羅東鎮'); await p.reload(); await ready(p); assert.equal(at(), '/airbnb'); await done(p)
-  const q = await open('/airbnb?at=taipei/daan'), url = () => new URL(q.url()).pathname + new URL(q.url()).search; assert.equal(await text(q, 'h1'), '大安區，週邊有什麼？'); assert.match(await text(q, '.pane'), /買到以後可以怎麼租[\s\S]*不能登記民宿/); await q.locator('#reg').selectOption('1'); assert.match(await text(q, '.head h2'), /^0 個社區符合$/); assert.equal(await text(q, '.note'), '大安區還沒有登記的民宿'); await q.locator('#reg').selectOption('')
-  await set(q, 'own', 'rent'); await q.waitForFunction(() => location.pathname === '/airbnb/rent'); assert.equal(url(), '/airbnb/rent?at=taipei/daan'); assert.doesNotMatch(await text(q, '.pane'), /買到以後/); await done(q)
-  const s = await open('/airbnb?at=taipei/shilin'); await s.locator('#reg').selectOption('1'); assert.equal(num((await text(s, '.head h2')).match(/[\d,]+/)[0]), (await blocks(town('台北市士林區'))).list.filter(g => g.k === 'h').length); await done(s) }
+{ const p = await open('/?at=yilan/luodong', PHONE), at = () => new URL(p.url()).pathname + new URL(p.url()).search; assert.match(await p.title(), /羅東鎮，週邊有什麼？/); assert.equal(await p.locator('.tile[aria-pressed=true]').getAttribute('id'), 't-inn'); assert.ok(await inPhone(p) >= .65); await p.locator('.back').click(); await p.waitForTimeout(400); assert.equal(at(), '/'); assert.equal(await p.locator('.spot h2').innerText(), '宜蘭縣羅東鎮'); await p.reload(); await ready(p); assert.equal(at(), '/'); await p.locator('.spot .into').click(); await p.waitForFunction(() => /luodong/.test(location.search)); await p.goBack(); await p.waitForFunction(() => !location.search); assert.equal(await p.title(), WAYS['buy-any'].title); await done(p)
+  const q = await open('/?at=taipei/daan'), url = () => new URL(q.url()).pathname + new URL(q.url()).search; assert.equal(await text(q, 'h1'), '大安區，週邊有什麼？'); assert.match(await text(q, '.pane'), /買到以後可以怎麼租[\s\S]*不能登記民宿/); await q.locator('#reg').selectOption('1'); assert.match(await text(q, '.head h2'), /^0 個社區符合$/); assert.equal(await text(q, '.note'), '大安區還沒有登記的民宿'); await q.locator('#reg').selectOption('')
+  await set(q, 'own', 'rent'); await q.waitForFunction(() => location.pathname === '/rent'); assert.equal(url(), '/rent?at=taipei/daan'); assert.doesNotMatch(await text(q, '.pane'), /買到以後/); await done(q)
+  const s = await open('/?at=taipei/shilin'); await s.locator('#reg').selectOption('1'); assert.equal(num((await text(s, '.head h2')).match(/[\d,]+/)[0]), (await blocks(town('台北市士林區'))).list.filter(g => g.k === 'h').length); await done(s) }
 // 放大到一區自己讀那一區的社區，筆數跟外面寫的一樣；滑到隔壁換隔壁的，縮小退回選區
-for (const [start, sub] of [['home', ''], ['buy-any', '/airbnb?at=']]) { const p = await open(start), url = () => new URL(p.url()).pathname + new URL(p.url()).search, to = sub || '/', box = await p.locator('.land').boundingBox(), at = name => p.evaluate(k => { const b = [...document.querySelectorAll('.t')].find(e => e.t.c + e.t.t === k).getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2] }, name)
+for (const [start, sub] of [['home', ''], ['buy-any', '/?at=']]) { const p = await open(start), url = () => new URL(p.url()).pathname + new URL(p.url()).search, to = sub || '/', box = await p.locator('.land').boundingBox(), at = name => p.evaluate(k => { const b = [...document.querySelectorAll('.t')].find(e => e.t.c + e.t.t === k).getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2] }, name)
   await p.keyboard.press('Escape'); await dial(p, { total: 2000 }); await p.waitForFunction(() => /符合/.test(document.querySelector('.legend').textContent))
   for (let i = 0; i < 40 && url().length <= WAYS[start].path.length; i++) { await p.mouse.move(...await at('台北市大安區')); await p.mouse.wheel(0, -100); await p.waitForTimeout(220) } assert.equal(url(), to + 'taipei/daan', start); assert.ok((await p.locator('.go b').textContent()).startsWith(int(cnt(town('台北市大安區'), s => s[1] <= 2000))))
   const mid = [box.x + 300, box.y + 400]; for (let i = 0; i < 12 && url() === to + 'taipei/daan'; i++) { await p.mouse.move(...mid); await p.mouse.down(); await p.mouse.move(mid[0], mid[1] - 160, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(400) } assert.ok(['taipei/wenshan', 'new-taipei/xindian'].includes(url().slice(to.length)), start + ' 往南滑到 ' + url()); assert.match(await p.title(), /^(台北市文山區|新北市新店區)，/)

@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{title}}</title>
 <meta name="description" content="{{desc}}">
-<link rel="canonical" href="https://house.oingg.com{{path}}">
+<link rel="canonical" href="{{host}}{{path}}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="安盈選房">
+<meta property="og:site_name" content="{{site}}">
 <meta property="og:locale" content="zh_TW">
 <meta property="og:title" content="{{title}}">
 <meta property="og:description" content="{{desc}}">
-<meta property="og:url" content="https://house.oingg.com{{path}}">
+<meta property="og:url" content="{{host}}{{path}}">
 <meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1e1e1e" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -27,8 +27,8 @@
 <body data-way="{{way}}">
 <div class="app">
   <header class="bar gut">
-    <a href="/">安盈選房</a>
-    <nav aria-label="主選單"><!--home--><a href="/" aria-current="page">自己住</a><a href="/airbnb">放 Airbnb</a><!--/home--><!--airbnb--><a href="/">自己住</a><a href="/airbnb" aria-current="page">放 Airbnb</a><!--/airbnb--></nav>
+    <a href="/">{{site}}</a>
+    <nav aria-label="另一個站">{{other}}</nav>
     <span>行情：2025 年 9 月～2026 年 8 月</span>
 <!--login-->
     <button type="button" class="mine"><svg class="star" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.6 9.7l5.8-.8z"/></svg><span class="w">收藏</span></button>
@@ -37,14 +37,14 @@
   <main class="body">
     <section class="ask gut">
       <h1>{{h1}}</h1>
-<!--airbnb-->
+<!--rent-->
       <div class="ways">
         <fieldset class="seg"><legend class="vh">房子怎麼來？</legend>
           <label><input type="radio" name="own" value="buy"{{buy}}>自己買</label><label><input type="radio" name="own" value="rent"{{rent}}>當二房東</label></fieldset>
         <fieldset class="seg"><legend class="vh">怎麼租出去？</legend>
           <label><input type="radio" name="mode" value="any"{{any}}>不限</label><label><input type="radio" name="mode" value="day"{{day}}>日租</label><label><input type="radio" name="mode" value="month"{{month}}>月租</label></fieldset>
       </div>
-<!--/airbnb-->
+<!--/rent-->
       <p class="rule">{{rule}}</p>
     </section>
     <div class="map">
@@ -62,9 +62,9 @@
       <div class="head gut"><h2 tabindex="-1">資料載入中</h2><button type="button" class="x" aria-label="關閉">×</button></div>
       <p class="note gut" hidden></p>
       <div class="scroll gut">
-<!--airbnb-->
+<!--rent-->
         <details><summary>日租和月租怎麼分？有什麼規定？</summary><div class="law"></div></details>
-<!--/airbnb-->
+<!--/rent-->
         <div class="pick" hidden></div>
         <div class="conds"></div>
         <div class="add" hidden><p>加條件</p><div class="chips"></div></div>
@@ -78,7 +78,7 @@
           <p>房價是 2025 年 9 月到 2026 年 8 月成交的買賣，取中位數；等三個月才算，是因為最近幾個月的還沒公布完。大樓和公寓看的是扣掉車位的單價，大樓有四成的成交沒有寫車位多少錢，算不出單價，沒有算進來；其他的加上透天，共 83,826 筆。親友之間這類特殊交易不算，蓋好之前簽的預售約也不算。一個地方不到 10 筆、或同一個門牌占了三分之一以上的，當作沒有資料。新竹市、嘉義市的來源只寫到整個市，各區是用門牌坐標分的，沒有坐標的 192 筆沒算進來；裡面有 129 筆是新竹市的大樓，幾乎都是 2024 年以後完工的，所以新竹市的大樓單價會偏低。</p>
           <p>幾年所得，是總價除以那一區報稅戶所得的中位數（2023 年）；大樓和公寓算 30 坪，房子選不限的時候，用那一區成交最多的那一種算。這是報稅的綜合所得，薪水已經先減掉薪資所得特別扣除額，比實際領到的少，所以算出來的年數會偏多；各區用同一種算法，可以互相比。人口是 2026 年 11 月的，跟 2021 年 11 月比。</p>
 <!--/home-->
-<!--airbnb-->
+<!--rent-->
           <h3>數字怎麼算的</h3>
           <p>一打開還沒有篩選：地圖的顏色照圖例上那個數字分四階，每一階的地方差不多多，數字越大顏色越深。拉了條件才開始篩，拉到最寬的那一頭就是不限；日租、月租選「不限」的時候，有一種符合就亮；總價、屋齡這些房子的條件，照符合的成交有幾筆來分。房子選不限的時候，租金看那一區租約最多的那一種。畫斜線的地方是資料不夠，點下去會寫原因。</p>
           <p>民宿的收入和住用率是 2025 年業者自己申報的。一間房一年收多少，是一年的房租收入除以開放出租的房間數，當作整年都開放。</p>
@@ -87,14 +87,14 @@
           <p>民宿不到 10 家、成交或租約不到 10 筆的，當作沒有資料。同一個門牌占了三分之一以上的，中位數只是那一棟的價錢，也當作沒有資料。</p>
           <p>新竹市、嘉義市的來源只寫到整個市，各區是用門牌坐標分的，沒有坐標的沒算進來；新竹市 2024 年以後完工的新大樓多半是這樣，所以那裡的大樓單價會偏低。</p>
           <p>Airbnb 沒有公布各地的月租，登記的短租約又集中在少數幾棟，不能當行情，所以這裡用的是一般租約的月租。</p>
-<!--/airbnb-->
+<!--/rent-->
           <h3>社區怎麼來的</h3>
           <p class="here" hidden></p>
           <p>成交是 2023 年 12 月到 2026 年 11 月的實價登錄。實價登錄沒有社區名稱，這裡把同一天完工、相距 120 公尺內的門牌算成一個社區，少數會合錯或拆開；透天一個門牌算一個。名稱是用門牌、位置和使用執照的年份去對縣市政府的公寓大廈管理組織名冊，只有台北、新北、桃園、新竹市、台南、嘉義市有名冊可以對；對不到的、名冊上寫的是人名的，都寫門牌。</p>
           <p>社區的每個數字，都是符合條件那幾筆的中位數。日期是簽約那一天；完工前簽的預售約要等交屋才登錄，所以新社區看到的多半是一兩年前談的價錢，成交表裡會寫「預售」。有買車位、價錢卻沒有分開寫的，算不出每坪。車位價格是 500 公尺一格，三年內不到 10 筆的不塗。車位價格也算進只賣車位的成交。</p>
           <p>離捷運、學校多遠是直線距離，不是走路的距離，量到車站或校園的中間。日照中心是 2026 年 7 月有跟縣市政府簽約的，沒簽約的不在裡面；位置跟門牌核對過，有 6 家查不到，沒有畫。安養護理是可以長住的地方，包含安養和養護機構、榮譽國民之家、護理之家和住宿式長照，不含精神護理之家；圖上看不出還有沒有床位，也有 14 家查不到位置。停車場只有台北、新北公布位置，其他縣市不列這一層。全國有 47 家醫院查不到位置，多半在基隆、宜蘭、雲林。</p>
           <p>嫌惡設施也是直線距離。公墓量到它最近的那一邊，其他的量到一個點；污染場址的實際範圍可能比那個點大得多。公墓、變電所、高壓電塔和中油以外的加油站，是 OpenStreetMap 的志工畫的，不齊；殯儀館、納骨塔、瓦斯分裝場、污水處理廠有些查不到位置。垃圾處理場是公有的焚化廠和還在用的掩埋場。宮廟只有登記過的，約三分之一的地址對不到門牌，位置可能不準。機場、核電廠和基地台沒有畫。圖上沒有，不代表附近沒有。</p>
-          <p>基隆市、宜蘭縣、雲林縣、連江縣的成交沒有門牌位置，看不到社區<!--airbnb-->，只看得到週邊<!--/airbnb-->。</p>
+          <p>基隆市、宜蘭縣、雲林縣、連江縣的成交沒有門牌位置，看不到社區<!--rent-->，只看得到週邊<!--/rent-->。</p>
           <h3 id="risk">災害範圍怎麼看</h3>
 <!--sim-->
           <p>淹水模擬是水利署算一天下 500 毫米的雨會淹多深，不是實際淹過的地方，只畫 30 公分以上的，檔案是 2022 年 8 月的。依水災潛勢資料公開辦法，這份圖僅供防救災使用，不能拿來判定一塊地能不能用、能不能蓋。</p>
@@ -123,23 +123,23 @@
 <!--/sim-->
             <li>災害範圍：經濟部水利署（2025）<a href="https://data.gov.tw/dataset/58362" target="_blank" rel="noopener">水利署地層下陷平均下陷速率等值線<span class="vh">（另開新視窗）</span></a>，國家科學及技術委員會（2026）<a href="https://data.gov.tw/dataset/130016" target="_blank" rel="noopener">近5年淹水災點資料<span class="vh">（另開新視窗）</span></a>，經濟部地質調查及礦業管理中心（2024）<a href="https://data.gov.tw/dataset/27744" target="_blank" rel="noopener">地質敏感區範圍數值檔<span class="vh">（另開新視窗）</span></a></li>
             <li>門牌位置：臺北市政府民政局（2026）<a href="https://data.gov.tw/dataset/155472" target="_blank" rel="noopener">臺北市門牌位置數值資料<span class="vh">（另開新視窗）</span></a>、臺中市政府數位發展局（2026）<a href="https://data.gov.tw/dataset/177460" target="_blank" rel="noopener">臺中市115年1月至各月份GIS門牌資料<span class="vh">（另開新視窗）</span></a>、臺南市政府民政局（2025）<a href="https://data.gov.tw/dataset/120044" target="_blank" rel="noopener">臺南市門牌坐標資料-僅供參考<span class="vh">（另開新視窗）</span></a>、高雄市政府民政局（2026）<a href="https://data.gov.tw/dataset/177859" target="_blank" rel="noopener">高雄市115年門牌坐標資料-TWD97<span class="vh">（另開新視窗）</span></a>、新北市政府民政局（2026）<a href="https://data.gov.tw/dataset/168887" target="_blank" rel="noopener">新北市門牌位置數值資料<span class="vh">（另開新視窗）</span></a>、桃園市政府民政局（2026）<a href="https://data.gov.tw/dataset/157689" target="_blank" rel="noopener">桃園市門牌位置坐標資料<span class="vh">（另開新視窗）</span></a>、嘉義市政府（2026）<a href="https://data.gov.tw/dataset/179401" target="_blank" rel="noopener">嘉義市門牌位置<span class="vh">（另開新視窗）</span></a>、新竹縣政府民政處（2026）<a href="https://data.gov.tw/dataset/172380" target="_blank" rel="noopener">新竹縣門牌位置<span class="vh">（另開新視窗）</span></a>、苗栗縣政府（2026）<a href="https://data.gov.tw/dataset/178083" target="_blank" rel="noopener">苗栗縣迄115年6月30日門牌點位維護系統門牌座標資料<span class="vh">（另開新視窗）</span></a>、南投縣政府（2026）<a href="https://data.gov.tw/dataset/179397" target="_blank" rel="noopener">南投縣門牌座標資料<span class="vh">（另開新視窗）</span></a>、彰化縣政府民政處（2026）<a href="https://data.gov.tw/dataset/170727" target="_blank" rel="noopener">彰化縣門牌點位資料<span class="vh">（另開新視窗）</span></a>、新竹市政府民政處（2026）<a href="https://data.gov.tw/dataset/157547" target="_blank" rel="noopener">新竹市門牌坐標資料-僅供參考<span class="vh">（另開新視窗）</span></a>、嘉義縣政府（2026）<a href="https://data.gov.tw/dataset/172873" target="_blank" rel="noopener">嘉義縣門牌位置<span class="vh">（另開新視窗）</span></a>、屏東縣政府（2026）<a href="https://data.gov.tw/dataset/170847" target="_blank" rel="noopener">屏東縣全縣門牌檔<span class="vh">（另開新視窗）</span></a>、花蓮縣政府（2026）<a href="https://data.gov.tw/dataset/175221" target="_blank" rel="noopener">花蓮縣門牌點位資料<span class="vh">（另開新視窗）</span></a>、臺東縣政府（2026）<a href="https://data.gov.tw/dataset/165619" target="_blank" rel="noopener">臺東縣市門牌坐標資料<span class="vh">（另開新視窗）</span></a>、金門縣政府民政處（2026）<a href="https://data.gov.tw/dataset/171571" target="_blank" rel="noopener">金門縣門牌位置數值資料<span class="vh">（另開新視窗）</span></a>、澎湖縣政府（2026）<a href="https://data.gov.tw/dataset/170852" target="_blank" rel="noopener">澎湖縣門牌位置數值資料<span class="vh">（另開新視窗）</span></a></li>
-<!--airbnb-->
+<!--rent-->
             <li>內政部國土管理署（2023）<a href="https://data.gov.tw/dataset/169538" target="_blank" rel="noopener">非都市土地使用分區圖（112年）<span class="vh">（另開新視窗）</span></a>、內政部國家公園署（2026）<a href="https://data.gov.tw/dataset/174421" target="_blank" rel="noopener">國家公園地理資訊圖層彙整<span class="vh">（另開新視窗）</span></a>、農業部（2025）<a href="https://data.gov.tw/dataset/9809" target="_blank" rel="noopener">114年109區休閒農業區範圍圖<span class="vh">（另開新視窗）</span></a>、交通部（2026）<a href="https://data.gov.tw/dataset/9938" target="_blank" rel="noopener">國家風景區經營管理範圍<span class="vh">（另開新視窗）</span></a></li>
-<!--/airbnb-->
+<!--/rent-->
           </ul>
           <p>此開放資料依政府資料開放授權條款（Open Government Data License）進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款<span class="vh">（另開新視窗）</span></a></p>
           <p>日照中心和住宿式長照：衛生福利部<a href="https://ltcpgis.mohw.gov.tw/" target="_blank" rel="noopener">長照服務地圖<span class="vh">（另開新視窗）</span></a>，2026 年 7 月 30 日、3 月 19 日。</p>
           <p>放大到一區以後，地圖上的街道、河流、公園、區界，還有公墓、變電所、高壓電塔和一部分加油站：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 貢獻者<span class="vh">（另開新視窗）</span></a>，依 ODbL 授權使用。</p>
-<!--airbnb-->
+<!--rent-->
           <p>民宿的收入、住用率與每晚收費：交通部觀光署台灣旅宿網<a href="https://www.taiwanstay.net.tw/TSA/web_page/TSA040400.jsp?type=5" target="_blank" rel="noopener">民宿營運報表<span class="vh">（另開新視窗）</span></a>，2025 年 1～12 月。</p>
-<!--/airbnb-->
-          <h3>關於安盈選房</h3>
-          <p>這裡只整理公開資料，不仲介買賣或租屋，也沒有刊登物件。數字是過去的統計，不代表某一間房子現在的價格<!--airbnb-->或收入。規定以主管機關的說明為準，動手前先問當地的縣市政府。本站與 Airbnb 沒有合作關係<!--/airbnb-->。</p>
+<!--/rent-->
+          <h3>關於{{site}}</h3>
+          <p>這裡只整理公開資料，不仲介買賣或租屋，也沒有刊登物件。數字是過去的統計，不代表某一間房子現在的價格<!--rent-->或收入。規定以主管機關的說明為準，動手前先問當地的縣市政府。本站與 Airbnb 沒有合作關係<!--/rent-->。</p>
 <!--guest-->
-          <p>不用登入，也沒有 Cookie；你調的條件<!--airbnb-->和填的數字<!--/airbnb-->只留在這個分頁，關掉就沒了。</p>
+          <p>不用登入，也沒有 Cookie；你調的條件<!--rent-->和填的數字<!--/rent-->只留在這個分頁，關掉就沒了。</p>
 <!--/guest-->
 <!--login-->
-          <p>不用登入也能用，你調的條件<!--airbnb-->和填的數字<!--/airbnb-->只留在這個分頁，關掉就沒了。登入之後，收藏的社區（門牌、名稱和位置）和你調的條件會存在你的帳號裡，條件也在這台裝置留一份，登出就清掉。</p>
+          <p>不用登入也能用，你調的條件<!--rent-->和填的數字<!--/rent-->只留在這個分頁，關掉就沒了。登入之後，收藏的社區（門牌、名稱和位置）和你調的條件會存在你的帳號裡，條件也在這台裝置留一份，登出就清掉。</p>
 <!--/login-->
         </section>
       </div>

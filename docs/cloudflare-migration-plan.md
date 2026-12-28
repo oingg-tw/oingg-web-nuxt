@@ -270,7 +270,7 @@
   - Cookie 同意在每個網址各問一次；外觀設定共用（cookie 設在 `.oingg.com`）
   - 三份法律文件寫的「本網站」要不要寫明包含子網域，先問使用者
   - 接好後跑 `MAIN_URL=https://oingg.com node scripts/check-sub-sites.mjs`
-- **安盈選房 `house.oingg.com`（2026-12-27 上線，使用者：「發佈」；12-28 從 `estate.oingg.com` 改名，舊網址由 Worker `oingg-estate-old` 301 過去）：** 獨立的靜態網站，自己的 Worker `oingg-estate`，程式在 `estate/`，跟安盈選股分開上線。oingg.com 公開那天要做：拿掉 `estate/src/_headers` 的 noindex、把內容寫進 HTML、加 sitemap、頁尾連回安盈選股
+- **安盈選家 `home.oingg.com`、安盈收租 `rent.oingg.com`（2026-12-28 由安盈選房分成兩站，使用者：「好 按照建議，投資站叫安盈收租」「安盈選家 home.oingg.com」；安盈選房 12-27 上線，先後用過 `estate.oingg.com`、`house.oingg.com`，兩個舊網址由 Worker `oingg-estate-old` 301 過去，/airbnb 開頭的到安盈收租）：** 兩個獨立的靜態網站，Worker 是 `oingg-estate` 和 `oingg-rent`，程式同一份在 `estate/`，跟安盈選股分開上線。oingg.com 公開那天要做：拿掉 `estate/src/_headers` 的 noindex、把內容寫進 HTML、加 sitemap、頁尾連回安盈選股
 - **Cloudflare 後台兩個開關（管整個 oingg.com）：使用者 2026-12-28 都改好了，當天從外面驗過。** 「Always Use HTTPS」（SSL/TLS → Edge Certificates）打開，http 一律 301 到 https；Web Analytics 關掉（Manage site → Disable），house（當時叫 estate）、lab、oingg.com、www 都不再被塞統計程式，因為隱私權政策只寫了同意後才用的 Google Analytics。新接一個子網域時各看一次。別用 `Cache-Control: public, no-transform` 去擋統計程式，那會連壓縮一起關掉
 - **canonical、og:url：** 這些都用 `useRequestURL().origin`（`useHubPageSeo.ts` 等）。`*.workers.dev` 的網址要關掉、`www.oingg.com` 要 301 到 `oingg.com`，不然會產生自己指向自己的重複頁面。
 - **使用者影響：**

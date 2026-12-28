@@ -1,4 +1,4 @@
-/* 安盈選房。顏色跟安盈選股同一組（app/assets/css/theme.css），深淺色跟著裝置 */
+/* 安盈選家、安盈收租。顏色跟安盈選股同一組（app/assets/css/theme.css），深淺色跟著裝置 */
 :root {
   --page: #f4f1ea; --shell: #faf9f6; --card: #fff; --line: #e6dfd2; --frame: #d9d1c2; --ctl: #857c6f;
   --fg: #303133; --fg2: #55575c; --fg3: #66686d; --accent: #8a6823; --on-accent: #fff; --tonal: rgba(120, 90, 30, .12);

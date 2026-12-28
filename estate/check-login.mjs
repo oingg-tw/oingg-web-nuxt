@@ -8,9 +8,9 @@ import worker from './worker.js'
 const at = f => new URL(f, import.meta.url), read = f => readFileSync(at(f), 'utf8'), SHOTS = process.env.SHOTS
 
 // 1. 公開的那一份沒有任何登入的東西
-for (const f of ['member.js', 'member.css', 'firebase-app.js', 'firebase-auth.js', 'auth/line.html']) assert(!existsSync(at('dist/' + f)), `公開版不該有 ${f}`)
-for (const f of ['index.html', 'airbnb.html', 'new-taipei/banqiao.html']) assert(!/member|登入之後|class="mine"/.test(read('dist/' + f)) && read('dist/' + f).includes('不用登入，也沒有 Cookie'), f)
-assert(read('dist/app.js').includes('const member = null') && !read('dist/_headers').includes('google'))
+for (const f of ['member.js', 'member.css', 'firebase-app.js', 'firebase-auth.js', 'auth/line.html']) assert(!existsSync(at('dist/home/' + f)) && !existsSync(at('dist/rent/' + f)), `公開版不該有 ${f}`)
+for (const f of ['home/index.html', 'rent/index.html', 'home/new-taipei/banqiao.html']) assert(!/member|登入之後|class="mine"/.test(read('dist/' + f)) && read('dist/' + f).includes('不用登入，也沒有 Cookie'), f)
+assert(read('dist/home/app.js').includes('const member = null') && !read('dist/home/_headers').includes('google'))
 
 // 2. 轉接的程式：只收會員那幾支，太大的不收，標頭只帶該帶的，回應不快取
 { const real = globalThis.fetch, sent = []; let next = () => new Response('{"a":1}', { status: 200, headers: { 'set-cookie': 'x=1' } }); globalThis.fetch = async (u, o) => { sent.push([u, o]); return next() }
@@ -23,8 +23,8 @@ assert(read('dist/app.js').includes('const member = null') && !read('dist/_heade
   const quiet = console.error; console.error = () => {}; next = () => { throw new DOMException('', 'TimeoutError') }; assert.equal((await ask('GET', '/api/users/me/saved-home-clusters')).status, 504); console.error = quiet; globalThis.fetch = real }
 
 // 3. 本機預覽
-const HEAD = read('dist-login/_headers').split('\n').filter(l => /^ {2}\S/.test(l)).slice(0, 4).map(l => l.trim().split(/:\s*(.*)/s)), TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', ico: 'image/x-icon', bin: 'text/plain; charset=utf-8' }
-const server = createServer((q, r) => { const path = q.url.split('?')[0], f = ['', '.html'].map(x => `dist-login${path === '/' ? '/index' : path}${x}`).find(x => /\.\w+$/.test(x) && existsSync(at(x))) ?? 'dist-login/404.html'; for (const [k, v] of HEAD) r.setHeader(k, v); r.setHeader('content-type', TYPE[f.split('.').at(-1)]); r.end(readFileSync(at(f))) })
+const HEAD = read('dist-login/home/_headers').split('\n').filter(l => /^ {2}\S/.test(l)).slice(0, 4).map(l => l.trim().split(/:\s*(.*)/s)), TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', ico: 'image/x-icon', bin: 'text/plain; charset=utf-8' }
+const server = createServer((q, r) => { const path = q.url.split('?')[0], f = ['', '.html'].map(x => `dist-login/home${path === '/' ? '/index' : path}${x}`).find(x => /\.\w+$/.test(x) && existsSync(at(x))) ?? 'dist-login/home/404.html'; for (const [k, v] of HEAD) r.setHeader(k, v); r.setHeader('content-type', TYPE[f.split('.').at(-1)]); r.end(readFileSync(at(f))) })
 await new Promise(s => server.listen(0, '127.0.0.1', s)); const BASE = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch()
 
 // 假的登入：帳號存在 localStorage，重新整理還在
@@ -65,7 +65,7 @@ const pick = async (p, i) => { if (await p.locator('.go').isVisible()) await p.l
 const fav = p => p.locator(p.viewportSize().width < 900 ? '.spot .fav' : '.card .fav'), named = p => p.locator(p.viewportSize().width < 900 ? '.spot h2' : '.card h2').innerText()
 const shot = async (p, name) => { if (SHOTS) { await p.waitForTimeout(300); await p.screenshot({ path: `${SHOTS}/${name}.png` }) } }
 const axe = async (p, name) => { await p.waitForTimeout(300); const r = await new AxeBuilder({ page: p }).analyze(); assert.deepEqual(r.violations.map(v => `${v.id} ${v.nodes[0].target} ${v.nodes[0].failureSummary.slice(0, 200)}`), [], name); assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight), name + ' 整頁不用捲') }
-const list = JSON.parse(read('dist-login/blocks/new-taipei-banqiao.json')).list, med = l => { const a = l.filter(v => v !== null).sort((x, y) => x - y), m = a.length >> 1; return a.length ? a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2 : null }
+const list = JSON.parse(read('dist-login/home/blocks/new-taipei-banqiao.json')).list, med = l => { const a = l.filter(v => v !== null).sort((x, y) => x - y), m = a.length >> 1; return a.length ? a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2 : null }
 
 for (const [size, o] of Object.entries({ 手機: PHONE, 電腦: DESK })) {
   const phone = size === '手機', me = account(), p = await visitor(o, me)

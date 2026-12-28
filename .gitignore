@@ -49,7 +49,7 @@ public/third-party-licenses.txt
 # 一次性的拍照、量測腳本
 scripts/.tmp-*
 
-# 安盈選房的原始檔（2026-12-27）：民宿營運報表是觀光署的整份報表，不放到公開的 repo；算好的 towns.json、dots.json 才進版控
+# 安盈選家、安盈收租的原始檔（2026-12-27）：民宿營運報表是觀光署的整份報表，不放到公開的 repo；算好的 towns.json、dots.json 才進版控
 estate/data/in/
 estate/data/blocks/
 estate/data/risk/

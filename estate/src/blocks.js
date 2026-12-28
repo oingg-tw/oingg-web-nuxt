@@ -1,7 +1,7 @@
 // 第二層：一個鄉鎮市區裡的社區和週邊，每一頁走進一區都是這一層。條件比的是「成交過的房子」：同一筆成交要同時符合總價、坪數、房數、每坪，社區才亮
 // 一區一個檔（data/make-blocks.mjs 算的）：list 社區 { a 門牌, nm 名稱, o 幾個門牌, k 大樓 e／公寓 p／透天 h, n 樓層, y 完工年月, x、z 位置, s 成交 }，
 // 一筆成交 [第幾個月（2023-12 是 0）, 樓層, 坪數, 房數, 總價, 每坪, 車位]，總價與車位是萬元；車位 0 是沒有、-1 是有但價錢沒分開寫，這種每坪是 0
-import { FEW, FLOOD_SIM, REG, TYPE, TYPES, WAYS, YEAR, fmt, int, start, state } from './ways.js'
+import { FEW, FLOOD_SIM, REG, SITES, TYPE, TYPES, WAYS, YEAR, fmt, int, siteOf, start, state } from './ways.js'
 export { YEAR }
 // 圖層：名稱、地圖上的字、顏色。前面是「離它多近」，FAR 那幾個是嫌惡設施，「離它多遠以外」
 export const LAYERS = { inn: ['登記的民宿', '宿', '#8a4b1f'], mrt: ['捷運', '捷', '#2b6a99'], rail: ['火車站', '火', '#4a4a4a'], hosp: ['醫院', '醫', '#b0443a'], el: ['國小', '小', '#3b7a49'], jr: ['國中', '中', '#1f7774'], hi: ['高中', '高', '#6656a3'], care: ['日照中心', '日', '#a34d7c'], nurse: ['安養護理', '養', '#3a4699'], lot: ['停車場', 'P', '#4c6177'],
@@ -33,7 +33,7 @@ WAYS.blocks = {
   // 走進一區：標題、網址、規定換成那一區的
   at(t) {
     const w = WAYS.blocks, own = state.from === 'home', ask = own ? '選哪個社區？' : '週邊有什麼？'
-    w.path = own ? `/${t.s[0]}` : `${WAYS[state.from].path}?at=${t.s[0]}`; w.h1 = `${t.t}，${ask}`; w.title = `${t.c}${t.t}，${ask}｜安盈選房`
+    w.path = own ? `/${t.s[0]}` : `${WAYS[state.from].path}?at=${t.s[0]}`; w.h1 = `${t.t}，${ask}`; w.title = `${t.c}${t.t}，${ask}｜${SITES[siteOf(state.from)].name}`
     w.rule = own ? '成交過符合條件的房子，那個社區就亮起來。滑到隔壁，就換隔壁那一區的。' : WAYS[state.from].rule
   },
   few: () => '',
