@@ -12,10 +12,10 @@ export const state = { way: 'home', live: { type: 'e', size: 30 }, flat: { type:
   on: {} }
 
 /* ---------- 一區的數字（data/towns.json，data/make.mjs 算的） ----------
-   e、p、h 大樓、公寓、透天 [成交筆數, 每坪, 總價, 租約份數, 每坪月租, 整戶月租]；k 各類每坪單價的第 25、75 百分位
+   e、p、h 大樓、公寓、透天 [成交筆數, 每坪, 透天總價, 租約份數, 每坪月租, 整戶月租, 租約看幾年]；k 各類每坪單價的第 25、75 百分位
    n 人口、a [五年前的人口, 0～14 歲, 30～39 歲, 65 歲以上]、i 所得中位數（千元）
-   b 民宿 [家, 間, 住用率%, 每晚, 一間房一年收]、o 民宿在哪種土地（LANDS 的順序，家，一家可以同時在好幾種）；u 獨立套房（s 是 build.mjs 放的社區摘要）、g 分租套房、r 雅房 [份數, 月租]；q 整戶依房數（2、3、4 房以上）[份數, 月租]
-   y 透天整棟近三年 [份數, 月租]；z 透天依土地 [非都市, 都市]。份數 -1 是很多都在同一棟，不當行情 */
+   b 民宿 [家, 間, 住用率%, 每晚, 一間房一年收]、o 民宿在哪種土地（LANDS 的順序，家，一家可以同時在好幾種）；u 獨立套房（s 是 build.mjs 放的社區摘要）、g 分租套房、r 雅房 [份數, 月租, 看幾年]；q 整戶依房數（2、3、4 房以上），一樣三個
+   一年不到 10 份租約的看三年；z 透天依土地 [非都市, 都市]。份數 -1 是很多都在同一棟，不當行情 */
 export const tall = () => state.live.type === 'h' // 透天的單價含土地，看總價
 export const deal = (t) => { const k = t[state.live.type]; return k[0] >= FEW ? k : null }
 const share = (i) => (t) => one(t.a[i] / t.n * 100)
@@ -28,7 +28,7 @@ export const unit = () => whole() ? '透天' : `${state.flat.size} 坪`
 export const cost = (t) => { const k = t[state.flat.type]; return k[0] < FEW ? null : whole() ? k[2] : Math.round(k[1] * state.flat.size) }
 export const rent = (t) => { const k = t[state.flat.type]; return k[3] < FEW ? null : whole() ? k[5] : k[4] * state.flat.size }
 export const price = (t) => t.h[0] >= FEW ? t.h[2] : null
-export const house = (t) => enough(t.y)
+export const house = (t) => enough([t.h[3], t.h[5]])
 export const layer = () => `${state.sub.n} 房${state.sub.n === 4 ? '以上' : ''}${TYPES[state.sub.type]}`
 export const floor = (t) => enough(t.q[state.sub.type][state.sub.n - 2])
 export const room = (t) => enough(t[state.sub.as])
@@ -79,7 +79,7 @@ const AIRBNB = '想放上 Airbnb，選哪裡的房子？'
 export const WAYS = {
   home: {
     path: '/', h1: '想買房子住，選哪一區？', title: '想買房子住，選哪一區？｜安盈選房',
-    desc: '拉條件，全台灣符合的鄉鎮市區就在地圖上亮起來：每坪單價或總價、買房要幾年所得、人口增減、年齡和所得。房價是實價登錄近 12 個月的中位數。',
+    desc: '拉條件，全台灣符合的鄉鎮市區就在地圖上亮起來：每坪單價或總價、買房要幾年所得、人口增減、年齡和所得。房價是實價登錄一年的中位數。',
     rule: '拉條件，符合的鄉鎮市區會在地圖上亮起來。', hatch: true,
     few: (n, keys) => `另外 ${n} 個${keys.some((k) => k !== 'price' && k !== 'years') ? '符合其他條件，但' : ''}成交太少或集中在同一棟`,
     pick: () => [
@@ -118,7 +118,7 @@ export const WAYS = {
       yield: { name: () => '一年租金占房價', short: '租金占房價', unit: '%', col: () => '一年租金<br>占房價<br>（%）', get: (t) => rent(t) && cost(t) && one(rent(t) * 12 / cost(t) / 100), range: [1, 5, .1], text: (v) => `${fmt(v)}% 以上`, cell: fmt },
       cost: { name: () => whole() ? '透天總價' : `買 ${state.flat.size} 坪`, unit: '萬', col: () => `${unit()}<br>總價<br>（萬元）`, get: cost, max: true, range: [200, 3000, 50], text: wan, cell: int },
       rent: { name: () => `${unit()}月租`, unit: '元', col: () => '月租<br>（元）', get: rent, range: [5000, 60000, 1000], text: (v) => `${int(v)} 元以上`, cell: int },
-      lease: { name: () => '一年簽了幾份租約', short: '租約', unit: '份', col: () => '租約<br>（份）', get: (t) => t[state.flat.type][3] >= FEW ? t[state.flat.type][3] : null, range: [10, 300, 10], text: (v) => `${v} 份以上`, cell: int }
+      lease: { name: () => '一年簽了幾份租約', short: '租約', unit: '份', col: () => '租約<br>（份）', get: (t) => { const k = t[state.flat.type]; return k[3] >= FEW && k[6] === 1 ? k[3] : null }, range: [10, 300, 10], text: (v) => `${v} 份以上`, cell: int }
     },
     fields: ['price', 'down', 'rate', 'years', 'fit', 'let', 'fix'],
     visit: { head: '看房子時確認', groups: [['', ['term', 'page', 'rules', 'deposit']]], end: '' }
@@ -127,7 +127,7 @@ export const WAYS = {
     path: '/airbnb/rent-day', h1: AIRBNB, title: '當二房東做 Airbnb 日租，選哪裡？｜安盈選房',
     desc: '跟房東租整棟透天、登記民宿來日租，哪裡收得回房租？看各鄉鎮市區的透天月租和民宿收入，再算要住滿幾晚才打平。',
     brief: '要登記、自己經營', rule: '要登記民宿：房東出同意書，本人實際使用、自己經營。公寓大廈的一戶不能登記，這裡比整棟透天。',
-    few: few('民宿或透天租約太少'), law: ['沒登記會怎樣？', 'day', 'now', 'minsu'],
+    few: few('民宿或透天租約太少、或集中在同一棟'), law: ['沒登記會怎樣？', 'day', 'now', 'minsu'],
     conds: { rev, house: { name: () => '透天整棟月租', short: '整棟月租', unit: '元', col: () => '整棟<br>月租<br>（元）', get: house, max: true, range: [10000, 80000, 1000], text: (v) => `${int(v)} 元以下`, cell: int }, ...inns },
     fields: ['pay', 'years2', 'fit', 'rooms', 'adr', 'cost', 'fix'],
     visit: { head: '簽約之前確認', groups: [

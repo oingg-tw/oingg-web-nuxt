@@ -292,7 +292,7 @@ for (const r of all('[name=group]')) r.onchange = () => { state.block.group = r.
 function change(way, first) {
   state.way = way; const w = W(), [own, mode] = way.split('-')
   for (const r of all('.ways input')) r.checked = r.value === own || r.value === mode
-  $('.rule').innerHTML = lines(w.rule); $('.ask h1').textContent = w.h1; $('.map').classList.toggle('in', inside()); $('.legend').classList.toggle('in', inside()); if (inside()) { const has = (g) => g === 'house' || (g === 'risk' ? place.risk.length : layers().some((k) => groupOf(k) === g)), l = all('[name=group]'); if (!has(state.block.group)) state.block.group = 'house'; for (const r of l) { r.checked = r.value === state.block.group; r.parentNode.hidden = !has(r.value) } $('.over .seg').hidden = l.filter((r) => has(r.value)).length < 2 } if (state.way === 'home' || inside()) $('.bar > span').textContent = inside() ? '成交：2023 年 12 月～2026 年 11 月' : '行情：2025 年 12 月～2026 年 11 月'; $('.head h2').textContent = ''
+  $('.rule').innerHTML = lines(w.rule); $('.ask h1').textContent = w.h1; $('.map').classList.toggle('in', inside()); $('.legend').classList.toggle('in', inside()); if (inside()) { const has = (g) => g === 'house' || (g === 'risk' ? place.risk.length : layers().some((k) => groupOf(k) === g)), l = all('[name=group]'); if (!has(state.block.group)) state.block.group = 'house'; for (const r of l) { r.checked = r.value === state.block.group; r.parentNode.hidden = !has(r.value) } $('.over .seg').hidden = l.filter((r) => has(r.value)).length < 2 } if (state.way === 'home' || inside()) $('.bar > span').textContent = inside() ? '成交：2023 年 12 月～2026 年 11 月' : '行情：2025 年 9 月～2026 年 8 月'; $('.head h2').textContent = ''
   if (w.law) { $('summary').textContent = w.law[0]; $('.law').innerHTML = [w.rule, ...w.law.slice(1).map((k) => LAW[k])].map((p) => `<p>${p}</p>`).join('') }
   redo(); $('.scroll').scrollTop = 0
   if (!first) { document.title = w.title; history.replaceState(history.state, '', w.path) }
@@ -336,7 +336,8 @@ function pane() { const p = $('.pane'), tab = W().fields ? state.tab : 'area'; p
 
 const row = (k, v, s) => `<dt>${k}</dt><dd>${v}${s ? `<small>${s.replaceAll(' ', '\u00a0')}</small>` : ''}</dd>` // 數字不跟單位分開，只在標點後面折
 // 沒有數字的原因：一筆都沒有、太少，或集中在同一棟
-const lack = (n, what, span = '一年') => n < 0 ? `很多是同一棟的${what.slice(1)}，不列` : n ? `${span}只有 ${n} ${what}，太少不列` : `${span === '一年' ? '這一年' : span}沒有${what.slice(1)}`
+const PRICED = '筆算得出單價的成交', span = (y) => y === 3 ? '近三年' : '一年', leases = (n, y) => `${y === 3 ? '近三年' : '近一年'} ${int(n)} 份租約`
+const lack = (n, what, span = '一年') => n < 0 ? `很多是同一棟的${what === PRICED ? '成交' : what.slice(1)}，不列` : n ? `${span}只有 ${n} ${what}，太少不列` : `${span === '一年' ? '這一年' : span}沒有${what.slice(1)}`
 function minsu(t) {
   if (inn(t)) return ''
   const c = county.find((x) => x.c === t.c)
@@ -348,7 +349,7 @@ const AREA = {
   home(t, p) {
     const h = deal(t), k = t[state.live.type], q = t.k[state.live.type], { years, pop, kid, old } = W().conds, n = pop.get(t), what = tall() ? '透天總價' : `${TYPES[state.live.type]}每坪`
     p.innerHTML = `<dl>${h ? row(what, `${tall() ? int(h[2]) : fmt(h[1])} 萬元`, `${tall() ? `每坪 ${fmt(h[1])} 萬元，含土地` : `一半落在 ${fmt(q[0])}～${fmt(q[1])} 萬元`}・${int(h[0])} 筆${newer(t, state.live.type)}`) + row(years.name(), `${fmt(years.get(t))} 年`)
-      : row(what, '－', lack(k[0], '筆成交'))}${
+      : row(what, '－', lack(k[0], tall() ? '筆成交' : PRICED))}${
       row('所得中位數', `${fmt(t.i / 10)} 萬元`, '2023 年報稅的，比實際領的少')}${row('人口', `${int(t.n)} 人`, n ? `五年${n < 0 ? '減少' : '增加'} ${fmt(Math.abs(n))}%` : '跟五年前差不多')}${
       row('0～14 歲', `${fmt(kid.get(t))}%`)}${row('65 歲以上', `${fmt(old.get(t))}%`)}</dl>`
     if (t.s?.[1]) { const b = document.createElement('button'); Object.assign(b, { type: 'button', className: 'swap into', innerHTML: `<span><small>這一區的社區</small>${int(t.s[1])} 個有成交</span><b>看社區 ›</b>`, onclick: () => enterPlace(t) }); p.append(b) } else p.insertAdjacentHTML('beforeend', `<p class="small">${t.s?.[2] ? '這一區的成交多半沒有門牌位置，看不到各個社區。' : '這一區的成交太少，看不到各個社區。'}</p>`)
@@ -361,22 +362,22 @@ const AREA = {
   },
   'buy-month'(t, p) {
     const k = t[state.flat.type], a = cost(t), r = rent(t), y = W().conds.yield.get(t), per = !whole(), what = per ? `買 ${state.flat.size} 坪` : '透天總價'
-    p.innerHTML = `<dl>${r ? row(`${unit()}月租`, `${int(r)} 元`, `${per ? `每坪 ${int(k[4])} 元・` : ''}${int(k[3])} 份租約`) : row(`${unit()}月租`, '－', lack(k[3], '份租約'))}${
-      a ? row(what, `${int(a)} 萬元`, `${per ? `每坪 ${fmt(k[1])} 萬元・` : ''}成交 ${int(k[0])} 筆${newer(t, state.flat.type)}`) : row(what, '－', lack(k[0], '筆成交'))}${
+    p.innerHTML = `<dl>${r ? row(`${unit()}月租`, `${int(r)} 元`, `${per ? `每坪 ${int(k[4])} 元・` : ''}${leases(k[3], k[6])}`) : row(`${unit()}月租`, '－', lack(k[3], '份租約', span(k[6])))}${
+      a ? row(what, `${int(a)} 萬元`, `${per ? `每坪 ${fmt(k[1])} 萬元・` : ''}成交 ${int(k[0])} 筆${newer(t, state.flat.type)}`) : row(what, '－', lack(k[0], per ? PRICED : '筆成交'))}${
       y ? row('一年租金占房價', `${fmt(y)}%`, `租滿 12 個月，還沒扣花費${per ? '' : '；買賣和出租的坪數不同，只能粗略看'}`) : ''}</dl>`
-      + bars('不同房子，整間租一個月（元）', [['電梯大樓', t.e[3], t.e[5]], ['公寓', t.p[3], t.p[5]], ['透天', t.h[3], t.h[5]], ['獨立套房', ...t.u]])
+      + bars('不同房子，整間租一個月（元）', [...Object.entries(TYPES).map(([k, name]) => [name, t[k][3], t[k][5], t[k][6]]), ['獨立套房', ...t.u]])
     if (inn(t)) swap(p, 'buy-day', '看日租', '登記的民宿', `一間房一年收 ${fmt(t.b[4])} 萬元`)
   },
   'rent-day'(t, p) {
     const h = house(t), b = inn(t)
-    p.innerHTML = minsu(t) + `<dl>${income(t)}${h ? row('透天整棟月租', `${int(h)} 元`, `近三年 ${t.y[0]} 份租約`) : row('透天整棟月租', '－', lack(t.y[0], '份租約', '近三年'))}${
+    p.innerHTML = minsu(t) + `<dl>${income(t)}${h ? row('透天整棟月租', `${int(h)} 元`, leases(t.h[3], t.h[6])) : row('透天整棟月租', '－', lack(t.h[3], '份租約', span(t.h[6])))}${
       h && b ? row('4 間房一年收', `${int(b[4] * 4)} 萬元`, `是一年房租的 ${fmt(b[4] * 4e4 / (h * 12))} 倍，還沒扣花費`) : ''}</dl>` + months(t) + lands(t)
     if (times(t)) swap(p, 'rent-month', '看月租', `租 ${layer()}，分租 ${state.sub.n} 間${ROOMS[state.sub.as]}`, `收的是付的 ${fmt(times(t))} 倍`)
   },
   'rent-month'(t, p) {
-    const f = floor(t), r = room(t), n = state.sub.n, as = ROOMS[state.sub.as]
-    p.innerHTML = `<dl>${f ? row(`租 ${layer()}`, `${int(f)} 元`, `${t.q[state.sub.type][n - 2][0]} 份租約`) : row(`租 ${layer()}`, '－', lack(t.q[state.sub.type][n - 2][0], '份租約'))}${
-      r ? row(`分租一間${as}`, `${int(r)} 元`, `${int(t[state.sub.as][0])} 份租約`) : row(`分租一間${as}`, '－', lack(t[state.sub.as][0], '份租約'))}${
+    const f = floor(t), r = room(t), n = state.sub.n, as = ROOMS[state.sub.as], q = t.q[state.sub.type][n - 2], g = t[state.sub.as]
+    p.innerHTML = `<dl>${f ? row(`租 ${layer()}`, `${int(f)} 元`, leases(q[0], q[2])) : row(`租 ${layer()}`, '－', lack(q[0], '份租約', span(q[2])))}${
+      r ? row(`分租一間${as}`, `${int(r)} 元`, leases(g[0], g[2])) : row(`分租一間${as}`, '－', lack(g[0], '份租約', span(g[2])))}${
       f && r ? row(`${n} 間都租出去`, `${int(n * r)} 元`, `是付給房東的 ${times(t).toFixed(2)} 倍，還沒扣花費`) : ''}</dl>`
       + bars('一間房租一個月（元）', [['雅房', ...t.r], ['分租套房', ...t.g], ['獨立套房', ...t.u]])
     if (inn(t)) swap(p, 'rent-day', '看日租', '登記的民宿', `一間房一年收 ${fmt(t.b[4])} 萬元`)
@@ -393,8 +394,8 @@ function months(t) {
 }
 const lands = (t) => t.o?.slice(0, 4).some(Boolean) ? bars('登記的民宿在哪種土地（家，有的同時算兩種）', t.o.map((n, i) => [LANDS[i], n && FEW, n]), 1) + '<p class="small">這只看得出民宿在哪種地區，不能判斷一塊地能不能登記。全台登記的民宿有 35% 在「其他」。</p>' : ''
 function bars(title, list, least = 2) {
-  const l = list.filter((x) => x[1] >= FEW), m = Math.max(...l.map((x) => x[2]))
-  return l.length < least ? '' : `<figure><figcaption>${title}</figcaption><div class="kinds">${l.map(([n, , v]) => `<span>${n}</span><i style="width:${v / m * 100}%"></i><b>${int(v)}</b>`).join('')}</div></figure>`
+  const l = list.filter((x) => x[1] >= FEW), m = Math.max(...l.map((x) => x[2])), old = l.filter((x) => x[3] === 3).map((x) => x[0]).join('、')
+  return l.length < least ? '' : `<figure><figcaption>${title}</figcaption><div class="kinds">${l.map(([n, , v]) => `<span>${n}</span><i style="width:${v / m * 100}%"></i><b>${int(v)}</b>`).join('')}</div></figure>${old && `<p class="small">${old}一年不到 ${FEW} 份租約，取近三年的。</p>`}`
 }
 
 /* ---------- 算一算 ---------- */

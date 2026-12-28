@@ -29,7 +29,7 @@ const want = {
   home: t => t.e[0] >= 10 && one(t.e[1] * 30 / (t.i / 10)) <= 20 && t.n >= t.a[0] * .9995,
   'buy-day': t => t.b[0] >= 30 && t.b[4] >= 20 && t.h[0] >= 10 && t.h[2] <= 1200,
   'buy-month': t => t.e[0] >= 10 && t.e[3] >= 10 && one(t.e[4] * 20 * 12 / Math.round(t.e[1] * 20) / 100) >= 3 && t.e[1] * 20 <= 800 && t.e[4] * 20 >= 10000,
-  'rent-day': t => t.b[0] >= 10 && t.b[4] >= 20 && t.y[0] >= 10 && t.y[1] <= 30000,
+  'rent-day': t => t.b[0] >= 10 && t.b[4] >= 20 && t.h[3] >= 10 && t.h[5] <= 30000,
   'rent-month': t => t.q.p[1][0] >= 10 && t.r[0] >= 10 && two(3 * t.r[1] / t.q.p[1][1]) >= 1.2 && t.q.p[1][1] <= 40000 && t.r[1] >= 5000
 }
 // 0. towns.json 跟原始檔對得起來（有原始檔的電腦才跑）；公開的檔不帶不到 10 家、10 筆的數字
@@ -37,21 +37,33 @@ if (existsSync(at('data/in/map.json'))) {
   const csv = f => read(`data/in/${f}.csv`).trim().split(/\r?\n/).slice(1).map(l => l.split(',')), raw = new Map(JSON.parse(read('data/in/map.json')).towns.map(t => [t.c + t.t, t]))
   const spots = csv('homestay-zones').filter(r => r[5]), none = Math.round(spots.reduce((s, r) => s + +r[9], 0) / spots.reduce((s, r) => s + +r[4], 0) * 100) // 沒有非都市土地圖的金門、連江不算
   for (const f of ['src/app.js', 'src/page.html']) assert(read(f).includes(`全台登記的民宿有 ${none}% `), `${f}：四種分區都不在的是 ${none}%`)
-  const rent = new Map(csv('rent-12m').map(r => [n(r[0] + r[1]) + r[2], r])), rooms = new Map(csv('rent-rooms-12m').map(r => [n(r[0] + r[1]) + r[2] + r[3], r])), whole = new Map(csv('rent-house-36m').map(r => [n(r[0] + r[1]), r]))
-  for (const [f, c, d, type, q] of csv('rent-one-address')) { const [m, k, i] = { 'rent-12m': [rent, type, 8], 'rent-rooms-12m': [rooms, type + q, 4], 'rent-house-36m': [whole, '', 2] }[f]; m.get(n(c + d) + k)[i] = -1 } // 集中在同一棟的不列
-  const deals = new Map(csv('township-12m').map(r => [n(r[1] + r[2]) + r[3], r.slice(4).map(Number)])); assert(read('src/page.html').includes(`共 ${[...deals.values()].reduce((s, d) => s + d[0], 0).toLocaleString('en-US')} 筆`)); for (const [c, d, type] of csv('same-door-plate')) deals.set(n(c + d) + type, [-1])
+  // 房價與月租：全國看數據核心中臺的兩份，新竹市、嘉義市的五個區看政府資料後台的
+  const hm = JSON.parse(read('data/in/hm-2026-08.json')), [Y, M] = hm.yearMonth.split('-').map(Number), when = `${M === 12 ? Y : Y - 1} 年 ${M % 12 + 1} 月～${Y} 年 ${M} 月`; for (const f of ['src/app.js', 'src/page.html']) assert(read(f).includes('行情：' + when), f + ' 的期間')
+  const by = d => new Map(d.townships.filter(t => t.townshipName).map(t => [n(t.countyName + t.townshipName), t])), price = by(hm), lets = by(JSON.parse(read('data/in/rents-2026-08.json'))), csv8 = f => csv('2026-08/' + f).map(r => (r[0].length === 1 ? r.slice(1) : r)), alone = csv8('rent-one-address').map(r => n(r[1] + r[2]) + r[3] + r[4]) // 房價那份第一欄是縣市代碼
+  const NAME = { e: ['電梯大樓', 'elevator_building'], p: ['公寓', 'apartment'], h: ['透天', 'townhouse'], u: ['獨立套房', 'private_suite'], g: ['分租套房', 'shared_suite'], r: ['分租雅房', 'shared_room'] }, five = k => /^(新竹市|嘉義市)/.test(k), near = (a, b, d) => Math.abs(a - b) <= d
+  const let5 = (k, name, q = '') => { if (alone.includes(k + name + q)) return [-1, 0, 1]; const r = csv8(q || name === '分租雅房' ? 'rent-rooms-12m' : 'rent-12m').find(r => n(r[0] + r[1]) === k && r[2] === name && (q || name === '分租雅房' ? r[3] === q : true)), a = r ? q || name === '分租雅房' ? [+r[4], +r[5], 1] : [+r[8], +r[9], 1] : [0, 0, 1]; if (a[0] >= 10) return a; if (name === '透天' && !q) { const w = csv8('rent-house-36m').find(r => n(r[0] + r[1]) === k); if (w) return [+w[2], +w[2] >= 10 ? +w[3] : 0, 3] } return [a[0], 0, 1] }
+  const letOf = (k, a, bed = 'total') => { if (five(k)) return let5(k, NAME[a][0], { bedroom_2: '2房', bedroom_3: '3房', bedroom_4_over: '4房以上' }[bed] ?? ''); const x = lets.get(k).rents.find(x => (x.rentalType === NAME[a][1] || x.buildingGroup === NAME[a][1]) && x.bedroomGroup === bed); return x.medianMonthlyRentNtdNullReason === 'concentrated_samples' ? [-1, 0, 3] : x.medianMonthlyRentNtd === null ? [x.rentSampleCount, 0, 3] : [x.rentSampleCount, Math.round(x.medianMonthlyRentNtd), x.rentWindowMonths / 12] }
+  let sales = 0
   const inns = new Map(); { let c, span; for (const line of read('data/in/occupancy-2025.txt').split(/\r?\n/)) { const h = line.match(/^\f?\s*(\S+)\s+各鄉鎮民宿\s+營運報表/); if (h) { c = n(h[1]); continue } if (/各縣市民宿營運報表/.test(line)) c = null; const p = line.match(/資料期間：\s*\d+\s*年\s*(\d+)\s*月\s*至\s*\d+\s*年\s*(\d+)\s*月/); if (p) span = `${p[1]}-${p[2]}`; const r = line.match(/^\f?\s*[\d.]+%\s+(\S+)\s+([\d,]+)\s+([\d,]+)\s+([\d.]+)%\s+[\d,]+\s+([\d,]+)\s+([\d,]+)/); if (r && c && span === '1-12') inns.set(c + n(r[1]), r) } }
   for (const t of towns) {
     const m = raw.get(t.c + t.t), k = t.c + t.t
     assert.deepEqual([t.n, ...t.a, t.i], [m.n, m.n5, m.y, m.m, m.o, m.i], t.t)
     for (const [a, name] of [['e', '電梯大樓'], ['p', '公寓'], ['h', '透天']]) {
-      const h = deals.get(k + name), r = rent.get(k + name); assert.deepEqual(t.k[a], h?.[0] >= 10 ? [h[1], h[3]] : undefined); assert.deepEqual(t[a], [...h?.[0] >= 10 ? [h[0], h[2], h[4]] : [h?.[0] ?? 0, 0, 0], ...+r?.[8] >= 10 ? [+r[8], +r[10], +r[9]] : [+(r?.[8] ?? 0), 0, 0]], t.t + name)
-      ;['2房', '3房', '4房以上'].forEach((q, i) => { const x = rooms.get(k + name + q); assert.deepEqual(t.q[a][i], +x?.[4] >= 10 ? [+x[4], +x[5]] : [+(x?.[4] ?? 0)], t.t + name + q) })
+      const [c, v, y] = letOf(k, a); assert.deepEqual([t[a][3], t[a][5], t[a][6]], [c, v, y], k + name + '的月租')
+      ;['bedroom_2', 'bedroom_3', 'bedroom_4_over'].forEach((q, i) => assert.deepEqual(t.q[a][i], letOf(k, a, q), k + name + q))
+      if (five(k)) { const h = csv8('township-12m').find(r => n(r[0] + r[1]) === k && r[2] === name), c = a === 'h' ? +h[8] : +h[3]; sales += c; assert.deepEqual([t[a].slice(0, 3), t.k[a]], [[c, +h[5], a === 'h' ? +h[7] : 0], [+h[4], +h[6]]], k + name); continue }
+      const b = price.get(k).buildingGroups.find(b => b.buildingGroup === NAME[a][1]), c1 = a === 'h' ? b.totalPriceSampleCount : b.pricePerSqmSampleCount, per = 3.305785 / 1e4; sales += c1
+      if (v) assert(near(t[a][4], b.medianRentPerSqm * 3.305785, .51), k + name + '每坪月租')
+      if (b.medianPricePerSqmNullReason === 'concentrated_samples') assert.deepEqual([t[a].slice(0, 3), t.k[a]], [[-1, 0, 0], undefined], k + name)
+      else if (b.medianPricePerSqm === null || (a === 'h' && b.medianTotalPriceNtd === null)) assert(t[a][0] >= 0 && t[a][0] < 10 && !t[a][1] && !t[a][2] && !t.k[a], k + name)
+      else assert(t[a][0] === c1 && c1 >= 10 && near(t[a][1], b.medianPricePerSqm * per, .051) && near(t.k[a][0], b.p25PricePerSqm * per, .051) && near(t.k[a][1], b.p75PricePerSqm * per, .051) && (a === 'h' ? near(t.h[2], b.medianTotalPriceNtd / 1e4, .51) : t[a][2] === 0), k + name)
     }
-    const y = whole.get(k); assert.deepEqual(t.y, +y?.[2] >= 10 ? [+y[2], +y[3]] : [+(y?.[2] ?? 0)])
+    for (const a of ['u', 'g', 'r']) assert.deepEqual(t[a], letOf(k, a), k + NAME[a][0])
     const s = inns.get(t.c + t.t); if (t.b[0] >= 10 && num(s?.[2] ?? 0)) assert.deepEqual(t.b.slice(2), [+s[4], num(s[5]), Math.round(num(s[6]) / (num(s[2]) / 365) / 1e3) / 10], t.t); else assert.equal(t.b.length, 2, t.t)
     if (t.o) assert.ok(t.o.every(x => x <= t.b[0]) && t.o.reduce((a, x) => a + x) >= t.b[0], t.t + '的土地') // 每一家至少算進一種
   }
+  assert(read('src/page.html').includes(`共 ${sales.toLocaleString('en-US')} 筆`), `頁面上的筆數應該是 ${sales}`)
+  { const e = hm.townships.map(t => t.buildingGroups.find(b => b.buildingGroup === 'elevator_building')), sum = k => e.reduce((s, b) => s + (b[k] ?? 0), 0); assert(near(sum('parkingBreakdownMissingCount') / sum('transactionCount'), .4, .01), '大樓四成沒有寫車位多少錢') }
   console.log('towns.json 跟原始檔一樣，不到 10 家、10 筆的都沒有數字')
 }
 
