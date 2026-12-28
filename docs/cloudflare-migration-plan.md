@@ -264,7 +264,7 @@
 - **子網站：安盈總經 `macro.oingg.com`、安盈選貸 `loan.oingg.com`（2026-12-26 定案，同一個 Worker、各自的網址；程式做好了，設定是空的，清單在 `shared/utils/sub-sites.ts`）：** 跟安盈選股同一天接上，公司登記前不公開
   - `wrangler.jsonc` 的正式環境每個網址加一條 `{ "pattern": "macro.oingg.com", "custom_domain": true }`，部署時 Cloudflare 自己建 DNS 紀錄與憑證
   - 正式環境設 `NUXT_PUBLIC_MAIN_URL=https://oingg.com`（安盈選股的網址，結尾不加斜線）。設了之後安盈選股的 `/macro/…`、`/loan/…` 全部 301 過去
-  - Firebase Browser API key 的網站限制加這兩個網址（統計用）；它們不用登入，Authorized domains 與 LINE 的回呼不用加
+  - 這兩個網站不用登入，Firebase 的 Browser key、Authorized domains 與 LINE 的回呼都不用加（統計 2026-12-28 起直接載 gtag.js，不經過 Firebase）
   - Search Console 用「網域」資源驗證 `oingg.com` 一次（DNS 紀錄），子網域都涵蓋；sitemap 只有一份，在安盈選股，裡面有子網站的網址，有驗證過才收
   - 網址在公開那天就定下來：公開後才搬，排名會有幾週的起伏，舊網址的 301 至少留一年（Google 的網站搬家說明）
   - Cookie 同意在每個網址各問一次；外觀設定共用（cookie 設在 `.oingg.com`）

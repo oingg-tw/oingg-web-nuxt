@@ -6,29 +6,39 @@ export default defineNuxtPlugin(() => {
 
   const app = initializeApp(firebaseConfig)
   const auth = getAuth(app)
+  // 驗證信、重設密碼信與 Google 登入視窗用中文（2026-12-28；不設就照專案的預設，是英文）
+  auth.languageCode = 'zh-TW'
   // GA：本機開發（pnpm dev）不送，自己點來點去和 Playwright 檢查都不該算進流量（使用者 2026-10-16）；部署的建置照送，ID 跟環境走。
-  // 等頁面接手完成、瀏覽器閒下來才載（onNuxtReady），firebase/analytics 也改成動態載入：原本外掛 await isSupported()，Nuxt 要等
-  // 外掛跑完才接手頁面，gtag 的下載與執行也擠在第一個畫面之前（2026-10-16 DEV 的 Lighthouse，手機每頁約 130 ms）
+  // 2026-12-28 起直接載 gtag.js，只要一個評估 ID：firebase/analytics 會拿登入那個專案的 appId 去問設定，登入換到別的專案，統計就跟著走了。
+  // 等頁面接手完成、瀏覽器閒下來才載（onNuxtReady）：gtag 的下載與執行不擠在第一個畫面之前（2026-10-16 DEV 的 Lighthouse，手機每頁約 130 ms）
   // 2026-10-18 起還要使用者按過「接受」（useAnalyticsConsent，橫幅在 AppConsentBanner）；當下才按的，按了就載
-  // 撤回（拒絕，或頁尾「Cookie 設定」清掉選擇）時已經載入的 GA 要停（setAnalyticsCollectionEnabled 設 ga-disable-<ID>）：只清 cookie 的話，
-  // 同一個分頁裡 GA 下一次送出又會放回去（2026-11-09）。setCollection 同步指定，接受後馬上撤回也照順序生效
+  // 撤回（拒絕，或頁尾「Cookie 設定」清掉選擇）時已經載入的 GA 要停（ga-disable-<ID>，gtag.js 每次送之前都看）：只清 cookie 的話，
+  // 同一個分頁裡 GA 下一次送出又會放回去（2026-11-09）
   // 網址本身就是鑰匙的頁一律不送（2026-12-22，管理站台校閱隱私權政策時發現，DEV 上量到 page_view 帶著）：分享連結的代碼、信件標頭退訂的 ?t=、
   // LINE 回呼的 code。GA 記的是整個網址；離開這幾頁之後才載或恢復。新的這種頁要加進 SECRET_URL
   const SECRET_URL = /^\/(share|newsletter|auth)\//
   const { consent, asks } = useAnalyticsConsent()
   if (asks) {
     const router = useRouter()
+    const { measurementId } = firebaseConfig
+    const page = window as unknown as Record<string, unknown> & { dataLayer?: unknown[] }
     let path = ''
-    let setCollection: Promise<((enabled: boolean) => void) | null> | null = null
+    let loaded = false
     const follow = () => {
       const allowed = consent.value === 'granted' && !SECRET_URL.test(path)
-      if (!allowed && !setCollection) return
-      setCollection ??= import('firebase/analytics').then(async ({ getAnalytics, isSupported, setAnalyticsCollectionEnabled }) => {
-        if (!(await isSupported())) return null
-        const analytics = getAnalytics(app)
-        return (enabled: boolean) => setAnalyticsCollectionEnabled(analytics, enabled)
-      })
-      void setCollection.then(set => set?.(allowed))
+      page[`ga-disable-${measurementId}`] = !allowed
+      if (!allowed || loaded) return
+      loaded = true
+      const queue = page.dataLayer ??= []
+      // gtag.js 只認 arguments 物件，換成陣列它不會執行
+      // eslint-disable-next-line prefer-rest-params
+      function gtag(..._args: unknown[]) { queue.push(arguments) }
+      gtag('js', new Date())
+      gtag('config', measurementId)
+      const script = document.createElement('script')
+      script.async = true
+      script.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`
+      document.head.append(script)
     }
     onNuxtReady(() => {
       path = router.currentRoute.value.path
@@ -38,10 +48,7 @@ export default defineNuxtPlugin(() => {
     })
   }
 
-  // 登入狀態的來源是 modular 的 Auth（2026-10-16 起）。FirebaseUI 只會用 compat API，但 compat 只在打開登入視窗時才載入
-  // （loadFirebaseCompatAuth）：原本在這裡靜態 import，compat 的 app＋auth 就包進每一頁都要下載、執行的入口檔（DEV 的
-  // Lighthouse 量到入口 173 KiB）。compat 用同一份設定初始化時包的是同一個 [DEFAULT] app、沿用 getAuth 已經建好的那一個
-  // Auth，所以 FirebaseUI 登入後，這裡的監聽一樣會觸發。single app-lifetime subscription, useCurrentUser() just reads this state.
+  // single app-lifetime subscription, useCurrentUser() just reads this state.
   const currentUser = useState<User | null>('firebase-current-user', () => null)
   // Separate from currentUser being non-null — this flips true the first time
   // onAuthStateChanged fires AT ALL, including a real "signed out" resolution (currentUser

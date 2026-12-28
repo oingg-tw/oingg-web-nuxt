@@ -215,7 +215,7 @@ export default defineNuxtConfig({
         // 沒有 apple-touch-icon：public/ 裡從來沒有那個檔案，原本的 <link> 讓每台 iOS 裝置開站都 404（2026-10-08 拿掉）
         { rel: 'icon', href: '/favicon.ico', sizes: 'any' }
       ]
-      // Google Analytics 只有一套：Firebase 的 getAnalytics()（app/plugins/firebase.client.ts），ID 跟著各環境的
+      // Google Analytics 只有一套：app/plugins/firebase.client.ts 載入的 gtag.js，ID 跟著各環境的
       // NUXT_PUBLIC_FIREBASE_MEASUREMENT_ID 走。2026-09-14 在這裡另外寫死的 gtag（G-6SNYW0NYGL）2026-10-16 拿掉：不分環境，
       // 本機與 DEV 的測試流量全算進去，而且跟 Firebase 那套重複計數、gtag.js 多載兩次（Lighthouse 量到約 490 KiB）
     }
