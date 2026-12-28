@@ -11,6 +11,9 @@ export interface DailyPriceHistoryEntry {
   close: number | null
   // 還原股利、股票股利、減資與面額變更，最新一天等於 close
   adjustedClose?: number | null
+  // 那天的漲跌（元、%），對交易所參考價算；沒成交、興櫃是 null
+  priceChange?: number | null
+  priceChangeRate?: number | null
   // null ＝ 沒有資料，不是 0 股（業務中台 359dc48：證交所無成交日可能是 NULL，例如 1538 2026-09-03；上櫃寫 0）。
   // 判斷那天有沒有成交看 close（isRealClose），不看 volume：只成交零股或鉅額的日子量大於 0、收盤是 null。
   // 上櫃 2026-11-05 起是全日總量（一般＋零股＋盤後定價＋鉅額，tpex 重補到 2007-01-02）

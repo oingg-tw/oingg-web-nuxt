@@ -24,12 +24,17 @@ const UNLIMITED_FIRST_DAYS = 5
 export const isRealClose = (entry: { close: number | null | undefined }): boolean =>
   typeof entry.close === 'number' && Number.isFinite(entry.close) && entry.close > 0
 
-// 最後兩個有成交的交易日相比（四種摘要卡的漲跌）；entries 由舊到新，不足兩天是 null。前一天用還原收盤價：換面額、減資、除權息那天跟原始收盤價比，
-// 會寫成大跌（2026-12-29：6870 換面額，寫成 −77.50%，實際 −10.15%）
-// shortcut: 還原收盤價沒有取到交易所參考價的檔位（6870 差 0.25 元），日線每一天附上漲跌（priceChange）之後改讀它
-export function latestCloseChange(entries: { close: number | null | undefined; adjustedClose?: number | null }[]): { amount: number; percent: number } | null {
-  const [previous, latest] = entries.filter(isRealClose).slice(-2)
-  if (!previous || !latest) return null
+// 最後一個有成交的交易日的漲跌（四種摘要卡）；entries 由舊到新。讀上游對交易所參考價算的 priceChange。沒有的（興櫃沒有參考價）跟前一個有成交的
+// 交易日比，前一天用還原收盤價：換面額、減資、除權息那天跟原始收盤價比，會寫成大跌（2026-12-29：6870 換面額，寫成 −77.50%，實際 −10.15%）
+export interface CloseChangeDay { close: number | null | undefined; adjustedClose?: number | null; priceChange?: number | null; priceChangeRate?: number | null }
+
+export function latestCloseChange(entries: CloseChangeDay[]): { amount: number; percent: number } | null {
+  const days = entries.filter(isRealClose)
+  const latest = days.at(-1)
+  if (!latest) return null
+  if (latest.priceChange != null && latest.priceChangeRate != null) return { amount: latest.priceChange, percent: latest.priceChangeRate }
+  const previous = days.at(-2)
+  if (!previous) return null
   const base = previous.adjustedClose ?? previous.close as number
   const amount = (latest.close as number) - base
   return { amount, percent: (amount / base) * 100 }

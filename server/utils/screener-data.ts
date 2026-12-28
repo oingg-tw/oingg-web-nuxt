@@ -110,7 +110,7 @@ export const cachedPreferredStocks = defineCachedFunction(
 // 只要最後兩個有成交的交易日（摘要卡的股價與漲跌）；拿 5 天是為了跳過收盤價 0 的無成交日（isRealClose）
 export const cachedLatestClose = defineCachedFunction(
   async (symbol: string): Promise<LatestClose | null> => {
-    const response = await businessFetch<{ entries: { tradeDate: string; close: number; adjustedClose?: number | null }[] }>(`/stocks/${symbol}/daily-price-history`, { query: { limit: 5 } })
+    const response = await businessFetch<{ entries: (CloseChangeDay & { tradeDate: string; close: number })[] }>(`/stocks/${symbol}/daily-price-history`, { query: { limit: 5 } })
     const closes = [...(response.entries ?? [])].filter(isRealClose).sort((a, b) => a.tradeDate.localeCompare(b.tradeDate))
     const last = closes.at(-1)
     if (!last) return null
