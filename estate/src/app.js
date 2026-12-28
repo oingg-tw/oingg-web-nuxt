@@ -349,7 +349,7 @@ const AREA = {
     const h = deal(t), k = t[state.live.type], q = t.k[state.live.type], { years, pop, kid, old } = W().conds, n = pop.get(t), what = tall() ? '透天總價' : `${TYPES[state.live.type]}每坪`
     p.innerHTML = `<dl>${h ? row(what, `${tall() ? int(h[2]) : fmt(h[1])} 萬元`, `${tall() ? `每坪 ${fmt(h[1])} 萬元，含土地` : `一半落在 ${fmt(q[0])}～${fmt(q[1])} 萬元`}・${int(h[0])} 筆${newer(t, state.live.type)}`) + row(years.name(), `${fmt(years.get(t))} 年`)
       : row(what, '－', lack(k[0], '筆成交'))}${
-      row('所得中位數', `${fmt(t.i / 10)} 萬元`, '2023 年，每個報稅戶')}${row('人口', `${int(t.n)} 人`, n ? `五年${n < 0 ? '減少' : '增加'} ${fmt(Math.abs(n))}%` : '跟五年前差不多')}${
+      row('所得中位數', `${fmt(t.i / 10)} 萬元`, '2023 年報稅的，比實際領的少')}${row('人口', `${int(t.n)} 人`, n ? `五年${n < 0 ? '減少' : '增加'} ${fmt(Math.abs(n))}%` : '跟五年前差不多')}${
       row('0～14 歲', `${fmt(kid.get(t))}%`)}${row('65 歲以上', `${fmt(old.get(t))}%`)}</dl>`
     if (t.s?.[1]) { const b = document.createElement('button'); Object.assign(b, { type: 'button', className: 'swap into', innerHTML: `<span><small>這一區的社區</small>${int(t.s[1])} 個有成交</span><b>看社區 ›</b>`, onclick: () => enterPlace(t) }); p.append(b) } else p.insertAdjacentHTML('beforeend', `<p class="small">${t.s?.[2] ? '這一區的成交多半沒有門牌位置，看不到各個社區。' : '這一區的成交太少，看不到各個社區。'}</p>`)
   },
