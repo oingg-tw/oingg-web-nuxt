@@ -2,13 +2,13 @@
 :root {
   --page: #f4f1ea; --shell: #faf9f6; --card: #fff; --line: #e6dfd2; --frame: #d9d1c2; --ctl: #857c6f;
   --fg: #303133; --fg2: #55575c; --fg3: #66686d; --accent: #8a6823; --on-accent: #fff; --tonal: rgba(120, 90, 30, .12);
-  --sea: #e9e6df; --land: #fbfaf6; --land-line: #cfc6b5; --county: #9d927f; --none: #b9ae9a; --rest: #d8d0c1; --s0: #eadab3; --s1: #d2b87c; --s2: #b08d4c;
+  --sea: #e9e6df; --land: #fbfaf6; --faint: #eeece5; --land-line: #cfc6b5; --county: #9d927f; --none: #b9ae9a; --rest: #d8d0c1; --s0: #eadab3; --s1: #d2b87c; --s2: #b08d4c;
   font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; font-size: 16px; color-scheme: light;
 }
 @media (prefers-color-scheme: dark) { :root {
   --page: #121212; --shell: #1e1e1e; --card: #2a2a2a; --line: #3a3a3a; --frame: #414243; --ctl: #75767a;
   --fg: #e5eaf3; --fg2: #cfd3dc; --fg3: #a3a6ad; --accent: #d6b351; --on-accent: #1a1a1a; --tonal: rgba(255, 255, 255, .08);
-  --sea: #161616; --land: #333; --land-line: #4b4b4b; --county: #7c7c7c; --none: #666; --rest: #55565a; --s0: #554b32; --s1: #7d6b3b; --s2: #ab8f46; color-scheme: dark } }
+  --sea: #161616; --land: #333; --faint: #1e1e1e; --land-line: #4b4b4b; --county: #7c7c7c; --none: #666; --rest: #55565a; --s0: #554b32; --s1: #7d6b3b; --s2: #ab8f46; color-scheme: dark } }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 :root { padding-top: env(safe-area-inset-top, 0px); -webkit-tap-highlight-color: transparent } /* 不要手機瀏覽器點下去的藍色閃塊 */
@@ -45,10 +45,10 @@ a { color: var(--accent) }
 
 /* 地圖 */
 .map { grid-area: 1 / 1 / 3 / 2; position: relative; background: var(--sea); overflow: hidden }
-.map svg, .map canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.map svg, .map canvas, .streets { position: absolute; inset: 0; width: 100%; height: 100% }
 .map noscript p { position: relative; margin: 0; padding: 16px }
-.map canvas, .map .names { pointer-events: none }
-.map canvas { transform-origin: 0 0; will-change: transform }
+.map canvas, .streets, .map .names { pointer-events: none }
+.streets canvas { transform-origin: 0 0; will-change: transform }
 .map .land { touch-action: none; cursor: grab; user-select: none }
 .t { fill: var(--land); stroke: var(--land-line); stroke-width: .6; vector-effect: non-scaling-stroke; cursor: pointer; transition: fill .15s }
 .t.hit { fill: var(--accent); stroke: var(--land) }
@@ -57,6 +57,8 @@ a { color: var(--accent) }
 .t:hover { stroke: var(--fg); stroke-width: 1.4 }
 .sel { fill: none; stroke: var(--fg); stroke-width: 2.4; vector-effect: non-scaling-stroke; pointer-events: none }
 .county { fill: none; stroke: var(--county); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none }
+.names { font-size: 13px }
+.names .far { font-size: 12px }
 .names text { text-anchor: middle; dominant-baseline: central; fill: var(--fg); paint-order: stroke; stroke: var(--land); stroke-width: .22em; stroke-linejoin: round }
 .names text.hit { fill: var(--on-accent); stroke: var(--accent) }
 .names .zero { fill: var(--fg3) }
@@ -259,7 +261,7 @@ figcaption { font-size: .875rem; color: var(--fg2) }
   .card header { min-height: 48px; padding-top: 4px; border: 0 }
   .card .seg { margin-top: 0 }
 }
-@media (prefers-reduced-motion: reduce) { .t, summary::before { transition: none } .panel, .card { animation: none } }
+@media (prefers-reduced-motion: reduce) { .t, .streets, .map.in .land :is(g, .county, .sel), summary::before { transition: none } .panel, .card { animation: none } }
 /* Windows 高對比：系統會拿掉底色，靠底色表示的狀態與長條換成系統的顏色 */
 @media (forced-colors: active) {
   .seg label:has(:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText }
@@ -286,7 +288,10 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 
 /* 選社區 */
 .map .over { display: none }
-.map.in .land g, .map.in .land .county, .map.in .land .sel { display: none }
+/* 走進一區、退出來：街道蓋在鄉鎮的色塊上面淡入、淡出，色塊等它蓋滿了才收 */
+.streets { background: var(--faint); transition: opacity .3s linear, visibility 0s }
+.map:not(.in) .streets { opacity: 0; visibility: hidden; transition-delay: 0s, .3s }
+.map.in .land :is(g, .county, .sel) { visibility: hidden; transition: visibility 0s .3s }
 /* 直接打開某一區的網址，那一區還沒到 */
 .arriving :is(.tune, .panel, .legend, .map > *) { visibility: hidden }
 .arriving .map::after { content: '讀取中'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--fg2) }
