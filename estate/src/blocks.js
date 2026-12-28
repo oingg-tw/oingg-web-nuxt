@@ -19,7 +19,8 @@ export const riskKey = (k, d) => ({
   sink: () => `${swatch(RED, 'line')}線上是一年下陷幾公分${d.hazard?.year ? `（${d.hazard.year} 年量的）` : ''}`
 })[k]()
 export const groupOf = (k) => FAR.has(k) ? 'far' : k in LAYERS || k === 'spot' ? 'near' : 'house', GROUPS = { near: '附近有什麼', far: '嫌惡設施' }
-const MONTHS = 36, YEAR = 2026 // 三年的成交，最後一個月在哪一年
+const MONTHS = 36
+export const YEAR = 2026 // 三年的成交，最後一個月在哪一年
 export const med = (a) => { const s = a.filter((v) => v).sort((x, y) => x - y), n = s.length; return n ? n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2 : null }
 const one = (v) => v === null ? null : Math.round(v * 10) / 10, whole = (v) => v === null ? null : Math.round(v)
 state.block = { type: 'e', beds: 0, span: 3, group: 'house', at: '' }
@@ -36,7 +37,7 @@ WAYS.blocks = {
   },
   rule: '成交過符合條件的房子，那個社區就亮起來。', few: () => '',
   pick: () => [
-    { id: 'type', name: '房子', list: Object.entries(TYPES), now: state.block.type, set: (v) => { state.block.type = v } },
+    { id: 'type', name: '房子', list: Object.entries(TYPES), now: state.block.type, set: (v) => { state.block.type = v; WAYS.home.pick()[0].set(v) } },
     { id: 'beds', name: '幾房', list: [[0, '不限'], [1, '1'], [2, '2'], [3, '3'], [4, '4 以上']], now: state.block.beds, set: (v) => { state.block.beds = +v } },
     { id: 'span', name: '成交', list: [[1, '近 1 年'], [3, '近 3 年']], now: state.block.span, set: (v) => { state.block.span = +v } }
   ],
@@ -130,18 +131,20 @@ export function paint(top, d, view, w, h, r, { shown, set, sel, hits, taken, ris
     const [, word, color] = LAYERS[l], q = near ? 10 : TINY.has(l) ? 4 : 7
     for (const [n, a, b] of d.poi[l]) { const [x, y] = px(a, b); if (!inView(x, y)) continue; ink.beginPath(); ink.roundRect(x - q, y - q, q * 2, q * 2, q * .4); ink.fillStyle = dark && q === 4 ? '#b98aa2' : color; ink.fill(); ink.lineWidth = 1; ink.strokeStyle = css('--card'); ink.stroke(); if (q > 4) { ink.fillStyle = '#fff'; ink.font = `700 ${near ? 13 : 10}px ${font}`; ink.fillText(word, x, y + .5) } boxes.push(near ? [x, y, q, q] : [x, y, 1, 1]); if ((near && l !== 'tower') || l === 'mrt') signs.push([n, x, y + q + 9, color]) } }
   ink.fillStyle = css('--fg3'); ink.globalAlpha = .5; ink.beginPath(); for (const g of d.list) { if (g.off || g.hit) continue; const [x, y] = px(g.x, g.z); if (!inView(x, y)) continue; ink.moveTo(x + small, y); ink.arc(x, y, small, 0, 7) } ink.fill(); ink.globalAlpha = 1
-  const lit = hits.map((g) => [g, ...px(g.x, g.z)]).filter(([, x, y]) => inView(x, y))
+  const lit = hits.map((g) => [g, ...px(g.x, g.z)]).filter(([, x, y]) => inView(x, y)).sort((a, b) => !!b[0].saved - !!a[0].saved) // 收藏的先掛牌子（只有登入版有）
   ink.fillStyle = css('--accent'); ink.strokeStyle = css('--card'); ink.lineWidth = near ? 1.5 : .8; for (const [, x, y] of lit) { ink.beginPath(); ink.arc(x, y, on, 0, 7); ink.fill(); ink.stroke() }
   // 淹水紀錄也是點，畫在社區上面，不然市區的全被蓋住
   if (risk === 'wet' && d.hazard?.wet) { ink.fillStyle = DEEP[4][+dark]; ink.lineWidth = 1; for (const [a, b] of d.hazard.wet) { const [x, y] = px(d.hazard.at[0] + a / 100, d.hazard.at[1] + b / 100); if (!inView(x, y)) continue; ink.beginPath(); ink.moveTo(x, y - 6); ink.lineTo(x + 6, y); ink.lineTo(x, y + 6); ink.lineTo(x - 6, y); ink.closePath(); ink.fill(); ink.stroke(); boxes.push([x, y, 1, 1]) } }
   const chosen = sel && d.list.find((g) => g.key === sel)
   const tag = (g, x, y, strong) => {
-    const text = String(Math.round(WAYS.blocks.conds.unit.get(g) ?? 0) || '－'); ink.font = `700 ${strong ? 15 : 13}px ${font}`; const bw = ink.measureText(text).width / 2 + (strong ? 9 : 6), bh = strong ? 14 : 11
+    const text = `${g.saved ? '★\u2009' : ''}${Math.round(WAYS.blocks.conds.unit.get(g) ?? 0) || '－'}`; ink.font = `700 ${strong ? 15 : 13}px ${font}`; const bw = ink.measureText(text).width / 2 + (strong ? 9 : 6), bh = strong ? 14 : 11
     ink.beginPath(); ink.roundRect(x - bw, y - bh, bw * 2, bh * 2, 8); ink.fillStyle = strong ? css('--fg') : css('--accent'); ink.fill(); ink.lineWidth = 1.5; ink.strokeStyle = css('--card'); ink.stroke(); ink.fillStyle = strong ? css('--card') : css('--on-accent'); ink.fillText(text, x, y + 1); boxes.push([x, y, bw, bh])
   }
   if (chosen) { const [x, y] = px(chosen.x, chosen.z); boxes.push([x, y, 24, 16]) }
+  // 收藏了、但不符合現在條件的，也看得到在哪裡
+  ink.font = `700 18px ${font}`; ink.lineWidth = 4; for (const g of d.list) { if (!g.saved || g.hit || g.key === sel) continue; const [x, y] = px(g.x, g.z); if (!inView(x, y)) continue; ink.strokeStyle = css('--card'); ink.strokeText('★', x, y); ink.fillStyle = css('--accent'); ink.fillText('★', x, y); boxes.push([x, y, 9, 9]) }
   // 成交多的先掛價錢牌，擠不下的留著點，放大就掛得上
-  { let n = 0; const most = k > .14 ? 16 : w * h / 5200; for (const [g, x, y] of lit) { if (n >= most) break; if (g.key === sel || !free(x, y, 17, 12) || !WAYS.blocks.conds.unit.get(g)) continue; tag(g, x, y); n++ } }
+  { let n = 0; const most = k > .14 ? 16 : w * h / 5200; for (const [g, x, y] of lit) { if (n >= most) break; if (g.key === sel || (!g.saved && !free(x, y, 17, 12)) || !WAYS.blocks.conds.unit.get(g)) continue; tag(g, x, y); n++ } }
   for (const [n, x, y, color] of signs) { ink.font = `600 12px ${font}`; const tw = ink.measureText(n).width / 2; if (tw > 80 || !free(x, y, tw, 6)) continue; ink.lineWidth = 3; ink.strokeStyle = css('--land'); ink.strokeText(n, x, y); ink.fillStyle = dark ? css('--fg') : color; ink.fillText(n, x, y); boxes.push([x, y, tw, 6]) }
   if (risk === 'sink' && d.hazard?.at) for (const [v, , a, b] of d.hazard.sink) { const [x, y] = px(d.hazard.at[0] + a / 100, d.hazard.at[1] + b / 100); if (!inView(x, y) || !free(x, y, 16, 9)) continue; ink.font = `700 13px ${font}`; ink.lineWidth = 7; ink.strokeStyle = css('--land'); ink.strokeText(-v, x, y); ink.fillStyle = RED[+dark]; ink.fillText(-v, x, y); boxes.push([x, y, 16, 9]) }
   // 路名
@@ -153,7 +156,7 @@ const SHADES = [['#efe4ee', '#3d343d'], ['#d9c0d8', '#59465a'], ['#bf9bc0', '#7a
 export const shades = (d) => { const l = [...new Set(d.step)]; return [...l, Infinity].map((v, i) => [v, ...SHADES[i + 3 - l.length], v === Infinity ? `${l.at(-1)}～` : `～${v - 1}`]) }
 
 /* ---------- 一個社區 ---------- */
-const ym = (m) => `${2023 + Math.floor((m + 11) / 12)}/${(m + 11) % 12 + 1}` // 0 是 2023/12
+export const ym = (m) => `${2023 + Math.floor((m + 11) / 12)}/${(m + 11) % 12 + 1}` // 0 是 2023/12
 export function sheet(g, row, d) {
   const price = WAYS.blocks.conds.unit.get(g), l = g.s, some = g.hit && g.now.length < l.length, hit = new Set(g.hit ? g.now : []), u = l.filter((s) => s[5]), list = (group, m) => Object.keys(LAYERS).filter((k) => groupOf(k) === group && g.near[k]?.[0] <= m)
   const facts = [g.hit && row('總價', `${int(med(g.now.map((s) => s[4])))} 萬元`, `${some ? '符合條件的' : '近三年'} ${g.now.length} 筆，中位數`),

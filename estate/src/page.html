@@ -16,6 +16,10 @@
 <meta name="theme-color" content="#1e1e1e" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="stylesheet" href="/site.css">
+<!--login-->
+<link rel="stylesheet" href="/member.css">
+<link rel="modulepreload" href="/member.js">
+<!--/login-->
 <link rel="preload" href="/towns.json" as="fetch" crossorigin>
 <link rel="modulepreload" href="/ways.js">
 <script type="module" src="/app.js"></script>
@@ -26,6 +30,9 @@
     <a href="/">安盈選房</a>
     <nav aria-label="主選單"><!--home--><a href="/" aria-current="page">自己住</a><a href="/airbnb">放 Airbnb</a><!--/home--><!--airbnb--><a href="/">自己住</a><a href="/airbnb" aria-current="page">放 Airbnb</a><!--/airbnb--></nav>
     <span>行情：2025 年 9 月～2026 年 8 月</span>
+<!--login-->
+    <button type="button" class="mine"><svg class="star" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.6 9.7l5.8-.8z"/></svg><span class="w">收藏</span></button>
+<!--/login-->
   </header>
   <main class="body">
     <section class="ask gut">
@@ -131,7 +138,12 @@
 <!--/airbnb-->
           <h3>關於安盈選房</h3>
           <p>這裡只整理公開資料，不仲介買賣或租屋，也沒有刊登物件。數字是過去的統計，不代表某一間房子現在的價格<!--airbnb-->或收入。規定以主管機關的說明為準，動手前先問當地的縣市政府。本站與 Airbnb 沒有合作關係<!--/airbnb-->。</p>
+<!--guest-->
           <p>不用登入，也沒有 Cookie；你調的條件<!--airbnb-->和填的數字<!--/airbnb-->只留在這個分頁，關掉就沒了。</p>
+<!--/guest-->
+<!--login-->
+          <p>不用登入也能用，你調的條件<!--airbnb-->和填的數字<!--/airbnb-->只留在這個分頁，關掉就沒了。登入之後，收藏的社區（門牌、名稱和位置）和你調的條件會存在你的帳號裡，條件也在這台裝置留一份，登出就清掉。</p>
+<!--/login-->
         </section>
       </div>
     </section>

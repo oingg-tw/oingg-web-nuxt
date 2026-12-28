@@ -39,6 +39,7 @@ const PERIOD = '2026-08', PING = 3.305785, KIND = { elevator_building: '電梯�
 const wan = (v, p = 0) => +(v / 1e4).toFixed(p), alone = r => r === 'concentrated_samples' // 同一個門牌占三分之一以上，中位數只是那一棟的價錢：筆數寫 -1
 const deals = new Map(), rent = new Map(), ping = new Map(), zone = new Map() // 成交 [筆數, 每坪的第 25 百分位, 中位數, 第 75 百分位, 透天總價]，萬元；月租 [份數, 元, 看幾年]；每坪月租；透天依土地 [筆數, 總價]
 const core = f => { const d = JSON.parse(text(`${f}-${PERIOD}.json`)); if (d.yearMonth !== PERIOD) throw new Error(f + ' 的月份不對'); return d.townships.filter(t => t.townshipName).map(t => [n(t.countyName + t.townshipName), t]) }
+const code = new Map(core('hm').map(([key, t]) => [key, t.townshipCode])) // 鄉鎮市區代碼（8 碼），會員收藏的社區用它記是哪一區
 for (const [key, t] of core('hm')) for (const z of t.townhouseZoningGroups) zone.set(key + { urban: '都市', non_urban: '非都市' }[z.zoningGroup], alone(z.medianTotalPriceNtdNullReason) ? [-1] : [z.totalPriceSampleCount, wan(z.medianTotalPriceNtd ?? 0)])
 for (const [key, t] of core('hm')) for (const b of t.buildingGroups) {
   const k = KIND[b.buildingGroup]; if (!k) continue
@@ -63,7 +64,8 @@ const land = new Map(csv('homestay-zones.csv').map(r => [n(r[1] + r[3]), r.slice
 const towns = map.towns.map(t => {
   const l = by.get(t.c + t.t) ?? [], s = town.get(t.c + t.t), o = land.get(t.c + t.t)
   if (+(o?.[0] ?? 0) !== l.length) throw new Error(`${t.c}${t.t} 民宿家數不同：${l.length}、${o?.[0]}`)
-  return { c: t.c, t: t.t, d: t.d, x: t.x, n: t.n,
+  if (!/^\d{8}$/.test(code.get(t.c + t.t))) throw new Error('沒有鄉鎮市區代碼：' + t.c + t.t)
+  return { c: t.c, t: t.t, code: code.get(t.c + t.t), d: t.d, x: t.x, n: t.n,
     a: [t.n5, t.y, t.m, t.o], i: t.i, // 五年前的人口、0～14 歲、30～39 歲、65 歲以上；所得中位數（千元）
     k: Object.fromEntries([['e', '電梯大樓'], ['p', '公寓'], ['h', '透天']].flatMap(([a, b]) => { const h = at(deals, t, b); return h && h[0] >= FEW ? [[a, [h[1], h[3]]]] : [] })), // 每坪單價的第 25、75 百分位
     e: kind(t, '電梯大樓'), p: kind(t, '公寓'), h: kind(t, '透天'), u: lease(t, '獨立套房'), g: lease(t, '分租套房'), r: lease(t, '分租雅房'),
