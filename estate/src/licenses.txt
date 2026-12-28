@@ -1,3 +1,8 @@
+OpenStreetMap (https://www.openstreetmap.org/copyright)
+blocks/ 裡的街道、河流、公園、公墓、變電所、高壓電塔、一部分加油站，和 visitors.json 裡一部分景點的範圍，取自 OpenStreetMap。
+© OpenStreetMap contributors. 這些圖形依 Open Database License (ODbL) 1.0 提供：https://opendatacommons.org/licenses/odbl/1-0/
+
+
 taiwan-atlas 2021.9.20 (https://github.com/dkaoster/taiwan-atlas)
 地圖的鄉鎮市區與縣市界線由這個套件的檔案轉出，原始資料是內政部國土測繪中心的鄉鎮市區界線。
 

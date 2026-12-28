@@ -5,15 +5,17 @@ const [all, by, geo] = process.argv.slice(2).map(f => JSON.parse(readFileSync(f,
 const { towns } = JSON.parse(readFileSync(new URL('towns.json', import.meta.url), 'utf8'))
 const K = 1113.2, COS = Math.cos(23.8 * Math.PI / 180), X = lon => (lon - 119.3) * K * COS, Y = lat => (25.4 - lat) * K, r2 = v => Math.round(v * 100) / 100 // 跟 make-blocks.mjs 同一個投影，一單位 100 公尺
 const n = s => s.replaceAll('臺', '台').replaceAll('(', '（').replaceAll(')', '）').replace(/[<>&]/g, '')
-const WIDE = new Set(['235', '339', '178']) // 阿里山、太平山、武陵：範圍是整座山，不拿來量房子離多遠
-// 只差不到 3 公尺的轉角拿掉（一單位 100 公尺）
+const WIDE = new Set(['235', '339', '178', '188', '198']) // 阿里山、太平山、武陵、溪頭、杉林溪：範圍是整片山林，不拿來量房子離多遠
+// 畫得出來的只是其中一塊的（來源的 note 寫了漏什麼），畫面上寫「走到老街 8 分鐘」，不寫成走到整個景點
+const PART = { 65: '老街', 66: '老街', 69: '老街', 71: '老街', 126: '老街', 77: '老街或瀑布', 112: '水邊', 185: '湖邊', 270: '河邊', 272: '潭邊', 135: '新竹、寶山園區', 187: '農場園區', 240: '古堡', 331: '親水公園' }
+// 只差不到 3 公尺的轉角拿掉（一單位 100 公尺）；整片山林不量距離，放寬到 30 公尺
 function thin(l, e = .03) {
   if (l.length < 3) return l
   const [a, b] = [l[0], l.at(-1)]; let m = 0, at = 0
   for (let i = 1; i < l.length - 1; i++) { const u = b[0] - a[0], v = b[1] - a[1], t = Math.max(0, Math.min(1, ((l[i][0] - a[0]) * u + (l[i][1] - a[1]) * v) / (u * u + v * v || 1))), d = Math.hypot(a[0] + t * u - l[i][0], a[1] + t * v - l[i][1]); if (d > m) { m = d; at = i } }
   return m <= e ? [a, b] : [...thin(l.slice(0, at + 1), e).slice(0, -1), ...thin(l.slice(at), e)]
 }
-const flat = l => thin(l.map(([a, b]) => [X(a), Y(b)])).flat().map(r2)
+const flat = (l, e) => thin(l.map(([a, b]) => [X(a), Y(b)]), e).flat().map(r2)
 const shape = new Map(geo.features.map(f => [f.properties.survey_attraction_code, f]))
 // 路徑只有 M、l、z：M 是起點，後面每一點都是跟上一點差多少
 const rings = d => d.split('M').slice(1).map(p => { const q = p.match(/-?[\d.]+/g).map(Number), o = [[q[0], q[1]]]; for (let i = 2; i < q.length; i += 2) o.push([o.at(-1)[0] + q[i], o.at(-1)[1] + q[i + 1]]); return o })
@@ -25,8 +27,8 @@ const list = all.attractions.filter(a => !/其他/.test(a.attractionName)).map(a
   let pos = a.longitude === null ? null : [a.longitude, a.latitude]
   if (g?.type === 'Point') pos = g.coordinates
   else if (g) {
-    const rings = g.type === 'MultiPolygon' ? g.coordinates.map(p => p[0]) : g.coordinates; o.g = rings.map(flat); o.k = g.type === 'MultiPolygon' ? 'area' : 'line'
-    if (f.properties.is_urban_planning_zone) o.plan = 1; if (WIDE.has(a.surveyAttractionCode)) o.wide = 1
+    const rings = g.type === 'MultiPolygon' ? g.coordinates.map(p => p[0]) : g.coordinates; o.g = rings.map(l => flat(l, WIDE.has(a.surveyAttractionCode) ? .3 : .03)); o.k = g.type === 'MultiPolygon' ? 'area' : 'line'
+    const to = f.properties.is_urban_planning_zone ? '計畫用地' : PART[a.surveyAttractionCode]; if (to) o.to = to; o.note = n(f.properties.note).replace('線是 gov 用', '線是用'); if (WIDE.has(a.surveyAttractionCode)) o.wide = 1
     const b = rings.flat().reduce(([a, b, c, d], [x, y]) => [Math.min(a, x), Math.min(b, y), Math.max(c, x), Math.max(d, y)], [999, 999, -999, -999]); pos = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]
   }
   if (pos) { o.x = r2(X(pos[0])); o.z = r2(Y(pos[1])) }

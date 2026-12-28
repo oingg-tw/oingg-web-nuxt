@@ -45,17 +45,18 @@ function paper(path, title, desc, body, fill, script = '') {
 }
 const rule = way => WAYS[way].rule, inns = c => all.towns.filter(t => t.c === c).reduce((n, t) => n + t.b[0], 0)
 paper('/rules', '日租和月租怎麼分？有什麼規定？', '把房子放上 Airbnb，日租要先登記民宿，月租是租給要長住的人。自己買的、跟房東租來的各要什麼，沒照規定會罰多少，每一條都附法條。', text('src/rules.html'), { maybe: MAYBE, buyday: rule('buy-day'), rentday: rule('rent-day'), buymonth: rule('buy-month'), rentmonth: rule('rent-month') })
-{ const v = read('data/visitors.json'), list = v.list.map(o => ({ ...o, p: o.p.map(Math.round) })).filter(o => Math.max(...o.p) >= 1), shown = list.filter(o => o.p[0] >= 1).length, LICENSE = { gov_open_data_v1: '', odbl_1_0: '，© OpenStreetMap contributors，ODbL' }
+{ const v = read('data/visitors.json'), list = v.list.map(o => ({ ...o, p: o.p.map(Math.round) })).filter(o => Math.max(...o.p) >= 1), shown = list.filter(o => o.p[0] >= 1).length, LICENSE = { gov_open_data_v1: ([who, year, name, url]) => `${who}（${year}）<a href="${url}" target="_blank" rel="noopener">${name}<span class="vh">（另開新視窗）</span></a>`, odbl_1_0: ([, year, , url]) => `一部分景點的範圍（${year}）：<a href="${url}" target="_blank" rel="noopener">© OpenStreetMap contributors<span class="vh">（另開新視窗）</span></a>，依 ODbL 授權使用` }, drawn = v.list.filter(o => o.g)
   const row = o => { const t = all.towns[o.t], at = t && o.x !== undefined && !o.wide ? t.s[0] : ''; return `    <tr data-p="${o.p.join(' ')}"${at ? ` data-at="${at}"` : ''}${o.p[0] < 1 ? ' hidden' : ''}><th scope="row">${at ? `<a${o.p[0] >= 5 ? ` href="/?at=${at}&amp;from="` : ''}>${o.n}</a>` : o.n}<small>${o.c}${t?.t ?? ''}${o.x === undefined ? '・地圖上沒有，查不到位置' : ''}</small></th><td>${o.p[0]}</td><td>${t ? int(t.b[0]) : '－'}</td></tr>` }
   paper('/attractions', '外國客都去哪裡？', `${v.year} 年受訪的 ${int(v.n)} 位來台旅客去過哪些景點、各有幾 %，可以換成日本、韓國、美國等 ${v.lands.length} 種旅客看，旁邊寫那一區有幾家登記的民宿。`, text('src/attractions.html'), {
     lands: `<option value="" data-n="${int(v.n)}">全部（${int(v.n)} 人）</option>${v.lands.map(([n, c]) => `<option value="${n}" data-n="${int(c)}">${n}（${int(c)} 人）</option>`).join('')}`, count: `受訪的 ${int(v.n)} 位旅客，1% 以上的人去過的有 ${shown} 個。`, rows: list.map(row).join('\n'),
     asked: int(v.n), taipei: `最多人去的景點多半在台北市，台北市登記的民宿只有 ${inns('台北市')} 家。`,
-    sources: v.src.map(([who, year, name, url, license]) => { if (!(license in LICENSE)) throw new Error(`沒看過的授權：${license}`); return `    <li>${who}（${year}）<a href="${url}" target="_blank" rel="noopener">${name}<span class="vh">（另開新視窗）</span></a>${LICENSE[license]}</li>` }).join('\n')
+    drawn: drawn.length, notes: drawn.map(o => `    <li>${o.n}：${o.note}</li>`).join('\n'),
+    sources: v.src.map(s => { if (!LICENSE[s[4]]) throw new Error(`沒看過的授權：${s[4]}`); return `    <li>${LICENSE[s[4]](s)}</li>` }).join('\n')
   }, '<script type="module" src="/attractions.js"></script>\n') }
 for (const site of both) {
-  const to = `${OUT}/${site}/`, lost = put(text('src/404.html'), about(site)); out(site, '404.html', lost); out(site, 'towns.json', JSON.stringify(all)); out(site, 'deals.bin', planes)
+  const to = `${OUT}/${site}/`, lost = put(text('src/404.html'), about(site)); out(site, '404.html', lost); out(site, 'towns.json', JSON.stringify(all)); out(site, 'deals.bin', planes); if (site === 'rent') { const v = read('data/visitors.json'); out(site, 'visitors.json', JSON.stringify({ ...v, list: v.list.map(o => ({ ...o, note: undefined })) })) } // 說明只有名單那一頁用
   cpSync(at('data/blocks/'), at(to + 'blocks/'), { recursive: true }); for (const f of ['index', 'rest']) rmSync(at(`${to}blocks/${f}.json`)); cpSync(at('data/risk/'), at(to + 'risk/'), { recursive: true })
-  for (const f of ['src/app.js', 'src/ways.js', 'src/blocks.js', 'src/site.css', 'src/licenses.txt', 'src/_headers', '../public/favicon.ico', ...site === 'rent' ? ['data/dots.json', 'data/visitors.json', 'src/attractions.js'] : [], ...LOGIN ? ['src/member.js', 'src/member.css', '../public/images/google-icon.svg', '../public/images/line-icon.svg'] : []]) cpSync(at(f), at(to + f.split('/').at(-1)))
+  for (const f of ['src/app.js', 'src/ways.js', 'src/blocks.js', 'src/site.css', 'src/licenses.txt', 'src/_headers', '../public/favicon.ico', ...site === 'rent' ? ['data/dots.json', 'src/attractions.js'] : [], ...LOGIN ? ['src/member.js', 'src/member.css', '../public/images/google-icon.svg', '../public/images/line-icon.svg'] : []]) cpSync(at(f), at(to + f.split('/').at(-1)))
   if (!LOGIN) continue
   out(site, 'app.js', swap(text('src/app.js'), /const member = null.*/, "import * as member from './member.js'"))
   // 登入的程式放自己網域，不從 gstatic 載

@@ -218,7 +218,7 @@ function update() {
   $('.go').innerHTML = `<span>${some ? '符合' : '全部'}</span><b>${deals() ? `${big(sum)}${sum < 1e4 ? ' ' : ''}筆` : `${hits.length} 個`}${hits.length ? ' ›' : ''}</b>`; $('.go').disabled = !hits.length
   $('.note').textContent = !few || (seeing() && !some) ? '' : some ? w.few(few) : `其中 ${few} 個${own() ? '成交太少或集中在同一棟' : w.sets ? '月租的資料不夠' : '的資料太少'}，沒有上色`
   $('.legend').classList.toggle('scaled', !!tone); $('.legend').classList.remove('many')
-  $('.legend').innerHTML = `${tone ? `<li class="scale"><span>${deal ? '符合幾筆' : `${base.short ?? base.name()}（${base.unit}）`}</span><i class="s${3 - step.length}"></i>${step.map((x, i) => `${tidy(x)}<i class="s${4 - step.length + i}"></i>`).join('')}</li>` : some ? '<li class="lit"><i></i>符合</li>' : ''}${inns() ? '<li class="dots"><i class="dot"></i>登記的民宿</li>' : ''}${few && (some || !seeing()) ? some ? '<li class="lack"><i class="hatch"></i>資料不夠</li>' : `<li class="lack"><i class="bare"></i>${w.sets ? '月租的' : ''}資料不夠</li>` : ''}<li><a href="#sources">資料來源</a></li>`
+  $('.legend').innerHTML = `${tone ? `<li class="scale"><span>${deal ? '符合幾筆' : `${base.short ?? base.name()}（${base.unit}）`}</span><i class="s${3 - step.length}"></i>${step.map((x, i) => `${tidy(x)}<i class="s${4 - step.length + i}"></i>`).join('')}</li>` : some ? '<li class="lit"><i></i>符合</li>' : ''}${inns() ? '<li class="dots"><i class="dot"></i>登記的民宿</li>' : ''}${few && (some || !seeing()) ? some ? '<li class="lack"><i class="hatch"></i>資料不夠</li>' : `<li class="lack"><i class="bare"></i>${w.sets ? '月租的' : ''}資料不夠</li>` : ''}<li><a href="#sources">${seeing() ? '© OpenStreetMap・' : ''}資料來源</a></li>`
   if (!phone() || where === 'list') table()
   member?.changed(); legendSeen(); show()
 }
