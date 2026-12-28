@@ -26,7 +26,8 @@ export function percentileRank(sorted: number[], value: number): number {
   // n = 1 沒有分佈可言。computeGaugeStats 本來就要求 ≥2，這個守衛是給其他呼叫端的。
   if (sorted.length < 2) return 0
   const countBelow = sorted.filter(v => v < value).length
-  return (countBelow / (sorted.length - 1)) * 100
+  // 目前的值不一定在序列裡：比每一筆都高時 countBelow 是 n，沒封頂會寫出「第133百分位」（6965，四筆）
+  return Math.min(100, (countBelow / (sorted.length - 1)) * 100)
 }
 
 // 百分位量表共用的統計形狀——「排序視窗內的值、至少兩個相異值、算 min/p20/p80/max/rank」在第三張卡出現時抽出。
