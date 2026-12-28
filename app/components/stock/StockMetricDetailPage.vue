@@ -193,7 +193,7 @@ const riverLive = ref<RiverLatest | null | undefined>()
 const riverLatest = computed(() => (riverLive.value !== undefined ? riverLive.value : metricData.value?.riverLatest?.[riverTimeframe.value] ?? null))
 const riverLead = computed(() => {
   const point = riverLatest.value
-  return point ? `${stockShortName.value}以 ${point.tradeDate} 收盤 ${groupThousands(point.price)} 元、${point.baseLabel} ${point.base} 元計算，${valueTopic.value}為 ${valueTextOf(point.ratio)}` : null
+  return point ? `${stockShortName.value}以 ${point.tradeDate} 收盤 ${groupThousands(point.price)} 元、${point.baseLabel}${point.baseLabel.endsWith('）') ? '' : ' '}${point.base} 元計算，${valueTopic.value}為 ${valueTextOf(point.ratio)}` : null
 })
 // 河流圖頁的計算依據算的是歷年表最新的一列（財報公告日的收盤價），跟上面那個數字不同，表格上面先說清楚；股價淨值比上面預設還用近四季平均
 // 每股淨值，表格是期末的

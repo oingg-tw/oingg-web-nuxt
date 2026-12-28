@@ -41,11 +41,11 @@ const emit = defineEmits<{ latest: [latest: RiverLatest | null | undefined] }>()
 // baseLabel，這裡是資料到之前的備用（2026-10-23，使用者：「要標清楚 到底是單季還是近四季」）
 // negativeHint：基準是零或負的時候舉的例子（沒有河道的說明，見 noBandsText）
 const KINDS = {
-  pe: { ratioCode: 'peRatio', ratioBasis: 'TTM', baseCode: 'eps', ratioLabel: '本益比', baseLabels: { TTM: '近四季 EPS' }, negativeHint: '（例如近四季虧損）' },
+  pe: { ratioCode: 'peRatioExchangeBasis', ratioBasis: 'TTM', ratioLabel: '本益比', baseLabels: { TTM: '近四季每股盈餘（交易所算法）' }, negativeHint: '（例如近四季虧損）' },
   // ratioLabel 本淨比→淨值比 2026-09-16（「全站 本淨比 改為淨值比」），2026-12-21 再改成股價淨值比，跟頁名一致（使用者：「淨值比河流圖的說法統一成股價淨值比」）
   // 淨值比 2026-10-23 預設改成近四季平均（analysis-ts 65c12aea，使用者：「3130 的四季淨值明顯有季節性 所以想用四季加總平均的方式平滑化
   // 來畫河流圖」），同日加回單季可選（使用者：「改成右上角 跟別的卡片一樣可以選 單季 近四季 這樣更清楚」；端點 timeframe=Q|TTM）
-  pb: { ratioCode: 'pbRatio', ratioBasis: 'Q', baseCode: 'bvps', ratioLabel: '股價淨值比', baseLabels: { TTM: '近四季平均每股淨值', Q: '最近一季每股淨值' }, negativeHint: '（例如淨值為負）' },
+  pb: { ratioCode: 'pbRatio', ratioBasis: 'Q', ratioLabel: '股價淨值比', baseLabels: { TTM: '近四季平均每股淨值', Q: '最近一季每股淨值' }, negativeHint: '（例如淨值為負）' },
   // 股價營收比河流圖 2026-09-21（「PSR 是不是也用河流圖比較適合?」）. The same shape as the other two
   // once the identity is checked rather than assumed: psr's own formula is 市值 ÷ 營收, which is
   // 股價 ÷ 每股營收, so 每股營收（revenuePerShare, Q+TTM in the catalog）is a real per-share base to
@@ -53,7 +53,7 @@ const KINDS = {
   // 每股營收 171.23 = 2395.5 against a filed 股價 of 2395, and the same within rounding on 1101
   // and 2454. Without a per-share base there is no river to draw, which is why this component
   // takes a `kind` rather than any old metricCode.
-  ps: { ratioCode: 'psr', ratioBasis: 'TTM', baseCode: 'revenuePerShare', ratioLabel: '股價營收比', baseLabels: { TTM: '近四季每股營收' }, negativeHint: '' }
+  ps: { ratioCode: 'psr', ratioBasis: 'TTM', ratioLabel: '股價營收比', baseLabels: { TTM: '近四季每股營收' }, negativeHint: '' }
 } as const
 
 const spec = computed(() => KINDS[props.kind])
@@ -307,7 +307,8 @@ function bandSeries() {
 interface AxisTooltipParam { dataIndex?: number }
 
 const chartOption = computed(() => ({
-  grid: { left: 8, right: 16, top: 36, bottom: 28, containLabel: true },
+  // right 28：最右邊的年月標籤有半個在圖外，16 會切掉一點（2026-12-29，同技術圖表）
+  grid: { left: 8, right: 28, top: 36, bottom: 28, containLabel: true },
   tooltip: {
     trigger: 'axis',
     axisPointer: { type: 'line', lineStyle: { color: chartInk.value.baseline } },

@@ -167,8 +167,10 @@ export const METRIC_PAGES: MetricPageDefinition[] = [
   { slug: 'gross-margin', metricCode: 'grossMargin', compareMetricCode: 'grossMarginMedian8q', timeframe: 'TTM', topic: '毛利率', titleKeywords: '毛利率逐季數據與歷年走勢' },
   { slug: 'net-profit-margin', metricCode: 'netProfitMargin', timeframe: 'TTM', topic: '稅後淨利率', titleKeywords: '稅後淨利率逐季數據與歷年走勢' },
   // 市場估值的兩支沒有徽章的。metricCode 很重要：型錄每個比率有兩支，exchangePeRatio／exchangePbRatio 是交易所公布值、只有 EOD、
-  // 沒有溯源，metrics-history 回不了東西；peRatio／pbRatio 是計算值，有序列（2330 20/20）與溯源。別因為名字看起來官方就改。
-  { slug: 'pe-ratio', metricCode: 'peRatio', timeframe: 'TTM', topic: '本益比', titleKeywords: 'PER 本益比與歷年區間', riverKind: 'pe' },
+  // 沒有溯源，metrics-history 回不了東西；這裡的是計算值，有序列與溯源。別因為名字看起來官方就改。
+  // 本益比 2026-12-29 起照交易所的算法（使用者 12-28 經管理站台：「跟交易所同一種算法」「河流圖只要一組就可以」）：海悅的個股頁與篩選頁原本差一截。
+  // 扣掉特別股股利的那支（peRatio）改名普通股本益比，只當篩選欄位
+  { slug: 'pe-ratio', metricCode: 'peRatioExchangeBasis', timeframe: 'TTM', topic: '本益比', titleKeywords: 'PER 本益比與歷年區間', riverKind: 'pe', chartNote: '每股盈餘照公司所在交易所的算法，跟每股盈餘頁上公司申報的數字不同，差在哪裡寫在上面的計算依據。交易所公布的本益比如果還沒換到最新一季的財報，也會跟這裡不同。' },
   // 第一個只有 Q 的指標頁（pbRatio 的 fields 只有 Q）：latest 與單季數字是同一期，StockMetricDetailPage 的 hasTrailingFigure 守這個
   { slug: 'pb-ratio', metricCode: 'pbRatio', timeframe: 'Q', topic: '股價淨值比', titleKeywords: 'PBR 股價淨值比逐季數據', riverKind: 'pb' },
   // 股價營收比原本是徽章頁（2026-11-26 搬來）：河流圖。金融股（2891）讀到 0 期是對的——銀行沒有營業收入，那些頁自己 noindex
@@ -317,7 +319,8 @@ export interface CatalogMetricSupport { key: string, timeframes: string[], prove
 const HISTORY_TIMEFRAME = /^(TTM|Q|FY|\d+Y_FY)$/
 export const autoMetricSlug = (metricCode: string) => metricCode.replace(/([a-z\d])([A-Z])/g, '$1-$2').toLowerCase()
 export function autoMetricTimeframe({ key, timeframes, provenance }: CatalogMetricSupport): MetricPageTimeframe | null {
-  if (!provenance || METRIC_PAGES.some(page => page.metricCode === key || page.holdingMetricCode === key)) return null
+  // 網址已經是登記表的頁的也不開（2026-12-29：peRatio 換算出來就是 /pe-ratio，那一頁改畫交易所算法的那支）
+  if (!provenance || METRIC_PAGES.some(page => page.metricCode === key || page.holdingMetricCode === key || page.slug === autoMetricSlug(key))) return null
   return (['TTM', 'Q', 'FY'].find(timeframe => timeframes.includes(timeframe)) ?? timeframes.find(timeframe => HISTORY_TIMEFRAME.test(timeframe)) ?? null) as MetricPageTimeframe | null
 }
 // period：網址的 ?period=。從篩選結果「5 年」那一欄點進來，是多少、圖與計算依據都要是 5 年的；不認得的、沒有歷史的照預設
@@ -469,7 +472,7 @@ export function hasPinnableChart(slug: string): boolean {
 // 同一支指標的即時、交易所、河道位置版本，與畫在固定頁上的（殖利率在 /dividend、三率三升在 /margins）列在下面。沒有頁的回 null
 // （那一格點了照舊進個股首頁）。scripts/check-metric-page-links.mjs 檢查這裡的每個目的地都存在
 export const METRIC_PAGE_ALIASES: Record<string, string> = {
-  livePeRatio: 'pe-ratio', exchangePeRatio: 'pe-ratio', peRatioRiverBand: 'pe-ratio',
+  peRatio: 'pe-ratio', livePeRatio: 'pe-ratio', exchangePeRatio: 'pe-ratio', peRatioRiverBand: 'pe-ratio',
   livePbRatio: 'pb-ratio', exchangePbRatio: 'pb-ratio', pbRatioRiverBand: 'pb-ratio',
   psrRiverBand: 'psr', liveShareholderYield: 'shareholder-yield',
   dividendYield: 'dividend', cashDividendYield: 'dividend', liveCashDividendYield: 'dividend', dividendPerShare: 'dividend', liveDividendPerShare: 'dividend',
@@ -537,8 +540,8 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   // 沒有自己的頁、只在那一頁「數字怎麼算出來的」列出來的（2026-12-25，使用者：「溯源通知 web 補上介面」，pageCalculations）：格子點過去就展開那一列。
   // 股價波動頁做好後，volatility1y、idiosyncraticVolatility1m、beta 換過去
   livePegRatio: 'pe-ratio',
-  // 照交易所算法的本益比與它的每股盈餘、普通股每股淨值（2026-12-28，數據選股中台，還沒進型錄）：不自動開頁，歸到本來那一頁
-  peRatioExchangeBasis: 'pe-ratio', epsExchangeBasis: 'pe-ratio', bookValuePerCommonShare: 'bvps',
+  // 照交易所算法的每股盈餘、普通股每股淨值（2026-12-28，數據選股中台；後者還沒進型錄）：不自動開頁，歸到本來那一頁
+  epsExchangeBasis: 'pe-ratio', bookValuePerCommonShare: 'bvps',
   livePriceChange: '52-week-high', livePriceChangeRate: '52-week-high', totalReturn1m: '52-week-high', totalReturn12m1m: '52-week-high', maxDailyReturn1m: '52-week-high', distanceFrom52wLow: '52-week-high',
   volatility1y: 'ulcer-index', idiosyncraticVolatility1m: 'ulcer-index', beta: 'ulcer-index',
   holdingDividendGrowthRate: 'dividend',
@@ -553,8 +556,8 @@ const CALCULATED_TOGETHER: Record<string, { label: string; codes: string[] }> = 
   weeklyKdD: { label: '週 KD（K 值、D 值）', codes: ['weeklyKdK', 'weeklyKdD'] },
   macdHistogram: { label: 'MACD（DIF、9 日平均、柱狀體）', codes: ['macdDif', 'macdDifEma9', 'macdHistogram'] }
 }
-// 不列的：公司申報、交易所公布的數字（有出處，但不是算出來的）；個股輪廓與景氣循環度的百分位（那兩頁的表就是它們的計算過程，逐項的數字與百分位都在）
-const NOT_LISTED = /^(?:exchangePeRatio|exchangePbRatio|dividendYield|keyManagementCompensation|keyManagementShareBasedPayment|nonManagerial\w+|\w+Percentile)$/
+// 不列的：公司申報、交易所公布的數字（有出處，但不是算出來的）；財報公告日的普通股本益比（peRatio，同一頁已經列了最新收盤價的那支）；個股輪廓與景氣循環度的百分位（那兩頁的表就是它們的計算過程，逐項的數字與百分位都在）
+const NOT_LISTED = /^(?:exchangePeRatio|peRatio|exchangePbRatio|dividendYield|keyManagementCompensation|keyManagementShareBasedPayment|nonManagerial\w+|\w+Percentile)$/
 const TOGETHER_MEMBERS = new Set(Object.entries(CALCULATED_TOGETHER).flatMap(([lead, { codes }]) => codes.filter(code => code !== lead)))
 const PROVENANCE_WINDOW: Record<string, string> = { beta: '5Y_1M', peRatioRiverBand: '5Y_1D', pbRatioRiverBand: '5Y_1D', psrRiverBand: '5Y_1D' }
 export interface PageCalculation { code: string; timeframe: string; codes: string[]; label?: string }

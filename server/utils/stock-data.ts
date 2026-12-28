@@ -387,7 +387,7 @@ const SERIES_GROUPS = {
   FY_CHAIN_2: { timeframe: 'FY', codes: ['nonOperatingIncomeExpensesPerShare', 'incomeTaxExpensePerShare', 'nonControllingInterestsPerShare', 'sellingExpensePerShare', 'administrativeExpensePerShare', 'researchAndDevelopmentExpensePerShare', 'preferredDividendsPerShare'], limit: 5 },
   Q_BVPS_1: { timeframe: 'Q', codes: ['bvps'], limit: 1 },
   // The stock's own PE/PB quarterly history for the digest's percentile sentences.
-  PE_TTM_20: { timeframe: 'TTM', codes: ['peRatio'], limit: 20 },
+  PE_TTM_20: { timeframe: 'TTM', codes: ['peRatioExchangeBasis'], limit: 20 },
   PB_Q_20: { timeframe: 'Q', codes: ['pbRatio'], limit: 20 },
   // 公司健檢 — one 20-quarter 單季 table per section, 5 calls for 41 codes.
   // 配股配息 — the 配息數列 table（all available quarters）; StockDividendCashChainCard's four

@@ -127,7 +127,7 @@ export async function useStockPageDigest(code: Ref<string>, page: StockSeriesPag
       page,
       categories,
       latest,
-      peHistory: findSeriesWithCode(payload.groups, 'peRatio', 'TTM', VALUATION_HISTORY_QUARTERS)?.entries ?? null,
+      peHistory: findSeriesWithCode(payload.groups, 'peRatioExchangeBasis', 'TTM', VALUATION_HISTORY_QUARTERS)?.entries ?? null,
       pbHistory: findSeriesWithCode(payload.groups, 'pbRatio', 'Q', VALUATION_HISTORY_QUARTERS)?.entries ?? null,
       summary: summary.value ?? null,
       peRatio: options.peRatio?.() ?? null,

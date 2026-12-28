@@ -61,7 +61,7 @@ export interface StockDigestFact {
 }
 
 export interface StockDigestPercentile {
-  code: 'peRatio' | 'pbRatio'
+  code: 'peRatioExchangeBasis' | 'pbRatio'
   label: string
   current: number
   percentile: number
@@ -211,7 +211,7 @@ const WINDOW_QUARTERS: [number, string][] = [
   [4, '近1年']
 ]
 
-function buildPercentile(code: 'peRatio' | 'pbRatio', label: string, history: MetricsHistoryEntry[] | null, current: number | null | undefined): StockDigestPercentile | null {
+function buildPercentile(code: 'peRatioExchangeBasis' | 'pbRatio', label: string, history: MetricsHistoryEntry[] | null, current: number | null | undefined): StockDigestPercentile | null {
   if (!history || current === null || current === undefined) return null
   const values: number[] = []
   for (const entry of history) {
@@ -239,7 +239,7 @@ function valuationClause({ summary, peRatio }: StockDigestInput, percentiles: St
   const valuation = summary?.valuation
   if (!valuation) return null
   const parts: string[] = []
-  const pe = percentiles.find(item => item.code === 'peRatio')
+  const pe = percentiles.find(item => item.code === 'peRatioExchangeBasis')
   const pb = percentiles.find(item => item.code === 'pbRatio')
   if (peRatio !== null) parts.push(`本益比 ${peRatio.toFixed(2)} 倍${pe ? `（${pe.windowLabel}第${pe.percentile}百分位）` : ''}`)
   if (valuation.pbRatio !== null) parts.push(`股價淨值比 ${valuation.pbRatio.toFixed(2)} 倍${pb ? `（${pb.windowLabel}第${pb.percentile}百分位）` : ''}`)
@@ -305,7 +305,7 @@ function buildLead(input: StockDigestInput, facts: StockDigestFact[], percentile
 export function buildStockPageDigest(input: StockDigestInput): StockPageDigest | null {
   const facts = buildFacts(input)
   const percentiles = [
-    buildPercentile('peRatio', '本益比', input.peHistory, input.peRatio),
+    buildPercentile('peRatioExchangeBasis', '本益比', input.peHistory, input.peRatio),
     buildPercentile('pbRatio', '股價淨值比', input.pbHistory, input.summary?.valuation?.pbRatio)
   ].filter((item): item is StockDigestPercentile => item !== null)
   if (!facts.length && !percentiles.length) return null
