@@ -75,7 +75,7 @@ for await (const r of rows('gov-communities.csv')) {
   const strip = s => s.replace(new RegExp(`^(${t.c}|台北縣|台南縣|桃園縣)?(${t.t}|${t.t.slice(0, -1)}[區市鎮鄉])?`), '')
   const name = strip(n(half(r.社區名稱))).replace(/[(（].*$|-.*補登.*$/, '').replace(/(公寓大廈)?(臨時)?(管理(委|負|組織|人)|管委).*$/, '').replace(/公寓大廈$|社區$/, '')
   if (/負責人/.test(r.社區名稱) || PERSON.test(name.replace(/(大樓|大廈|住宅|公寓|華廈)$/, ''))) { people++; continue }
-  if (name.length < 2 || /公司|使字|號$|[?%]/.test(name)) continue // 問號是來源缺字
+  if (name.length < 2 || /公司|使字|號$|[?%\p{Co}\uFFFD]/u.test(name)) continue // 問號、造字是來源缺字
   // 「15號4樓」的 4 不是門牌；「12-2號」是 12 號之 2，「12-20號」才是一段
   const a = street(strip(n(half(r.地址)))).replace(/[\d~\-,、.]+[樓Ff].*$/, ''), m = a.match(/^(.*?(?:路|街|大道|巷|弄|段))([\d、,.~\-之號－()單雙及至]+)/)
   const nums = m ? [...m[2].matchAll(/(\d+)(?:之\d+)?號?\s*[~\-至]\s*(\d+)|(\d+)(?:之\d+)?/g)].map(q => q[1] ? [+q[1], Math.max(+q[1], +q[2])] : [+q[3], +q[3]]).filter(([p, q]) => q - p < 200) : []

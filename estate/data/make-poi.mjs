@@ -9,7 +9,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 const IN = process.argv[2], DIR = new URL('blocks/', import.meta.url), read = f => readFileSync(join(IN, f), 'utf8').replace(/^\uFEFF/, '')
 const K = 1113.2, COS = Math.cos(23.8 * Math.PI / 180), X = lon => (lon - 119.3) * K * COS, Y = lat => (25.4 - lat) * K, r2 = v => Math.round(v * 100) / 100 // 跟 make-blocks.mjs 同一個投影，一單位 100 公尺
-const n = s => s.replaceAll('臺', '台').replace(/[<>&]/g, '')
+const n = s => s.replaceAll('臺', '台').replaceAll('𦰡', '那').replace(/[<>&]/g, '') // 𦰡拔林的𦰡，手機字型多半沒有
 function cells(l) { const o = []; let c = '', q = false; for (let i = 0; i < l.length; i++) { const h = l[i]; if (q) { if (h === '"') { if (l[i + 1] === '"') { c += '"'; i++ } else q = false } else c += h } else if (h === '"') q = true; else if (h === ',') { o.push(c); c = '' } else c += h } o.push(c); return o }
 
 const KIND = { 捷運站: 'mrt', 輕軌站: 'mrt', 火車站: 'rail', 高鐵站: 'rail', 醫院: 'hosp', 國小: 'el', 國中: 'jr', 高中: 'hi', 停車場: 'lot' }
