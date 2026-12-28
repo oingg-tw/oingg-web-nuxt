@@ -1,5 +1,5 @@
 // 安盈選房的檢查：清單與試算另外重算一次，再走一遍操作、無障礙與窄螢幕。用法：node estate/build.mjs && node estate/check.mjs
-// 上線後看真的那一份：BASE=https://estate.oingg.com node estate/check.mjs。data/in/ 的原始檔不在版控裡，沒有的話清單跟 towns.json 比
+// 上線後看真的那一份：BASE=https://house.oingg.com node estate/check.mjs。data/in/ 的原始檔不在版控裡，沒有的話清單跟 towns.json 比
 import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import assert from 'node:assert/strict'
@@ -88,7 +88,7 @@ for (const [way, f] of Object.entries(want)) {
     await dial(p, DIAL[way]) }
   const rows = await p.locator('tbody button').evaluateAll(l => l.map(x => x.querySelector('small').textContent + x.firstChild.textContent)), hits = towns.filter(f).map(t => t.c + t.t)
   assert.deepEqual([...rows].sort(), hits.sort(), way); assert.equal(num((await text(p, '.head h2')).match(/\d+/)[0]), hits.length); assert.equal(await p.locator('.t.hit').count(), hits.length)
-  assert.equal(await p.title(), WAYS[way].title); assert.equal(await text(p, 'h1'), WAYS[way].h1); assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'), 'https://estate.oingg.com' + WAYS[way].path)
+  assert.equal(await p.title(), WAYS[way].title); assert.equal(await text(p, 'h1'), WAYS[way].h1); assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'), 'https://house.oingg.com' + WAYS[way].path)
   if (way.endsWith('month')) { const t = towns.find(t => t.u[0] >= 10 && t.g[0] >= 10 && t.e[3] >= 10); await p.evaluate(k => [...document.querySelectorAll('.t')].find(e => e.t.c + e.t.t === k).dispatchEvent(new MouseEvent('click', { bubbles: true })), t.c + t.t); assert.match(await text(p, '.kinds'), new RegExp(`獨立套房\\s+${t.u[1].toLocaleString('en-US')}`)) } // 12-28 社區摘要蓋掉過這個數字
   console.log(way, hits.length, '區'); await done(p)
 }
@@ -175,7 +175,7 @@ const inPhone = p => p.evaluate(() => { const m = document.querySelector('.map')
 for (const [name, size] of [['新北市板橋區', [390, 664]], ['桃園市中壢區', [375, 553]], ['金門縣金城鎮', [320, 568]], ['高雄市左營區', null]]) {
   const t = town(name), d = await blocks(t), p = await open('/' + t.s[0], size ? { ...PHONE, viewport: { width: size[0], height: size[1] } } : {}), now = async () => num((await text(p, '.go b')).match(/[\d,]+/)[0])
   const hits = (max, old, beds = 0) => d.list.filter(g => g.k === 'e' && g.y && Math.max(0, 2026 - +g.y.slice(0, 4)) <= old && g.s.some(s => s[4] <= max && (!beds || s[3] === beds))).length
-  assert.equal(await text(p, 'h1'), `${t.t}，選哪個社區？`); assert.match(await p.title(), new RegExp(`^${name}，選哪個社區？`)); assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'), `https://estate.oingg.com/${t.s[0]}`)
+  assert.equal(await text(p, 'h1'), `${t.t}，選哪個社區？`); assert.match(await p.title(), new RegExp(`^${name}，選哪個社區？`)); assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'), `https://house.oingg.com/${t.s[0]}`)
   assert.equal(await now(), d.list.filter(g => g.k === 'e').length, name + '一開始不篩')
   // 離殯葬設施 300 公尺外：公墓拿每一邊上隔 2 公尺的點量，差 10 公尺以內的兩邊都算對
   { const away = g => Math.min(...d.poi.tomb.flatMap(([, x, z, l]) => { if (!l) return [Math.hypot(x - g.x, z - g.z)]; let inside = false; const o = []; for (let i = 0; i < l.length; i += 2) { const j = (i + 2) % l.length, [a, b, u, v] = [l[i], l[i + 1], l[j], l[j + 1]], n = Math.ceil(Math.hypot(u - a, v - b) / .02) || 1; for (let k = 0; k <= n; k++) o.push(Math.hypot(a + (u - a) * k / n - g.x, b + (v - b) * k / n - g.z)); if ((b > g.z) !== (v > g.z) && g.x < (u - a) * (g.z - b) / (v - b) + a) inside = !inside } return inside ? [0] : [o.reduce((a, b) => Math.min(a, b))] })) * 100

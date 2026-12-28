@@ -1,8 +1,8 @@
-// 安盈選房的登入版，測試用；公司登記後才跟安盈選股一起開放。設定跟公開的那一份（wrangler.jsonc）分開寫，免得把 estate.oingg.com 帶過來
+// 安盈選房的登入版，測試用；公司登記後才跟安盈選股一起開放。設定跟公開的那一份（wrangler.jsonc）分開寫，免得把 house.oingg.com 帶過來
 // 出檔：node estate/build.mjs login && node estate/check-login.mjs；上測試站：pnpm dlx wrangler@4 deploy --config estate/wrangler.login.jsonc
 // 機密用 wrangler secret put：NUXT_BUSINESS_NITRO_KEY、NUXT_GOOGLE_SERVICE_ACCOUNT_KEY（跟安盈選股的測試站同一份）
 {
-  "name": "oingg-estate-dev",
+  "name": "oingg-house-dev",
   "main": "./worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
