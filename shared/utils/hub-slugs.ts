@@ -362,11 +362,10 @@ export function dividendPath(code: string): string {
   return `${securityPath(code)}${{ etf: '/distributions', reit: '/distributions', preferred: '/dividends', stock: '/dividend' }[kind]}`
 }
 
-// 官方篩選範本（2026-12-22 投顧法檢查，使用者經管理站台：「範本只帶指標不帶數字」、留 5 組）。清單、名稱與代稱是業務中台給的，這裡管三件事，
-// 業務中台換之前與之後都成立：
+// 官方篩選範本（五組）。清單、名稱、代稱與數字都是業務中台給的，這裡只管舊代稱。數字 2026-12-22 拿掉過（投顧法檢查），2026-12-28 帶回來：
+// 「之前為了法規讓用戶帶入模板以後自填數字的做法uiux太鳥了。還是改成為用戶帶入數字。」
 //   - 帶方向的四個舊代稱（low、high）換成只寫指標的，新舊都認，舊網址轉得到
 //   - 照回測挑的那幾組不列（業務中台會刪），舊網址轉到選股策略頁最上面
-//   - 數字條件只留指標：上下限由讀者自己填（ScreenerFillConditions）。市場別這類勾選的照舊
 const TEMPLATE_SLUG_RENAMES: Record<string, string> = {
   'low-pe-low-pb': 'pe-pb',
   'high-yield-consistent-dividend': 'yield-streak-payout',
@@ -376,10 +375,10 @@ const TEMPLATE_SLUG_RENAMES: Record<string, string> = {
 export const currentTemplateSlug = (slug: string): string => TEMPLATE_SLUG_RENAMES[slug] ?? slug
 export const RETIRED_TEMPLATE_SLUGS = ['growth-breakout', 'low-pb-financial-strength', 'high-yield-financial-strength-low-pb', 'financial-strength-near-high', 'low-ev-sales-uptrend', 'peg-near-high', 'close-to-52w-high', 'revenue-surprise-growth', 'near-52w-high', 'revenue-acceleration']
 
-export function officialTemplates<T extends { slug: string, filters: { min: number | null, max: number | null }[] }>(templates: T[]): T[] {
+export function officialTemplates<T extends { slug: string }>(templates: T[]): T[] {
   return templates
     .filter(template => !RETIRED_TEMPLATE_SLUGS.includes(template.slug))
-    .map(template => ({ ...template, slug: currentTemplateSlug(template.slug), filters: template.filters.map(filter => ({ ...filter, min: null, max: null })) }))
+    .map(template => ({ ...template, slug: currentTemplateSlug(template.slug) }))
 }
 
 // 選股策略（2026-11-26）：官方範本的介紹一頁看完。原本每組一頁的條件說明 /screener/common/{代稱} 收進這一頁（使用者「蓋成方案C」），

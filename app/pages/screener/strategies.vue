@@ -2,8 +2,8 @@
 import type { ScreenerTemplateSummary } from '#shared/types/hub'
 
 // 選股策略（2026-11-26，使用者「有沒有畫面是可以集中看到所有選股策略介紹的？」；版面是方案 D：一組一列，出處收在名稱底下）。
-// 2026-12-22 投顧法檢查後範本只帶指標、不帶數字，只留五組（使用者經管理站台）：一張卡片五列，每一列寫看哪幾支指標，「填數字」打開普通股篩選自己
-// 設定範圍；不寫符合幾檔，也不分類（一類只剩一組）。條件說明頁 /screener/common/{代稱} 的舊網址 301 到 #代稱，那一組自己展開。
+// 2026-12-22 只留五組（投顧法檢查，使用者經管理站台）：一張卡片五列，每一列寫指標與範圍，「套用」打開普通股篩選（數字當時拿掉過，2026-12-28 使用者
+// 要帶回來）；不寫符合幾檔，也不分類（一類只剩一組）。條件說明頁 /screener/common/{代稱} 的舊網址 301 到 #代稱，那一組自己展開。
 // 入口只有「新增篩選」彈窗與網站導覽（使用者：「這樣使用流程我認為比較合理」）：篩選側欄、首頁都不連過來，側欄亮在普通股篩選
 const { data: templates, error, refresh } = await useFetch<ScreenerTemplateSummary[]>('/api/hub/screener-templates', { key: 'hub-screener-templates', default: () => [] })
 watchLoadFailure('hub-screener-templates', () => error.value, refresh)
@@ -13,7 +13,11 @@ const items = computed(() => templates.value.filter(item => item.status === 'AVA
   // 市場別這類勾選的條件不列：每一組都只看上市櫃公司，寫在頁首
   const metrics = item.filters.filter(filter => !filter.values?.length).flatMap((filter) => {
     const located = locateFieldInSchema(catalog.value?.categories ?? [], filter.field)
-    return located ? [{ name: metricDisplayName(located.metric), label: located.metric.fields.length > 1 ? formatFieldLabel(metricDisplayName(located.metric), located.field) : metricDisplayName(located.metric) }] : []
+    if (!located) return []
+    const name = metricDisplayName(located.metric)
+    // 名稱以「）」結尾的已經有空，不再空一格
+    const label = located.metric.fields.length > 1 ? formatFieldLabel(name, located.field) : name
+    return [{ name, label: `${label}${label.endsWith('）') ? '' : ' '}${strategyRange(filter, located.field.unit ?? '')}`.trim() }]
   })
   return {
     ...item,
@@ -23,7 +27,7 @@ const items = computed(() => templates.value.filter(item => item.status === 'AVA
     intro: strategyIntro(item.description)
   }
 }))
-const lead = computed(() => (items.value.length ? `${items.value.length} 組條件，每一組寫看哪幾個指標，只看上市櫃公司。點「填數字」到普通股篩選自己設定範圍。` : null))
+const lead = computed(() => (items.value.length ? `${items.value.length} 組條件，只看上市櫃公司。點「套用」到普通股篩選，直接列出符合的公司，數字都可以再改。` : null))
 
 // 舊的條件說明頁轉過來帶 #代稱：那一組展開。伺服器畫的是收起來的，掛上之後才打開；打開只往下長，不推動上面
 const openSlug = ref<string | null>(null)
@@ -37,8 +41,8 @@ onMounted(() => {
 onBeforeUnmount(() => window.removeEventListener('hashchange', syncHash))
 
 const { breadcrumbs } = useHubPageSeo({
-  title: '選股策略：每一組看哪幾個指標',
-  description: () => clampDescription(`${items.value.map(item => item.name).join('、')}：每一組寫看哪幾個指標，範圍由你自己填，填好才列出符合的上市櫃公司。`),
+  title: '選股策略：每一組的指標與範圍',
+  description: () => clampDescription(`${items.value.map(item => item.name).join('、')}：每一組寫指標與範圍，套用之後列出符合的上市櫃公司，數字都可以自己改。`),
   path: STRATEGIES_PATH,
   breadcrumbs: [
     { label: '首頁', to: '/' },
@@ -48,10 +52,10 @@ const { breadcrumbs } = useHubPageSeo({
 })
 
 const GUIDE = [
-  '每一組只寫看哪幾個指標，範圍由你自己填；每個條件都填好，才會列出符合的公司。',
-  '填數字的地方會寫全部上市櫃公司的分布：最低的兩成、中位數、最高的兩成各在哪裡。',
+  '套用之後，每個條件的數字都可以改，也可以加上或移除條件。',
+  '帶入的數字只是先填好，不是好壞的標準。',
   '參考研究或著作的寫明出處，點名稱展開。條件只是把公開的財報與股價數字做區間過濾，不含任何評等；指標的定義與資料來源在各指標的頁面。',
-  '登入後能把填好的條件存成自己的篩選。'
+  '登入後能把條件存成自己的篩選。'
 ]
 </script>
 
@@ -73,7 +77,7 @@ const GUIDE = [
             指標的定義：<template v-for="(link, index) in item.links" :key="link.to"><template v-if="index">、</template><NuxtLink :to="link.to">{{ link.label }}</NuxtLink></template>
           </p>
         </details>
-        <a :href="commonScreenerPath({ template: item.slug })" class="strategies-row__apply">填數字<span class="visually-hidden">（{{ item.name }}）</span><span aria-hidden="true">&nbsp;›</span></a>
+        <a :href="commonScreenerPath({ template: item.slug })" class="strategies-row__apply">套用<span class="visually-hidden">（{{ item.name }}）</span><span aria-hidden="true">&nbsp;›</span></a>
       </div>
     </div>
 
@@ -83,7 +87,7 @@ const GUIDE = [
 </template>
 
 <style scoped>
-/* 一組一列：名稱與指標在左、「填數字」在右；窄的時候（手機的基本樣子）「填數字」在下面一行。寬 600px 起排成一列 */
+/* 一組一列：名稱與條件在左、「套用」在右；窄的時候（手機的基本樣子）「套用」在下面一行。寬 600px 起排成一列 */
 .strategies-page__card {
   container-type: inline-size;
 }
@@ -155,7 +159,7 @@ const GUIDE = [
 }
 
 @container (min-width: 600px) {
-  /* 名稱與「填數字」對齊同一條基線 */
+  /* 名稱與「套用」對齊同一條基線 */
   .strategies-row {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'more apply';

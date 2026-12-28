@@ -742,14 +742,14 @@ export async function getCatalogMetrics(codes: string[]) {
     .map(metric => pickKeys(metric, ['key', 'name', 'nameSuffix', 'nameEn', 'unit', 'sources', 'description', 'limitations', 'misreadings']))
 }
 
-// GET /screener/templates（public）：代稱、哪幾組與「不帶數字」照 officialTemplates（shared/utils/hub-slugs.ts）
+// GET /screener/templates（public）：代稱、哪幾組照 officialTemplates（shared/utils/hub-slugs.ts）
 export const getScreenerTemplates = defineCachedFunction(
   async (): Promise<ScreenerTemplateSummary[]> => {
     const response = await businessFetch<{ templates: ScreenerTemplateSummary[] }>('/screener/templates')
     // 列舉值：業務中台 2026-11-24 起輸出小寫（詞彙統一），網站裡一律用大寫（佈景的 cookie、比對都是大寫），在這裡換；送出照舊大寫，上游兩種都收（status；瀏覽器那份在 useScreenerTemplates）
     return officialTemplates(response.templates.map(template => ({ ...template, status: template.status.toUpperCase() as ScreenerTemplateSummary['status'] })))
   },
-  { name: 'hub-screener-templates-v2', ...swrCache(TTL_CATALOG, TTL_STATIC) }
+  { name: 'hub-screener-templates-v3', ...swrCache(TTL_CATALOG, TTL_STATIC) }
 )
 
 // /industries 的類股股利統計（2026-09-30）。一次呼叫、34 個類股，不需要扇出。

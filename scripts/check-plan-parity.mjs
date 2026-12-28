@@ -22,7 +22,9 @@ const PAGES = [
   // 上櫃公司才有的外資持股那一段、資料來源與授權（2026-12-23，管理站台點名）
   '/stock/6488/holders', '/data-sources',
   // 首頁、安盈總經的景氣時鐘、安盈選貸、照型錄自動開的指標頁、金融業卡片、帶期別說明的本益比（2026-12-28）
-  '/', '/macro/business-cycle-clock', '/loan', '/loan/payoff-order', '/loan/compare', '/stock/2330/ev-ebitda', '/stock/2881/metrics', '/stock/2881/pe-ratio'
+  '/', '/macro/business-cycle-clock', '/loan', '/loan/payoff-order', '/loan/compare', '/stock/2330/ev-ebitda', '/stock/2881/metrics', '/stock/2881/pe-ratio',
+  // 五組官方範本點開的結果（2026-12-28，範本又帶著數字，管理站台點名要比）
+  ...['pe-pb', 'revenue-eps-growth', 'yield-streak-payout', 'f-score-roe', 'beta-yield'].map(slug => `/screener/common?template=${slug}`)
 ]
 // 因人而異的端點：額度、帳號、自己存的東西
 const PERSONAL = /\/(billing|users|watchlists?|portfolios|holdings|screener\/(presets|column-presets)|auth)(\/|$|\?)/

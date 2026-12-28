@@ -196,7 +196,7 @@ useHead({
           <h3 class="landing-task__title">找符合條件的股票</h3>
           <div>
             <p class="landing-task__text">挑幾個指標、填上你要的數字，全部上市櫃公司一次篩完；也可以只看單一指標的排行。</p>
-            <!-- 範本只給指標（2026-12-22）：點進去自己填數字，這裡不寫符合幾檔 -->
+            <!-- 不寫符合幾檔（2026-12-22） -->
             <ul v-if="home?.templates?.length" class="landing-task__templates">
               <li v-for="template in home.templates" :key="template.slug"><NuxtLink :to="commonScreenerPath({ template: template.slug })">{{ template.name }}</NuxtLink></li>
             </ul>

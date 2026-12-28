@@ -75,25 +75,17 @@ const newRuns = log.runs.filter(run => run.id === 'c-new')
 check(newRuns.length > 0 && newRuns.every(run => `${run.search} ${run.body}`.includes('liveMarketCap.EOD') && `${run.search} ${run.body}`.includes('desc')), '查詢照即時市值由大到小', newRuns.map(run => `${run.search} ${run.body}`.slice(0, 160)).join(' ／ '))
 check(log.blocked.length === 0, '沒有其他寫入', log.blocked.join('、'))
 
-// 新增篩選選官方範本（2026-12-22 起只帶指標）：打開一組未儲存的、數字空著，不建進帳號、不查、不能存；填好才查、才有「存成我的篩選」
+// 新增篩選選官方範本：打開一組未儲存的，數字帶好、直接查（2026-12-28），不建進帳號；要留再按「存成我的篩選」
 Object.assign(log, { created: [], patches: [], runs: [], blocked: [] })
 await savedGroup.getByRole('button', { name: '新增篩選' }).click()
 await page.locator('.app-tile:visible').first().click()
-await page.locator('.fill-conditions').waitFor({ timeout: 15000 })
-await page.waitForTimeout(1500)
-check(!log.created.length && !log.runs.length && !log.blocked.length && await savedGroup.getByRole('button', { name: '存成我的篩選' }).count() === 0, '選範本：數字空著，不建、不查、不能存', JSON.stringify(log))
-await page.locator('.fill-conditions').getByRole('spinbutton', { name: '上限' }).first().fill('20')
-await page.locator('.fill-conditions').getByRole('button', { name: '查符合的公司' }).click()
-await page.waitForTimeout(1500)
-check(!log.runs.length && !log.blocked.length && (await page.locator('.fill-conditions__missing').innerText()).startsWith('還沒填：'), '只填一個：不查，說還沒填哪一個', JSON.stringify(log))
-for (const box of await page.locator('.fill-conditions').getByRole('spinbutton', { name: '上限' }).all()) await box.fill('20')
-await page.locator('.fill-conditions').getByRole('button', { name: '查符合的公司' }).click()
 await savedGroup.getByRole('button', { name: '存成我的篩選' }).waitFor({ timeout: 15000 })
-check(!log.created.length && log.blocked.length === 1 && log.blocked[0] === 'POST /api/core/screener', '填好才查（這裡擋下），還是沒有建進帳號', JSON.stringify(log))
+for (const start = Date.now(); Date.now() - start < 15000 && !log.blocked.length; await page.waitForTimeout(200));
+check(!log.created.length && log.blocked.length === 1 && log.blocked[0] === 'POST /api/core/screener', '選範本：直接查（這裡擋下），沒有建進帳號', JSON.stringify(log))
 await savedGroup.getByRole('button', { name: '存成我的篩選' }).click()
 await page.locator('.el-message-box').getByRole('button', { name: '儲存' }).click()
 for (const start = Date.now(); Date.now() - start < 10000 && !log.created.length; await page.waitForTimeout(200));
-check(log.created.length === 1 && log.created[0].filters.filter(filter => !filter.values?.length).every(filter => filter.max === 20), '存成我的篩選：存的是讀者自己填的數字', JSON.stringify(log.created))
+check(log.created.length === 1 && log.created[0].filters.filter(filter => !filter.values?.length).every(filter => filter.min != null || filter.max != null), '存成我的篩選：連數字一起存', JSON.stringify(log.created))
 
 // 全新的會員：一組篩選都沒有
 await ctx.close()

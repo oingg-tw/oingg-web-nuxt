@@ -243,27 +243,17 @@ for (const { path, status, location } of STATUS_CASES) {
 
 const browser = await chromium.launch()
 // 這兩段排在 ROUTES 之前：真的查業務中台，跑過幾十條路由之後同一台機器上的查詢會慢好幾倍（2026-10-02 量過）。check-stock-pages 也別接在前面跑
-// 官方範本只帶指標、不帶數字（2026-12-22）：?template 與挑選畫面打開的都是填數字的表單。沒填完不送查詢、不列名單、不能存；填完才查，網址換成
-// 篩選本身（?f=…）。第一列等到出現為止（業務中台忙的時候要好幾秒），逾時就 FAIL
-async function fillTemplate(name, page, calls) {
-  const form = page.locator('.fill-conditions')
-  await form.waitFor({ state: 'visible', timeout: 60000 }).catch(() => {})
-  await page.waitForTimeout(2000)
-  const before = await page.evaluate(() => ({
-    rows: document.querySelectorAll('.el-table__body .el-table__row, .smt-card').length,
-    save: [...document.querySelectorAll('.screener-preset-select button')].some(button => button.textContent.trim() === '存成我的篩選'),
-    dialogOpen: !!document.querySelector('.el-dialog[aria-modal="true"]')
-  }))
-  expect(name, 'no list before the numbers are filled', await form.isVisible() && before.rows === 0 && !before.save && !before.dialogOpen && calls.length === 0, `${JSON.stringify(before)} ${screenerCallText(calls)}`)
-  await form.getByRole('button', { name: '查符合的公司' }).click()
-  expect(name, 'says which numbers are missing', (await page.locator('.fill-conditions__missing').innerText()).startsWith('還沒填：'))
-  for (const box of await form.getByRole('spinbutton', { name: '上限' }).all()) await box.fill('20')
-  await form.getByRole('button', { name: '查符合的公司' }).click()
+// 官方範本帶著數字（2026-12-28）：?template 與挑選畫面打開就查、列出符合的公司，條件上看得到範圍；網址換成篩選本身（?f=…）。
+// 第一列等到出現為止（業務中台忙的時候要好幾秒），逾時就 FAIL
+async function openedTemplate(name, page, calls) {
   const start = Date.now()
   const appeared = await page.locator('.el-table__body tbody tr:visible, .smt-card:visible').first().waitFor({ state: 'visible', timeout: 60000 }).then(() => true).catch(() => false)
-  expect(name, 'result rows once filled', appeared, `${Date.now() - start}ms ${screenerCallText(calls)}`)
+  expect(name, 'result rows', appeared, `${Date.now() - start}ms ${screenerCallText(calls)}`)
+  const values = await page.locator('.screener-shell__conditions-inline .condition-pill__value').allTextContents()
+  expect(name, 'every condition carries its range', values.length > 1 && values.every(text => !text.includes('設定範圍')), values.join('、'))
+  expect(name, 'no dialog', await page.evaluate(() => document.querySelector('.el-dialog[aria-modal="true"]') === null))
   await page.getByRole('button', { name: '存成我的篩選' }).waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
-  expect(name, 'can be saved once filled', await page.getByRole('button', { name: '存成我的篩選' }).isVisible())
+  expect(name, 'can be saved', await page.getByRole('button', { name: '存成我的篩選' }).isVisible())
   const search = new URL(page.url()).search
   expect(name, 'the URL carries the screen itself (?f=)', !search.includes('template=') && search.includes('f='), search)
 }
@@ -275,7 +265,7 @@ if (wants('/screener/common')) {
   page.on('pageerror', error => pageErrors.push(String(error).slice(0, 160)))
   const calls = watchScreenerCalls(page)
   await page.goto(`${baseUrl}${name}`, { waitUntil: 'load', timeout: 180000 })
-  await fillTemplate(name, page, calls)
+  await openedTemplate(name, page, calls)
   expect(name, 'no page errors', pageErrors.length === 0, pageErrors.join(' | '))
   console.log(`${name}: ${failures.some(failure => failure.startsWith(`${name} `)) ? 'FAIL' : 'ok'}`)
   await context.close()
@@ -302,7 +292,7 @@ if (wants('/screener/common')) {
   expect(name, 'tiles carry the name only', tileTexts.every(text => !/[，。；—]/.test(text)), tileTexts.find(text => /[，。；—]/.test(text))?.trim().slice(0, 40))
   expect(name, 'one link to the strategies page', await page.locator('.guest-picker a[href="/screener/strategies"]').count() === 1)
   await page.locator('.guest-picker__tile').first().click()
-  await fillTemplate(name, page, calls)
+  await openedTemplate(name, page, calls)
   expect(name, 'no page errors', pageErrors.length === 0, pageErrors.join(' | '))
   console.log(`${name}: ${failures.some(failure => failure.startsWith(`${name} `)) ? 'FAIL' : 'ok'}`)
   await context.close()

@@ -1,6 +1,6 @@
 import type { FilterCriterion } from '~/composables/screener/useFilterSearch'
 
-// 官方維護的範本：只帶看哪幾支指標，數字由讀者填（officialTemplates，2026-12-22）；跟永遠是使用者擁有的 ScreenerPreset 不同。
+// 官方維護的範本：指標與範圍都先填好，打開之後每個數字都能改（officialTemplates，2026-12-28）；跟永遠是使用者擁有的 ScreenerPreset 不同。
 // GET /screener/templates 實測：PENDING 的（產品命名了但還跑不了，見 pendingReason）`filters` 是空陣列——列出來讓人看到，
 // 但永遠不能選。
 export interface ScreenerTemplate {

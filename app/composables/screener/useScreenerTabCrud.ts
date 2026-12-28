@@ -268,8 +268,7 @@ export function useScreenerTabCrud(ctx: {
     loadTemplatesIfNeeded()
   }
 
-  // 選範本：打開一組未儲存的、只有指標（2026-12-22）。讀者自己填好數字、覺得要留再按「存成我的篩選」；原本 POST /screener/templates/{id}/apply
-  // 直接存進帳號（連數字）、吃一組額度
+  // 選範本：打開一組未儲存的，讀者覺得要留再按「存成我的篩選」（2026-12-22；原本 POST /screener/templates/{id}/apply 直接存進帳號、吃一組額度）
   async function addTemplateTab(templateId: string) {
     const template = templates.value.find(item => item.id === templateId)
     if (template) await addLocalTab(template.filters, COMMON_BASIC_FIELDS, template.name)

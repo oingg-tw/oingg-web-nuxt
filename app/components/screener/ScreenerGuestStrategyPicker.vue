@@ -28,8 +28,8 @@ const selectableTemplates = computed(() => guestSelectableTemplates(props.templa
 
 <template>
   <section class="guest-picker" aria-labelledby="guest-picker-heading">
-    <h2 id="guest-picker-heading" class="guest-picker__heading">先選一組指標</h2>
-    <p class="guest-picker__intro">選好之後，每個條件的數字由你自己填。</p>
+    <h2 id="guest-picker-heading" class="guest-picker__heading">先選一組篩選條件</h2>
+    <p class="guest-picker__intro">選好就列出符合的公司，每個數字都可以再改。</p>
 
     <div v-if="templatesLoading" class="guest-picker__status">載入中…</div>
     <div v-else class="guest-picker__grid">

@@ -379,7 +379,7 @@ export function useScreenerTabs(sectors: Readonly<Ref<ScreenerSector[]>>) {
   }
 
   async function handleSearch(tab: ScreenerTab, page?: number, append = false) {
-    if (goneSlot(tab.slots) || blankSlots(tab.slots).length) return
+    if (goneSlot(tab.slots)) return
     const filters = filtersOfTab(tab)
 
     // 業務中台 要至少一個條件：數字條件、類股或已經持有的範圍都算（2026-10-19 起只有類股也能查，業務中台 5c3f36b；使用者要「只看某產業」）。
@@ -692,7 +692,7 @@ export function useScreenerTabs(sectors: Readonly<Ref<ScreenerSector[]>>) {
       tabs.value = [...unsavedTabs, ...presets.map(presetToTab)]
       for (const tab of tabs.value) watchTabForAutoSearch(tab)
       // 一組篩選都沒有的帳號：什麼都不建，畫面跟訪客一樣是挑選區（頁面的 #no-tab）。原本自動套用官方範本、還存進帳號，2026-12-22 投顧法檢查後
-      // 使用者選「範本只帶指標不帶數字」、不用操作就不出名單
+      // 不替讀者選：不用操作就不出名單
       const remembered = rememberedChoice(REMEMBERED_TAB_KEY)
       activeTabId.value = activeUnsavedId
         ?? tabs.value.find(tab => tab.id === remembered)?.id

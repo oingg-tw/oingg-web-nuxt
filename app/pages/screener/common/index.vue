@@ -69,7 +69,7 @@ async function urlSelection(): Promise<DeepLinkSelection | null> {
   // 排序的欄位在不在欄位裡由 addLocalTab 看（那時才知道這一組真正的欄位）
   const sortField = urlState.sort ? replacedField(urlState.sort.field) : null
   const sort = urlState.sort && sortField ? { ...urlState.sort, field: sortField } : null
-  // 指標跟哪個範本一樣就用它的名字（數字是讀者填的）：範本開的那一組重新整理之後，名字不會變成「網址帶入的篩選」
+  // 指標跟哪個範本一樣就用它的名字（數字改過也一樣）：範本開的那一組重新整理之後，名字不會變成「網址帶入的篩選」
   await templatesReady
   const template = guest.templates.value.find(item => item.filters.map(filter => filter.field).join() === filters.map(filter => filter.field).join())
   const selection = await guest.filtersSelection(filters, template?.name ?? '網址帶入的篩選')
@@ -128,8 +128,7 @@ watch(
 
 useScreenerUrlSync(() => {
   const tab = screener.activeTab
-  // 還有條件沒填數字：網址不動（?template 留著，重新整理還是這一組），只寫填好的會變成「市場別」一個條件的網址，打開就列出全部公司
-  if (!urlSyncReady.value || !tab || blankSlots(tab.slots).length) return null
+  if (!urlSyncReady.value || !tab) return null
   return { filters: urlFiltersOf(tab.slots), columns: tab.columns.map(column => column.field), sort: tab.sortField && tab.sortOrder ? { field: tab.sortField, order: tab.sortOrder } : null }
 })
 

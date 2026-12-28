@@ -29,8 +29,6 @@ const props = defineProps<{
   presets?: RangePreset[]
   // 金額總數（amountInputScale）：框裡寫原值 ÷ scale（億），寫回去乘回原值；網址與存檔照原值
   scale?: number | null
-  // 只畫下限、上限兩格（一次填好幾個條件的表單，2026-12-22）：填哪一格就是哪一邊，不必先選大於或小於
-  pair?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -118,7 +116,7 @@ function modeOf(lower: number | null, upper: number | null, excluded: boolean): 
   if (upper !== null) return 'below'
   return 'above'
 }
-const deriveMode = (): RangeMode => (props.pair ? 'between' : modeOf(min.value, max.value, exclude.value))
+const deriveMode = (): RangeMode => modeOf(min.value, max.value, exclude.value)
 
 const mode = ref<RangeMode>(deriveMode())
 
@@ -205,7 +203,7 @@ watch(() => props.presets, (presets, before) => {
 function reset() {
   min.value = null
   max.value = null
-  // 類別型清空是「一個都沒勾」（不算條件）；undefined 是數字型，會被當成還沒填數字
+  // 類別型清空是「一個都沒勾」（不算條件）；undefined 是數字型
   values.value = categorical.value ? [] : undefined
   exclude.value = false
   mode.value = 'between'
@@ -271,9 +269,9 @@ defineExpose({ reset })
       </template>
 
       <!-- 看得見的標籤（2026-10-07 a11y 盤點：原本只有 placeholder「起／迄／數值」，運算子選單沒有名稱）：條件在左欄，下限、上限、數值寫在框裡 -->
-      <span v-if="!pair" class="range-editor__label" aria-hidden="true">條件</span>
-      <div class="range-editor__condition" :class="{ 'range-editor__condition--pair': pair }">
-        <el-select v-if="!pair" v-model="mode" class="range-editor__mode" popper-class="range-editor__mode-dropdown" aria-label="條件">
+      <span class="range-editor__label" aria-hidden="true">條件</span>
+      <div class="range-editor__condition">
+        <el-select v-model="mode" class="range-editor__mode" popper-class="range-editor__mode-dropdown" aria-label="條件">
           <el-option v-for="option in MODE_OPTIONS" :key="option.value" :value="option.value" :label="option.label">
             <div class="range-editor__mode-option">
               <span class="range-editor__mode-glyph">
@@ -352,11 +350,6 @@ defineExpose({ reset })
   flex-wrap: wrap;
   gap: 8px;
   min-width: 0;
-}
-
-/* 沒有左邊的標籤欄：兩格吃滿 */
-.range-editor__condition--pair {
-  grid-column: 1 / -1;
 }
 
 /* 兩格在條件欄不到 15rem 時上下排（320 寬的手機條件欄 229px：並排每格 98px，扣掉框裡的「下限」與「%」，17 只剩「1」）。

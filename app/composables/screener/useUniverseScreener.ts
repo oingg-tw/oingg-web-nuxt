@@ -279,7 +279,7 @@ export function useUniverseScreener(source: UniverseSource) {
   })
 
   async function search(tab: UniverseTab, append = false) {
-    if (goneSlot(tab.slots) || blankSlots(tab.slots).length) return
+    if (goneSlot(tab.slots)) return
     const seq = (requestSeq.get(tab.id) ?? 0) + 1
     requestSeq.set(tab.id, seq)
     const page = append ? tab.page + 1 : 1
@@ -755,7 +755,7 @@ export function useUniverseScreener(source: UniverseSource) {
   // 之後網址跟著目前這一組走；欄位是預設的「基本欄位」就不寫進網址（一般打開不帶一長串參數）
   useScreenerUrlSync(() => {
     const tab = activeTab.value
-    if (!ready.value || !tab || blankSlots(tab.slots).length) return null
+    if (!ready.value || !tab) return null
     const columns = (activeColumnSet.value?.fields ?? []).map(snapshotField)
     return {
       filters: urlFiltersOf(tab.slots, snapshotField),
