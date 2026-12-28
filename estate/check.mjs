@@ -85,11 +85,12 @@ async function open(way = 'home', o = {}) {
   await p.goto(BASE + (WAYS[way]?.path ?? way)); await ready(p); return p
 }
 const text = (p, s) => p.locator(s).innerText(), set = (p, name, value) => p.locator(`[name=${name}][value=${value}]`).check({ force: true }), path = p => new URL(p.url()).pathname
-const dial = async (p, o) => { await p.evaluate(o => { for (const [k, v] of Object.entries(o)) { const i = document.querySelector('#c-' + k); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })) } }, o); await p.waitForTimeout(80) }
+const still = p => p.waitForFunction(() => !document.querySelector('.map').classList.contains('busy')) // 筆數的檔讀完才上色，正式網站要半秒多
+const dial = async (p, o) => { await p.evaluate(o => { for (const [k, v] of Object.entries(o)) { const i = document.querySelector('#c-' + k); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })) } }, o); await p.waitForTimeout(80); await still(p) }
 const done = async p => { assert.deepEqual(p.bad, []); await p.context().close() }
 
 // 1. 每一頁的標題；一打開什麼都不篩，照數字分四階上色，沒有數字的不上色也不畫斜線；拉了條件，符合的地方和筆數
-const seen = p => p.evaluate(() => [...document.querySelectorAll('.t')].map(e => [e.t.c + e.t.t, e.t.hit, e.t.cnt ?? null, e.getAttribute('class'), e.style.fill.includes('hatch')]))
+const seen = async p => { await still(p); return p.evaluate(() => [...document.querySelectorAll('.t')].map(e => [e.t.c + e.t.t, e.t.hit, e.t.cnt ?? null, e.getAttribute('class'), e.style.fill.includes('hatch')])) }
 for (const [way, f] of Object.entries(want)) {
   const p = await open(way)
   { const cuts = (await p.locator('.legend .scale').textContent()).split('）')[1], look = await seen(p), at = new Map(live.map(t => [t.c + t.t, SHADE[way](t)])), group = [[], [], [], []]
