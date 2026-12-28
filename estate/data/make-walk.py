@@ -78,6 +78,16 @@ self_check()
 
 pbf, IN = sys.argv[1], Path(sys.argv[2]); ref, xy, way, gates, tracks, called = streets(pbf); tracks = Tracks(tracks); say('路', way[-1], '條，捷運出入口', len(gates))
 p, a, b, w, of = graph(ref, xy, way); N = len(p); base = csr_matrix((np.r_[w, w], (np.r_[a, b], np.r_[b, a])), (N, N)); say('點', N)
+# 車站的天橋、地下道，開放街圖畫到樓梯底就停了，沒有接到旁邊的馬路（政府資料後台 2026-12-29 找到的），接上 60 公尺內、本來要繞 300 公尺以上的那條路
+ENDS = {'彰化後站': [(120.53738, 24.08245)], '清水': [(120.56913, 24.26346), (120.56864, 24.26363)], '永康': [(120.25526, 23.04001), (120.25313, 23.03837)], '新竹後站': [(120.97286, 24.80123), (120.97265, 24.80119)]}
+around = cKDTree(p); joins = []
+for n, l in ENDS.items():
+    for lon, lat in l:
+        e = np.array([(lon - 119.3) * K * COS, (25.4 - lat) * K]); d, i = around.query(e); assert d < .1, (n, d); far = dijkstra(base, indices=i, limit=3)
+        k = np.array(around.query_ball_point(e, .6)); k = k[np.isinf(far[k])]; k = k[~tracks.across(np.tile(e, (len(k), 1)), p[k])] if len(k) else k
+        if len(k): j = k[np.argmin(np.hypot(*(p[k] - e).T))]; joins.append((i, j, max(1e-5, np.hypot(*(p[j] - e))))); say(n, '接上', round(joins[-1][2] * 100), '公尺外的路')
+        else: say(n, '有一端沒有接：60 公尺內的路都已經接好，或在平面鐵軌對面')
+if joins: u, v, s = map(np.array, zip(*joins)); a, b, w, of = np.r_[a, u], np.r_[b, v], np.r_[w, s], np.r_[of, np.zeros(len(u), int)]; base = csr_matrix((np.r_[w, w], (np.r_[a, b], np.r_[b, a])), (N, N))
 # 沒有接到外面的一小段路（圍牆裡的、還沒畫完的）不能當起點。離島的路網本來就小，留 5 公里以上的
 _, part = connected_components(base, directed=False); size = np.bincount(part); good = np.flatnonzero(size[part] >= 250); tree = cKDTree(p[good]); say('路網', (size >= 250).sum(), '塊，最大', sorted(size)[-12:], '丟掉的點', N - len(good))
 def snap(q, most=np.inf): d, i = tree.query(q, distance_upper_bound=most, workers=-1); return d, np.where(np.isfinite(d), good[np.minimum(i, len(good) - 1)], -1)
