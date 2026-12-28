@@ -100,7 +100,8 @@ try {
       }
     })
     await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => {})
-    await page.waitForFunction(() => !document.querySelector('main .app-skeleton'), null, { timeout: 30_000 }).catch(() => {})
+    // 收著的段落（計算過程）點開才讀，裡面的骨架不會自己換掉，不等
+    await page.waitForFunction(() => ![...document.querySelectorAll('main .app-skeleton')].some(one => !one.closest('details:not([open])')), null, { timeout: 30_000 }).catch(() => {})
     // 圖一張一張畫，還沒畫的是空的佔位（SharedChart）：捲到每一個佔位，等它畫出來
     for (let round = 0; round < 40; round++) {
       const waiting = await page.evaluate(() => {
@@ -163,7 +164,7 @@ try {
 - 環境：${local ? '本機' : '測試站'}
 - 免費身分：測試帳號，方案 ${plans.free.tier}（${plans.free.source}）
 - 付費身分：臨時註冊的帳號，方案 ${plans.paid.tier}（${plans.paid.source}），跑完已刪除
-- 做法：同一頁三種身分各開一次，捲到底，比畫面上的全部文字（歷史表格每一列、圖的刻度都在內，所以歷史長度也比到），以及瀏覽器讀到的每一支資料（圖表的數字）；只有某個身分讀到的資料也算不同。scripts/check-plan-parity.mjs
+- 做法：同一頁三種身分各開一次，捲到底，收起來的段落不打開，比畫面上的全部文字（歷史表格每一列、圖的刻度都在內，所以歷史長度也比到），以及瀏覽器讀到的每一支資料（圖表的數字）；只有某個身分讀到的資料也算不同。scripts/check-plan-parity.mjs
 - 結果：**${rows.length} 頁，${rows.filter(row => row.ok).length} 頁完全一樣${failed ? `，${rows.filter(row => !row.ok).length} 頁不同` : ''}**
 - 不比的頁：方案頁、帳號頁、自己的觀察清單與持股（本來就因人而異）
 
