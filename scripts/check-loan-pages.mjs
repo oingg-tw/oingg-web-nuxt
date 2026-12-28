@@ -1,4 +1,5 @@
-// 安盈選貸的流程：改一筆、加一筆、拿掉再復原，重新整理還在；另外兩頁讀到同一份；來過的人重新整理版面不跳；填的數字不會送出去。
+// 安盈選貸的流程：改一筆、加一筆、拿掉再復原，重新整理還在；另外兩頁讀到同一份；來過的人重新整理版面不跳；填的數字不會送出去；
+// 上游沒有資料（404）時寫一句，信用卡那一支沒有時前兩張表照樣有出處。
 // Run: node scripts/check-loan-pages.mjs（網站要先開著；BASE=<網址> 換一個，手機寬與桌機寬各跑一次）
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
@@ -77,6 +78,29 @@ for (const width of [390, 1280]) {
 
   assert.deepEqual(errors, [])
   assert.deepEqual(sent.filter(text => /777|loan.{0,40}mortgage/.test(text.replace(/%22/g, ''))), [], '填的數字不會送出去')
+  await page.close()
+}
+
+// 上游 404（業務中台退回舊來源時會這樣）：從不讀資料的那一頁換過去，讀取由瀏覽器發、才攔得到
+{
+  const page = await browser.newPage({ viewport: { width: 390, height: 900 } })
+  const ages = [{ ageGroup: 'age_30_40', averageRatePct: 2.4 }]
+  await page.route('**/api/cached/loans/borrower-statistics', route => route.fulfill({ json: {
+    balancesByAge: [{ loanType: 'mortgage', yearMonth: '2026-09', ageGroups: ages }, { loanType: 'personal_loan', yearMonth: '2026-09', ageGroups: ages }],
+    balancePerBorrower: [{ loanType: 'mortgage', yearMonth: '2026-09', p25Amount: 3000, medianAmount: 6000, p75Amount: 9000 }]
+  } }))
+  for (const path of ['credit-card-rates', 'prepayment-penalties']) await page.route(`**/api/cached/loans/${path}`, route => route.fulfill({ status: 404, json: { statusCode: 404 } }))
+  const goTo = async (path, heading) => {
+    await page.evaluate(to => window.useNuxtApp().$router.push(to), path)
+    await page.getByRole('heading', { level: 1, name: heading }).waitFor()
+  }
+  await page.goto(`${BASE}/loan/compare`, { waitUntil: 'networkidle' })
+  await goTo('/loan/prepayment-penalty', '違約金')
+  await page.getByText('目前沒有各家銀行的違約金資料。').waitFor()
+  await goTo('/loan', '你的貸款')
+  await page.getByRole('heading', { name: '同年齡的人，利率多少？' }).waitFor()
+  assert.equal(await page.getByRole('heading', { name: '信用卡利率在哪一級？' }).count(), 0)
+  assert.match(await page.locator('main').innerText(), /資料來源：財團法人金融聯合徵信中心/, '信用卡那支沒有資料，前兩張表照樣有出處')
   await page.close()
 }
 await browser.close()

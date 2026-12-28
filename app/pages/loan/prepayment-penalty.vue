@@ -65,6 +65,9 @@ useHubPageSeo({
       </SharedTable>
     </section>
 
+    <!-- 404 是沒有資料；其他讀不到的交給載入失敗提示，不說沒有 -->
+    <p v-else-if="!error || error.statusCode === 404" class="hub-answer">目前沒有各家銀行的違約金資料。</p>
+
     <section v-if="bank" class="stock-page-section" aria-labelledby="loan-penalty-terms-heading">
       <h2 id="loan-penalty-terms-heading" class="stock-page-section__title">{{ bank.bankName }}的條款原文</h2>
       <dl class="app-card loan-penalty__terms">

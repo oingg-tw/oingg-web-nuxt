@@ -126,10 +126,11 @@ useHubPageSeo({
       </SharedTable>
     </section>
 
-    <section v-if="cardRates?.entries.length" class="landing-page__section" aria-labelledby="loan-home-card">
-      <h2 id="loan-home-card" class="landing-page__section-title">信用卡利率在哪一級？</h2>
-      <p class="hub-answer">{{ cardAnswer(cardRates) }}</p>
-      <SharedTable label="信用卡年利率各級的占比">
+    <!-- 說明與出處是上面兩張表與信用卡這張共用的：信用卡那支讀不到時也要寫 -->
+    <section v-if="comparisons.length || cardRates?.entries.length" class="landing-page__section" :aria-labelledby="cardRates?.entries.length ? 'loan-home-card' : undefined">
+      <h2 v-if="cardRates?.entries.length" id="loan-home-card" class="landing-page__section-title">信用卡利率在哪一級？</h2>
+      <p v-if="cardRates?.entries.length" class="hub-answer">{{ cardAnswer(cardRates) }}</p>
+      <SharedTable v-if="cardRates?.entries.length" label="信用卡年利率各級的占比">
         <thead>
           <tr>
             <th scope="col">年利率</th>

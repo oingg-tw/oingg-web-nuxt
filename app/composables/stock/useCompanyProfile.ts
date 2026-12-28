@@ -192,14 +192,16 @@ function hydrateCompanyProfileDetail(raw: Record<string, unknown>): CompanyProfi
 // enabled：指標速覽只有釘了基本資料卡才讀（沒釘的人不多一支請求、payload 也不多帶這份）
 export function useCompanyProfileDetail(symbol: Ref<string | undefined>, enabled: () => boolean = () => true) {
   const result = useAsyncData<CompanyProfileDetail | null>(
-    () => `company-profile-detail-${symbol.value ?? 'none'}`,
+    // 沒讀的（-off）另成一把鍵（2026-12-28）：伺服器照 cookie 沒釘、瀏覽器換回預設有釘時，payload 裡那個「沒去讀」的 null 會被當成查完是 404，
+    // 卡片就寫「目前沒有這家公司的基本資料」
+    () => `company-profile-detail-${symbol.value ?? 'none'}${enabled() ? '' : '-off'}`,
     async () => {
       const current = symbol.value
       if (!current || !enabled()) return null
       const raw = await fetchProfile(current)
       return raw && hydrateCompanyProfileDetail(raw)
     },
-    { watch: [symbol, enabled] }
+    { watch: [symbol] }
   )
   watchLoadFailure(() => `company-profile-detail:${symbol.value}`, () => result.error.value, result.refresh)
   return result

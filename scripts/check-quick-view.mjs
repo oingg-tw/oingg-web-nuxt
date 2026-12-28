@@ -14,6 +14,7 @@ import { chromium } from 'playwright'
 //     不比圖表卡高、軸名不黏在一起
 //   - 現金股利（2026-12-21，使用者選甲一、取代）：預設第五張，七列的數字清單、不比圖表卡高；現金殖利率的圖不在預設、照樣能釘；
 //     320 寬灰字放不下時換到數字下面，不截字
+//   - 基本資料（2026-12-28）：瀏覽器記著的釘選沒有它、沒登入換回預設時，照樣讀得到，不寫「目前沒有」
 //   - 全國房市（2026-12-28）：只有建材營造公司加得到、畫得出來；換到別的類股卡片、側欄與彈窗都沒有它，釘選留著，換回來還在
 // 用法：先開伺服器（正式建置：PORT=3100 node --env-file=.env .output/server/index.mjs），
 //   BASE=http://localhost:3100 node scripts/check-quick-view.mjs
@@ -293,6 +294,17 @@ for (const width of [375, 1440]) {
   expect('2412', '320 寬現金股利卡沒有截字', cut.length === 0, cut.join(' | '))
   const rows = await card.locator('.fact-list__item').evaluateAll(items => items.map(item => Math.round(item.getBoundingClientRect().height)))
   expect('2412', '320 寬現金股利卡七列一樣高', new Set(rows).size === 1, rows.join(','))
+  await context.close()
+}
+
+// 基本資料：伺服器照 cookie 沒釘它（沒去讀），瀏覽器換回預設才有它。那個「沒去讀」曾被當成查無資料
+{
+  console.log('\n== 記著的釘選沒有基本資料 2330')
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  await context.addCookies([{ name: 'stock-pinned-metrics', value: encodeURIComponent(JSON.stringify(['roe', 'eps'])), url: baseUrl }])
+  const page = await context.newPage()
+  await page.goto(`${baseUrl}/stock/2330`, { waitUntil: 'networkidle' })
+  expect('2330', '換回預設，基本資料照樣有 8 列', await waitFor(async () => (await cardOf(page, '基本資料').locator('.fact-list__item').count()) === 8, 15000))
   await context.close()
 }
 

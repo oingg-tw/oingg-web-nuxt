@@ -407,12 +407,13 @@ const PAGE_DATA: Record<Exclude<QuickViewChart['kind'], 'river' | 'metric' | 'pr
 // 經 /api/cached 讀數據中台個股明細的那幾張（其餘讀 /api/stock）。興櫃有潰瘍指數，所以這一組跟 LISTED_ONLY_KINDS 分開
 const CACHED_KINDS: ReadonlySet<string> = new Set(['six-dimensions', 'cyclicality', 'ulcer-index'])
 const pageUrl = (kind: keyof typeof PAGE_DATA) => (kind === 'housing' ? PAGE_DATA[kind] : CACHED_KINDS.has(kind) ? `/api/cached/stocks/${code.value}/${PAGE_DATA[kind]}` : `/api/stock/${code.value}/${PAGE_DATA[kind]}`)
-// 這兩張的 404 是查無資料（不在比較範圍），當成讀到了、沒有值：卡片才分得出「沒有」與讀不到（讀不到留空，見下面 loadedEmpty）
+// 這幾張的 404 是查無資料（不在比較範圍、上游沒有這支），當成讀到了、沒有值：卡片才分得出「沒有」與讀不到（讀不到留空，見下面 loadedEmpty）
 const NOT_FOUND: Partial<Record<keyof typeof PAGE_DATA, unknown>> = {
   'six-dimensions': { asOf: null, entries: [] },
   'cyclicality': { value: null, nullReason: 'not_in_universe' },
   // 這檔沒有收盤價
-  'ulcer-index': { symbol: '', lookbackYears: 1, current: null, drawdown: null, history: null }
+  'ulcer-index': { symbol: '', lookbackYears: 1, current: null, drawdown: null, history: null },
+  'housing': { slug: 'housing', series: [], taiex: [] }
 }
 const pinnedKinds = computed(() => new Set(pinnedSlugs.value.map(slug => quickViewChartOf(slug)?.kind)))
 const pageData = new Map<string, Ref<unknown>>()
