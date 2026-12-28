@@ -43,9 +43,9 @@ const want = {
   home: t => top(years(t), 20), 'buy-any': t => least(yields(t), 2.8) || least(rev(t), 20), 'buy-day': t => least(rev(t), 20) && t.b[0] >= 30, 'buy-month': t => least(yields(t), 2.5) && rent(t) >= 10000,
   'rent-any': t => (least(times(t), 1.2) && floor(t) <= 40000) || least(rev(t), 20), 'rent-day': t => least(rev(t), 20) && top(rent(t), 30000), 'rent-month': t => least(times(t), 1.2) && floor(t) <= 40000 && t.g[1] >= 5000
 }
-// 每一區有幾筆成交符合，拿社區的檔一筆一筆數；沒有社區的區看 rest.json，成交太少又沒有明細的是 null
-const REST = JSON.parse(read('data/blocks/rest.json')); { const by = {}; for (const t of live) if (!t.s[1] && /基隆|宜蘭|雲林|連江/.test(t.c)) by[t.c] = [(by[t.c]?.[0] ?? 0) + t.s[2], (by[t.c]?.[1] ?? 0) + t.s[3]]; for (const [c, [a, b]] of Object.entries(by)) assert.equal(a, b, c + '的筆數') }
-const sold = new Map(); for (const t of live) sold.set(t.c + t.t, t.s[1] ? (await blocks(t)).list.flatMap(g => g.s.map(s => [g.k, s[4], g.y ? Math.max(0, 2026 - +g.y.slice(0, 4)) : null, s[3]])) : t.s[2] === null ? null : (REST[live.indexOf(t)] ?? []).map(([k, y, , , beds, total]) => [k, total, y ? Math.max(0, 2026 - y) : null, beds]))
+// 每一區有幾筆成交符合，拿社區的檔一筆一筆數；沒有社區的區看 rest.json（總價不到 5,000 元的四捨五入成 0，當作沒寫）
+const REST = JSON.parse(read('data/blocks/rest.json')); { const by = {}; for (const t of live) if (!t.s[1] && /基隆|宜蘭|連江/.test(t.c)) by[t.c] = [(by[t.c]?.[0] ?? 0) + t.s[2], (by[t.c]?.[1] ?? 0) + t.s[3]]; for (const [c, [a, b]] of Object.entries(by)) assert.equal(a, b, c + '的筆數') }
+const sold = new Map(); for (const t of live) sold.set(t.c + t.t, t.s[1] ? (await blocks(t)).list.flatMap(g => g.s.map(s => [g.k, s[4], g.y ? Math.max(0, 2026 - +g.y.slice(0, 4)) : null, s[3]])) : t.s[2] === null ? null : (REST[live.indexOf(t)] ?? []).map(([k, y, , , beds, total]) => [k, total || Infinity, y ? Math.max(0, 2026 - y) : null, beds]))
 const cnt = (t, is = () => true) => { const l = sold.get(t.c + t.t); return l && l.filter(is).length }, int = v => v.toLocaleString('en-US'), big = v => v >= 1e4 ? `${(v / 1e4).toFixed(1)}萬筆` : `${int(v)}筆`, total = l => l.reduce((a, b) => a + b, 0)
 const bare = s => s.replace(/\s/g, ''), HOUSE = way => !way.startsWith('rent')
 // 0. towns.json 跟原始檔對得起來（有原始檔的電腦才跑）；公開的檔不帶不到 10 家、10 筆的數字

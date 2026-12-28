@@ -531,7 +531,7 @@ function seenIn(t, p) {
 // 走進那一區的按鈕；畫斜線、沒有上色的先說為什麼
 function walk(t, p) {
   if (t.none) p.insertAdjacentHTML('afterbegin', `<p class="say">${{ hatch: '地圖上畫斜線：', bare: '地圖上沒有上色：', reg: '地圖上沒有上色：' }[t.none]}${why(t)}。</p>`)
-  if (!mapped(t)) return p.insertAdjacentHTML('beforeend', `<p class="small">${t.s[3] ? '這一區的成交多半沒有門牌位置，看不到各個社區。' : '這一區的成交太少，看不到各個社區。'}</p>`)
+  if (!mapped(t)) return p.insertAdjacentHTML('beforeend', `<p class="small">${t.s[3] * 2 > t.s[2] ? '這一區的成交多半沒有門牌位置，看不到各個社區。' : '這一區的成交太少，看不到各個社區。'}</p>`)
   const b = document.createElement('button'); Object.assign(b, { type: 'button', className: 'swap into', innerHTML: `<span><small>${own() ? '這一區的社區' : '捷運、醫院、學校、嫌惡設施、災害'}</small>${own() ? `${int(t.s[1])} 個有成交` : `${t.t}的週邊`}</span><b>${INTO()} ›</b>`, onclick: () => enterPlace(t) }); p.append(b)
 }
 // 沒有數字的原因，一個條件一句；還沒篩的看上色用的那一個

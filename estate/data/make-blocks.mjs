@@ -6,7 +6,7 @@
 //   sales.csv   實價登錄買賣（政府資料後台給的，一筆一列，有門牌坐標）
 //   rest.csv    只有沒有 sales.csv 時才看：沒有門牌坐標的縣市的買賣，欄位同名、不用地址。只數筆數（blocks/rest.json），後面加「只算筆數」就不重畫地圖
 //   gov-communities.csv    七個縣市的公寓大廈管理組織名冊（政府資料後台整理，負責人那一類已經拿掉）
-//   gov-parking-deals.csv  只賣車位的成交（同上；含只租的，這裡不用）
+//   gov-parking-deals.csv  只賣車位的成交（同上）
 //   ways.ndjson 開放街圖的路、鐵路、水、公園、界線（osm-extract.py 從 Geofabrik 的台灣檔抽的）
 import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
@@ -102,21 +102,21 @@ const area = p => Math.abs(p.reduce((s, [x, y], i) => { const [a, b] = p[(i + 1)
 const cut = (p, [x1, y1, x2, y2]) => [[0, x1, 1], [0, x2, -1], [1, y1, 1], [1, y2, -1]].reduce((l, [i, v, s]) => l.flatMap((q, j) => { const o = l.at(j - 1), a = (q[i] - v) * s >= 0, b = (o[i] - v) * s >= 0, f = (v - o[i]) / (q[i] - o[i]), c = () => { const r = [o[0] + (q[0] - o[0]) * f, o[1] + (q[1] - o[1]) * f]; r[i] = v; return r }; return a ? b ? [q] : [c(), q] : b ? [c()] : [] }), p)
 
 // 只賣車位的也算進車位行情；親友、員工這類特殊關係和持分的不是行情
-for await (const r of rows('gov-parking-deals.csv')) if (r.交易 === '買賣' && r.經度 && r.年月 >= SINCE && !/親友|親屬|二親等|員工|關係人|特殊|瑕疵|債|持分|機車/.test(r.備註)) push(spots, `${Math.floor(X(+r.經度) / 5)},${Math.floor(Y(+r.緯度) / 5)}`, +r.總價或月租_元 / +r.車位數 / 1e4)
+for await (const r of rows('gov-parking-deals.csv')) if (r.交易 === '買賣' && r.經度 && +r.車位數 && r.年月 >= SINCE && !/親友|親屬|二親等|員工|關係人|特殊|瑕疵|債|持分|機車/.test(r.備註)) push(spots, `${Math.floor(X(+r.經度) / 5)},${Math.floor(Y(+r.緯度) / 5)}`, +r.總價或月租_元 / +r.車位數 / 1e4)
 const cell = [...spots].filter(([, a]) => a.length >= 10).map(([k, a]) => [...k.split(',').map(Number), Math.round(med(a))])
 
 if (!ONLY.length && FULL) rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true })
-const index = FULL ? {} : JSON.parse(readFileSync(new URL('index.json', OUT), 'utf8')).towns, inns = JSON.parse(readFileSync(new URL('dots.json', import.meta.url), 'utf8')); let bytes = 0, most = [0, ''], flats = 0, got = 0, deals = 0, gotDeals = 0
+const index = FULL ? {} : JSON.parse(readFileSync(new URL('index.json', OUT), 'utf8')).towns, inns = JSON.parse(readFileSync(new URL('dots.json', import.meta.url), 'utf8')); let bytes = 0, most = [0, ''], flats = 0, got = 0, deals = 0, gotDeals = 0, twice = 0
 for (const t of towns) {
   if ((ONLY.length && !ONLY.includes(t.t)) || (!FULL && index[t.i][1])) continue
   // 同一天完工、相距 120 公尺內連成一串的門牌算一個社區；透天一個門牌一個
   const groups = []
   for (const l of Map.groupBy(t.sales, r => r.y && r.k !== 'h' ? r.y : `${r.a}|${r.x},${r.z}`).values()) { const left = new Set(l); while (left.size) { const s = [left.values().next().value]; left.delete(s[0]); for (let i = 0; i < s.length; i++) for (const o of left) if (Math.hypot(o.x - s[i].x, o.z - s[i].z) < 1.2) { s.push(o); left.delete(o) } groups.push(s) } }
-  if (FULL) index[t.i] = [t.slug, groups.length < LEAST ? 0 : groups.length, t.sales.length, t.lost.length]; else if (index[t.i][0] !== t.slug) throw new Error(`${t.t} 的網址跟原來的不一樣`)
   const none = groups.length < LEAST, list = none ? [] : groups.map(s => {
     const doors = [...new Set(s.map(r => r.a))], k = mode(s.map(r => r.k)), y = s[0].y.slice(0, 7), nm = k === 'h' ? '' : named(t, doors) || (y && close(t, s, +y.slice(0, 4))), sales = s.map(r => r.s).sort((p, q) => q[0] - p[0]); if (k === 'e') { flats++; deals += s.length; if (nm) { got++; gotDeals += s.length } }
     return { a: mode(s.map(r => r.a)), ...nm && { nm }, ...doors.length > 1 && { o: doors.length }, k, n: Math.max(...s.map(r => r.n)), ...y && { y }, x: r2(s.reduce((q, r) => q + r.x, 0) / s.length), z: r2(s.reduce((q, r) => q + r.z, 0) / s.length), s: sales }
-  }).sort((a, b) => b.s.length - a.s.length)
+  }).filter(function (g) { const key = [g.a, g.y, g.k, g.x, g.z].join('|'), old = this.get(key); if (!old) return this.set(key, g); old.s = [...old.s, ...g.s].sort((p, q) => q[0] - p[0]); twice++ }, new Map).sort((a, b) => b.s.length - a.s.length) // 同一個門牌、同一年月完工、同一種、同一點的是同一個，只是完工寫的日子不一樣
+  if (FULL) index[t.i] = [t.slug, list.length, t.sales.length, t.lost.length]; else if (index[t.i][0] !== t.slug) throw new Error(`${t.t} 的網址跟原來的不一樣`)
   // 一開始看哪裡：最外圍的百分之一不算，山裡那一兩戶才不會把整張圖拉遠
   // 沒有社區的看民宿在哪裡，民宿也沒幾家的看整區；金門、馬祖的點在地圖上移過，不拿來用
   const pts = !none ? list : inns[t.i].length < 20 || /金門|連江/.test(t.c) ? t.rings.flat().map(([x, z]) => ({ x, z })) : inns[t.i].flatMap((x, j, l) => j % 2 ? [] : [{ x, z: l[j + 1] }])
@@ -137,5 +137,5 @@ for (const t of towns) {
 if (!ONLY.length && FULL) writeFileSync(new URL('index.json', OUT), JSON.stringify({ last, towns: index }))
 // 沒有社區的區也數得出幾筆成交符合：{ 第幾區: [[房子, 完工年, 第幾個月, 坪數, 房數, 總價, 每坪]…] }
 if (all && (FULL ? !ONLY.length : true)) writeFileSync(new URL('rest.json', OUT), JSON.stringify(Object.fromEntries(towns.filter(t => !index[t.i][1] && t.lost.length + t.sales.length).map(t => [t.i, [...t.lost, ...t.sales].map(({ k, y, s: [m, , size, beds, total, unit] }) => [k, +y.slice(0, 4) || 0, m, size, beds, total, unit])]))))
-console.log(`成交 ${all} 筆，到 ${last}；有社區的 ${Object.values(index).filter(v => v[1]).length} 區，社區 ${Object.values(index).reduce((a, v) => a + v[1], 0)} 個，沒有坐標 ${towns.reduce((a, t) => a + t.lost.length, 0)} 筆`)
+console.log(`合併重複列的 ${twice} 個；成交 ${all} 筆，到 ${last}；有社區的 ${Object.values(index).filter(v => v[1]).length} 區，社區 ${Object.values(index).reduce((a, v) => a + v[1], 0)} 個，沒有坐標 ${towns.reduce((a, t) => a + t.lost.length, 0)} 筆`)
 console.log(`檔案 ${(bytes / 1e6).toFixed(1)} MB，最大 ${most[1]} ${(most[0] / 1e6).toFixed(2)} MB；名冊 ${regs} 筆讀得出門牌 ${read}、像人名的不用 ${people}；電梯社區有名稱 ${(got / flats * 100).toFixed(0)}%，占成交 ${(gotDeals / deals * 100).toFixed(0)}%`)
