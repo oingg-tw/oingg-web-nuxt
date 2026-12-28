@@ -4,6 +4,9 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+# 說是文字，Cloudflare 才會壓縮
+/deals.bin
+  Content-Type: text/plain; charset=utf-8
 # 裡面有中文，不寫編碼有的瀏覽器會變亂碼
 /licenses.txt
   Content-Type: text/plain; charset=utf-8

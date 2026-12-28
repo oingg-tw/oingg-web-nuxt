@@ -84,7 +84,7 @@ for (const h of homes) {
   let x = (h.PositionLon - 119.3) * K * C, y = (25.4 - h.PositionLat) * K
   if (k) { x = (x - k[1]) * k[0] + k[3]; y = (y - k[2]) * k[0] + k[4] }
   const b = inside.get(c + t); if (x < b[0] - 40 || y < b[1] - 40 || x > b[2] + 40 || y > b[3] + 40) { out++; continue } // 坐標不在自己的鄉鎮附近（填錯的）不畫
-  dots[map.towns.findIndex(m => m.c === c && m.t === t)].push(Math.round(x * 2) / 2, Math.round(y * 2) / 2)
+  dots[map.towns.findIndex(m => m.c === c && m.t === t)].push(Math.round(x * 10) / 10, Math.round(y * 10) / 10)
 }
 writeFileSync(new URL('dots.json', HERE), JSON.stringify(dots))
 console.log('名冊', homes.length, '家；坐標不合的', out, '；畫', dots.flat().length / 2, '點')

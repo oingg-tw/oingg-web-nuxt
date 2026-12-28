@@ -1,6 +1,6 @@
 // 會員：登入、收藏的社區、記住的條件。只有登入版（node estate/build.mjs login）有這個檔，公開的那一份沒有，等公司登記後跟安盈選股一起開放
 // 存在業務中台，跟安盈選股同一個帳號；瀏覽器只打自己網域的 /api/，由 worker.ts 轉過去。條件每人一份、改了自動存；收藏一張清單
-import { WAYS, fmt, int, loose, state } from './ways.js'
+import { TYPES, WAYS, fmt, int, loose, state } from './ways.js'
 import { YEAR, med, ym } from './blocks.js'
 // 測試用的登入專案。正式開放時換成正式的登入專案、LINE 頻道與安盈選股的網址
 const FIREBASE = { apiKey: 'AIzaSyAlWd6R7DPcSjmbgRqPxSBJ-2AoMkDLsus', authDomain: 'oingg-auth-dev.firebaseapp.com', projectId: 'oingg-auth-dev', appId: '1:794462247534:web:5df20af2f9e2979d71247f' }
@@ -70,7 +70,7 @@ async function run(act) {
 // LINE 登入是整頁跳去 LINE 再回到 /auth/line（跟安盈選股的 app/utils/line-login.ts 同一種做法；存在 localStorage，因為 LINE App 會開新分頁回來）
 const random = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
 function line(retry) {
-  const go = { state: random(), nonce: random(), back: retry ?? location.pathname }; keep.set(LINING, go)
+  const go = { state: random(), nonce: random(), back: retry ?? location.pathname + location.search }; keep.set(LINING, go)
   location.assign(`https://access.line.me/oauth2/v2.1/authorize?${new URLSearchParams({ response_type: 'code', client_id: LINE, redirect_uri: `${location.origin}/auth/line`, state: go.state, nonce: go.nonce, scope: 'openid profile', ...retry && { disable_auto_login: 'true' } })}`)
 }
 async function lineBack() {
@@ -87,15 +87,15 @@ if (document.body.dataset.way === 'line') lineBack()
 
 /* ---------- 記住的條件 ---------- */
 // 存起來的只有條件：每一頁拉到哪裡、哪種房子。位置、打開哪一格、試算填的數字不存
-const NOTED = ['live', 'flat', 'sub'], pack = () => JSON.stringify({ version: 1, on: state.on, block: { beds: state.block.beds, span: state.block.span }, ...Object.fromEntries(NOTED.map((k) => [k, state[k]])) })
+const NOTED = ['sub'], pack = () => JSON.stringify({ version: 1, on: state.on, block: { type: state.block.type, beds: state.block.beds, span: state.block.span, reg: state.block.reg }, ...Object.fromEntries(NOTED.map((k) => [k, state[k]])) })
 // 存的時候是舊版的條件，現在可能已經沒有了：認得的才放回來。房子的種類先放，拉桿的範圍跟著它變
 function unpack(c) {
-  for (const [o, was] of [...NOTED.map((k) => [state[k], c[k]]), [state.block, { beds: c.block?.beds, span: c.block?.span }]]) for (const k in o) if (typeof was?.[k] === typeof o[k]) o[k] = was[k]
-  for (const [way, w] of Object.entries(WAYS)) if (c.on?.[way]) state.on[way] = Object.fromEntries(Object.entries(c.on[way]).filter(([k, v]) => w.conds[k] && Number.isFinite(v)).map(([k, v]) => { const [lo, hi] = w.conds[k].range; return [k, Math.min(hi, Math.max(lo, v))] }))
+  for (const [o, was] of [...NOTED.map((k) => [state[k], c[k]]), [state.block, { type: c.block?.type in TYPES ? c.block.type : '', beds: c.block?.beds, span: c.block?.span, reg: c.block?.reg }]]) for (const k in o) if (typeof was?.[k] === typeof o[k]) o[k] = was[k]
+  for (const [way, w] of Object.entries(WAYS)) if (c.on?.[way]) state.on[way] = Object.fromEntries(Object.entries(c.on[way]).filter(([k, v]) => w.conds[k]?.range && Number.isFinite(v)).map(([k, v]) => { const [lo, hi] = w.conds[k].range; return [k, Math.min(hi, Math.max(lo, v))] }))
 }
 // 登入過的這台裝置，打開就先用上次那一份，地圖才不會先畫一次不限的
 export function kept() { const s = keep.get(IN) && keep.get(MINE); if (s) unpack(JSON.parse(s)) }
-const some = () => Object.entries(state.on).some(([way, o]) => Object.entries(o).some(([k, v]) => WAYS[way].conds[k] && v !== loose(WAYS[way].conds[k]))) || state.block.beds > 0
+const some = () => Object.entries(state.on).some(([way, o]) => Object.entries(o).some(([k, v]) => WAYS[way].conds[k] && v !== loose(WAYS[way].conds[k]))) || !!state.block.type || state.block.beds > 0 || state.block.span !== 3
 let wait = 0, ready = false
 async function store() {
   clearTimeout(wait); wait = 0; const now = pack(), was = keep.get(MINE); if (!user || !ready || now === was) return

@@ -60,14 +60,15 @@ a { color: var(--accent) }
 .names tspan { fill: var(--accent); font-weight: 700 }
 .zoom { display: none }
 .all { position: absolute; top: 12px; right: max(12px, env(safe-area-inset-right, 0px)); min-height: 44px; padding: 0 16px; border: 1px solid var(--frame); border-radius: 999px; background: var(--card); font-size: .9375rem }
-.legend { grid-area: 1 / 1; align-self: end; position: relative; display: flex; justify-content: space-between; margin: 0; padding-block: 0 6px; list-style: none; font-size: .75rem; color: var(--fg2); pointer-events: none }
-.legend li { padding: 0 6px; border-radius: 4px; background: var(--sea) }
+.legend { grid-area: 1 / 1; align-self: end; position: relative; display: flex; flex-wrap: wrap; row-gap: 2px; margin: 0; padding-block: 0 6px; list-style: none; font-size: .75rem; color: var(--fg2); pointer-events: none }
+.legend li { white-space: nowrap; padding: 0 4px; border-radius: 4px; background: var(--sea) }
 .legend li:last-child { flex: none; margin-left: auto; pointer-events: auto }
 .legend .lit { display: none }
 .legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; background: var(--accent); vertical-align: -1px }
 .legend .hatch { background: repeating-linear-gradient(135deg, var(--none) 0 2px, var(--land) 2px 5px) }
 .legend a { position: relative; color: var(--fg2) }
 .legend a::after { content: ""; position: absolute; inset: -14px -16px -6px }
+.legend .bare { background: var(--land); outline: 1px solid var(--land-line); outline-offset: -1px }
 .hatch-back { fill: var(--land) }
 .hatch-line { fill: var(--none) }
 .legend .dot { width: 6px; height: 6px; margin: 0 8px 0 0; border-radius: 50%; background: var(--fg3); vertical-align: 2px }
@@ -121,7 +122,7 @@ a { color: var(--accent) }
 @keyframes up { from { transform: translateY(24px); opacity: 0 } }
 .head, .card header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; min-height: 56px; border-bottom: 1px solid var(--line) }
 .head h2 { margin: 0; font-size: 1.125rem; line-height: 1.4; outline: none }
-.pick, .conds, .add, [data-part=list] :is(details, .src), [data-part=law] :is(table, .more, .src, summary), [data-part=src] :is(table, .more, details) { display: none }
+.pick, .conds, .add, [data-part=list] :is(details, .src), [data-part=law] :is(.hits, .more, .src, summary), [data-part=src] :is(.hits, .more, details) { display: none }
 [data-part=law] details { margin: 12px 0 0; border: 0 }
 [data-part=law] .law p:first-child { color: var(--fg); font-size: 1rem }
 .head h2 b { color: var(--accent); font-size: 1.5rem; font-variant-numeric: tabular-nums }
@@ -139,7 +140,8 @@ a { color: var(--accent) }
 .cond__top button { border: 0; background: none; color: var(--fg3); padding: 0 4px; min-width: 32px; min-height: 32px; font-size: 1.125rem; margin-right: -4px }
 .add { padding-block: 16px 4px }
 .add p { margin: 0 0 8px; font-size: .875rem; color: var(--fg3) }
-.pick { display: flex; gap: 8px; padding-top: 12px }
+.pick { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px }
+.pick p { flex: 1 0 100%; margin: 0 }
 .pick label { flex: 1; min-width: 0; color: var(--fg3); font-size: .8125rem }
 .pick select { display: block; width: 100%; min-height: 44px; margin-top: 2px; color: var(--fg); font-size: 1rem; border: 1px solid var(--ctl); border-radius: 8px; background: var(--card); padding: 0 12px }
 table { width: 100%; border-collapse: collapse; margin-top: 16px; font-variant-numeric: tabular-nums }
@@ -149,7 +151,11 @@ td { text-align: right; padding: 4px 0 4px 10px; border-bottom: 1px solid var(--
 tbody th { font-size: 1rem; vertical-align: middle; padding-block: 4px }
 tbody button { border: 0; background: none; padding: 0; min-height: 44px; text-align: left; line-height: 1.35; font-weight: 600; color: var(--fg) }
 tbody small { display: block; font-weight: 400; color: var(--fg3); font-size: .8125rem }
-details { border-block: 1px solid var(--line); margin-top: 20px }
+details { border-block: 1px solid var(--line); margin-top: 12px }
+.law h3 { margin: 16px 0 6px; font-size: .9375rem }
+.split { margin: 0 0 12px }
+.split :is(th, td) { padding: 8px 0 8px 10px; text-align: left; vertical-align: top; white-space: normal; font-size: .875rem; line-height: 1.5 }
+.split tbody th { width: 5.4em; padding-left: 0; color: var(--fg2) }
 summary { min-height: 44px; display: flex; align-items: center; gap: 10px; list-style: none; font-weight: 600 }
 summary::-webkit-details-marker { display: none }
 summary::before { content: ""; width: 7px; height: 7px; border: solid var(--fg3); border-width: 0 2px 2px 0; rotate: -45deg; transition: rotate .15s }
@@ -280,6 +286,13 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 .over .seg { padding: 3px; border: 1px solid var(--frame); border-radius: 999px; background: var(--card) }
 .over .seg label { min-height: 38px; padding: 0 16px; border-radius: 999px; font-size: .9375rem }
 @media not all and (min-width: 390px) { .over .seg label { padding: 0 9px } .back { padding: 0 10px 0 6px; font-size: .875rem } }
+/* 正在讀一區或成交的檔：地圖最上面一條線在跑 */
+.map.busy::after { content: ''; position: absolute; inset: 0 auto auto 0; width: 30%; height: 3px; background: var(--accent); animation: run 1s ease-in-out infinite alternate }
+@keyframes run { to { left: 70% } }
+.legend.many .unit { display: none }
+.facts .why { grid-column: 1 / 4; white-space: normal; font-size: .875rem; line-height: 1.45; color: var(--fg2) }
+.spot.two .facts .why { grid-column: 1 / 3 }
+
 /* 災害範圍的圖例：電腦在地圖角落，手機在底下那條 */
 .key { margin: 0; font-size: .8125rem; line-height: 1.7; color: var(--fg2) }
 .key span { margin-right: 6px; white-space: nowrap }
@@ -324,4 +337,4 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 @media (min-width: 900px) and (min-height: 480px) { .layers { display: block } .over .seg { display: none } .map.in .over { inset: 12px auto auto 72px } .pick select { padding: 0 8px } }
 .legend .scale i { margin: 0 4px; background: var(--shade, var(--a)) }
 @media (prefers-color-scheme: dark) { .legend .scale i { background: var(--shade, var(--b)) } }
-@media not all and (min-width: 900px) { .legend.scaled li:not(.scale):not(:last-child) { display: none } }
+@media not all and (min-width: 900px) { .legend.scaled li:not(.scale, .lack):not(:last-child) { display: none } }

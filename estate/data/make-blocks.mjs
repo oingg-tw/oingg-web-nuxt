@@ -1,15 +1,17 @@
 // 第二層「選社區」的資料：每個鄉鎮市區一個檔 → blocks/<縣市>-<鄉鎮>.json，和總表 blocks/index.json。
 // blocks/ 不進版控（全國幾十 MB），上線的電腦要有；build.mjs 會把它放進 dist/。
 // 做完接著跑 make-poi.mjs，把捷運站、醫院、嫌惡設施的位置放進每一區的檔
-// 用法：node estate/data/make-blocks.mjs <原始檔資料夾> [只做哪幾區，例如 板橋區]。資料夾裡有：
+// 沒有社區的區也有檔，只有街道和週邊，給放 Airbnb 的頁面看
+// 用法：node estate/data/make-blocks.mjs <原始檔資料夾> [只做哪幾區，例如 板橋區]。資料夾裡有（沒有 sales.csv 的話，只補沒有社區的那幾區）：
 //   sales.csv   實價登錄買賣（政府資料後台給的，一筆一列，有門牌坐標）
+//   rest.csv    只有沒有 sales.csv 時才看：沒有門牌坐標的縣市的買賣，欄位同名、不用地址。只數筆數（blocks/rest.json），後面加「只算筆數」就不重畫地圖
 //   gov-communities.csv    七個縣市的公寓大廈管理組織名冊（政府資料後台整理，負責人那一類已經拿掉）
 //   gov-parking-deals.csv  只賣車位的成交（同上；含只租的，這裡不用）
 //   ways.ndjson 開放街圖的路、鐵路、水、公園、界線（osm-extract.py 從 Geofabrik 的台灣檔抽的）
-import { createReadStream, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { join } from 'node:path'
-const [IN, ...ONLY] = process.argv.slice(2), OUT = new URL('blocks/', import.meta.url), SINCE = '2023-12', MONTHS = 36, LEAST = 10
+const [IN, ...ONLY] = process.argv.slice(2), FULL = existsSync(join(IN, 'sales.csv')), OUT = new URL('blocks/', import.meta.url), SINCE = '2023-12', MONTHS = 36, LEAST = 10
 const K = 1113.2, COS = Math.cos(23.8 * Math.PI / 180), X = lon => (lon - 119.3) * K * COS, Y = lat => (25.4 - lat) * K // 跟 make.mjs 同一個投影，一單位 100 公尺
 const n = s => s.replaceAll('臺', '台'), r2 = v => Math.round(v * 100) / 100
 const half = s => s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/[－–—]/g, '-').replace(/[～∼]/g, '~').replace(/\s/g, '')
@@ -20,7 +22,7 @@ const push = (m, k, v) => (m.get(k) ?? m.set(k, []).get(k)).push(v)
 /* ---------- 讀檔 ---------- */
 // 名稱、門牌直接寫進畫面，來源檔裡的角括號先拿掉
 function cells(l) { l = l.replace(/[<>&]/g, ''); const o = []; let c = '', q = false; for (let i = 0; i < l.length; i++) { const h = l[i]; if (q) { if (h === '"') { if (l[i + 1] === '"') { c += '"'; i++ } else q = false } else c += h } else if (h === '"') q = true; else if (h === ',') { o.push(c); c = '' } else c += h } o.push(c); return o }
-async function* rows(f) { let head, buf = ''; for await (const l of createInterface({ input: createReadStream(join(IN, f), 'utf8'), crlfDelay: Infinity })) { buf += (buf ? '\n' : '') + l; if ((buf.split('"').length - 1) % 2) continue; const c = cells(buf.replace(/^\uFEFF/, '')); buf = ''; if (!head) { head = c; continue } yield Object.fromEntries(head.map((k, i) => [k, c[i]])) } }
+async function* rows(f) { if (!existsSync(join(IN, f))) return; let head, buf = ''; for await (const l of createInterface({ input: createReadStream(join(IN, f), 'utf8'), crlfDelay: Infinity })) { buf += (buf ? '\n' : '') + l; if ((buf.split('"').length - 1) % 2) continue; const c = cells(buf.replace(/^\uFEFF/, '')); buf = ''; if (!head) { head = c; continue } yield Object.fromEntries(head.map((k, i) => [k, c[i]])) } }
 
 const towns = JSON.parse(readFileSync(new URL('towns.json', import.meta.url), 'utf8')).towns
 const inRing = (r, x, y) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [a, b] = r[i], [p, q] = r[j]; if ((b > y) !== (q > y) && x < (p - a) * (y - b) / (q - b) + a) c = !c } return c }
@@ -37,7 +39,7 @@ const COUNTY = { 台北市: 'taipei', 新北市: 'new-taipei', 桃園市: 'taoyu
 const flat = d => { const rings = []; let x = 0, y = 0; for (const [, c, a] of d.matchAll(/([MLlz])([^MLlz]*)/g)) { const v = (a.match(/-?[\d.]+/g) ?? []).map(Number); if (c === 'M') rings.push([]); for (let i = 0; i < v.length; i += 2) { if (c === 'l') { x += v[i]; y += v[i + 1] } else { x = v[i]; y = v[i + 1] } rings.at(-1).push([x, y]) } } return rings }
 for (const [i, t] of towns.entries()) {
   const l = edges.get(t.t) ?? [], e = l.length === 1 ? l[0] : l.find(w => w[2].some(r => inRing(r, ...t.x)))
-  t.i = i; t.rings = e?.[2] ?? flat(t.d); t.box = boxOf(t.rings.flat()); t.sales = []; t.lost = 0
+  t.i = i; t.rings = e?.[2] ?? flat(t.d); t.box = boxOf(t.rings.flat()); t.sales = []; t.lost = []
   t.slug = `${COUNTY[t.c]}/${EN[t.t] ?? e?.[3]?.en.replace(/ (District|Township|City|Town)$/, '').toLowerCase().replace(/['’]/g, '').replace(/ /g, '-')}`
   if (!/^[a-z-]+\/[a-z-]+$/.test(t.slug)) throw new Error(`${t.c}${t.t} 的英文名不能當網址：${t.slug}`)
 }
@@ -51,19 +53,20 @@ const street = a => cn(half(a)).replace(/^.{1,4}[里村](?=.{2,}(路|街|大道|
 const floorNo = f => { const t = half(f).split(/[，,]/)[0].replace(/層.*$/, ''); if (!/^[一二三四五六七八九十]+$/.test(t)) return t || '－'; const [a, b] = t.includes('十') ? t.split('十') : ['0', t]; return (t.includes('十') ? (a ? NUM.indexOf(a) : 1) * 10 : 0) + (b ? NUM.indexOf(b) : 0) }
 const monthNo = d => (+d.slice(0, 4) - 2023) * 12 + +d.slice(5, 7) - 12 // 2023-12 是 0
 const spots = new Map; let all = 0, last = ''
-for await (const r of rows('sales.csv')) {
+for await (const r of rows(FULL ? 'sales.csv' : 'rest.csv')) {
   if (r.transaction_date < SINCE) continue; all++
   const c = n(r.county_name), x = r.longitude && X(+r.longitude), y = r.longitude && Y(+r.latitude), m = monthNo(r.transaction_date)
   if (m >= MONTHS) throw new Error(`有 ${r.transaction_date} 的成交，MONTHS 要改`)
   if (r.transaction_date > last) last = r.transaction_date
   const t = WHOLE.test(c) ? x ? towns.find(t => t.c === c && inside(t, x, y)) : null : byName.get(c + n(r.township_name))
   if (!t) { if (!WHOLE.test(c)) throw new Error(`對不到的鄉鎮：${c}${r.township_name}`); continue }
-  if (!x || !inside(t, x, y)) { t.lost++; continue } // 沒有坐標，或坐標掉到別區去
   const unit = +r.price_per_sqm, park = +r.parking_count > 0, pp = +r.parking_price_ntd || 0, blind = park && !pp, total = +r.total_price_ntd
-  if (pp && +r.parking_count) push(spots, `${Math.floor(x / 5)},${Math.floor(y / 5)}`, pp / +r.parking_count / 1e4)
+  const lost = !x || !inside(t, x, y) // 沒有坐標，或坐標掉到別區去
+  if (!lost && pp && +r.parking_count) push(spots, `${Math.floor(x / 5)},${Math.floor(y / 5)}`, pp / +r.parking_count / 1e4)
   const k = TYPE[r.building_type], size = (blind ? +r.building_area_sqm : unit ? (total - pp) / unit : +r.building_area_sqm) / 3.305785
-  t.sales.push({ a: street(r.address.replace(r.county_name, '').replace(r.township_name, '')).replace(/(\d+)號.*$/, '$1號'), y: r.completion_date, k, n: +r.total_floors || 0, x, z: y,
-    s: [m, k === 'h' ? 0 : floorNo(r.floor_label), Math.round(size * 10) / 10, +r.bedroom_count || 0, Math.round(total / 1e4), blind || !unit ? 0 : Math.round(unit * 3.305785 / 1e3) / 10, park ? Math.round(pp / 1e4) || -1 : 0] })
+  const s = [m, k === 'h' || lost ? 0 : floorNo(r.floor_label), Math.round(size * 10) / 10, +r.bedroom_count || 0, Math.round(total / 1e4), blind || !unit ? 0 : Math.round(unit * 3.305785 / 1e3) / 10, park ? Math.round(pp / 1e4) || -1 : 0]
+  if (lost) { t.lost.push({ k, y: r.completion_date, s }); continue }
+  t.sales.push({ a: street(r.address.replace(r.county_name, '').replace(r.township_name, '')).replace(/(\d+)號.*$/, '$1號'), y: r.completion_date, k, n: +r.total_floors || 0, x, z: y, s })
 }
 
 /* ---------- 名冊：組織名稱與它管的門牌 ---------- */
@@ -102,20 +105,22 @@ const cut = (p, [x1, y1, x2, y2]) => [[0, x1, 1], [0, x2, -1], [1, y1, 1], [1, y
 for await (const r of rows('gov-parking-deals.csv')) if (r.交易 === '買賣' && r.經度 && r.年月 >= SINCE && !/親友|親屬|二親等|員工|關係人|特殊|瑕疵|債|持分|機車/.test(r.備註)) push(spots, `${Math.floor(X(+r.經度) / 5)},${Math.floor(Y(+r.緯度) / 5)}`, +r.總價或月租_元 / +r.車位數 / 1e4)
 const cell = [...spots].filter(([, a]) => a.length >= 10).map(([k, a]) => [...k.split(',').map(Number), Math.round(med(a))])
 
-if (!ONLY.length) rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true })
-const index = {}; let bytes = 0, most = [0, ''], flats = 0, got = 0, deals = 0, gotDeals = 0
+if (!ONLY.length && FULL) rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true })
+const index = FULL ? {} : JSON.parse(readFileSync(new URL('index.json', OUT), 'utf8')).towns, inns = JSON.parse(readFileSync(new URL('dots.json', import.meta.url), 'utf8')); let bytes = 0, most = [0, ''], flats = 0, got = 0, deals = 0, gotDeals = 0
 for (const t of towns) {
-  if (ONLY.length && !ONLY.includes(t.t)) continue
+  if ((ONLY.length && !ONLY.includes(t.t)) || (!FULL && index[t.i][1])) continue
   // 同一天完工、相距 120 公尺內連成一串的門牌算一個社區；透天一個門牌一個
   const groups = []
   for (const l of Map.groupBy(t.sales, r => r.y && r.k !== 'h' ? r.y : `${r.a}|${r.x},${r.z}`).values()) { const left = new Set(l); while (left.size) { const s = [left.values().next().value]; left.delete(s[0]); for (let i = 0; i < s.length; i++) for (const o of left) if (Math.hypot(o.x - s[i].x, o.z - s[i].z) < 1.2) { s.push(o); left.delete(o) } groups.push(s) } }
-  index[t.i] = [t.slug, groups.length < LEAST ? 0 : groups.length, t.sales.length, t.lost]; if (groups.length < LEAST) continue
-  const list = groups.map(s => {
+  if (FULL) index[t.i] = [t.slug, groups.length < LEAST ? 0 : groups.length, t.sales.length, t.lost.length]; else if (index[t.i][0] !== t.slug) throw new Error(`${t.t} 的網址跟原來的不一樣`)
+  const none = groups.length < LEAST, list = none ? [] : groups.map(s => {
     const doors = [...new Set(s.map(r => r.a))], k = mode(s.map(r => r.k)), y = s[0].y.slice(0, 7), nm = k === 'h' ? '' : named(t, doors) || (y && close(t, s, +y.slice(0, 4))), sales = s.map(r => r.s).sort((p, q) => q[0] - p[0]); if (k === 'e') { flats++; deals += s.length; if (nm) { got++; gotDeals += s.length } }
     return { a: mode(s.map(r => r.a)), ...nm && { nm }, ...doors.length > 1 && { o: doors.length }, k, n: Math.max(...s.map(r => r.n)), ...y && { y }, x: r2(s.reduce((q, r) => q + r.x, 0) / s.length), z: r2(s.reduce((q, r) => q + r.z, 0) / s.length), s: sales }
   }).sort((a, b) => b.s.length - a.s.length)
   // 一開始看哪裡：最外圍的百分之一不算，山裡那一兩戶才不會把整張圖拉遠
-  const side = k => { const v = list.map(g => g[k]).sort((a, b) => a - b), c = Math.floor(v.length / 100); return [v[c], v[v.length - 1 - c]] }, [x1, x2] = side('x'), [y1, y2] = side('z')
+  // 沒有社區的看民宿在哪裡，民宿也沒幾家的看整區；金門、馬祖的點在地圖上移過，不拿來用
+  const pts = !none ? list : inns[t.i].length < 20 || /金門|連江/.test(t.c) ? t.rings.flat().map(([x, z]) => ({ x, z })) : inns[t.i].flatMap((x, j, l) => j % 2 ? [] : [{ x, z: l[j + 1] }])
+  const side = k => { const v = pts.map(g => g[k]).sort((a, b) => a - b), c = Math.floor(v.length / 100); return [v[c], v[v.length - 1 - c]] }, [x1, x2] = side('x'), [y1, y2] = side('z')
   const grow = (a, b, min) => { const add = Math.max(3, (min - (b - a)) / 2); return [a - add, b + add] }, [bx1, bx2] = grow(x1, x2, 16), [by1, by2] = grow(y1, y2, 16), box = [bx1, by1, bx2, by2].map(r2), wide = [box[0] - 10, box[1] - 10, box[2] + 10, box[3] + 10]
   const road = { big: '', mid: '', small: '' }, KIND = { r2: 'big', r1: 'mid', r0: 'small' }, names = new Map; let water = '', park = '', rail = ''
   for (const [k, name, rings, b] of ways) {
@@ -129,6 +134,8 @@ for (const t of towns) {
   const out = JSON.stringify({ i: t.i, box, ring, road, names: [...names].map(([name, o]) => [n(name), o.big, o.l.sort((a, b) => b[1] - a[1]).slice(0, 8).map(l => l[0].map(r2))]), water, park, rail, poi: {}, ...cells.length > 3 && { spots: cells, step }, list })
   writeFileSync(new URL(t.slug.replace('/', '-') + '.json', OUT), out); bytes += out.length; if (out.length > most[0]) most = [out.length, t.t]
 }
-if (!ONLY.length) writeFileSync(new URL('index.json', OUT), JSON.stringify({ last, towns: index }))
-console.log(`成交 ${all} 筆，到 ${last}；有社區的 ${Object.values(index).filter(v => v[1]).length} 區，社區 ${Object.values(index).reduce((a, v) => a + v[1], 0)} 個，沒有坐標 ${towns.reduce((a, t) => a + t.lost, 0)} 筆`)
+if (!ONLY.length && FULL) writeFileSync(new URL('index.json', OUT), JSON.stringify({ last, towns: index }))
+// 沒有社區的區也數得出幾筆成交符合：{ 第幾區: [[房子, 完工年, 第幾個月, 坪數, 房數, 總價, 每坪]…] }
+if (all && (FULL ? !ONLY.length : true)) writeFileSync(new URL('rest.json', OUT), JSON.stringify(Object.fromEntries(towns.filter(t => !index[t.i][1] && t.lost.length + t.sales.length).map(t => [t.i, [...t.lost, ...t.sales].map(({ k, y, s: [m, , size, beds, total, unit] }) => [k, +y.slice(0, 4) || 0, m, size, beds, total, unit])]))))
+console.log(`成交 ${all} 筆，到 ${last}；有社區的 ${Object.values(index).filter(v => v[1]).length} 區，社區 ${Object.values(index).reduce((a, v) => a + v[1], 0)} 個，沒有坐標 ${towns.reduce((a, t) => a + t.lost.length, 0)} 筆`)
 console.log(`檔案 ${(bytes / 1e6).toFixed(1)} MB，最大 ${most[1]} ${(most[0] / 1e6).toFixed(2)} MB；名冊 ${regs} 筆讀得出門牌 ${read}、像人名的不用 ${people}；電梯社區有名稱 ${(got / flats * 100).toFixed(0)}%，占成交 ${(gotDeals / deals * 100).toFixed(0)}%`)

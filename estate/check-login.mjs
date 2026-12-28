@@ -23,7 +23,7 @@ assert(read('dist/app.js').includes('const member = null') && !read('dist/_heade
   const quiet = console.error; console.error = () => {}; next = () => { throw new DOMException('', 'TimeoutError') }; assert.equal((await ask('GET', '/api/users/me/saved-home-clusters')).status, 504); console.error = quiet; globalThis.fetch = real }
 
 // 3. 本機預覽
-const HEAD = read('dist-login/_headers').split('\n').filter(l => /^ {2}\S/.test(l)).slice(0, 4).map(l => l.trim().split(/:\s*(.*)/s)), TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', ico: 'image/x-icon' }
+const HEAD = read('dist-login/_headers').split('\n').filter(l => /^ {2}\S/.test(l)).slice(0, 4).map(l => l.trim().split(/:\s*(.*)/s)), TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', ico: 'image/x-icon', bin: 'text/plain; charset=utf-8' }
 const server = createServer((q, r) => { const path = q.url.split('?')[0], f = ['', '.html'].map(x => `dist-login${path === '/' ? '/index' : path}${x}`).find(x => /\.\w+$/.test(x) && existsSync(at(x))) ?? 'dist-login/404.html'; for (const [k, v] of HEAD) r.setHeader(k, v); r.setHeader('content-type', TYPE[f.split('.').at(-1)]); r.end(readFileSync(at(f))) })
 await new Promise(s => server.listen(0, '127.0.0.1', s)); const BASE = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch()
 
