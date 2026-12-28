@@ -79,7 +79,10 @@ useHubPageSeo({
     </section>
     <MacroSeriesSection v-if="page.second && data.second?.length" id="second" :section="page.second" :points="data.second" :per-year="perYear" />
     <MacroCompositionSection v-if="data.composition?.length" :rows="data.composition" />
-    <MacroCpiItemsSection v-if="data.cpiItems?.length" :items="data.cpiItems" />
+    <template v-if="data.cpiItems?.length">
+      <MacroCpiItemsSection :items="data.cpiItems" />
+      <MacroCpiItemsSection ten-year :items="data.cpiItems" />
+    </template>
     <MacroGdpComponentsSection v-if="data.gdpComponents?.length" :components="data.gdpComponents" />
 
     <section v-if="tableRows.length" class="stock-page-section" aria-labelledby="macro-table-heading">

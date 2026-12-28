@@ -2,10 +2,12 @@
 import type { MacroPageData } from '#shared/types/hub'
 
 // 消費者物價頁的分項（2026-11-24，使用者 11-23「CPI 可以點開分項」）：七大類最新一期的年增率一類一列，點開看那一類的各分項（往下一層縮排）。
-// 伺服器只給最新一期（81 項的完整歷史約 2.8 MB 留在伺服器）
-const props = defineProps<{ items: NonNullable<MacroPageData['cpiItems']> }>()
+// 伺服器只給最新一期（81 項的完整歷史約 2.8 MB 留在伺服器）。tenYear（2026-12-28，子網站設計文件）：同一份清單，數字換成比十年前同一個月漲了多少
+const props = defineProps<{ items: NonNullable<MacroPageData['cpiItems']>; tenYear?: boolean }>()
 
+const id = useId()
 const pct = (value: number | null) => (value === null ? '－' : minusSign(`${value.toFixed(2)}%`))
+const valueOf = (item: (typeof props.items)[number]) => pct(props.tenYear ? item.tenYearChangePct : item.yoyChangePct)
 // 七大類，各自帶著它底下的分項（照主計總處的順序，下一個七大類之前的都是它的）
 const groups = computed(() => {
   const list: { item: (typeof props.items)[number]; children: typeof props.items }[] = []
@@ -18,6 +20,7 @@ const groups = computed(() => {
 const month = computed(() => props.items.find(item => item.depth === 0)?.yearMonth ?? null)
 // 年增率最高與最低的大類
 const answer = computed(() => {
+  if (props.tenYear) return cpiTenYearAnswer(props.items)
   const ranked = groups.value.map(group => group.item).filter(item => item.yoyChangePct !== null).sort((a, b) => b.yoyChangePct! - a.yoyChangePct!)
   if (!ranked.length) return ''
   const top = ranked[0]!
@@ -27,19 +30,19 @@ const answer = computed(() => {
 </script>
 
 <template>
-  <section class="stock-page-section" aria-labelledby="macro-cpi-items-heading">
-    <h2 id="macro-cpi-items-heading" class="stock-page-section__title">哪一類的物價漲得多？</h2>
+  <section v-if="!tenYear || answer" class="stock-page-section" :aria-labelledby="id">
+    <h2 :id="id" class="stock-page-section__title">{{ tenYear ? '十年來，物價漲了多少？' : '哪一類的物價漲得多？' }}</h2>
     <p class="hub-answer">{{ answer }}</p>
     <div class="app-card macro-cpi-items">
       <details v-for="group in groups" :key="group.item.code" class="app-disclosure macro-cpi-items__group">
         <summary class="macro-cpi-items__summary">
           <span class="macro-cpi-items__name">{{ group.item.name }}</span>
-          <span class="macro-cpi-items__value">{{ pct(group.item.yoyChangePct) }}</span>
+          <span class="macro-cpi-items__value">{{ valueOf(group.item) }}</span>
         </summary>
         <ul class="macro-cpi-items__list">
           <li v-for="child in group.children" :key="child.code" class="macro-cpi-items__row" :style="{ paddingInlineStart: `calc(23px + ${(child.depth - 1) * 1.25}rem)` }">
             <span>{{ child.name }}</span>
-            <span class="macro-cpi-items__value">{{ pct(child.yoyChangePct) }}<template v-if="child.yearMonth && child.yearMonth !== group.item.yearMonth">（{{ child.yearMonth }}）</template></span>
+            <span class="macro-cpi-items__value">{{ valueOf(child) }}<template v-if="!tenYear && child.yearMonth && child.yearMonth !== group.item.yearMonth">（{{ child.yearMonth }}）</template></span>
           </li>
         </ul>
       </details>

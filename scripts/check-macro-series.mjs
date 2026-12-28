@@ -6,7 +6,7 @@ import { groupThousands } from '../shared/utils/number-format.ts'
 import { findMacroPage } from '../shared/utils/macro-pages.ts'
 
 Object.assign(globalThis, { groupThousands })
-const { macroSectionAnswer } = await import('../app/utils/macro-text.ts')
+const { cpiTenYearAnswer, macroSectionAnswer } = await import('../app/utils/macro-text.ts')
 
 // 重貼現率是當月底適用的那一個：月中調整的那個月算新利率；拆款利率沒有的月份是 null；畫到兩者較晚的那個月
 const months = policyRateMonths(
@@ -52,6 +52,11 @@ const coded = cpiTree([
   { itemCode: 'meat', itemName: '肉類', parentItemCode: 'food', parentItemName: '食物類', itemOrder: 3, entries: [entry('2026-10', 3.1)] }
 ])
 assert.deepEqual(coded.map(item => item.depth), [-1, 0, 1])
+// 比十年前（2026-12-28）：總指數，跟細項裡漲最多、跌最多的；都沒跌寫漲最少；上游還沒給時不寫
+const tenYears = (...changes) => cpiTree([['總指數', null], ['食物類', '總指數'], ['肉類', '食物類'], ['通訊設備', '總指數']].map(([itemName, parentItemName], order) => ({ itemName, parentItemName, itemOrder: order, tenYearChangePct: changes[order], entries: [entry('2026-11', 2)] })))
+assert.equal(cpiTenYearAnswer(tenYears(16.24, 23.15, 35.75, -33.61)), '2026-11 的物價比十年前高 16.24%。細項裡漲最多的是肉類（35.75%），跌最多的是通訊設備（−33.61%）。')
+assert.equal(cpiTenYearAnswer(tenYears(-1, 23.15, null, 4.2)), '2026-11 的物價比十年前低 1.00%。細項裡漲最多的是食物類（23.15%），漲最少的是通訊設備（4.20%）。')
+assert.equal(cpiTenYearAnswer(tree), '')
 
 // 外銷訂單的貨品別：跟總額同一個月，百萬美元換成億美元，金額大的在前；那個月還沒有的排最後
 const goods = exportGoods([
