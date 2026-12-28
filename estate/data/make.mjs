@@ -1,8 +1,8 @@
 // 原始檔（in/，不進版控：民宿營運報表是觀光署的整份報表，不放到公開的 repo）→ towns.json（地圖、卡片、試算）、dots.json（每一家登記的民宿）。
 // 用法：node estate/data/make.mjs。in/ 裡有：map.json（鄉鎮界線、人口、所得；裡面的買賣行情 h 混進預售，不用了）、homestays.json（觀光署民宿名冊，只留用到的欄位）、
 // occupancy-2025.txt（民宿營運報表 PDF 轉的文字）、homestay-zones.csv（民宿在哪種土地），還有房價與月租，都從實價登錄算，排掉預售約和社會住宅：
-// hm-2026-08.json、rents-2026-08.json 是數據核心中臺的端點 /housing/township-metrics、/housing/township-rents 原樣，2025-09～2026-08，租約不到 10 份的改看三年；
-// 2026-08/ 是政府資料後台照同一套規則算的：新竹市、嘉義市的五個區（來源只寫整個市，各區用門牌坐標分，沒有坐標的不在裡面），和透天依土地分的總價。
+// hm-2026-08.json、rents-2026-08.json 是數據核心中臺的端點 /housing/township-metrics、/housing/township-rents 原樣，2025-09～2026-08，租約不到 10 份的改看三年。
+// 新竹市、嘉義市的來源只寫整個市，各區是用門牌坐標分的，分不出區的只在全市那一列（townshipUnassignedCount）。換下一期：放新的兩份、改 PERIOD，check.mjs 會說頁面上哪些字要跟著改。
 import { readFileSync, writeFileSync } from 'node:fs'
 const IN = new URL('in/', import.meta.url), HERE = new URL('.', import.meta.url), text = f => readFileSync(new URL(f, IN), 'utf8').replace(/^\uFEFF/, '')
 // 不到 10 家、10 筆的只留筆數，不寫數字：這兩個 json 是公開的，一兩家民宿的收入就是那一家的收入。跟 src/ways.js 的 FEW 一樣
@@ -37,8 +37,9 @@ const map = JSON.parse(text('map.json'))
 const csv = f => text(f).trim().split(/\r?\n/).slice(1).map(l => l.split(','))
 const PERIOD = '2026-08', PING = 3.305785, KIND = { elevator_building: '電梯大樓', apartment: '公寓', townhouse: '透天' }, ROOM = { private_suite: '獨立套房', shared_suite: '分租套房', shared_room: '分租雅房' }, BED = { bedroom_2: '2房', bedroom_3: '3房', bedroom_4_over: '4房以上' }
 const wan = (v, p = 0) => +(v / 1e4).toFixed(p), alone = r => r === 'concentrated_samples' // 同一個門牌占三分之一以上，中位數只是那一棟的價錢：筆數寫 -1
-const deals = new Map(), rent = new Map(), ping = new Map() // 成交 [筆數, 每坪的第 25 百分位, 中位數, 第 75 百分位, 透天總價]，萬元；月租 [份數, 元, 看幾年]；每坪月租
-const core = f => { const d = JSON.parse(text(`${f}-${PERIOD}.json`)); if (d.yearMonth !== PERIOD) throw new Error(f + ' 的月份不對'); return d.townships.filter(t => t.townshipName && !['新竹市', '嘉義市'].includes(t.countyName)).map(t => [n(t.countyName + t.townshipName), t]) }
+const deals = new Map(), rent = new Map(), ping = new Map(), zone = new Map() // 成交 [筆數, 每坪的第 25 百分位, 中位數, 第 75 百分位, 透天總價]，萬元；月租 [份數, 元, 看幾年]；每坪月租；透天依土地 [筆數, 總價]
+const core = f => { const d = JSON.parse(text(`${f}-${PERIOD}.json`)); if (d.yearMonth !== PERIOD) throw new Error(f + ' 的月份不對'); return d.townships.filter(t => t.townshipName).map(t => [n(t.countyName + t.townshipName), t]) }
+for (const [key, t] of core('hm')) for (const z of t.townhouseZoningGroups) zone.set(key + { urban: '都市', non_urban: '非都市' }[z.zoningGroup], alone(z.medianTotalPriceNtdNullReason) ? [-1] : [z.totalPriceSampleCount, wan(z.medianTotalPriceNtd ?? 0)])
 for (const [key, t] of core('hm')) for (const b of t.buildingGroups) {
   const k = KIND[b.buildingGroup]; if (!k) continue
   const land = k === '透天', p = b.medianPricePerSqm, all = b.medianTotalPriceNtd
@@ -49,13 +50,6 @@ for (const [key, t] of core('rents')) for (const r of t.rents) {
   const k = ROOM[r.rentalType] ?? KIND[r.buildingGroup] + (r.bedroomGroup === 'total' ? '' : BED[r.bedroomGroup]), v = r.medianMonthlyRentNtd
   rent.set(key + k, [alone(r.medianMonthlyRentNtdNullReason) ? -1 : r.rentSampleCount, v ? Math.round(v) : 0, v ? r.rentWindowMonths / 12 : 3]) // 沒有月租的，份數是三年的
 }
-const mine = f => csv(`${PERIOD}/${f}.csv`)
-for (const r of mine('township-12m')) deals.set(n(r[1] + r[2]) + r[3], r[3] === '透天' ? [+r[9], +r[5], +r[6], +r[7], +r[8]] : [+r[4], +r[5], +r[6], +r[7], 0])
-for (const r of mine('rent-12m')) { rent.set(n(r[0] + r[1]) + r[2], [+r[8], +r[9], 1]); ping.set(n(r[0] + r[1]) + r[2], +r[10]) } // 不含社會住宅的那三欄
-for (const r of mine('rent-rooms-12m')) rent.set(n(r[0] + r[1]) + r[2] + r[3], [+r[4], +r[5], 1])
-for (const r of mine('rent-house-36m')) { const key = n(r[0] + r[1]) + '透天'; if (!(rent.get(key)?.[0] >= FEW)) { rent.set(key, [+r[2], +r[3], 3]); ping.delete(key) } }
-for (const [, c, t, type, q] of mine('rent-one-address')) { const key = n(c + t) + type + q; if (!rent.has(key)) throw new Error('對不到的格子：' + key); rent.set(key, [-1, 0, rent.get(key)[2]]) }
-const zone = new Map(mine('townhouse-zone-12m').map(r => [n(r[0] + r[1]) + r[2], [+r[3], +r[4]]]))
 const at = (m, t, k) => m.get(t.c + t.t + k) ?? 0
 const used = new Set(); for (const k of [...deals.keys(), ...zone.keys(), ...rent.keys()]) if (!map.towns.some(t => k.startsWith(t.c + t.t))) used.add(k)
 if (used.size) throw new Error('摘要對不到鄉鎮：' + [...used])
