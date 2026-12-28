@@ -353,7 +353,7 @@ console.log('訪客')
   check(await page.locator('.watchlist-section').count() === 1, '市值前 10 大是一段')
   check(await page.locator('.watchlist-columns').count() === 0 && await page.getByRole('button', { name: '編輯', exact: true }).count() === 0, '沒有欄位選單、沒有編輯')
   await page.getByRole('button', { name: '欄位設定' }).click()
-  await page.locator('#firebaseui-auth-container').waitFor({ state: 'attached', timeout: 10000 })
+  await page.locator('.login-dialog').waitFor({ timeout: 10000 })
   check(await page.getByRole('dialog', { name: '欄位設定' }).count() === 0, '欄位設定是登入')
   await ctx.close()
 }

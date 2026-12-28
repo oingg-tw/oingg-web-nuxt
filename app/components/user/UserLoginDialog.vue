@@ -1,104 +1,90 @@
 <script setup lang="ts">
-const { visible, reason, close } = useLoginDialog()
+import { Message } from '@element-plus/icons-vue'
+
+// 登入、註冊、重設密碼，全站一個（app.vue）。2026-12-28 起不用 FirebaseUI：它先用信箱查「這個人有沒有註冊過」再決定畫登入還是註冊，
+// Firebase 開著「信箱列舉保護」時一律查不到，既有會員全被帶去註冊、登不進來（正式站的專案本來就開著）。改成登入與註冊分開，由使用者自己選
+// firebase/auth 用到才載入：伺服器端不載它的 Node 版（同 UserEmailVerificationGate）
+const { visible, reason, open, close } = useLoginDialog()
 const { arm: armPostLoginLoader } = usePostLoginLoader()
-// firebaseui ships an `export =` .d.ts that doesn't line up with its ESM runtime export shape.
-// firebaseui's own AuthUI type, obtained where it is used rather than restated here. The hand-
-// written stub this replaces（`{ start; reset }`）was narrower than the real class, so assigning a
-// genuine AuthUI to it failed — a self-inflicted mismatch, since the only reason for a stub was
-// that firebaseui is imported dynamically. `typeof import(...)` gets the type without pulling the
-// module into the bundle.
-type FirebaseAuthUI = InstanceType<typeof import('firebaseui')['auth']['AuthUI']>
-
-let authUI: FirebaseAuthUI | null = null
+const auth = useFirebaseAuth()
 const route = useRoute()
+// Google 登入在 LINE 內建瀏覽器一定失敗（Google 擋嵌入式 WebView），那裡只留 LINE 與電子郵件
 const inLine = isLineInAppBrowser()
-// Google 登入在 LINE 內建瀏覽器一定失敗（Google 擋嵌入式 WebView），那裡只留 LINE 與電子郵件。
-// fullLabel 把按鈕換成中文（FirebaseUI 的 npm 版只有英文，表單裡面的字仍是英文）。
-// LINE 借 FirebaseUI 的按鈕清單排版，跟 Google 那顆同款（使用者 2026-10-18「比照 Sign in with Google」）；按下去由下面的
-// interceptLine 在捕獲階段攔下、改走我們自己的跳轉，Firebase 的 oidc.line 從來不會被呼叫（也沒有啟用）
-const providers = [
-  ...(inLine ? [] : [{ provider: 'google.com', fullLabel: '使用 Google 帳號登入' }]),
-  { provider: 'oidc.line', providerName: 'LINE', fullLabel: '使用 LINE 帳號登入', buttonColor: '#ffffff', iconUrl: '/images/line-icon.svg' },
-  { provider: 'password', fullLabel: '使用電子郵件登入' }
+
+type Mode = 'list' | 'signIn' | 'signUp' | 'reset'
+const TITLES: Record<Mode, string> = { list: '登入', signIn: '登入', signUp: '註冊', reset: '重設密碼' }
+const SUBMIT: Record<Exclude<Mode, 'list'>, string> = { signIn: '登入', signUp: '註冊', reset: '寄重設密碼的信' }
+const mode = ref<Mode>('list')
+const email = ref('')
+const password = ref('')
+const message = ref('')
+const resetSentTo = ref('')
+const busy = ref(false)
+
+function show(next: Mode) {
+  mode.value = next
+  password.value = ''
+  message.value = ''
+  resetSentTo.value = ''
+  void nextTick(() => document.getElementById(next === 'list' ? 'login-with-email' : email.value && next !== 'reset' ? 'login-password' : 'login-email')?.focus())
+}
+
+const ERROR_TEXT: [RegExp, string][] = [
+  // 關掉 Google 視窗是使用者自己決定的，不用說什麼
+  [/popup-closed|cancelled-popup|user-cancelled/, ''],
+  [/popup-blocked/, '瀏覽器擋住了 Google 的登入視窗，請允許彈出視窗後再按一次。'],
+  [/invalid-credential|invalid-login-credentials|wrong-password|user-not-found/, '電子郵件或密碼不對。當初用 Google 或 LINE 註冊的，請用原本的方式登入。'],
+  [/email-already-in-use/, '這個電子郵件已經註冊過，請改按「登入」。當初用 Google 註冊的，請用 Google 登入。'],
+  [/account-exists-with-different-credential/, '這個電子郵件已經用別的方式註冊過，請用原本的方式登入。'],
+  [/weak-password|password-does-not-meet/, '密碼太簡單，請換一個至少 6 個字元的密碼。'],
+  [/invalid-email|missing-email/, '電子郵件的格式不對，請再看一次。'],
+  [/too-many-requests/, '試了太多次，請過幾分鐘再試，或重設密碼。'],
+  [/user-disabled/, '這個帳號已經停用，請來信跟我們聯絡。'],
+  [/network-request-failed/, '連不上登入服務，請確認網路連線後再試一次。']
 ]
-// 第一次打開要先下載 FirebaseUI：下載完之前畫同樣大小的按鈕骨架，彈窗不會先矮再長高（2026-11-13，使用者：「希望可以維持彈窗的高度
-// 並呈現loader，不然看起來很像壞掉」）。載不到（斷線、部署後舊分頁要的檔案已經換掉）就說，不讓骨架一直轉
-const status = ref<'loading' | 'ready' | 'failed'>('loading')
-const reload = () => window.location.reload()
-// FirebaseUI 在自己的容器上寫 lang="en"（npm 版只有英文），換成中文的按鈕字也跟著被標成英文：螢幕閱讀器會用英文語音唸（WCAG 3.1.2），
-// 中文也改用英文環境的後備字型（字放大時跟骨架差 1px）。按鈕字補上 zh-Hant；從電子郵件表單按取消回來時它會重畫清單，所以每次變動都補
-const markLabels = () => document.querySelectorAll('#firebaseui-auth-container .firebaseui-idp-text-long:not([lang])').forEach(node => node.setAttribute('lang', 'zh-Hant'))
-let labelObserver: MutationObserver | null = null
 
-watch(visible, async open => {
-  if (!open) return
-  if (status.value === 'failed') status.value = 'loading'
-  await nextTick()
-
+async function run(action: () => Promise<boolean>) {
+  if (busy.value) return
+  busy.value = true
+  message.value = ''
   try {
-    // compat 跟 FirebaseUI 一起在打開時才載（loadFirebaseCompatAuth，2026-10-16）：FirebaseUI 只會用 compat API
-    const [{ auth: firebaseuiAuth }, compatAuth] = await Promise.all([
-      import('firebaseui'),
-      loadFirebaseCompatAuth(),
-      // The CSS import resolves to a type now, so the @ts-expect-error that used to sit here became
-      // an error of its own（TS2578）— removed rather than swapped for @ts-ignore, which would hide
-      // the next real problem too.
-      import('firebaseui/dist/firebaseui.css')
-    ])
-    authUI = firebaseuiAuth.AuthUI.getInstance() ?? new firebaseuiAuth.AuthUI(compatAuth)
-  } catch {
-    status.value = 'failed'
-    return
+    if (!await action()) return
+    armPostLoginLoader()
+    close()
+  } catch (error) {
+    const code = (error as { code?: string }).code ?? ''
+    message.value = ERROR_TEXT.find(([pattern]) => pattern.test(code))?.[1] ?? '沒有成功，請稍後再試一次。'
+  } finally {
+    busy.value = false
   }
-  // Non-null after the line above assigns it; the compiler loses that across the `??`.
-  authUI!.start('#firebaseui-auth-container', {
-    signInOptions: providers,
-    signInFlow: 'popup',
-    credentialHelper: 'none',
-    callbacks: {
-      // authResult's shape is the standard Firebase UserCredential (confirmed against
-      // firebaseui's own runtime source, not just its docs, since this file already has to
-      // work around firebaseui's .d.ts not lining up with its ESM shape) — hand-written
-      // minimal type here for the same reason authUI above gets one.
-      signInSuccessWithAuthResult: (authResult: {
-        user: { sendEmailVerification: () => Promise<void> }
-        additionalUserInfo?: { isNewUser?: boolean; providerId?: string | null }
-      }) => {
-        // Only a brand-new password sign-up needs a verification email — a Google sign-up
-        // is already emailVerified:true (Google verifies the address itself, sending one
-        // here would just be a confusing extra email), and an existing user signing back in
-        // (isNewUser false) already either verified or didn't; this moment shouldn't
-        // re-trigger either way. See UserEmailVerificationGate for what actually gates on
-        // the result of this.
-        if (authResult.additionalUserInfo?.isNewUser && authResult.additionalUserInfo?.providerId === 'password') {
-          authResult.user.sendEmailVerification()
-        }
-        armPostLoginLoader()
-        close()
-        return false
-      }
-    }
-  })
-  markLabels()
-  labelObserver ??= new MutationObserver(markLabels)
-  labelObserver.observe(document.getElementById('firebaseui-auth-container')!, { childList: true, subtree: true })
-  // start 同步畫出按鈕清單，同一個 task 換掉骨架，中間不會畫出空的一格
-  status.value = 'ready'
+}
+
+const signInWithGoogle = () => run(async () => {
+  const { GoogleAuthProvider, signInWithPopup } = await import('firebase/auth')
+  await signInWithPopup(auth, new GoogleAuthProvider())
+  return true
 })
 
-// 滑鼠點與鍵盤都要攔：FirebaseUI 對 Enter 是在 keypress 上自己處理（不經過 click），keydown 擋下（preventDefault）它就收不到
-function interceptLine(event: Event) {
-  if (event instanceof KeyboardEvent && event.key !== 'Enter' && event.key !== ' ') return
-  if (!(event.target as Element | null)?.closest('[data-provider-id="oidc.line"]')) return
-  event.preventDefault()
-  event.stopPropagation()
-  startLineLogin(route.fullPath)
-}
+const submit = () => run(async () => {
+  const { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword } = await import('firebase/auth')
+  const address = email.value.trim()
+  if (mode.value === 'reset') {
+    await sendPasswordResetEmail(auth, address)
+    resetSentTo.value = address
+    return false
+  }
+  if (mode.value === 'signIn') {
+    await signInWithEmailAndPassword(auth, address, password.value)
+    return true
+  }
+  const { user } = await createUserWithEmailAndPassword(auth, address, password.value)
+  // 寄不出去不算註冊失敗：驗證那一頁（UserEmailVerificationGate）有重新寄送
+  sendEmailVerification(user).catch(error => devWarn('login', 'verification email failed', error))
+  return true
+})
 
-function handleClose() {
-  close()
-  authUI?.reset()
-}
+// 登入失效後整頁重載回來的（useAuthedFetch），直接打開
+onMounted(() => { if (takeSignInAgain()) open() })
 </script>
 
 <template>
@@ -110,124 +96,121 @@ function handleClose() {
        Login only ever happens after a click, well after hydration, so deferring this to
        client-only is free. -->
   <ClientOnly>
-    <el-dialog v-model="visible" title="登入" width="min(360px, calc(100vw - 32px))" @close="handleClose">
-      <p v-if="reason" class="login-dialog__reason">{{ reason }}</p>
-      <p v-if="inLine" class="login-dialog__note">在 LINE 裡無法用 Google 登入，請用 LINE 或電子郵件。</p>
-      <div v-if="status !== 'ready'" role="status">
-        <template v-if="status === 'loading'">
-          <span class="visually-hidden">登入方式載入中</span>
-          <ul class="login-dialog__skeleton" aria-hidden="true">
-            <li v-for="option in providers" :key="option.provider" class="app-skeleton login-dialog__skeleton-button">{{ option.fullLabel }}</li>
-          </ul>
+    <el-dialog v-model="visible" class="login-dialog" :title="TITLES[mode]" width="min(360px, calc(100vw - 32px))" @closed="show('list')">
+      <template v-if="mode === 'list'">
+        <p v-if="reason" class="login-dialog__text">{{ reason }}</p>
+        <p v-if="inLine" class="login-dialog__text">在 LINE 裡無法用 Google 登入，請用 LINE 或電子郵件。</p>
+        <ul class="login-dialog__providers">
+          <li v-if="!inLine">
+            <el-button :disabled="busy" @click="signInWithGoogle"><img src="/images/google-icon.svg" alt="" class="login-dialog__icon">使用 Google 帳號登入</el-button>
+          </li>
+          <!-- LINE 登入是一般的網頁跳轉（app/utils/line-login.ts），不經過 Firebase 的登入方式 -->
+          <li>
+            <el-button :disabled="busy" @click="startLineLogin(route.fullPath)"><img src="/images/line-icon.svg" alt="" class="login-dialog__icon">使用 LINE 帳號登入</el-button>
+          </li>
+          <li>
+            <el-button id="login-with-email" :disabled="busy" @click="show('signIn')"><el-icon class="login-dialog__icon" size="1.25rem"><Message /></el-icon>使用電子郵件登入</el-button>
+          </li>
+        </ul>
+        <p v-if="message" class="login-dialog__text login-dialog__error" role="alert">{{ message }}</p>
+      </template>
+
+      <template v-else-if="resetSentTo">
+        <p class="login-dialog__text" role="status">如果 {{ resetSentTo }} 註冊過，重設密碼的信已經寄出，請點信裡的連結換新密碼。沒收到的話，看看垃圾郵件匣。</p>
+        <el-button type="primary" class="login-dialog__submit" @click="show('signIn')">回到登入</el-button>
+      </template>
+
+      <form v-else class="login-dialog__form" @submit.prevent="submit">
+        <label for="login-email">電子郵件</label>
+        <el-input id="login-email" v-model="email" name="email" type="email" autocomplete="username" maxlength="254" required placeholder="name@example.com" />
+        <template v-if="mode !== 'reset'">
+          <label for="login-password">密碼</label>
+          <el-input
+            id="login-password" :key="mode" v-model="password" name="password" type="password" show-password required
+            :autocomplete="mode === 'signUp' ? 'new-password' : 'current-password'"
+            :minlength="mode === 'signUp' ? 6 : undefined"
+            :placeholder="mode === 'signUp' ? '至少 6 個字元' : '輸入密碼'"
+          />
         </template>
-        <template v-else>
-          <p class="login-dialog__failed">登入方式沒有載入，請確認網路連線後重新整理頁面。</p>
-          <el-button type="primary" @click="reload">重新整理</el-button>
-        </template>
-      </div>
-      <!-- 捕獲階段攔 LINE 那顆（見 signInOptions 的註解）：LINE 登入是一般的網頁跳轉（app/utils/line-login.ts），不經過 FirebaseUI -->
-      <div id="firebaseui-auth-container" @click.capture="interceptLine" @keydown.capture="interceptLine" />
-      <!-- 登入與註冊是同一個對話框，第一次登入就會建立帳號（2026-12-22，使用者：「註冊畫面加上」）。另開新視窗，填到一半的電子郵件表單才不會不見；
-           FirebaseUI 自己的 tosUrl／privacyPolicyUrl 只有英文，不用 -->
-      <p class="login-dialog__consent">
-        第一次登入就會註冊帳號；註冊即表示你同意<a href="/terms" target="_blank" rel="noopener" class="hub-inline-link">使用條款<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden">（另開新視窗）</span></a>、<a href="/privacy" target="_blank" rel="noopener" class="hub-inline-link">隱私權政策<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden">（另開新視窗）</span></a>與<a href="/disclaimer" target="_blank" rel="noopener" class="hub-inline-link">免責聲明<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden">（另開新視窗）</span></a>。
+        <p v-if="message" class="login-dialog__text login-dialog__error" role="alert">{{ message }}</p>
+        <el-button type="primary" native-type="submit" class="login-dialog__submit" :loading="busy">{{ SUBMIT[mode as Exclude<Mode, 'list'>] }}</el-button>
+        <div class="login-dialog__links">
+          <el-button v-if="mode === 'signIn'" text type="primary" @click="show('signUp')">註冊新帳號</el-button>
+          <el-button v-else text type="primary" @click="show('signIn')">{{ mode === 'signUp' ? '已經有帳號，登入' : '回到登入' }}</el-button>
+          <el-button v-if="mode === 'signIn'" text type="primary" @click="show('reset')">忘記密碼</el-button>
+          <el-button text type="primary" @click="show('list')">其他登入方式</el-button>
+        </div>
+      </form>
+
+      <!-- 用 Google、LINE 第一次登入就會建立帳號，所以清單與註冊表單都寫（2026-12-22，使用者：「註冊畫面加上」）。另開新視窗，填到一半的表單才不會不見 -->
+      <p v-if="mode === 'list' || mode === 'signUp'" class="login-dialog__text login-dialog__consent">
+        {{ mode === 'list' ? '第一次登入就會註冊帳號；' : '' }}註冊即表示你同意<a href="/terms" target="_blank" rel="noopener" class="hub-inline-link">使用條款<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden">（另開新視窗）</span></a>、<a href="/privacy" target="_blank" rel="noopener" class="hub-inline-link">隱私權政策<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden">（另開新視窗）</span></a>與<a href="/disclaimer" target="_blank" rel="noopener" class="hub-inline-link">免責聲明<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden">（另開新視窗）</span></a>。
       </p>
     </el-dialog>
   </ClientOnly>
 </template>
 
 <style scoped>
-.login-dialog__note {
-  margin: 0 0 8px;
-  text-align: center;
-}
-
-.login-dialog__reason {
+.login-dialog__text {
   margin: 0 0 12px;
   line-height: 1.7;
 }
 
-/* 上邊距跟按鈕清單、骨架自己的 16px 重疊成一個；電子郵件表單沒有邊距，靠這一個隔開 */
-.login-dialog__consent {
-  margin: 16px 0 0;
-  line-height: 1.7;
+.login-dialog__error {
+  color: var(--el-color-danger);
 }
 
-/* FirebaseUI 還在下載時的按鈕骨架，跟它的按鈕清單一樣大：清單上下 16px、置中照最長那顆字的寬；每顆 min-height 40px、padding 8px 16px
-  （左邊再空出 18px 圖示與 16px 間距）、字是同一組字型 1rem 行高 normal（字放大時按鈕跟著長高）、間距 15px；觸控裝置被全站的 44px
-   下限撐高（element-plus.css）。字設透明，只拿來撐出同樣的大小 */
-.login-dialog__skeleton {
+/* 三顆一樣寬、照最長的那顆字（使用者 2026-10-20：放寬成整個彈窗寬「文字後面的留白過多」），圖示對齊左邊 */
+.login-dialog__providers {
+  display: grid;
+  gap: 12px;
   width: max-content;
   max-width: 100%;
-  margin: 16px auto;
+  margin: 8px auto 16px;
   padding: 0;
   list-style: none;
 }
 
-.login-dialog__skeleton-button {
-  box-sizing: border-box;
-  min-height: 40px;
-  padding: 8px 16px 8px 50px;
-  font-family: Roboto, Helvetica, Arial, sans-serif;
-  font-size: 1rem;
-  font-weight: 500;
-  line-height: normal;
-  color: transparent;
+.login-dialog__providers .el-button {
+  justify-content: flex-start;
+  width: 100%;
 }
 
-.login-dialog__skeleton-button + .login-dialog__skeleton-button {
-  margin-top: 15px;
+.login-dialog__icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-right: 12px;
 }
 
-@media (pointer: coarse) {
-  .login-dialog__skeleton-button {
-    min-height: 44px;
-  }
+.login-dialog__form {
+  display: grid;
+  gap: 8px;
 }
 
-.login-dialog__failed {
-  margin: 16px 0 12px;
-  line-height: 1.7;
+.login-dialog__form > .el-input {
+  margin-bottom: 8px;
 }
 
-/* LINE 那顆跟 Google 同款：白底、灰字（FirebaseUI 自訂按鈕預設白字，白底上看不到）。#757575 對白底 4.6:1 */
-:deep([data-provider-id="oidc.line"] .firebaseui-idp-text) {
-  color: #757575;
+.login-dialog__form .login-dialog__error {
+  margin: 0;
 }
 
-/* 2026-10-20 axe（登入對話框成了分享頁「加到我的觀察清單」的註冊入口）：FirebaseUI 的按鈕字是 14px（全站下限 16px），
-   「使用電子郵件登入」白字壓在 #db4437 上只有 4.29:1。底色同色相調深到 #c5372c，白字 5.3:1；FirebaseUI 的 CSS 在打開時才載、
-   排在後面，hover 那條同特異性會贏，所以加 !important */
-:deep(.firebaseui-idp-text) {
-  font-size: 1rem;
+.login-dialog__submit {
+  width: 100%;
 }
 
-/* 三顆按鈕一樣寬，寬度跟著最長的那顆字（使用者 2026-10-20：「Google 登入折行了」；放寬成整個彈窗寬之後又「文字後面的留白
-   過多」）。FirebaseUI 把按鈕鎖在 220px，字放到 16px 之後「使用 Google 帳號登入」差幾 px 放不下。不寫死寬度：Mac、Windows
-   的字寬不一樣。清單照內容寬、置中，按鈕撐滿清單。外面那層左右各 24px 拿掉：320 寬的手機只剩 208px，又折行、比骨架高 */
-:deep(.firebaseui-id-page-provider-sign-in .firebaseui-card-content) {
-  padding: 0;
+.login-dialog__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
 }
 
-:deep(.firebaseui-idp-list) {
-  width: max-content;
-  max-width: 100%;
-  margin-left: auto;
-  margin-right: auto;
+.login-dialog__links .el-button {
+  margin: 0;
+  padding-inline: 0;
 }
 
-:deep(.firebaseui-idp-button) {
-  max-width: none;
-}
-
-:deep(.firebaseui-idp-password),
-:deep(.firebaseui-idp-password:hover) {
-  background-color: #c5372c !important;
-}
-
-/* Windows 高對比把按鈕的紅底換掉，白色的信封在淺色配色下就看不見：底留在圖示自己身上（平常跟按鈕同色，看不出來） */
-:deep(.firebaseui-idp-password .firebaseui-idp-icon) {
-  forced-color-adjust: none;
-  background-color: #c5372c;
+.login-dialog__consent {
+  margin: 12px 0 0;
 }
 </style>

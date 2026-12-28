@@ -38,7 +38,7 @@ for (const width of [320, 375]) {
   await page.keyboard.press('Escape')
   await page.locator('.summary-qr').waitFor({ state: 'hidden', timeout: 5000 })
   await page.getByRole('button', { name: '加入最愛', exact: true }).click()
-  check(await page.locator('#firebaseui-auth-container').waitFor({ timeout: 30000 }).then(() => true, () => false), `${width} 寬 訪客按星號是登入`)
+  check(await page.locator('.login-dialog').waitFor({ timeout: 30000 }).then(() => true, () => false), `${width} 寬 訪客按星號是登入`)
   await page.context().close()
 }
 

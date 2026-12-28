@@ -8,7 +8,7 @@ useSeoMeta({
 })
 
 const REVIEWED = '2026-10-08'
-const UPDATED = '2026-12-22'
+const UPDATED = '2026-12-28'
 const FEEDBACK_EMAIL = 'ian.chu@oingg.com'
 </script>
 
@@ -29,7 +29,6 @@ const FEEDBACK_EMAIL = 'ian.chu@oingg.com'
     <section class="app-document__section" aria-labelledby="a11y-limits">
       <h2 id="a11y-limits" class="app-page__h2">已知限制</h2>
       <ul>
-        <li>登入視窗由第三方提供，有些地方我們無法調整。登入時遇到困難，請來信告訴我們。</li>
         <li>手機上，部分文字連結和股東月曆的日期格比按鈕小，不好點的時候可以放大畫面。按鈕與輸入框在觸控裝置上都夠大。</li>
         <li>螢幕閱讀器會念出圖表的名稱，不會念出走勢。主要數字寫在同一頁的文字或表格裡，表格列的年數可能比圖表短。</li>
       </ul>

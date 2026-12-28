@@ -2,7 +2,7 @@
 
 This is the full statement, for the AA mark application and for anyone who wants to check the claim. The page `/accessibility` carries a shorter version for readers since 2026-12-15 (the user's「無障礙聲名保留給用戶看的內容就好，程式技術細節不需要揭露」): the technologies relied upon, the check scripts and the manual checklist are written only here. The standards, the limitations and the dates must match the page.
 
-**Statement date:** 2026-12-22
+**Statement date:** 2026-12-28
 **Last review:** 2026-10-08 (the date of the evidence in `docs/a11y/evidence/`)
 
 ## Standards
@@ -16,7 +16,7 @@ This is the full statement, for the AA mark application and for anyone who wants
 
 The whole site, public and signed-in: the landing page, 股東月曆 (shareholder calendar), the 普通股／特別股／ETF screeners and the 選股策略 (screening strategies) page, REITs 總覽 (the REIT list), every 個股 page family, the individual 特別股, ETF and REIT pages, 排行 (rankings), 集團股 (business groups), the market pages such as 注意與處置股票 (attention and disposition stocks), 新手專區 (lessons for beginners), 總經特區 (macro zone), the blog and 外觀設定 (appearance), and the signed-in 今日摘要 (daily digest), 持股管理 (holdings), 觀察清單 (watchlist) and 帳號 (account) pages. 產業索引 (industry index) and the sector pages are hidden since 2026-12-06 and are not part of the scope until they return.
 
-**Third-party content:** the sign-in dialog is rendered by FirebaseUI. Its markup is Firebase's; the site overrides its colours where contrast required it and lists anything it cannot change under *Known limitations*.
+**Third-party content:** none in the site's own pages. The sign-in dialog has been the site's own since 2026-12-28 (FirebaseUI rendered it before); signing in with Google or LINE opens that company's page.
 
 ## Technologies relied upon
 
@@ -34,7 +34,6 @@ Following the Taiwan convention: **Alt+U** top area (home), **Alt+C** main conte
 
 ## Known limitations
 
-- **Sign-in dialog (FirebaseUI):** the widget's own markup is third-party. Colours that failed contrast have been overridden; anything found later is listed here with a date.
 - **Touch targets between 24 px and 44 px:** a few text links in the header and footer, and the day cells of the shareholder calendar on a 375 px screen, measure 24–43 px. They meet WCAG 2.2 Level AA (2.5.8, 24 px) but not the AAA 44 px target (2.5.5). All form controls and buttons are at least 44 px on touch devices.
 - **Charts:** a chart is described by its accessible name and by the text or table beside it, not by a narrated summary; a table may cover fewer years than its chart.
 

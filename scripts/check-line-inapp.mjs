@@ -55,13 +55,13 @@ try {
   await page.addStyleTag({ content: '#nuxt-devtools-container{display:none!important}' })
   await page.getByRole('button', { name: '選單' }).click()
   await page.locator('.user-menu-button__login:visible').click({ timeout: 30000 })
-  const ui = page.locator('#firebaseui-auth-container')
-  await ui.locator('[data-provider-id="oidc.line"]').waitFor({ timeout: 30000 })
-  check(await ui.locator('[data-provider-id="google.com"]').count() === 0, '登入框沒有 Google（Google 擋 LINE 這種嵌入式瀏覽器）')
+  const ui = page.locator('.login-dialog')
+  await ui.getByRole('button', { name: '使用 LINE 帳號登入' }).waitFor({ timeout: 30000 })
+  check(await ui.getByRole('button', { name: '使用 Google 帳號登入' }).count() === 0, '登入框沒有 Google（Google 擋 LINE 這種嵌入式瀏覽器）')
   check(await page.getByText('在 LINE 裡無法用 Google 登入，請用 LINE 或電子郵件。').count() === 1, '寫出在 LINE 裡改用 LINE 或電子郵件')
-  check(await ui.locator('.firebaseui-idp-password').count() === 1, '有電子郵件')
+  check(await ui.getByRole('button', { name: '使用電子郵件登入' }).count() === 1, '有電子郵件')
 
-  await ui.locator('[data-provider-id="oidc.line"]').click()
+  await ui.getByRole('button', { name: '使用 LINE 帳號登入' }).click()
   await page.locator('.line-login-page__title').waitFor({ timeout: 30000 }).catch(() => {})
   const sent = authorize[0]
   check(sent && `${sent.origin}${sent.pathname}` === 'https://access.line.me/oauth2/v2.1/authorize', `按 LINE 跳到 LINE 的授權網址（沒有 crypto.randomUUID 也一樣）${sent ? '' : `；沒有跳轉${errors.length ? `，頁面丟錯：${errors.join('；')}` : ''}`}`)

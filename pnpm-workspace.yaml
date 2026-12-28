@@ -8,8 +8,8 @@ allowBuilds:
   protobufjs: true
 
 # 安全性修補（2026-10-13，Dependabot 警示；使用者核准用 overrides）。上層套件把版本鎖住、Dependabot 自己升不動的才放這裡：
-# - undici／@grpc/grpc-js：firebase 10 帶進來（undici 鎖 6.19.7）。firebaseui 6 只支援 firebase 9／10，所以不升 firebase 大版本，
-#   改鎖修補版。上層升到不再需要時刪掉。2026-10-27 undici 再拉到 6.29.1（兩筆 DoS 警示）
+# - undici／@grpc/grpc-js：firebase 10 帶進來（undici 鎖 6.19.7），改鎖修補版。原本不升 firebase 大版本是因為 firebaseui 6 只支援 9／10，它 2026-12-28 拿掉了。
+#   上層升到不再需要時刪掉。2026-10-27 undici 再拉到 6.29.1（兩筆 DoS 警示）
 # - source-map-js：建置工具群鎖在 1.2.1。
 # - minimatch（GHSA-g3hv-75wg-m249，2026-11-27）：nitropack → archiver 8 → readdir-glob 3 鎖在 ^10.2.2，修補版從 11.0.1 起。這條路只有 Nitro 的
 #   azure preset 壓 zip 時會走，我們的建置（cloudflare_module）不走；樹裡本來就有 glob 14 帶的 11.x，所以只是併成那一份。readdir-glob 改依賴 11 時刪掉

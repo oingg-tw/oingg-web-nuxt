@@ -91,7 +91,7 @@ try {
   await page.evaluate(() => window.useNuxtApp().$firebaseAuth.signOut()); await page.waitForTimeout(1000)
   await ready('/calendar')
   await page.locator('button[title="登入"]:visible').first().click()
-  await page.locator('#firebaseui-auth-container [data-provider-id="oidc.line"]').click({ timeout: 30000 })
+  await page.locator('.login-dialog').getByRole('button', { name: '使用 LINE 帳號登入' }).click({ timeout: 30000 })
   say('用 LINE 登入中——LINE 若再要求登入或同意，請在視窗裡完成。')
   await signedIn()
   await page.waitForURL(url => !url.pathname.startsWith('/auth/'), { timeout: WAIT_FOR_PERSON })

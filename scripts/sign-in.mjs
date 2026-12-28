@@ -1,14 +1,13 @@
 // 要登入的檢查腳本共用。帳密是 .env 的 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD，所以腳本用 node --env-file=.env 跑。
 // check-login.mjs 驗的就是登入本身，自己走一遍，不用這裡。
 
-// 登入框已經開著（FirebaseUI）：用電子郵件登入，等到登入完成
-export async function signInWithEmail(page) {
-  const ui = page.locator('#firebaseui-auth-container')
-  await ui.locator('.firebaseui-idp-password').click({ timeout: 30000 })
-  await ui.locator('input[name="email"]').fill(process.env.A11Y_TEST_EMAIL)
-  await ui.locator('.firebaseui-id-submit').click()
-  await ui.locator('input[name="password"]').fill(process.env.A11Y_TEST_PASSWORD)
-  await ui.locator('.firebaseui-id-submit').click()
+// 登入框已經開著：用電子郵件登入，等到登入完成
+export async function signInWithEmail(page, email = process.env.A11Y_TEST_EMAIL, password = process.env.A11Y_TEST_PASSWORD) {
+  const dialog = page.locator('.login-dialog')
+  await dialog.getByRole('button', { name: '使用電子郵件登入' }).click({ timeout: 30000 })
+  await dialog.locator('input[name="email"]').fill(email)
+  await dialog.locator('input[name="password"]').fill(password)
+  await dialog.getByRole('button', { name: '登入', exact: true }).click()
   // attached 不是 visible：手機上頭像連結收在功能選單裡，平常不顯示
   await page.locator('.user-menu-button__trigger').first().waitFor({ state: 'attached', timeout: 60000 })
   await page.locator('.post-login-loader').waitFor({ state: 'hidden', timeout: 60000 }).catch(() => {})

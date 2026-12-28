@@ -427,8 +427,7 @@ html .el-radio-button__inner {
     border: 1px solid CanvasText !important;
   }
 
-  .el-slider__runway,
-  .firebaseui-idp-button:not(:focus-visible) {
+  .el-slider__runway {
     outline: 1px solid CanvasText !important;
   }
 

@@ -28,10 +28,10 @@
 | 1.3.2 有意義的順序 | A | 人工：停用樣式表，確認閱讀順序是 頁首 → 內容 → 頁尾；375 的底部頁面清單在 DOM 末尾 | 待人工確認 | /、/stock/2330、/holdings | 程序：DevTools 停用 CSS，從上讀到下；兩份 DOM（桌機 rail／手機底部清單）同時在 HTML 裡，確認順序仍合理 |
 | 1.3.3 感官特性 | A | 人工：指示不只靠形狀、位置或顏色 | 符合 | /stock/2330（徽章）、/screener | 徽章 met／unmet／unknown 用形狀＋文字（2026-09-14）；漲跌 ▲▼＋數字 |
 | 1.3.4 方向 | AA | axe css-orientation-lock | 符合 | 全部 | evidence |
-| 1.3.5 識別輸入目的 | AA | axe autocomplete-valid；人工：登入表單的 email 欄位 | 符合（訪客頁）；登入表單待登入輪 | /holdings（表單）、登入對話框 | evidence；FirebaseUI 的 email 輸入框 autocomplete 由它決定 |
+| 1.3.5 識別輸入目的 | AA | axe autocomplete-valid；人工：登入表單的 email 欄位 | 符合（訪客頁）；登入表單待登入輪 | /holdings（表單）、登入對話框 | evidence；登入表單 autocomplete 是 username／current-password／new-password（2026-12-28 起是自己的表單） |
 | 1.4.1 顏色運用 | A | axe link-in-text-block；人工：漲跌色配符號、徽章用形狀、圖表線型＋符號各不相同 | 符合 | /stock/2330/dupont（四線）、/calendar | evidence；杜邦四條線（線型, 符號）配對（2026-09-22） |
 | 1.4.2 音訊控制 | A | — | 不適用 | — | 無自動播放音訊 |
-| 1.4.3 對比（最低） | AA | axe color-contrast（淺／深 × GOLD）；其他六色的對比數字記在 theme.css 各主色區塊的註解（2026-09-19 量測） | 符合 | 全部；/design | evidence；七個主色 2026-09-19 調到對頁面 4.5:1、警告色 2026-10-08（C3）、深色實心按鈕近黑字、FirebaseUI email 按鈕 #c0392b 5.4:1 |
+| 1.4.3 對比（最低） | AA | axe color-contrast（淺／深 × GOLD）；其他六色的對比數字記在 theme.css 各主色區塊的註解（2026-09-19 量測） | 符合 | 全部；/design | evidence；七個主色 2026-09-19 調到對頁面 4.5:1、警告色 2026-10-08（C3）、深色實心按鈕近黑字 |
 | 1.4.4 調整文字大小 | AA | 腳本：A11Y_PAGES_TEXT_SCALE=120；人工：瀏覽器 200% 縮放 | 120% 符合；200% 待人工確認 | /holdings、/screener、/stock/2330 | 程序：Chrome 200%，確認無截斷、無橫向捲動、對話框可用（2026-09-16 修過 skip-link 與 el-select 的 200% 截斷） |
 | 1.4.5 文字圖像 | AA | 人工 | 符合 | / | logo 以外無文字圖像；logo 有文字替代（aria-label 回首頁＋站名文字） |
 | 1.4.10 重排 | AA | 腳本：A11Y_PAGES_WIDTHS=320 無橫向溢出；人工：對話框在 320px | 320 符合；對話框待人工確認 | 全部公開頁 | evidence（320 那一份）；程序：320px 開 新增條件／記一筆交易／登入 對話框，內容不被截斷 |
@@ -65,12 +65,12 @@
 | 3.2.3 一致的導覽 | AA | 人工 | 符合 | 全部 | 頁首／頁尾／底部導覽每頁同序（layouts/default.vue、SharedFooter） |
 | 3.2.4 一致的識別 | AA | 人工 | 符合 | 全部 | 釘選／移除／關閉 同名同圖示 |
 | 3.2.6 一致的協助 | A | 人工 | 符合 | 全部 | 聯絡信箱在每頁頁尾同位置；/accessibility 從頁尾可達 |
-| 3.3.1 錯誤識別 | A | 人工：交易表單錯誤以文字顯示（el-form-item__error）、FirebaseUI 錯誤訊息 | 待登入輪 | /holdings、登入對話框 | 程序：送出空表單／錯誤日期，確認錯誤文字與欄位相鄰且被朗讀 |
+| 3.3.1 錯誤識別 | A | 人工：交易表單錯誤以文字顯示（el-form-item__error）、登入表單的錯誤訊息（role="alert"） | 待登入輪 | /holdings、登入對話框 | 程序：送出空表單／錯誤日期，確認錯誤文字與欄位相鄰且被朗讀 |
 | 3.3.2 標籤或說明 | A | axe label／select-name；人工：aria-describedby 的提示 | 符合（訪客頁）；表單待登入輪 | /holdings、/watchlist | v-describedby（C8b，2026-10-08） |
 | 3.3.3 錯誤建議 | AA | 人工：交易表單的錯誤文字含修正建議 | 待登入輪 | /holdings | — |
 | 3.3.4 錯誤預防（法律、財務、資料） | AA | 人工：刪除交易有復原提示、匯入前有預覽 | 待登入輪 | /holdings | 刪除 Undo toast 已實作（useHoldings）；程序：刪一筆 → 按復原 → 回來 |
 | 3.3.7 重複輸入 | A | 人工 | 符合 | /holdings | 無重複要求輸入同一資訊 |
-| 3.3.8 無障礙驗證（最低） | AA | 人工：登入無認知測驗、允許貼上密碼、有 Google 登入替代 | 待登入輪 | 登入對話框 | FirebaseUI email／password＋Google |
+| 3.3.8 無障礙驗證（最低） | AA | 人工：登入無認知測驗、允許貼上密碼、有 Google 登入替代 | 待登入輪 | 登入對話框 | email／password＋Google＋LINE |
 | 4.1.1 剖析 | — | — | 不適用 | — | WCAG 2.2 已移除此準則 |
 | 4.1.2 名稱、角色、值 | A | axe button-name／aria-*／nested-interactive／role-img-alt／aria-valid-attr-value | 符合 | 全部 | evidence；el-autocomplete 的 aria-activedescendant 修正（useAutocompleteActiveDescendantFix） |
 | 4.1.3 狀態訊息 | AA | 人工：role="status"（搜尋符合數、載入更多、刪除提示、符合組數）會被朗讀 | 符合（實作）；朗讀待 NVDA 確認 | /stock/2330/metrics、/industries、/guru-indicators、/screener | C5／C6b／C7／C8b（2026-10-08）；程序：NVDA＋Chrome，輸入搜尋字，聽到「N 項符合」 |

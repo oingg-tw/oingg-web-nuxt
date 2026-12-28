@@ -17,6 +17,7 @@
 //   node --env-file=.env scripts/check-line-link-e2e.mjs（Firebase 的 web API key 從 .env 讀，不印出來）
 // 跑完把模擬的業務中台關掉、網站照平常重開（業務中台在正式設定或 Cloud Run 上看到 LINE_LOGIN_STUB=1 會拒絕啟動）。
 import { chromium } from 'playwright'
+import { signInWithEmail as fillEmailSignIn } from './sign-in.mjs'
 const base = 'http://localhost:3000'
 const apiKey = process.env.NUXT_PUBLIC_FIREBASE_API_KEY
 if (!apiKey) throw new Error('要用 node --env-file=.env 執行（讀 Firebase 的 web API key）')
@@ -65,17 +66,14 @@ const api = (page, path, init = {}) => page.evaluate(async ({ path, init }) => {
 
 async function signInWithEmail(page, { email, password }) {
   await page.locator('button[title="登入"]:visible').first().click()
-  const ui = page.locator('#firebaseui-auth-container')
-  await ui.locator('.firebaseui-idp-password').click({ timeout: 30000 })
-  await ui.locator('input[name="email"]').fill(email); await ui.locator('.firebaseui-id-submit').click()
-  await ui.locator('input[name="password"]').fill(password); await ui.locator('.firebaseui-id-submit').click()
+  await fillEmailSignIn(page, email, password)
   await waitSignedIn(page)
   await page.waitForTimeout(1500)
 }
 async function signInWithLine(page, sub) {
   line.sub = sub
   await page.locator('button[title="登入"]:visible').first().click()
-  await page.locator('#firebaseui-auth-container [data-provider-id="oidc.line"]').click({ timeout: 30000 })
+  await page.locator('.login-dialog').getByRole('button', { name: '使用 LINE 帳號登入' }).click({ timeout: 30000 })
   await page.waitForURL(/\/auth\/line/, { timeout: 30000 })
   await waitSignedIn(page)
   await page.waitForURL(url => !url.pathname.startsWith('/auth/'), { timeout: 30000 })
