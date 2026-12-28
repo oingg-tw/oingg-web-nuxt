@@ -4,6 +4,7 @@
 # 用法：python estate/data/make-walk.py <taiwan.osm.pbf> <make-poi.mjs 的原始檔資料夾>（要 osmium、numpy、scipy）。社區、設施、登記的民宿、景點換了就重跑，大約 5 分鐘
 import csv, json, math, re, sys, time
 from array import array
+from collections import Counter
 from pathlib import Path
 import numpy as np, osmium
 from scipy.sparse import csr_matrix
@@ -27,7 +28,7 @@ def walkable(t):
     if t.get('highway') == 'trunk': return t.get('sidewalk') in ('both', 'left', 'right', 'yes')
     return t.get('highway') in ROAD and t.get('access') not in ('no', 'private') and t.get('motorroad') != 'yes'
 def streets(pbf):
-    ref, lon, lat, way, gate, name, i = array('q'), array('d'), array('d'), array('i'), [], [''], 0
+    ref, lon, lat, way, gate, track, name, i = array('q'), array('d'), array('d'), array('i'), [], [], [''], 0
     for o in osmium.FileProcessor(pbf, osmium.osm.NODE | osmium.osm.WAY).with_locations():
         if o.is_node():
             if o.tags.get('railway') == 'subway_entrance': gate.append((o.lon, o.lat))
@@ -35,8 +36,10 @@ def streets(pbf):
             i += 1; name.append(tidy(o.tags.get('name', '')))
             for n in o.nodes:
                 if n.location.valid(): ref.append(n.ref); lon.append(n.location.lon); lat.append(n.location.lat); way.append(i)
+        elif o.tags.get('railway') in ('rail', 'narrow_gauge') and o.tags.get('bridge', 'no') == 'no' and o.tags.get('tunnel', 'no') == 'no':  # 高架、地下的走得過去
+            l = [(n.location.lon, n.location.lat) for n in o.nodes if n.location.valid()]; track += [(*u, *v) for u, v in zip(l, l[1:])]
     flat = lambda lon, lat: np.column_stack([(np.array(lon) - 119.3) * K * COS, (25.4 - np.array(lat)) * K])
-    return np.array(ref), flat(lon, lat), np.array(way), flat(*zip(*gate)), name
+    track = np.array(track); return np.array(ref), flat(lon, lat), np.array(way), flat(*zip(*gate)), np.stack([flat(*track[:, :2].T), flat(*track[:, 2:].T)], 1), name
 # 門牌 → 那條路的名字，跟開放街圖的路名比：「板橋區大觀路二段37巷98號」→「大觀路二段37巷」
 NUM = dict(zip('1234567890', '一二三四五六七八九十'))
 def tidy(s): return re.sub(r'([1-9])段', lambda m: NUM[m[1]] + '段', s.replace('臺', '台').translate(str.maketrans('０１２３４５６７８９', '0123456789')).replace(' ', ''))
@@ -55,14 +58,25 @@ def graph(ref, xy, way):
     return p, head, tail, np.maximum(1e-5, (L / n)[e]), way[e]
 def spread(net, seeds, limit=np.inf):  # 從一群起點同時走出去：每個點離最近的起點多遠、是哪一個
     far, _, who = dijkstra(net, directed=True, indices=seeds, min_only=True, limit=limit, return_predecessors=True); return far, who
+class Tracks:  # 平面的鐵軌：起點接到路上的那一小段不能跨過去，火車站、鐵路邊的房子常常離對面的路比較近
+    def __init__(self, l):
+        n = np.maximum(1, np.ceil(np.hypot(*(l[:, 1] - l[:, 0]).T) / STEP)).astype(int); e = np.repeat(np.arange(len(l)), n); j = np.arange(n.sum()) - np.repeat(np.cumsum(n) - n, n); u, v = l[e, 0], l[e, 1] - l[e, 0]
+        self.a, self.b = u + v * (j / n[e])[:, None], u + v * ((j + 1) / n[e])[:, None]; self.tree = cKDTree((self.a + self.b) / 2)
+    def across(self, q, t):
+        L = np.hypot(*(t - q).T); d, _ = self.tree.query(q, workers=-1); out = np.zeros(len(q), bool); side = lambda u, v, w: (v[..., 0] - u[..., 0]) * (w[..., 1] - u[..., 1]) - (v[..., 1] - u[..., 1]) * (w[..., 0] - u[..., 0])
+        for j in np.flatnonzero(d <= L + STEP / 2):
+            k = self.tree.query_ball_point((q[j] + t[j]) / 2, L[j] / 2 + STEP / 2); a, b = self.a[k], self.b[k]
+            out[j] = (((side(q[j], t[j], a) > 0) != (side(q[j], t[j], b) > 0)) & ((side(a, b, q[j]) > 0) != (side(a, b, t[j]) > 0))).any()
+        return out
 def self_check():
+    l = Tracks(np.array([[[0, 1], [5, 1]]], float)); assert l.across(np.array([[2, 0], [2, 0], [6, 0]], float), np.array([[2, 2], [2, .9], [6, 2]], float)).tolist() == [True, False, False]
     # 兩條平行的路隔著河，只有最右邊有橋：直線 100 公尺，走路要繞 500 公尺過去、再 500 公尺回來
     xy = np.array([[0, 0], [5, 0], [5, 1], [0, 1], [5, 0], [5, 1]], float); p, a, b, w, _ = graph(np.array([1, 2, 3, 4, 2, 3]), xy, np.array([1, 1, 2, 2, 3, 3]))
     net = csr_matrix((np.r_[w, w], (np.r_[a, b], np.r_[b, a])), (len(p),) * 2); assert abs(spread(net, [0])[0][3] - 11) < 1e-6 and len(p) == 4 + 2 * 24 + 4
     for s, t in {'新北市板橋區大觀路二段37巷98號': '大觀路二段37巷', '南雅南路二段122之5號': '南雅南路二段', '臺北市中正區中山南路7、8號;常德街1號': '中山南路', '高雄市苓雅區奏捷里凱旋二路130號': '凱旋二路', '南投縣名間鄉濁水村車站路15號': '車站路', '市民大道4段100號': '市民大道四段', '臺南市新市區新市一路12號': '新市一路', '中庄村中庄56之36號': '', '基隆路一段35巷7弄1之4號': '基隆路一段35巷7弄'}.items(): assert street(s, {'新市一路'}) == t, (s, street(s))
 self_check()
 
-pbf, IN = sys.argv[1], Path(sys.argv[2]); ref, xy, way, gates, called = streets(pbf); say('路', way[-1], '條，捷運出入口', len(gates))
+pbf, IN = sys.argv[1], Path(sys.argv[2]); ref, xy, way, gates, tracks, called = streets(pbf); tracks = Tracks(tracks); say('路', way[-1], '條，捷運出入口', len(gates))
 p, a, b, w, of = graph(ref, xy, way); N = len(p); base = csr_matrix((np.r_[w, w], (np.r_[a, b], np.r_[b, a])), (N, N)); say('點', N)
 # 沒有接到外面的一小段路（圍牆裡的、還沒畫完的）不能當起點。離島的路網本來就小，留 5 公里以上的
 _, part = connected_components(base, directed=False); size = np.bincount(part); good = np.flatnonzero(size[part] >= 250); tree = cKDTree(p[good]); say('路網', (size >= 250).sum(), '塊，最大', sorted(size)[-12:], '丟掉的點', N - len(good))
@@ -81,7 +95,11 @@ def door(q, names):
         on = np.unique(np.r_[a[e], b[e]]); f, k = cKDTree(p[on]).query(q[js], distance_upper_bound=1.5)
         for j, f, k in zip(js, f, k):
             if np.isfinite(f): d[j], i[j], found[j] = f, on[k], True
-    return d, i, found
+    moved = 0
+    for j in np.flatnonzero(~found & tracks.across(q, p[i])):  # 對得到路名的照路名：車站的坐標常常落在月台上，地址寫的才是大門
+        k = np.array(tree.query_ball_point(q[j], 1.5), int); f = np.hypot(*(tree.data[k] - q[j]).T); k, f = k[np.argsort(f)], np.sort(f); same = np.flatnonzero(~tracks.across(np.tile(q[j], (len(k), 1)), tree.data[k]))
+        if len(same): d[j], i[j] = f[same[0]], good[k[same[0]]]; moved += 1
+    say('隔著鐵軌、換到同一邊的路', moved, '個'); return d, i, found
 
 # ---------- 起點 ----------
 towns = read('towns.json')['towns']; files = sorted(f for f in (HERE / 'blocks').glob('*-*.json')); blocks = {f.stem: json.loads(f.read_text('utf8')) for f in files}; assert len(blocks) == len(towns)
@@ -96,6 +114,19 @@ sheets = {f: [r for r in csv.DictReader((IN / f).open(encoding='utf-8-sig', newl
 gates = np.vstack([gates, [XY(r) for r in sheets['gov-facilities.csv'] if r['種類'] == '捷運出入口']])
 st = start['mrt']; d, i = cKDTree([s[1:] for s in st]).query(gates); exits = [(st[i][0], *g) for g, d, i in zip(gates.tolist(), d, i) if d <= 4]; has = {n for n, *_ in exits}
 start['mrt'] = exits + [s for s in st if s[0] not in has]; say('捷運站', len({s[0] for s in st}), '個，有出入口的', len(has))
+# 火車站、高鐵站也走到出入口。同一站有幾個出入口寫同一個地址的（台南站的後站也寫前站的地址），那個地址不能用，走到旁邊的路
+doors = {}
+for r in csv.DictReader((IN / 'gov-station-exits.csv').open(encoding='utf-8-sig', newline='')): doors.setdefault((r['layer'] == 'railway_exit', r['station_name']), []).append(r)
+rail = {(n.startswith('高鐵'), x, z): n for n, x, z in start['rail']}; start['rail'] = []; front = {}; have = 0
+for r in sheets['gov-facilities.csv']:
+    n = r['種類'] in ('火車站', '高鐵站') and rail.pop((r['種類'] == '高鐵站', *map(half, XY(r))), None)
+    if not n: continue
+    l = doors.get((r['種類'] == '火車站', r['名稱']), []); have += len(l) > 0; same = Counter(e['address'] for e in l)
+    if not l: start['rail'].append((n, *map(half, XY(r))))
+    for e in l:
+        at = XY({'經度': e['longitude'], '緯度': e['latitude']}); start['rail'].append((n, *at))
+        front[tuple(map(half, at))] = e['address'] if same[e['address']] == 1 else ''
+assert not rail, rail; say('火車站', len({s[0] for s in start['rail']}), '個，有出入口的', have)
 # 登記的民宿：dots.json 是選區地圖上的位置，離島移過，搬回來
 moved = {m[0]: [float(v) for v in m[1].split(',')] for m in re.findall(r'(\S+): \[([\d., -]+)\]', re.search(r'const MOVED = \{(.*)\}', (HERE / '../src/ways.js').read_text('utf8'))[1])}; assert len(moved) == 5
 start['inn'] = []
@@ -122,12 +153,12 @@ for o in read('visitors.json')['list']:
 # 每個起點是另外加的一個點，只能走出去、走不回來：從設施到旁邊的路，再沿著路走
 from_ = {k: np.array([s[1:] for s in v], float) for k, v in start.items()}; from_ |= {f'seen{i}': o['edge'] for i, o in enumerate(seen)}
 # 學校、醫院這些的地址寫的是大門那條路。make-poi.mjs 只留名稱和位置，拿位置對回去
-road = {tuple(map(half, XY(r))): street(r['地址'], num) for l in sheets.values() for r in l if r['種類'] != '捷運出入口'}
+road = {tuple(map(half, XY(r))): street(r['地址'], num) for l in sheets.values() for r in l if r['種類'] != '捷運出入口'} | {k: street(v, num) for k, v in front.items()}
 q = np.vstack(list(from_.values())); names = [road.get(tuple(map(half, s)), '') if k in ('hosp', 'el', 'jr', 'hi', 'care', 'nurse', 'rail') else '' for k, v in from_.items() for s in v]; d, i, found = door(q, names); where = {}; at = N
 say('設施有路名的', sum(map(bool, names)), '，走到那條路的', found.sum())
-# 不知道門口在哪條路的，旁邊 40 公尺內的路都算到得了：最近的常常是一座天橋，馬路其實就在旁邊。火車站除外，40 公尺外可能是鐵路的另一邊
-free = np.flatnonzero(~found & np.concatenate([np.full(len(v), k != 'rail' and not k.startswith('seen')) for k, v in from_.items()])); ring = tree.query_ball_point(q[free], .4, workers=-1)
-more = good[np.concatenate(ring).astype(int)]; whose = np.repeat(free, [len(l) for l in ring]); more_d = np.hypot(*(p[more] - q[whose]).T)
+# 不知道門口在哪條路的，旁邊 40 公尺內的路都算到得了：最近的常常是一座天橋，馬路其實就在旁邊
+free = np.flatnonzero(~found & np.concatenate([np.full(len(v), not k.startswith('seen')) for k, v in from_.items()])); ring = tree.query_ball_point(q[free], .4, workers=-1)
+more = good[np.concatenate(ring).astype(int)]; whose = np.repeat(free, [len(l) for l in ring]); more_d = np.hypot(*(p[more] - q[whose]).T); same = ~tracks.across(q[whose], p[more]); more, whose, more_d = more[same], whose[same], more_d[same]
 for k, v in from_.items():
     ids = np.arange(at, at + len(v)); off = d[at - N:at - N + len(v)]
     if k.startswith('seen') and len(v) > 1 and (off <= 1).any(): ids = ids[off <= 1]  # 範圍的邊有一段在山裡、水上，走不到那裡

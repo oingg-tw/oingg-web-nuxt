@@ -50,6 +50,7 @@ for (const r of table('gov-facilities.csv')) {
   if (!r.經度) continue
   const x = X(+r.經度), z = Y(+r.緯度), far = r.種類 === '嫌惡設施' && FAR.find(([s]) => r.細類.startsWith(s))?.[1], k = far || KIND[r.種類]; if (!k) continue
   if (/漁船站|禮廳/.test(r.細類)) continue
+  if (k === 'rail' && /興建中|現未停靠|^花蓮港/.test(r.名稱)) continue // 沒有車可以搭：還沒開、不停了，花蓮港只有貨車
   if (/公墓/.test(r.細類) && close(graves, x, z, 3)) continue // 開放街圖已經有範圍
   const name = n(r.名稱); add(k, k === 'rail' && r.種類 === '高鐵站' ? `高鐵${name}` : k === 'gas' ? `中油${name.replace(/^(台灣)?中油/, '')}` : name, x, z); if (k === 'gas') known.push(poi.at(-1))
 }
