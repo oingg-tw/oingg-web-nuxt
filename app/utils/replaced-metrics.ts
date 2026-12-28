@@ -70,9 +70,10 @@ export const PICKER_UNLISTED_METRICS = ['yieldOnCost', ...SCORE_METRICS, 'foreig
 // 一律不列，有常用範圍也一樣（2026-12-22，使用者：「希望三率三升從篩選型錄中移除 怎麼看怎麼怪」）。存檔裡的條件與欄位照舊畫；
 // /stock/{code}/margins 的三率三升那一段直接讀這支指標，不受影響。官方篩選範本也不能用（check-replaced-metrics）
 export const PICKER_REMOVED_METRICS = ['threeMarginsRising']
-export const pickerHides = (metric: { key: string; unit?: string | null; rangePresets?: readonly unknown[] | null; isFilterable?: boolean }): boolean =>
-  // 上游說不能篩選的（2026-12-28，數據選股中台）：照交易所算法的本益比與它的每股盈餘只給個股頁用，篩選照舊用交易所公布的，不多出第二個「本益比」
-  (metric.isFilterable === false || PICKER_REMOVED_METRICS.includes(metric.key)) ? true : metric.unit === '分' || SCORE_METRICS.includes(metric.key) ? !metric.rangePresets?.length : metric.key in REPLACED_METRICS || PICKER_UNLISTED_METRICS.includes(metric.key)
+export const pickerHides = (metric: { key: string; unit?: string | null; rangePresets?: readonly unknown[] | null; isFilterable?: boolean; kind?: string }): boolean =>
+  // 上游說不能篩選的（2026-12-28，數據選股中台）：照交易所算法的本益比與它的每股盈餘只給個股頁用，篩選照舊用交易所公布的，不多出第二個「本益比」。
+  // 日期欄位也標不能篩選，但照舊能選成欄位；選條件時由 isColumnOnly 擋
+  (metric.isFilterable === false && metric.kind !== 'date' || PICKER_REMOVED_METRICS.includes(metric.key)) ? true : metric.unit === '分' || SCORE_METRICS.includes(metric.key) ? !metric.rangePresets?.length : metric.key in REPLACED_METRICS || PICKER_UNLISTED_METRICS.includes(metric.key)
 
 // 改名的欄位 id，整個 id 對（上面那張表是用指標對）：類股欄位 2026-11-16 從 sector.code 改叫 sector.name（詞彙檢核 X17 第 1 步，業務中台兩個都收，
 // 之後才用 migration 改寫存檔、再把 sector.code 改成真的代碼）。不放進上面那張表：它對的是型錄裡的指標，類股是網站自己加的。
