@@ -29,4 +29,6 @@ assert.deepEqual(change(10, 0, 11, 0), { amount: 1, percent: 10 }, '收盤 0 也
 assert.equal(change(10, null), null, '只有一天有成交，沒有東西可以比')
 assert.equal(change(null, null), null)
 assert.equal(change(), null)
+// 換面額：6870 恢復買賣那天（2026-12-28，一股換四股），前一天要用還原收盤價，不是 −411.5 元
+assert.deepEqual(latestCloseChange([{ close: 531, adjustedClose: 132.75 }, { close: 119.5, adjustedClose: 119.5 }]), { amount: -13.25, percent: -13.25 / 132.75 * 100 })
 console.log('price breaks: ok')
