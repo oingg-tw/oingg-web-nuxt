@@ -23,8 +23,13 @@ import AxeBuilder from '@axe-core/playwright'
 
 const baseUrl = process.env.BASE ?? 'http://localhost:3000'
 const width = Number(process.env.HUB_PAGES_WIDTH ?? 1440)
-// HUB_PAGES_ONLY=/learn：只跑路徑以它開頭的頁（狀態碼那幾條照跑）
+// HUB_PAGES_ONLY=/learn：只跑路徑以它開頭的頁，與那一區自己的對帳（狀態碼那幾條照跑）。排行、類股、除權息月覽的對帳以前不管指定哪一頁都全跑：
+// 2026-12-28 只看物價頁，卻把 50 個排行、34 個類股都讀了一遍
 const only = process.env.HUB_PAGES_ONLY ?? ''
+const wants = path => path.startsWith(only) || only.startsWith(path)
+// 對著部署的網站逐一讀很多份資料時，中間隔 2～4 秒：過期的快取先回舊值、在背後才向上游重算，一個接一個讀，上游收到的是幾十個同時算
+//（同日業務中台 DEV 28 個逾時、寄了告警信）。上游一支算 10 秒，同時也只有三、四個。大批跑之前先問上游是不是剛換版
+const pause = () => (/localhost|127\.0\.0\.1/.test(baseUrl) ? null : new Promise(resolve => setTimeout(resolve, 2000 + Math.random() * 2000)))
 
 // Emptied 2026-09-20: all three entries (股利穩健, 股價偏低, 不代表便宜或該買) were allowances for
 // analysis-ts's own copy, and analysis-ts has since rewritten every one of them — they built the
@@ -262,7 +267,7 @@ async function fillTemplate(name, page, calls) {
   const search = new URL(page.url()).search
   expect(name, 'the URL carries the screen itself (?f=)', !search.includes('template=') && search.includes('f='), search)
 }
-{
+if (wants('/screener/common')) {
   const name = '/screener/common?template=pe-pb'
   const context = await browser.newContext({ viewport: { width, height: 900 } })
   const page = await context.newPage()
@@ -276,7 +281,7 @@ async function fillTemplate(name, page, calls) {
   await context.close()
 }
 // 挑選畫面（2026-09-19 取代一進站就彈出的對話框）：進站沒有彈窗，格子在頁面上，點一格就打開那一組
-{
+if (wants('/screener/common')) {
   const name = '/screener/common (guest picker)'
   const context = await browser.newContext({ viewport: { width, height: 900 } })
   const page = await context.newPage()
@@ -397,9 +402,10 @@ await browser.close()
 //
 // This is the executable form of the restore condition written into RANK_PAGES. Re-adding a pulled
 // ranking on the date alone would sail past review; re-adding it while it still ties fails here.
-const rankSlugs = [...(await (await fetch(`${baseUrl}/rank`)).text()).matchAll(/href="\/rank\/([a-z0-9-]+)"/g)].map(match => match[1])
-expect('/rank', 'rank slugs discovered', rankSlugs.length > 0, `${rankSlugs.length}`)
+const rankSlugs = wants('/rank') ? [...(await (await fetch(`${baseUrl}/rank`)).text()).matchAll(/href="\/rank\/([a-z0-9-]+)"/g)].map(match => match[1]) : []
+if (wants('/rank')) expect('/rank', 'rank slugs discovered', rankSlugs.length > 0, `${rankSlugs.length}`)
 for (const slug of new Set(rankSlugs)) {
+  await pause()
   const { rows = [], groups, direction, valueYear } = await (await fetch(`${baseUrl}/api/hub/rank/${slug}`)).json()
   const distinct = new Set(rows.map(row => row.value).filter(value => value !== null)).size
   expect(`/rank/${slug}`, 'top 50 spans ≥ 3 distinct values', distinct >= 3, `${distinct} distinct in ${rows.length} rows`)
@@ -431,38 +437,47 @@ for (const slug of new Set(rankSlugs)) {
 // 排除 DR」，正好是我們要的那個母體——但那是上游的選擇不是契約。對帳的價值就在它哪天不再相等。
 // 容許 ±4：實測「其他業」的 screener 有 4 檔 directory 沒歸在那一類，那是母體交集的真實差異，
 // 不是我們算錯（要消掉它得對 34 個類股各跑一次 screener，冷快取時首頁會等兩分鐘）。
-const hubSectors = await (await fetch(`${baseUrl}/api/hub/sectors`)).json()
-const dividendSummary = await (await fetch(`${baseUrl}/api/hub/sector-dividend-summary`)).json()
-const summaryCounts = new Map((dividendSummary.entries ?? []).map(sector => [sector.sectorCode, sector.companyCount]))
-expect('/api/hub/sectors', 'sectors discovered', hubSectors.length > 0, `${hubSectors.length}`)
-// 持股股利 5 年成長率是 /industries/dividend 的橫軸（2026-11-04 有 32 個類股超過 5 家）：上游沒數字時頁面照樣 200，只是圖和手機的表都不見
-const holderSectors = (dividendSummary.entries ?? []).filter(sector => sector.holdingDividendGrowthRate5y?.count >= 5).length
-expect('/industries/dividend', 'holder growth axis has values', holderSectors >= 25, `${holderSectors} sectors`)
-for (const sector of hubSectors) {
-  const page = await (await fetch(`${baseUrl}/api/hub/industry/${sector.code}`)).json()
-  const listed = new Set([
-    ...(page.companies?.rows ?? []).map(row => row.symbol),
-    ...(page.unranked ?? []).map(company => company.symbol)
-  ]).size
-  expect(`/industry/${sector.code}`, 'header count == companies listed', page.sector?.companyCount === listed, `header ${page.sector?.companyCount} vs listed ${listed}`)
-  expect(`/industry/${sector.code}`, 'chip count within 4 of the page', Math.abs(sector.companyCount - listed) <= 4, `chip ${sector.companyCount} vs page ${listed}`)
-  const summary = summaryCounts.get(sector.code)
-  expect(`/industry/${sector.code}`, 'upstream dividend-summary count agrees', summary === undefined || summary === sector.companyCount, `summary ${summary} vs chip ${sector.companyCount}`)
+if (wants('/industr')) {
+  const hubSectors = await (await fetch(`${baseUrl}/api/hub/sectors`)).json()
+  const dividendSummary = await (await fetch(`${baseUrl}/api/hub/sector-dividend-summary`)).json()
+  const summaryCounts = new Map((dividendSummary.entries ?? []).map(sector => [sector.sectorCode, sector.companyCount]))
+  expect('/api/hub/sectors', 'sectors discovered', hubSectors.length > 0, `${hubSectors.length}`)
+  // 持股股利 5 年成長率是 /industries/dividend 的橫軸（2026-11-04 有 32 個類股超過 5 家）：上游沒數字時頁面照樣 200，只是圖和手機的表都不見
+  const holderSectors = (dividendSummary.entries ?? []).filter(sector => sector.holdingDividendGrowthRate5y?.count >= 5).length
+  expect('/industries/dividend', 'holder growth axis has values', holderSectors >= 25, `${holderSectors} sectors`)
+  // 類股頁自己列幾家：產業索引隱藏的時候（2026-12-06 起轉到首頁）沒有人看得到那些頁，不讀；重新打開就自己恢復
+  const industriesOpen = (await fetch(`${baseUrl}/industries`, { redirect: 'manual' })).status === 200
+  for (const sector of hubSectors) {
+    const summary = summaryCounts.get(sector.code)
+    expect(`/industry/${sector.code}`, 'upstream dividend-summary count agrees', summary === undefined || summary === sector.companyCount, `summary ${summary} vs chip ${sector.companyCount}`)
+    if (!industriesOpen) continue
+    await pause()
+    const page = await (await fetch(`${baseUrl}/api/hub/industry/${sector.code}`)).json()
+    const listed = new Set([
+      ...(page.companies?.rows ?? []).map(row => row.symbol),
+      ...(page.unranked ?? []).map(company => company.symbol)
+    ]).size
+    expect(`/industry/${sector.code}`, 'header count == companies listed', page.sector?.companyCount === listed, `header ${page.sector?.companyCount} vs listed ${listed}`)
+    expect(`/industry/${sector.code}`, 'chip count within 4 of the page', Math.abs(sector.companyCount - listed) <= 4, `chip ${sector.companyCount} vs page ${listed}`)
+  }
 }
 
 // 除權息月覽（2026-10-21）的試算規則與檔數：今年 1～12 月各一格；這個月之後的格子是試算、來源是去年同月，其餘是今年自己。每一格的檔數
 // 要等於那個月清單裡的不重複代號數：檔數來自數據中台的每月檔數（monthly-counts），清單是另一支端點，這一條是兩支端點的對帳
-const exMonths = await (await fetch(`${baseUrl}/api/hub/ex-dividend-months`)).json()
-const exYear = Number(exMonths.current.slice(0, 4))
-expect('/calendar/months', '12 cells of this year, in order', exMonths.cells.length === 12 && exMonths.cells.every((cell, index) => cell.month === `${exYear}-${String(index + 1).padStart(2, '0')}`))
-for (const cell of exMonths.cells) {
-  const estimated = cell.month > exMonths.current
-  expect('/calendar/months', `${cell.month} estimated iff after ${exMonths.current}, from last year`, cell.estimated === estimated && cell.source === (estimated ? `${exYear - 1}${cell.month.slice(4)}` : cell.month), `${cell.estimated} ${cell.source}`)
-  // 上游冷呼叫失敗（業務中台 502）時寫出狀態碼，不要看起來像檔數對不上
-  const response = await fetch(`${baseUrl}/api/hub/ex-dividend-months?month=${cell.month}`)
-  const { month, rows } = await response.json()
-  const distinct = kind => new Set(rows.filter(row => !kind || row.kind === kind).map(row => row.symbol)).size
-  expect('/calendar/months', `${cell.month} counts == distinct symbols in its list`, response.ok && month === cell.month && cell.counts.all === distinct() && ['common', 'preferred', 'etf'].every(kind => cell.counts[kind] === distinct(kind)), response.ok ? JSON.stringify(cell.counts) : `HTTP ${response.status}`)
+if (wants('/calendar/months')) {
+  const exMonths = await (await fetch(`${baseUrl}/api/hub/ex-dividend-months`)).json()
+  const exYear = Number(exMonths.current.slice(0, 4))
+  expect('/calendar/months', '12 cells of this year, in order', exMonths.cells.length === 12 && exMonths.cells.every((cell, index) => cell.month === `${exYear}-${String(index + 1).padStart(2, '0')}`))
+  for (const cell of exMonths.cells) {
+    await pause()
+    const estimated = cell.month > exMonths.current
+    expect('/calendar/months', `${cell.month} estimated iff after ${exMonths.current}, from last year`, cell.estimated === estimated && cell.source === (estimated ? `${exYear - 1}${cell.month.slice(4)}` : cell.month), `${cell.estimated} ${cell.source}`)
+    // 上游冷呼叫失敗（業務中台 502）時寫出狀態碼，不要看起來像檔數對不上
+    const response = await fetch(`${baseUrl}/api/hub/ex-dividend-months?month=${cell.month}`)
+    const { month, rows } = await response.json()
+    const distinct = kind => new Set(rows.filter(row => !kind || row.kind === kind).map(row => row.symbol)).size
+    expect('/calendar/months', `${cell.month} counts == distinct symbols in its list`, response.ok && month === cell.month && cell.counts.all === distinct() && ['common', 'preferred', 'etf'].every(kind => cell.counts[kind] === distinct(kind)), response.ok ? JSON.stringify(cell.counts) : `HTTP ${response.status}`)
+  }
 }
 
 if (failures.length) {
