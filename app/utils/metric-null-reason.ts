@@ -89,6 +89,11 @@ export const NULL_REASON_LABELS: Record<string, string> = {
   __no_record__: '這一期沒有數值'
 }
 
+// 複合成長率要頭尾兩年都是正的（2026-12-29）：台泥今年虧損、鑽石投資今年營收為負，負的是最近那一年，不是分母
+const COMPOUND_GROWTH_METRICS = new Set(['epsCagr', 'revenueCagr'])
+const reasonOf = (nullReason: string, metricCode?: string): string | undefined =>
+  nullReason === 'zero_or_negative_denominator' && COMPOUND_GROWTH_METRICS.has(metricCode ?? '') ? '最近一年或起算那一年是零或負的' : NULL_REASON_LABELS[nullReason]
+
 // 指標頁、組成頁與河流圖的一句話裡用的短寫法
 export const NOT_APPLICABLE_TEXT = '依產業或財報格式不適用'
 
@@ -135,9 +140,9 @@ export function screenerNullText(field: string, nullReason: string | null | unde
 // 期別與代號看不出年數、要的歷史卻固定的欄位：景氣循環度的四支（2026-11-29）要年報 8 年、財報 32 季、月營收 96 個月，期別只寫 EOD
 const HISTORY_YEARS: Record<string, string> = { cyclicalityPercentile: '8', operatingMarginTrendDeviation: '8', revenueMaxDrawdown: '8', revenueMarketCorrelation: '8' }
 
-export function nullReasonTitle(point: NullablePoint | null | undefined): string | undefined {
+export function nullReasonTitle(point: NullablePoint | null | undefined, metricCode?: string): string | undefined {
   if (!point || point.value !== null || !point.nullReason) return undefined
-  return NULL_REASON_LABELS[point.nullReason] ?? '這一期沒有數值'
+  return reasonOf(point.nullReason, metricCode) ?? '這一期沒有數值'
 }
 
 // 多欄的歷史表（杜邦、財報三率、償債能力比率）的一格：有值用那一頁自己的格式，空值照原因寫，同 StockMetricHistorySection。原本空值一律
@@ -184,8 +189,8 @@ export function nullReasonBrief(nullReason: string | null | undefined): string {
   return `${nullReasonShortText(nullReason)}${reason ? `（${reason}）` : ''}`
 }
 
-export function nullValueAnswer(subject: string, period: string, topic: string, nullReason: string | null | undefined): string | null {
-  const reason = nullReason ? NULL_REASON_LABELS[nullReason] : undefined
+export function nullValueAnswer(subject: string, period: string, topic: string, nullReason: string | null | undefined, metricCode?: string): string | null {
+  const reason = nullReason ? reasonOf(nullReason, metricCode) : undefined
   if (!reason) return null
   const answer = `${subject} ${period}的${topic}${nullReasonShortText(nullReason)}：${reason}。`
   return answer.length <= 80 ? answer : null

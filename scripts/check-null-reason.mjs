@@ -2,7 +2,7 @@
 // 近四季跨到只申報半年報那一年時提示框寫的原因，與頭尾修掉、中間留著
 // Run: node scripts/check-null-reason.mjs
 import assert from 'node:assert/strict'
-import { NULL_REASON_LABELS, mergedPeriodNotesText, nonPositiveBaseAnswer, nullReasonBrief, nullReasonShortText, nullValueAnswer, periodNoteList, periodNotesText, periodNoteText, semiannualWindowNote, screenerNullText, tableRemarks, yearAgoNoteText } from '../app/utils/metric-null-reason.ts'
+import { NULL_REASON_LABELS, mergedPeriodNotesText, nonPositiveBaseAnswer, nullReasonBrief, nullReasonShortText, nullReasonTitle, nullValueAnswer, periodNoteList, periodNotesText, periodNoteText, semiannualWindowNote, screenerNullText, tableRemarks, yearAgoNoteText } from '../app/utils/metric-null-reason.ts'
 import { historyTableText, metricCellText, trimEmptyEnds, undisclosedQuarter } from '../app/utils/metric-history-points.ts'
 import { withPeriodFacts } from '../shared/utils/metrics-history.ts'
 
@@ -196,6 +196,10 @@ assert.equal(nonPositiveBaseAnswer('範例', '2026 Q3', '股價淨值比', 'pb',
 assert.equal(nonPositiveBaseAnswer('範例', '2026 Q3', '本益比', 'pe', 'missing_input'), null)
 assert.equal(nonPositiveBaseAnswer('中傑-KY', '2026 Q3', '本益比', 'pe', 'eps_rounds_to_zero'), '中傑-KY截至 2026 Q3 的近四季每股盈餘不到 0.01 元，所以沒有本益比。')
 assert.equal(nullReasonShortText('eps_rounds_to_zero'), '無法計算')
+// 複合成長率：負的可能是最近那一年，不說是分母；別的指標照舊
+assert.equal(nullValueAnswer('台泥', '2025 年（3年）', '每股盈餘複合成長率', 'zero_or_negative_denominator', 'epsCagr'), '台泥 2025 年（3年）的每股盈餘複合成長率無法計算：最近一年或起算那一年是零或負的。')
+assert.equal(nullReasonTitle({ value: null, nullReason: 'zero_or_negative_denominator' }, 'revenueCagr'), '最近一年或起算那一年是零或負的')
+assert.equal(nullReasonTitle({ value: null, nullReason: 'zero_or_negative_denominator' }, 'roe'), NULL_REASON_LABELS.zero_or_negative_denominator)
 assert.equal(nonPositiveBaseAnswer('範例', '2026 Q3', 'ROE', undefined, 'zero_or_negative_denominator'), null)
 assert.equal(nullValueAnswer('範例', '2025 年（年度）', '盈餘發放率', 'no_filing'), '範例 2025 年（年度）的盈餘發放率未申報：沒有申報 XBRL 財報，所以沒有數字。')
 assert.equal(nullValueAnswer('範例', '2025 年（年度）', '每股營業利益', 'eps_too_small_to_derive_shares'), null)

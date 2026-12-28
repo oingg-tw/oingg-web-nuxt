@@ -321,7 +321,7 @@ const nullAnswer = computed(() => {
   const point = latest.value?.point
   if (!latest.value || !point || point.value !== null) return null
   const period = periodLabel(latest.value, metricPage.timeframe)
-  return nonPositiveBaseAnswer(stockShortName.value, period, valueTopic.value, metricPage.riverKind, point.nullReason) ?? nullValueAnswer(stockShortName.value, `${period}（${timeframeLabel.value}）`, valueTopic.value, point.nullReason)
+  return nonPositiveBaseAnswer(stockShortName.value, period, valueTopic.value, metricPage.riverKind, point.nullReason) ?? nullValueAnswer(stockShortName.value, `${period}（${timeframeLabel.value}）`, valueTopic.value, point.nullReason, metricPage.metricCode)
 })
 
 const valueAnswer = computed(() => {
