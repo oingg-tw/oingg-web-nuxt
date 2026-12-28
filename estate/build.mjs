@@ -10,6 +10,7 @@ const swap = (t, from, to) => { if (t.split(from).length !== 2) throw new Error(
 const page = text('src/page.html').replace(/<!--(login|guest)-->\n([\s\S]*?)<!--\/\1-->\n/g, (_, name, body) => (name === 'login') === LOGIN ? body : '')
 if (!existsSync(at('data/risk/'))) throw new Error('沒有 data/risk/，先跑 node estate/data/make-risk.mjs <原始檔資料夾>')
 if (!existsSync(at('data/blocks/index.json'))) throw new Error('沒有 data/blocks/，先跑 node estate/data/make-blocks.mjs <原始檔資料夾>')
+if (!existsSync(at('data/walk/'))) throw new Error('沒有 data/walk/，先跑 python estate/data/make-walk.py <taiwan.osm.pbf>')
 const index = read('data/blocks/index.json'), all = read('data/towns.json'), int = n => n.toLocaleString('en-US')
 // 每一頁都一樣的：站名、網址、頁首的連結（這一站的其他頁、另一站；<span> 裡的字手機不顯示）
 const PAPERS = [['/rules', '<span>日租、月租的</span>規定'], ['/attractions', '外國客<span>去的景點</span>']]
@@ -55,7 +56,13 @@ paper('/rules', '日租和月租怎麼分？有什麼規定？', '把房子放�
   }, '<script type="module" src="/attractions.js"></script>\n') }
 for (const site of both) {
   const to = `${OUT}/${site}/`, lost = put(text('src/404.html'), about(site)); out(site, '404.html', lost); out(site, 'towns.json', JSON.stringify(all)); out(site, 'deals.bin', planes); if (site === 'rent') { const v = read('data/visitors.json'); out(site, 'visitors.json', JSON.stringify({ ...v, list: v.list.map(o => ({ ...o, note: undefined })) })) } // 說明只有名單那一頁用
-  cpSync(at('data/blocks/'), at(to + 'blocks/'), { recursive: true }); for (const f of ['index', 'rest']) rmSync(at(`${to}blocks/${f}.json`)); cpSync(at('data/risk/'), at(to + 'risk/'), { recursive: true })
+  cpSync(at('data/risk/'), at(to + 'risk/'), { recursive: true })
+  // 每一區的檔加上走路幾分鐘；登記的民宿、外國客景點只有安盈收租用得到
+  mkdirSync(at(to + 'blocks/')); mkdirSync(at(to + 'walk/')); for (const f of readdirSync(at('data/walk/'))) {
+    if (f.endsWith('.bin')) { if (site === 'rent' || !/-(inn|seen\d+)\.bin$/.test(f)) cpSync(at('data/walk/' + f), at(`${to}walk/${f}`)); continue }
+    const d = read('data/blocks/' + f), { inn, seen, ...walk } = read('data/walk/' + f); for (const k in walk) if (walk[k].m.length !== d.list.length) throw new Error(`${f} 的社區換過了，要重跑 make-walk.py`)
+    out(site, 'blocks/' + f, JSON.stringify({ ...d, walk: site === 'rent' ? { ...walk, inn, seen } : walk }))
+  }
   for (const f of ['src/app.js', 'src/ways.js', 'src/blocks.js', 'src/site.css', 'src/licenses.txt', 'src/_headers', '../public/favicon.ico', ...site === 'rent' ? ['data/dots.json', 'src/attractions.js'] : [], ...LOGIN ? ['src/member.js', 'src/member.css', '../public/images/google-icon.svg', '../public/images/line-icon.svg'] : []]) cpSync(at(f), at(to + f.split('/').at(-1)))
   if (!LOGIN) continue
   out(site, 'app.js', swap(text('src/app.js'), /const member = null.*/, "import * as member from './member.js'"))

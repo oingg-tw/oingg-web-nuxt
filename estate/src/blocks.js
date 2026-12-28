@@ -6,7 +6,7 @@ export { YEAR }
 // 圖層：名稱、地圖上的字、顏色。前面是「離它多近」，FAR 那幾個是嫌惡設施，「離它多遠以外」
 export const LAYERS = { seen: ['外國客景點', '景', '#1c4e80'], inn: ['登記的民宿', '宿', '#8a4b1f'], mrt: ['捷運', '捷', '#2b6a99'], rail: ['火車站', '火', '#4a4a4a'], hosp: ['醫院', '醫', '#b0443a'], el: ['國小', '小', '#3b7a49'], jr: ['國中', '中', '#1f7774'], hi: ['高中', '高', '#6656a3'], care: ['日照中心', '日', '#a34d7c'], nurse: ['安養護理', '養', '#3a4699'], lot: ['停車場', 'P', '#4c6177'],
   tomb: ['殯葬設施', '殯', '#5a3247'], shrine: ['宮廟', '廟', '#5a3247'], gas: ['加油站', '油', '#5a3247'], sub: ['變電所', '變', '#5a3247'], tower: ['高壓電塔', '塔', '#5a3247'], waste: ['垃圾處理場', '垃', '#5a3247'], dirt: ['污染場址', '污', '#5a3247'], lpg: ['瓦斯分裝場', '瓦', '#5a3247'], sewage: ['污水處理廠', '水', '#5a3247'] }
-const FAR = new Set(['tomb', 'shrine', 'gas', 'sub', 'tower', 'waste', 'dirt', 'lpg', 'sewage']), TINY = new Set(['lot', 'tower', 'shrine', 'inn']) // TINY：太多了，沒放大時只畫小方塊
+export const FAR = new Set(['tomb', 'shrine', 'gas', 'sub', 'tower', 'waste', 'dirt', 'lpg', 'sewage']), TINY = new Set(['lot', 'tower', 'shrine', 'inn']) // TINY：太多了，沒放大時只畫小方塊
 // 災害範圍：一次看一種，只畫出來，不當條件。範圍的檔打開才讀
 export const RISKS = { flood: '淹水模擬', wet: '淹水紀錄', fault: '斷層', slide: '山崩', sink: '地層下陷' }
 const DEEP = [['#a9cfe6', '#2f4d60'], ['#7db3d6', '#356a8c'], ['#4e8fbe', '#4489b5'], ['#2c6a9a', '#68add6'], ['#174468', '#a9d8f2']], RED = ['#b0452c', '#e08a72']
@@ -27,11 +27,10 @@ export const DEAL = ['total', 'size', 'unit', 'age'] // 房子的條件：選區
 const only = () => state.block.type
 // 這一區有沒有這一層：附近兩公里內一個都沒有，或那個縣市沒有公布，就不列
 export const inPlace = (d, k) => k === 'spot' ? !!d.spots : !!d.poi[k]
-// 距離都寫成走路幾分鐘：直線乘 1.3（路要繞；各國城市量出來多在 1.14～1.5 倍）、一分鐘走 80 公尺，也就是一分鐘約直線 62 公尺。附近的不滿一分鐘算一分鐘，嫌惡設施的捨去，兩邊都不會把好處講多
-// shortcut: 沒有照真的路算，隔著河、鐵路的會低估；要準就拿 OpenStreetMap 的路先算好每個社區到每一種設施幾分鐘
-const WALK = 80 / 1.3, walk = (m) => Math.max(1, Math.ceil(m / WALK)), apart = (m) => Math.floor(m / WALK), mins = (v) => v ? `${v} 分鐘` : '不到 1 分鐘'
-const far = (k) => ({ name: () => `離${LAYERS[k][0]}`, short: LAYERS[k][0], unit: '分鐘', layer: k, col: () => `走到${LAYERS[k][0]}<br>（分鐘）`, get: (g) => g.near[k] ? apart(g.near[k][0]) : null, range: [0, 15, 1], text: (v) => `走路 ${v} 分鐘外`, cell: int })
-const near = (k) => ({ name: () => `離${LAYERS[k][0]}`, short: LAYERS[k][0], unit: '分鐘', layer: k, col: () => `走到${LAYERS[k][0]}<br>（分鐘）`, get: (g) => g.near[k] ? walk(g.near[k][0]) : null, max: true, range: [1, 30, 1], text: (v) => `走路 ${v} 分鐘內`, cell: int })
+// 距離都寫成走路幾分鐘，一分鐘 80 公尺。附近的照街道實際走的路，data/make-walk.py 先算好（d.walk），不滿一分鐘算一分鐘。
+// 嫌惡設施不照路算：味道、噪音不會繞路，隔著河的焚化爐照路算反而像很遠。用直線乘 1.3、捨去零頭，也就是一分鐘約直線 62 公尺
+const WALK = 80 / 1.3, mins = (v) => v ? `${v} 分鐘` : '不到 1 分鐘'
+const by = (k) => ({ name: () => `離${LAYERS[k][0]}`, short: LAYERS[k][0], unit: '分鐘', layer: k, col: () => `${LAYERS[k][0]}<br>（分鐘）`, get: (g) => g.near[k]?.[0] ?? null, cell: int, ...FAR.has(k) ? { range: [0, 15, 1], text: (v) => `走路 ${v} 分鐘外` } : { max: true, range: [1, 30, 1], text: (v) => `走路 ${v} 分鐘內` } })
 WAYS.blocks = {
   // 走進一區：標題、網址、規定換成那一區的
   at(t) {
@@ -51,7 +50,7 @@ WAYS.blocks = {
     size: { name: () => '坪數', unit: '坪', col: () => '坪數<br>（坪）', of: 2, get: (g) => one(med(g.now.map((s) => s[2]))), range: [8, 70, 1], text: (v) => `${v} 坪以上`, cell: fmt },
     unit: { name: () => '每坪', unit: '萬', col: () => '每坪<br>（萬元）', of: 5, get: (g) => one(med(g.now.map((s) => s[5]))), max: true, range: [5, 150, 1], text: (v) => `${v} 萬元以下`, cell: fmt },
     age: { name: () => '屋齡', unit: '年', col: () => '屋齡<br>（年）', get: (g) => g.age, max: true, range: [1, 55, 1], text: (v) => `${v} 年以內`, cell: int },
-    ...Object.fromEntries(Object.keys(LAYERS).map((k) => [k, (FAR.has(k) ? far : near)(k)])),
+    ...Object.fromEntries(Object.keys(LAYERS).map((k) => [k, by(k)])),
     spot: { name: () => '車位價格', short: '車位價格', unit: '萬', layer: 'spot', col: () => '車位<br>（萬元）', get: (g) => g.spot, max: true, range: [50, 450, 10], text: (v) => `${v} 萬元以下`, cell: int }
   }
 }
@@ -69,19 +68,22 @@ function edge(l, x, y) {
 // 外國客去過的景點（data/visitors.json，跟選區的地圖共用）：p 是比例，第一個是全部旅客，後面照 lands 的順序；g 是範圍或路段，沒有的只有中心點
 export const pct = (o) => Math.round(o.p[state.block.land]), CUT = 5 // 5% 以上才拿來量離多遠
 const path = (o) => o.path ??= (() => { const p = new Path2D(); for (const l of o.g) { for (let i = 0; i < l.length; i += 2) p[i ? 'lineTo' : 'moveTo'](l[i], l[i + 1]); if (o.k === 'area') p.closePath() } return p })()
-const away2 = (o, x, y) => { if (!o.g) return (o.x - x) ** 2 + (o.z - y) ** 2; let m = Infinity; for (const l of o.g) { if (o.k === 'area') m = Math.min(m, edge(l, x, y)); else for (let i = 0; i < l.length - 2; i += 2) { const a = l[i], b = l[i + 1], u = l[i + 2] - a, v = l[i + 3] - b, t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1))); m = Math.min(m, (a + t * u - x) ** 2 + (b + t * v - y) ** 2) } } return m }
 export function look(d, all) {
   const here = all.list.filter((o) => o.x !== undefined && o.x > d.box[0] - 25 && o.x < d.box[2] + 25 && o.z > d.box[1] - 25 && o.z < d.box[3] + 25); d.seen = here.filter((o) => pct(o) >= 1)
   const l = d.seen.filter((o) => pct(o) >= CUT && !o.wide)
   // 有一種旅客去過的就一直列著，不然換了一種旅客，選單跟著不見，換不回來
   if (here.some((o) => !o.wide && o.p.some((v) => Math.round(v) >= CUT))) d.poi = { ...d.poi, seen: l.map((o) => [o.n, o.x, o.z, null, o]) }; else delete d.poi.seen
-  for (const g of d.list) { g.spots = d.seen.filter((o) => !o.wide).map((o) => [o, Math.sqrt(away2(o, g.x, g.z)) * 100]).filter(([, m]) => walk(m) <= 30).sort((a, b) => a[1] - b[1]); const b = l.map((o) => [away2(o, g.x, g.z), o]).sort((a, b) => a[0] - b[0])[0]; if (b) g.near.seen = [Math.round(Math.sqrt(b[0]) * 10) * 10, b[1].n]; else delete g.near.seen }
+  for (const w of d.walk.seen ?? []) w.o ??= all.list.find((o) => o.n === w.n)
+  d.list.forEach((g, i) => { g.spots = (d.walk.seen ?? []).filter((w) => i in w.m && pct(w.o) >= 1).map((w) => [w.o, w.m[i]]).sort((a, b) => a[1] - b[1]); const b = g.spots.find(([o]) => pct(o) >= CUT); if (b) g.near.seen = [b[1], b[0].n]; else delete g.near.seen })
 }
 export function prepare(d) {
   const spot = new Map((d.spots ?? []).map(([x, y, v]) => [`${x},${y}`, v]))
   d.list.forEach((g, i) => {
     g.key = `b${i}`; g.age = g.y ? Math.max(0, YEAR - +g.y.slice(0, 4)) : null; g.now = g.s; g.spot = spot.get(`${Math.floor(g.x / 5)},${Math.floor(g.z / 5)}`) ?? null
-    g.near = Object.fromEntries(Object.entries(d.poi).map(([k, l]) => { let far = Infinity, best; for (const p of l) { const m = p[3] ? edge(p[3], g.x, g.z) : (p[1] - g.x) ** 2 + (p[2] - g.z) ** 2; if (m < far) { far = m; best = p[0] } } return [k, [Math.round(Math.sqrt(far) * 10) * 10, best]] }))
+    g.near = {}; for (const [k, l] of Object.entries(d.poi)) {
+      if (!FAR.has(k)) { const w = d.walk[k]; if (w.m[i] !== null) g.near[k] = [w.m[i], w.n[w.i[i]]]; continue }
+      let far = Infinity, best; for (const p of l) { const m = p[3] ? edge(p[3], g.x, g.z) : (p[1] - g.x) ** 2 + (p[2] - g.z) ** 2; if (m < far) { far = m; best = p[0] } } g.near[k] = [Math.floor(Math.round(Math.sqrt(far) * 10) * 10 / WALK), best]
+    }
   })
   d.paths = Object.fromEntries(['ring', 'water', 'park', 'rail'].map((k) => [k, new Path2D(d[k])])); d.lines = Object.fromEntries(Object.entries(d.road).map(([k, v]) => [k, new Path2D(v)]))
   return d
@@ -138,6 +140,14 @@ function gather(hits, k) {
   }
 }
 const SEEN = ['#1c4e80', '#7fb2e5']
+// 走得到的地方：50 公尺一格，一格一個位元組（0 是走不到，其他是分鐘數加 1），打開條件才讀。[檔名, 那一層]，外國客景點是一個景點一個檔
+export const reach = (d, k) => (k === 'seen' ? d.walk.seen.map((w, i) => [`seen${i}`, w]).filter(([, w]) => pct(w.o) >= CUT) : [[k, d.walk[k]]]).filter(([, w]) => w.box)
+// 夠近的格子畫成一張小圖，疊上去再放大
+function stain(w, most) {
+  if (w.most === most) return w.pic
+  const [, , a, b] = w.box, c = w.pic ??= document.createElement('canvas'); c.width = a; c.height = b
+  const ink = c.getContext('2d'), img = ink.createImageData(a, b); w.bytes.forEach((v, i) => { if (v && v <= most + 1) img.data[i * 4 + 3] = 255 }); ink.putImageData(img, 0, 0); w.most = most; return c
+}
 let last = '' // 底圖上一次是照什麼畫的；拉條件時底圖不變，舊手機才跟得上
 export function paint(top, d, view, w, h, r, { shown, set, sel, hits, taken, risk }) {
   let ink = ground.getContext('2d')
@@ -163,15 +173,14 @@ export function paint(top, d, view, w, h, r, { shown, set, sel, hits, taken, ris
     const out = new Path2D(); out.rect(view.x - 9, view.y - 9, w * k + 18, h * k + 18); out.addPath(d.paths.ring); ink.fillStyle = css('--sea'); ink.globalAlpha = .72; ink.fill(out, 'evenodd'); ink.globalAlpha = 1; line(d.paths.ring, css('--county'), 1.6)
   }
   ink = top; ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = 1; ink.drawImage(ground, 0, 0)
-  // 設了距離的範圍疊在底圖上，只畫這一區裡面：附近的圈疊在一起，全部都在範圍裡的地方才留著顏色；離嫌惡設施太近的塗暗，公墓照它的範圍往外量
-  const close = set.filter((l) => !FAR.has(l)).sort((a, b) => (b === 'seen') - (a === 'seen')), away = set.filter((l) => FAR.has(l)), m = (l) => state.on.blocks[l] * WALK / 100
+  // 設了距離的範圍疊在底圖上，只畫這一區裡面：附近的疊在一起，每一種都走得到的地方才留著顏色，還沒讀完就先不塗；離嫌惡設施太近的塗暗，公墓照它的範圍往外量
+  const close = set.filter((l) => !FAR.has(l)).sort((a, b) => (b === 'seen') - (a === 'seen')), away = set.filter((l) => FAR.has(l)), ready = close.every((l) => reach(d, l).every(([, w]) => w.bytes)), m = (l) => state.on.blocks[l] * WALK / 100
   const lay = (draw, color, alpha) => {
-    area.width = w * r; area.height = h * r; const a = area.getContext('2d'); world(a); a.fillStyle = a.strokeStyle = color; a.lineJoin = 'round'; draw(a)
+    area.width = w * r; area.height = h * r; const a = area.getContext('2d'); world(a); a.fillStyle = a.strokeStyle = color; a.lineJoin = 'round'; draw(a); a.globalCompositeOperation = 'source-in'; a.setTransform(1, 0, 0, 1, 0, 0); a.fillRect(0, 0, w * r, h * r)
     ink.save(); world(ink); ink.clip(d.paths.ring); ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = alpha; ink.drawImage(area, 0, 0); ink.restore()
   }
-  const rounds = (l) => { const p = new Path2D(); for (const [, x, z, ring, o] of d.poi[l]) if (!ring && !o?.g) { p.moveTo(x + m(l), z); p.arc(x, z, m(l), 0, 7) } return p }
-  if (close.length) lay((a) => close.forEach((l, i) => { a.globalCompositeOperation = i ? 'destination-in' : 'source-over'; a.fill(rounds(l)); if (l === 'seen') for (const [, , , , o] of d.poi.seen) if (o.g) { a.lineCap = 'round'; a.lineWidth = m(l) * 2; a.stroke(path(o)); if (o.k === 'area') a.fill(path(o)) } }), dark ? '#c99a2e' : '#e9b83a', dark ? .36 : .34)
-  if (away.length) lay((a) => { for (const l of away) { a.fill(rounds(l)); a.lineWidth = m(l) * 2; for (const [, , , ring] of d.poi[l]) if (ring) { const p = ringOf(ring); a.stroke(p); a.fill(p) } } }, dark ? '#c98aa8' : '#5a3247', dark ? .3 : .22)
+  if (close.length && ready) lay((a) => close.forEach((l, i) => { const p = reach(d, l); if (!p.length) a.clearRect(view.x, view.y, w * k, h * k); a.globalCompositeOperation = i ? 'destination-in' : 'source-over'; for (const [, o] of p) { const [x, y, c, e] = o.box; a.drawImage(stain(o, state.on.blocks[l]), x / 2, y / 2, c / 2, e / 2) } }), dark ? '#c99a2e' : '#e9b83a', dark ? .36 : .34)
+  if (away.length) lay((a) => { for (const l of away) { const p = new Path2D(); for (const [, x, z, ring] of d.poi[l]) if (!ring) { p.moveTo(x + m(l), z); p.arc(x, z, m(l), 0, 7) } a.fill(p); a.lineWidth = m(l) * 2; for (const [, , , ring] of d.poi[l]) if (ring) { const p = ringOf(ring); a.stroke(p); a.fill(p) } } }, dark ? '#c98aa8' : '#5a3247', dark ? .3 : .22)
   // 點
   ink.setTransform(r, 0, 0, r, 0, 0); const near = k < .075, small = near ? 2.6 : 1.3, on = near ? 5.5 : Math.min(4.2, Math.max(2.6, .55 / k))
   const inView = (x, y, m = 20) => x > -m && y > -m && x < w + m && y < h + m
@@ -233,8 +242,8 @@ export function sheet(g, row, d) {
   const done = g.y ? (g.y.slice(0, 4) - 2023) * 12 + +g.y.slice(5, 7) - 12 : -1, early = l.filter((s) => s[0] < done)
   const deals = l.slice(0, 40).map((s) => `<tr${some && hit.has(s) ? ' class="hit"' : ''}><th scope="row">${ym(s[0])}${s[0] < done ? '<small>預售</small>' : ''}</th><td>${g.k === 'h' ? '整棟' : s[1]}</td><td>${fmt(s[2])}</td><td>${int(s[4])}${s[6] ? `<small>含車位${s[6] > 0 ? ` ${int(s[6])}` : ''}</small>` : ''}</td><td>${s[5] ? fmt(s[5]) : '－'}</td></tr>`)
   return `<p class="small top">${TYPES[g.k]}${g.nm || g.o > 1 ? `・${many(g)}` : ''}</p><dl>${facts.filter(Boolean).join('')}</dl>${use}
-    ${g.spots?.length ? `<h3 class="cap">外國客去過的景點（走路 30 分鐘內）</h3><ul class="nearby">${[...g.spots].sort((a, b) => pct(b[0]) - pct(a[0])).slice(0, 5).map(([o, m]) => `<li><i style="background:${LAYERS.seen[2]}">景</i><span>${o.n}</span><small>${m < 5 ? '在裡面' : `${!o.g ? '走到中心點' : o.to ? `走到${o.to}` : '走路'} ${walk(m)} 分鐘`}</small><b>${pct(o)}%</b></li>`).join('')}</ul><p class="small">% 是受訪的${state.block.land ? `${d.lands[state.block.land - 1][0]}` : ''}旅客裡去過的比例，2025 年。</p>` : ''}
-    ${good.length ? `<h3 class="cap">附近（估計走路時間）</h3>${around(good)}` : ''}
+    ${g.spots?.length ? `<h3 class="cap">外國客去過的景點（走路 30 分鐘內）</h3><ul class="nearby">${[...g.spots].sort((a, b) => pct(b[0]) - pct(a[0])).slice(0, 5).map(([o, m]) => `<li><i style="background:${LAYERS.seen[2]}">景</i><span>${o.n}</span><small>${m ? `${!o.g ? '走到中心點' : o.to ? `走到${o.to}` : '走路'} ${m} 分鐘` : '在裡面'}</small><b>${pct(o)}%</b></li>`).join('')}</ul><p class="small">% 是受訪的${state.block.land ? `${d.lands[state.block.land - 1][0]}` : ''}旅客裡去過的比例，2025 年。</p>` : ''}
+    ${good.length ? `<h3 class="cap">附近（走路時間）</h3>${around(good)}` : ''}
     <h3 class="cap">嫌惡設施（走路 15 分鐘內）</h3>${bad.length ? around(bad) : ''}<p class="small">${bad.length ? '' : '圖上查不到。'}沒列出來的不代表沒有，看房子的時候要在附近走一圈。</p>${risk}${chart(u, hit)}
     <h3 class="cap">近三年成交 ${l.length} 筆${some ? '，有底色的符合條件' : ''}</h3>${early.length ? `<p class="small">${early.length === l.length ? '都' : `其中 ${early.length} 筆`}是蓋好之前簽的預售約，價錢是簽約那時候談的。</p>` : ''}<table class="deals"><thead><tr><th scope="col">成交</th><th scope="col">樓層</th><th scope="col">坪數</th><th scope="col">總價<br>（萬元）</th><th scope="col">每坪<br>（萬元）</th></tr></thead><tbody>${deals.join('')}</tbody></table>${l.length > 40 ? '<p class="small">只列最近 40 筆。</p>' : ''}`
 }

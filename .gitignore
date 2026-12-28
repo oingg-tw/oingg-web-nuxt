@@ -53,5 +53,6 @@ scripts/.tmp-*
 estate/data/in/
 estate/data/blocks/
 estate/data/risk/
+estate/data/walk/
 # 登入版的出檔（node estate/build.mjs login）
 estate/dist-login/

@@ -1,7 +1,7 @@
 // 畫面：地圖、條件與結果、選到的地方、試算。每一頁比什麼、規定怎麼寫都在 ways.js；數字是 data/make.mjs 算好的兩個 json。
 // 電腦：條件和清單在左邊，選到的地方浮在地圖上。手機：地圖佔滿，底下只有一排條件，清單、規定、細節點了才整頁打開
 import { CHECK, FEW, LANDS, MAYBE, ROOMS, TYPES, WAYS, cost, floor, fmt, house, inn, int, islands, layer, leased, liked, lines, loose, newer, ping, price, reg, rent, room, siteOf, state, sublet, times } from './ways.js'
-import { CUT, DEAL, GROUPS, LAYERS, RISKS, bunches, groupOf, inPlace, inRisk, look, match, paint, pct, prepare, prepareRisk, riskKey, sheet, shades, tags, title } from './blocks.js'
+import { CUT, DEAL, FAR, GROUPS, LAYERS, RISKS, bunches, groupOf, inPlace, inRisk, look, match, paint, pct, prepare, prepareRisk, reach, riskKey, sheet, shades, tags, title } from './blocks.js'
 const $ = (s, root = document) => root.querySelector(s), all = (s, root = document) => [...root.querySelectorAll(s)]
 state.way = document.body.dataset.way
 const member = null // 登入版出檔時，build.mjs 把這一行換成 import
@@ -54,7 +54,10 @@ function paintBlocks(w, h, moving) {
     if (Math.max(x, y, w - x - w * f, h - y - h * f) < 110) { canvas.style.transform = `translate(${x}px, ${y}px) scale(${f})`; settle = setTimeout(show, 90); return } // 邊上空出太多就先補一次
   }
   canvas.style.transform = ''; drawn = { ...view }; const r = Math.min(devicePixelRatio || 1, 2); if (canvas.width !== Math.round(w * r) || canvas.height !== Math.round(h * r)) { canvas.width = Math.round(w * r); canvas.height = Math.round(h * r) }
-  const shown = shownLayers(); const many = paint(ink, place, view, w, h, r, { shown, set: shown.filter((k) => k in LAYERS && used(k)), sel: state.sel, hits, risk: risk(), taken: phone() ? [[w / 2, 26, w / 2, 30], [w / 2, h - cover() + 20, w / 2, 32]] : [[30, 80, 34, 84]] }); $('.legend').classList.toggle('many', many)
+  const shown = shownLayers(), set = shown.filter((k) => k in LAYERS && used(k)), p = place
+  // 走得到的範圍，設了條件才讀；讀不到就不塗，亮起來的社區還是對的
+  for (const k of set) if (!FAR.has(k)) for (const [f, o] of reach(p, k)) if (!o.asked) { o.asked = true; raw(`/walk/${p.town.s[0].replace('/', '-')}-${f}.bin`).then((b) => { o.bytes = b; if (place === p) show() }, () => {}) }
+  const many = paint(ink, p, view, w, h, r, { shown, set, sel: state.sel, hits, risk: risk(), taken: phone() ? [[w / 2, 26, w / 2, 30], [w / 2, h - cover() + 20, w / 2, 32]] : [[30, 80, 34, 84]] }); $('.legend').classList.toggle('many', many)
 }
 // 字的大小固定，放得下才寫：先寫縣市，放大到一個程度換成鄉鎮市區，底下一行是符合的成交有幾筆（放 Airbnb 的還沒拉房子的條件時，鄉鎮市區寫租金或民宿的數字）；走進一區，寫隔壁叫什麼
 function label(w, h) {
@@ -239,7 +242,7 @@ function tally() {
 }
 async function sums() {
   reading = true; busy(true); let ok = false
-  try { const a = new Uint8Array(await (await fetch('/deals.bin').then((r) => r.ok ? r : Promise.reject(new Error(r.status)))).arrayBuffer()), n = a.length / 4, b = new Uint32Array(n); for (let i = 0; i < n; i++) b[i] = a[i] << 24 | a[i + n] << 16 | a[i + 2 * n] << 8 | a[i + 3 * n]; bin = b; ok = true } catch { $('.go').innerHTML = '<span>沒有載入</span><b>再拉一次</b>'; $('[role=status]').textContent = '符合幾筆沒有載入，請再拉一次條件' }
+  try { const a = await raw('/deals.bin'), n = a.length / 4, b = new Uint32Array(n); for (let i = 0; i < n; i++) b[i] = a[i] << 24 | a[i + n] << 16 | a[i + 2 * n] << 8 | a[i + 3 * n]; bin = b; ok = true } catch { $('.go').innerHTML = '<span>沒有載入</span><b>再拉一次</b>'; $('[role=status]').textContent = '符合幾筆沒有載入，請再拉一次條件' }
   busy(false); if (ok) { reading = false; if (deals()) redo() } else setTimeout(() => { reading = false }, 2000) // 讀不到就等人再拉一次
 }
 const busy = (on) => $('.map').classList.toggle('busy', on)
@@ -604,7 +607,7 @@ function clear(every) {
   if (every || deals() || inside() || reg()) Object.assign(state.block, { type: '', beds: 0, span: 3, reg: false }); redo()
 }
 // 條件先畫出來，數字到了再畫地圖與清單；手機重新整理的時候，剛才打開的地方和那一頁還在
-const get = (f) => fetch(f).then((r) => r.ok ? r.json() : Promise.reject(new Error(`${f} ${r.status}`)))
+const load = (f) => fetch(f).then((r) => r.ok ? r : Promise.reject(new Error(`${f} ${r.status}`))), get = (f) => load(f).then((r) => r.json()), raw = async (f) => new Uint8Array(await (await load(f)).arrayBuffer())
 // 直接打開某一區的網址：那一區的檔跟總表一起讀，到齊之前先不畫，才不會閃一下「選哪一區」
 const direct = /^[a-z-]+\/[a-z-]+$/.test(slug()) && location.pathname + location.search !== W().path, asked = $('.ask h1').textContent, arrived = () => document.body.classList.remove('arriving')
 if (direct) { document.body.classList.add('arriving'); ahead = get(`/blocks/${slug().replace('/', '-')}.json`); ahead.catch(() => {}) }

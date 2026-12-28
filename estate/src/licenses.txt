@@ -1,5 +1,6 @@
 OpenStreetMap (https://www.openstreetmap.org/copyright)
 blocks/ 裡的街道、河流、公園、公墓、變電所、高壓電塔、一部分加油站，和 visitors.json 裡一部分景點的範圍，取自 OpenStreetMap。
+blocks/ 裡走路幾分鐘的數字和 walk/ 裡的檔案，是用 OpenStreetMap 的道路算出來的。
 © OpenStreetMap contributors. 這些圖形依 Open Database License (ODbL) 1.0 提供：https://opendatacommons.org/licenses/odbl/1-0/
 
 

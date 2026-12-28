@@ -30,7 +30,7 @@ console.log({ flood: [...flood.values()].flat().length, fault: fault.length, sli
 
 const towns = JSON.parse(readFileSync(new URL('towns.json', import.meta.url), 'utf8')).towns, count = { flood: 0, wet: 0, fault: 0, slide: 0, sink: 0 }, hit = { flood: 0, fault: 0, slide: 0 }; let most = [0, ''], total = 0
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT)
-for (const f of readdirSync(DIR).filter(f => f !== 'index.json')) {
+for (const f of readdirSync(DIR).filter(f => f.includes('-'))) {
   const d = JSON.parse(readFileSync(new URL(f, DIR), 'utf8')), t = towns[d.i], [x1, y1, x2, y2] = d.box, more = Math.max(x2 - x1, y2 - y1) * .8, view = [x1 - more, y1 - more, x2 + more, y2 + more], at = [Math.floor(x1), Math.floor(y1)]
   const ring = d.ring.split('M').slice(1).map(s => { let [x, y] = [0, 0]; return s.replace(/z/g, '').split('l').map((p, i) => { const [a, b] = p.split(',').map(Number); [x, y] = i ? [x + a, y + b] : [a, b]; return [x, y] }) }), here = l => l.some(([x, y]) => within(ring, x, y))
   const seen = l => l.filter(p => meets(p.box, view)), layers = { flood: seen(flood.get(t.c + t.t) ?? []), fault: seen(fault).filter(p => here(p.rings[0]) || d.list.some(g => within(p.rings, g.x, g.z))), slide: seen(slide).filter(p => here(p.rings[0])) }

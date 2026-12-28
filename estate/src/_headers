@@ -7,6 +7,8 @@
 # 說是文字，Cloudflare 才會壓縮
 /deals.bin
   Content-Type: text/plain; charset=utf-8
+/walk/*
+  Content-Type: text/plain; charset=utf-8
 # 裡面有中文，不寫編碼有的瀏覽器會變亂碼
 /licenses.txt
   Content-Type: text/plain; charset=utf-8
