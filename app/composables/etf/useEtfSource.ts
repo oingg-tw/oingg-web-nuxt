@@ -41,7 +41,7 @@ interface EtfScreenerRow {
   fundName: string | null
   // 簡稱（發行投信是 issuerName）
   companyName: string | null
-  issuerName: string
+  issuerName: string | null
   category: string | null
   // 基金月報的月份（"2026-09"）；一次回應每列都是同一個月。集保戶數與月增率的月份是 custodyYearMonth（etfFieldMonth）
   yearMonth?: string | null

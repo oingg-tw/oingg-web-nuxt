@@ -4,7 +4,7 @@
 // 一條線加每次配息的柱子（EtfFacetChart 有配息率時就這樣畫，速覽同一張），下面一張各年底的配息率。有了這張圖，「每次配多少」只留表；
 // 沒有配息率的（成立未滿 12 個月、讀不到）照舊在那一段畫配息柱。年度表不加每年配息合計：分割那年分割前後的金額單位不同，加起來沒有意義（0050 2025）
 const etfData = await useEtf()
-const { code, data, num, text, shortName } = etfData
+const { code, data, etf, num, text, shortName } = etfData
 
 const events = computed(() => [...(data.value?.distributions?.entries ?? [])].sort((a, b) => b.exDividendDate.localeCompare(a.exDividendDate)))
 
@@ -13,8 +13,9 @@ const answer = computed(() => {
   const window = data.value?.distributions?.trailing12MonthWindow
   const total = data.value?.distributions?.trailing12MonthDistributionPerUnit ?? null
   const yieldPct = num('trailing12MonthDistributionYieldPct')
-  const parts = [`${shortName.value}（${code.value}）共有 ${events.value.length} 次配息紀錄，配息頻率${text('distributionFrequency') ?? '未知'}`]
-  if (window && total !== null) parts.push(`近 12 個月每單位合計 ${etfYuan(total)}${yieldPct !== null ? `，配息率 ${etfPct(yieldPct)}` : ''}`)
+  const parts = [`${shortName.value}（${code.value}）共有 ${events.value.length} 次配息紀錄${text('distributionFrequency') ? `，配息頻率${text('distributionFrequency')}` : ''}`]
+  // 近 12 個月算到今天，已經下市的不寫（0054 會寫成合計 0 元）
+  if (window && total !== null && !etf.value?.lastTradeDate) parts.push(`近 12 個月每單位合計 ${etfYuan(total)}${yieldPct !== null ? `，配息率 ${etfPct(yieldPct)}` : ''}`)
   return `${parts.join('；')}。`
 })
 

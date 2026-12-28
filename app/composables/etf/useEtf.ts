@@ -29,7 +29,7 @@ export async function useEtf() {
         change: data.value?.quote?.change ?? null,
         changePercent: data.value?.quote?.changePercent ?? null,
         delisting: etf.value.lastTradeDate ? { status: 'effective', date: etf.value.delistingDate ?? null, lastTradeDate: etf.value.lastTradeDate, market: text('market') } : null,
-        issuer: etf.value.issuerCode ? { code: etf.value.issuerCode, name: etf.value.issuerName } : null
+        issuer: etf.value.issuerCode ? { code: etf.value.issuerCode, name: etf.value.issuerName ?? shortName.value } : null
       }
     : null))
 

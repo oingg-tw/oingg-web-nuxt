@@ -14,10 +14,10 @@ const profile = computed(() => etf.value?.fundProfile ?? null)
 const answer = computed(() => {
   const item = etf.value
   if (!item) return null
-  const parts = [`由${item.issuerName}發行`]
+  const parts = item.issuerName ? [`由${item.issuerName}發行`] : []
   if (profile.value?.manager) parts.push(`經理人是${profile.value.manager}`)
   if (num('riskLevel') !== null) parts.push(`風險等級 ${etfRiskText(num('riskLevel'))}`)
-  return `${parts.join('，')}。${profile.value ? '' : '集保還沒收錄它的經理人、保管機構與收益分配。'}`
+  return `${parts.length ? `${parts.join('，')}。` : ''}${profile.value ? '' : `集保${item.lastTradeDate ? '沒有' : '還沒'}收錄它的經理人、保管機構與收益分配。`}`
 })
 const description = computed(() => etf.value && answer.value && `${shortName.value}（${code.value}）${etf.value.fundName ? `全名「${etf.value.fundName}」` : '是 ETF'}，${answer.value}`)
 
@@ -27,7 +27,7 @@ const facts = computed<FactItem[]>(() => {
   const years = num('yearsSinceEstablished')
   return [
     { label: '基金全名', value: item.fundName || '－' },
-    { label: '發行投信', value: item.issuerName },
+    { label: '發行投信', value: item.issuerName ?? '－' },
     ...(profile.value ? [
       { label: '經理人', value: profile.value.manager ?? '－' },
       { label: '保管機構', value: profile.value.custodianBank ?? '－' }

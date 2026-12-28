@@ -32,7 +32,9 @@ export function useStockSearchHistory() {
   }
 
   const history = computed<CompanyIndexEntry[]>(() => {
-    const byCode = new Map([...(departed.value ?? []), ...(companies.value ?? [])].map(entry => [entry.code, entry]))
+    const left = departed.value ?? []
+    // 還在市場上的優先（代號會重複使用）；ETF 相反，剛下市的會在目錄裡多留一陣子（同 useStockSearch）
+    const byCode = new Map([...left, ...(companies.value ?? []), ...left.filter(entry => entry.kind === 'etf')].map(entry => [entry.code, entry]))
     return codes.value.flatMap(code => byCode.get(code) ?? [])
   })
 

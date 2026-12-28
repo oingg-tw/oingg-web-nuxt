@@ -43,8 +43,9 @@ export function useStockSearch(options: { history?: boolean } = {}) {
   const keyword = ref('')
 
   function searchUniverse(query: string): CompanyIndexEntry[] {
-    const current = searchStocks(companies.value, query)
     const left = searchStocks(departed?.value ?? [], query)
+    // 剛下市的 ETF 會在目錄裡多留一陣子（2026-12-29：00847B 列了兩筆），兩份都有的只列寫著已下市的那一筆。公司不比：證交所會重複使用代號
+    const current = searchStocks(companies.value, query).filter(entry => entry.kind !== 'etf' || !left.some(gone => gone.code === entry.code))
     return left[0]?.code === searchKey(query) ? [...left, ...current] : [...current, ...left]
   }
 
