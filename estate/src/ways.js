@@ -5,7 +5,7 @@ const one = (v) => Math.round(v * 10) / 10, two = (v) => Math.round(v * 100) / 1
 export const FEW = 10 // 不到 10 家或 10 筆的當作沒有資料
 // 淹水模擬圖（水利署的淹水潛勢圖）：水災潛勢資料公開辦法第 8 條寫「僅供防救災使用」，要不要放在選房網站由使用者決定，還沒決定前關著。
 // 改成 true 以後重跑 data/make-risk.mjs、build.mjs，圖、社區細節、說明和出處會一起出現
-export const FLOOD_SIM = false
+export const FLOOD_SIM = true
 export const TYPES = { e: '電梯大樓', p: '公寓', h: '透天' }, ROOMS = { r: '雅房', g: '套房' }, LANDS = ['非都市土地', '國家公園', '休閒農業區', '國家風景區', '其他']
 // live 是自己住的房子，flat 是買來月租的房子，sub 是二房東租來分租的房子（n 是房數）
 export const state = { way: 'home', live: { type: 'e', size: 30 }, flat: { type: 'e', size: 20 }, sub: { type: 'p', n: 3, as: 'r' }, tab: 'area', sel: '', typed: {}, ticked: {},
