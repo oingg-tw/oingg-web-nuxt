@@ -64,9 +64,9 @@ WAYS.blocks = {
   conds: {
     // 整層九成五在 8 萬以下，套房、雅房在 5 萬以下，再過去的收在最後一格
     rent: { name: () => '月租', unit: '元', col: () => '月租<br>（元）', of: 4, get: (g) => g.town ? g.rent : whole(med(g.now.map((s) => s[4]))), max: true, get range() { return kind() ? [5000, 50000, 1000] : [10000, 80000, 1000] }, text: (v) => `${int(v)} 元以下`, cell: int },
-    total: { name: () => '總價', unit: '萬', col: () => '總價<br>（萬元）', of: 4, get: (g) => whole(med(g.now.map((s) => s[4]))), max: true, range: [100, 6000, 50], stops: STOPS.total, text: (v) => `${int(v)} 萬元以下`, cell: int },
+    total: { name: () => '總價', unit: '萬', col: () => '總價<br>（萬元）', of: 4, get: (g) => whole(med(g.now.map((s) => s[4]))), max: true, range: [100, 10000, 50], stops: STOPS.total, text: (v) => `${int(v)} 萬元以下`, cell: int },
     size: { name: () => '坪數', unit: '坪', col: () => '坪數<br>（坪）', of: 2, get: (g) => one(med(g.now.map((s) => s[2]))), range: [8, 70, 1], text: (v) => `${v} 坪以上`, cell: fmt },
-    unit: { name: () => '每坪', unit: '萬', col: () => '每坪<br>（萬元）', of: 5, get: (g) => one(med(g.now.map((s) => s[5]))), max: true, range: [5, 150, 1], stops: STOPS.unit, text: (v) => `${v} 萬元以下`, cell: fmt },
+    unit: { name: () => '每坪', unit: '萬', col: () => '每坪<br>（萬元）', of: 5, get: (g) => one(med(g.now.map((s) => s[5]))), max: true, range: [2, 250, 1], stops: STOPS.unit, text: (v) => `${v} 萬元以下`, cell: fmt },
     age: { name: () => '屋齡', unit: '年', col: () => '屋齡<br>（年）', get: (g) => g.age, max: true, range: [1, 55, 1], text: (v) => `${v} 年以內`, cell: int },
     // 二房東的：有電梯、沒電梯各自選幾樓以下，一起算；拉到 0 是那一種不要。透天整棟算沒電梯，不看樓層
     lift: { name: () => '有電梯的幾樓以下', short: '有電梯', unit: '樓', least: '不要', max: true, range: [0, 20, 1], text: high },
@@ -242,28 +242,37 @@ function dots(ink, { list, hits, v, a, fresh, color }) {
   }
   ink.globalAlpha = a; ink.drawImage(plot, -left - m, -top - m, (w + EDGE * 2) / zoom, (h + EDGE * 2) / zoom)
 }
+// 畫面上已經有字、有點的地方：[中間 x, y, 半寬, 半高]。64 像素一格，只跟同一格的比；災害打開有幾千個，一個一個比，拖一下地圖會停住一秒
+export function taken(l) {
+  const cells = new Map, some = ([x, y, a, b], f) => { for (let i = Math.floor((x - a) / 64); i <= (x + a) / 64; i++) for (let j = Math.floor((y - b) / 64); j <= (y + b) / 64; j++) if (f(i * 4096 + j)) return true; return false }
+  const push = (...l) => { for (const q of l) some(q, (c) => { const at = cells.get(c); if (at) at.push(q); else cells.set(c, [q]) }) }; push(...l)
+  return { push, free: (x, y, a, b) => !some([x, y, a, b], (c) => cells.get(c)?.some(([p, q, c, e]) => Math.abs(p - x) < a + c && Math.abs(q - y) < b + e)) }
+}
 // 地圖上的點、牌子、字，照畫的順序：{ key 同一個東西下一次還在就不用淡入, draw(筆, 座標換成畫面位置, 畫面, 透明度) }。ink 在這裡只用來量字多寬
-export function pins(ink, d, view, w, h, { shown, sel, hits, taken, names, risk }) {
+export function pins(ink, d, view, w, h, { shown, sel, hits, held, names, risk, quiet }) {
+  if (quiet) hits = []
   const k = view.k, near = k < .075, px = (x, z) => [(x - view.x) / k, (z - view.y) / k], dark = matchMedia('(prefers-color-scheme: dark)').matches, list = [], add = (key, draw) => list.push({ key, draw })
   const [card, accent, onAccent, fg, fg3, soil] = ['--card', '--accent', '--on-accent', '--fg', '--fg3', '--land'].map(css), font = getComputedStyle(document.body).fontFamily
   const inView = (x, y, m = 90) => x > -m && y > -m && x < w + m && y < h + m, seenBy = (v, x, y) => x > -20 && y > -20 && x < v.w + 20 && y < v.h + 20 // 挑的時候多挑一圈，滑一下、縮一點邊上才不會空空的
-  const boxes = [...taken], free = (x, y, a, b) => !boxes.some(([p, q, c, e]) => Math.abs(p - x) < a + c && Math.abs(q - y) < b + e), signs = [], wide = (s, f) => { ink.font = `${f} ${font}`; return ink.measureText(s).width / 2 }
+  const boxes = taken(held), { free } = boxes, signs = [], wide = (s, f) => { ink.font = `${f} ${font}`; return ink.measureText(s).width / 2 }
   const word = (key, text, a, b, f, color, edge, dy = () => 0) => add(key, (ink, at, v) => { const [x, y] = at(a, b), t = y + dy(v.k); ink.font = `${f} ${font}`; ink.lineWidth = edge; ink.strokeStyle = soil; ink.strokeText(text, x, t); ink.fillStyle = color; ink.fillText(text, x, t) })
   const top5 = shown.includes('seen') ? tags(ink, d.seen.map((o) => [o, o.x, o.z]).filter(([, x, z]) => inView(...px(x, z))).sort((a, b) => pct(b[0]) - pct(a[0])), px, boxes, free, font, dark) : []
+  // 租金地圖：拉遠了、一個畫面超過 40 個門牌，就合成圈，寫那一帶的月租
+  const lets = leasing(), many = lets ? crowded(hits, view, w, h) : !near && hits.length > 40; if (many) gather(hits, k, lets ? 64 : 96); else bunches = bunchOf = [] // 打開捷運、災害也一樣照遠近合成圈，不然幾千個點把範圍蓋住了（使用者 2026-12-29）
+  const counts = [] // 圈裡的數字最後才寫，淹水紀錄、設施的點才不會蓋住它
+  for (const b of bunches) {
+    const [x, y] = px(b.x, b.z), text = !lets ? `${int(b.n)}筆` : b.rent ? tenK(b.rent) : ''; b.r = lets && !text ? 4 : Math.max(wide(text, '700 13px') + 5, lets ? 13 + Math.min(9, Math.sqrt(b.n) / 3) : 14 + Math.min(12, Math.sqrt(b.n) / 2)); if (!inView(x, y)) continue; boxes.push([x, y, b.r, b.r])
+    add(`bunch ${b.key} ${text}`, (ink, at, v, a) => { const [x, y] = at(b.x, b.z); ink.beginPath(); ink.arc(x, y, b.r, 0, 7); ink.fillStyle = accent; ink.globalAlpha = a * .9; ink.fill(); ink.globalAlpha = a; ink.lineWidth = 1.5; ink.strokeStyle = card; ink.stroke() })
+    if (text) counts.push({ key: `count ${b.key} ${text}`, draw: (ink, at) => { const [x, y] = at(b.x, b.z); ink.font = `700 13px ${font}`; ink.lineWidth = 3; ink.strokeStyle = accent; ink.strokeText(text, x, y + 1); ink.fillStyle = onAccent; ink.fillText(text, x, y + 1) } })
+  }
   for (const l of shown) { if (l === 'spot' || l === 'seen') continue
     const [, letter, color] = LAYERS[l], q = square(l, k)
     for (const [n, a, b] of d.poi[l]) { const [x, y] = px(a, b); if (!inView(x, y)) continue; boxes.push(near ? [x, y, q, q] : [x, y, 1, 1]); if ((near && l !== 'tower' && l !== 'inn') || (l === 'mrt' && k < .3)) signs.push([n, a, b, color, l]) }
     add(l, (ink, at, v) => { const q = square(l, v.k); ink.lineWidth = 1; ink.strokeStyle = card; ink.font = `700 ${Math.round(Math.max(10, q * 1.3))}px ${font}`
       for (const [, a, b] of d.poi[l]) { const [x, y] = at(a, b); if (!seenBy(v, x, y)) continue; ink.beginPath(); ink.roundRect(x - q, y - q, q * 2, q * 2, q * .4); ink.fillStyle = dark && q < 6 ? '#b98aa2' : color; ink.fill(); ink.stroke(); if (q > 6) { ink.fillStyle = '#fff'; ink.fillText(letter, x, y + .5) } } }) }
-  // 租金地圖：拉遠了、一個畫面超過 40 個門牌，就合成圈，寫那一帶的月租
-  const lets = leasing(), many = lets ? crowded(hits, view, w, h) : !near && (!(shown.length || risk.length) || k > .16) && hits.length > 40; if (many) gather(hits, k, lets ? 64 : 96); else bunches = bunchOf = [] // 縮小到好幾區都看得到，打開捷運、災害也合成圈
-  for (const b of bunches) {
-    const [x, y] = px(b.x, b.z), text = !lets ? `${int(b.n)}筆` : b.rent ? tenK(b.rent) : ''; b.r = lets && !text ? 4 : Math.max(wide(text, '700 13px') + 5, lets ? 13 + Math.min(9, Math.sqrt(b.n) / 3) : 14 + Math.min(12, Math.sqrt(b.n) / 2)); if (!inView(x, y)) continue; boxes.push([x, y, b.r, b.r])
-    add(`bunch ${b.key} ${text}`, (ink, at, v, a) => { const [x, y] = at(b.x, b.z); ink.beginPath(); ink.arc(x, y, b.r, 0, 7); ink.fillStyle = accent; ink.globalAlpha = a * .9; ink.fill(); ink.globalAlpha = a; ink.lineWidth = 1.5; ink.strokeStyle = card; ink.stroke(); ink.fillStyle = onAccent; ink.font = `700 13px ${font}`; ink.fillText(text, x, y + 1) })
-  }
   boxes.push(...names()) // 圈分好，區名讓開以後的位置
   const lit = many ? [] : hits.map((g) => [g, ...px(g.x, g.z)]).filter(([, x, y]) => inView(x, y)).sort((a, b) => !!b[0].saved - !!a[0].saved) // 收藏的先掛牌子（只有登入版有）
-  if (!many) {
+  if (!many && !quiet) {
     let fresh = true; add('dots', (ink, at, v, a) => { dots(ink, { list: d.list, hits, v, a, fresh, color: [fg3, accent, card] }); fresh = false })
   }
   // 淹水紀錄、海砂屋也是點，畫在社區上面，不然市區的全被蓋住
@@ -274,10 +283,10 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, taken, names, risk 
     for (const [a, b, y] of all) { const [x, z] = px(a, b), r = y.length > 1 ? 10 : 5; if (inView(x, z)) boxes.push([x, z, r, r]) }
     add('wet', (ink, at, v) => { ink.strokeStyle = card; ink.lineWidth = 1.5; for (const [a, b, l] of all) { const [x, y] = at(a, b); if (!seenBy(v, x, y)) continue; ink.beginPath(); ink.arc(x, y, l.length > 1 ? 10 : 5, 0, 7); ink.fillStyle = blue; ink.fill(); ink.stroke(); if (l.length > 1) { ink.fillStyle = dark ? '#10202c' : '#fff'; ink.font = `700 13px ${font}`; ink.fillText(l.length, x, y + 1) } } })
     // 範圍是哪一年的：先寫在它正中間；中間不在畫面上、或被擋住了，就在看得到的地方找一格空的
-    if (k < .09) { const step = 2 ** Math.ceil(Math.log2(90 * k)), spots = []; for (let x = Math.ceil(view.x / step); x * step < view.x + w * k; x++) for (let y = Math.ceil(view.y / step); y * step < view.y + h * k; y++) spots.push([x * step, y * step])
-      const mid = [view.x + w * k / 2, view.y + h * k / 2], far = ([x, y]) => Math.hypot(x - mid[0], y - mid[1]); spots.sort((a, b) => far(a) - far(b))
-      for (const { i, hazard: h, paths } of d.parts) for (const [n, [p, y, a, b]] of (h?.been ?? []).entries()) { if (a === undefined) continue; const tw = wide(y, '600 12px'), put = ([u, v]) => { const [x, z] = px(u, v); if (!inView(x, z) || x < tw || x > w - tw || !free(x, z, tw + 2, 8)) return false; boxes.push([x, z, tw + 2, 8]); word(`been ${i} ${n} ${u},${v}`, `${y}`, u, v, '600 12px', blue, 3); return true }
-        if (!put([h.at[0] + a / 100, h.at[1] + b / 100])) spots.some((q) => probe.isPointInPath(p, (q[0] - h.at[0]) * 100, (q[1] - h.at[1]) * 100, 'evenodd') && probe.isPointInPath(paths.ring, ...q, 'evenodd') && put(q)) } }
+    if (k < .09) { const step = 2 ** Math.ceil(Math.log2(90 * k)), mid = [view.x + w * k / 2, view.y + h * k / 2], far = ([x, y]) => Math.hypot(x - mid[0], y - mid[1])
+      const spots = ([a, b, c, e]) => { const l = [], [r, s] = [Math.min(c, view.x + w * k), Math.min(e, view.y + h * k)]; for (let x = Math.ceil(Math.max(a, view.x) / step); x * step < r; x++) for (let y = Math.ceil(Math.max(b, view.y) / step); y * step < s; y++) l.push([x * step, y * step]); return l.sort((a, b) => far(a) - far(b)) }
+      for (const { i, hazard: h, paths } of d.parts) for (const [n, [p, y, box, a, b]] of (h?.been ?? []).entries()) { const o = [h.at[0] + box[0] / 100, h.at[1] + box[1] / 100, h.at[0] + box[2] / 100, h.at[1] + box[3] / 100]; if (a === undefined || o[0] > view.x + w * k || o[1] > view.y + h * k || o[2] < view.x || o[3] < view.y) continue; const tw = wide(y, '600 12px'), put = ([u, v]) => { const [x, z] = px(u, v); if (!inView(x, z) || x < tw || x > w - tw || !free(x, z, tw + 2, 8)) return false; boxes.push([x, z, tw + 2, 8]); word(`been ${i} ${n} ${u},${v}`, `${y}`, u, v, '600 12px', blue, 3); return true }
+        if (!put([h.at[0] + a / 100, h.at[1] + b / 100])) spots(o).some((q) => probe.isPointInPath(p, (q[0] - h.at[0]) * 100, (q[1] - h.at[1]) * 100, 'evenodd') && probe.isPointInPath(paths.ring, ...q, 'evenodd') && put(q)) } }
     if (k < .09) for (const [a, b, y] of [...all].reverse()) { const t = y.map((n) => n + 2020).join('、'), tw = wide(t, '600 12px'), [x, z] = px(a, b), low = y.length > 1 ? 19 : 14; if (!inView(x, z) || !free(x, z + low, tw, 6)) continue; boxes.push([x, z + low, tw, 6]); word(`wet ${a},${b}`, t, a, b, '600 12px', blue, 3, () => low) } }
   const chosen = sel && d.list.find((g) => g.key === sel)
   // 一個門牌的月租（萬元）和幾份租約；只有一兩份的用白底，比較不能當行情
@@ -292,13 +301,13 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, taken, names, risk 
   }
   if (chosen) boxes.push([...px(chosen.x, chosen.z), 24, 16])
   // 收藏了、但不符合現在條件的，也看得到在哪裡
-  for (const g of d.list) { if (!g.saved || g.hit || g.key === sel) continue; const [x, y] = px(g.x, g.z); if (!inView(x, y)) continue; boxes.push([x, y, 9, 9]); add(`star ${g.key}`, (ink, at) => { const [x, y] = at(g.x, g.z); ink.font = `700 18px ${font}`; ink.lineWidth = 4; ink.strokeStyle = card; ink.strokeText('★', x, y); ink.fillStyle = accent; ink.fillText('★', x, y) }) }
+  if (!quiet) for (const g of d.list) { if (!g.saved || g.hit || g.key === sel) continue; const [x, y] = px(g.x, g.z); if (!inView(x, y)) continue; boxes.push([x, y, 9, 9]); add(`star ${g.key}`, (ink, at) => { const [x, y] = at(g.x, g.z); ink.font = `700 18px ${font}`; ink.lineWidth = 4; ink.strokeStyle = card; ink.strokeText('★', x, y); ink.fillStyle = accent; ink.fillText('★', x, y) }) }
   // 成交多的先掛價錢牌，擠不下的留著點，放大就掛得上
   { let n = 0; const most = k > .14 ? 16 : (w + 180) * (h + 180) / 5200; for (const [g, x, y] of lit) { if (n >= most) break; const house = !lets && g.k === 'h' && !sole(); if (g.key === sel || (!g.saved && !free(x, y, house ? 42 : lets ? 32 : 17, 12)) || !WAYS.blocks.conds[lets ? 'rent' : house ? 'total' : 'unit'].get(g)) continue; tag(g); n++ } }
   for (const [n, a, b, color, l] of signs) { const tw = wide(n, '600 12px'), [x, y] = px(a, b), low = square(l, k) + 9; if (tw > 80 || !free(x, y + low, tw, 6)) continue; boxes.push([x, y + low, tw, 6]); word(`sign ${n} ${a},${b}`, n, a, b, '600 12px', dark ? fg : color, 3, (k) => square(l, k) + 9) }
   // 路名
   for (const [n, big, l] of d.names) { if (/專用道|公路|線$|高架|匝道|隧道|橋$/.test(n)) continue; if (!big && k > .06) continue; const tw = wide(n, '500 12px'); for (const [a, b] of l) { const [x, y] = px(a, b); if (x < tw || y < 50 || x > w - tw || y > h - 10 || !free(x, y, tw + 6, 10)) continue; boxes.push([x, y, tw + 24, 24]); word(`road ${n} ${a},${b}`, n, a, b, '500 12px', fg3, 3); break } }
-  list.push(...top5); if (chosen) tag(chosen, true)
+  list.push(...counts, ...top5); if (chosen) tag(chosen, true)
   return { list, many }
 }
 // 車位價格最多四階，照這一區的行情分，越深越貴：[不到多少, 淺色, 深色, 圖例的字]

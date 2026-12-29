@@ -11,7 +11,7 @@ const KEEP = ['block', 'on', 'sub', 'typed', 'tab', 'tile'], BOX = 'estate-10'
 try { const old = JSON.parse(sessionStorage.getItem(BOX)); if (old) for (const k of KEEP) state[k] = old[k] ?? state[k]; else member?.kept() } catch { /* 瀏覽器不給存就用一開始的 */ }
 for (const n of ['visibilitychange', 'pagehide']) addEventListener(n, () => { try { sessionStorage.setItem(BOX, JSON.stringify(Object.fromEntries(KEEP.map((k) => [k, state[k]])))) } catch { /* 同上 */ } })
 const W = () => WAYS[state.way], on = () => state.on[state.way], day = () => state.way.endsWith('day'), buy = () => state.way.startsWith('buy'), sub = () => state.way.startsWith('rent')
-let term = '', towns = [], county = [], dots = [], hits = [], place = null, sides = [], scene = null, glow = [] // place：正在看哪一區的社區；sides：看得到的隔壁，也讀進來了；scene：合成一張圖；glow：亮起來的社區，不管哪一區（hits 只有正在看的那一區）
+let term = '', ends = [], towns = [], county = [], dots = [], hits = [], place = null, sides = [], scene = null, glow = [] // place：正在看哪一區的社區；sides：看得到的隔壁，也讀進來了；scene：合成一張圖；glow：亮起來的社區，不管哪一區（hits 只有正在看的那一區）
 let city = null // 下載了整個城市的，正在看的那個城市：parts 是每一區。二房東的租金地圖不分區，固定是 RENTAL：看得到哪幾區就讀哪幾區
 const RENTAL = { c: null, box: [-1e6, -1e6, 1e6, 1e6] }, WIDE = .42 // WIDE：縮小到這裡就退回選區，再遠一個畫面有三十幾區
 const zone = () => city ? scene : place // 條件和清單比的是哪些社區
@@ -97,11 +97,13 @@ function pave(v = view) {
 }
 // 點和牌子：挑一次哪些放得下。跟上一次一樣的留著，新的淡入，不要的淡出；位置沒變的（調條件、點了一個社區）直接換
 let marks = [], picked = null, covered = new Set()
+// 圖層清單裡的「房價」關掉：圓點、圈、牌子都收起來，只看地圖和災害、設施。條件、筆數和清單不變；清單裡選的那一個還是會標出來
+const quiet = () => state.block.quiet, hush = () => { state.block.quiet = !state.block.quiet }
 const stale = () => { const p = picked; return !p || p.near !== near() || (performance.now() - p.t > 100 && (view.k > p.k * 1.12 || view.k < p.k / 1.25 || Math.hypot(view.x - p.x, view.y - p.y) / view.k > 80)) }
 function choose(low) {
   const { w, h } = field, now = performance.now(), p = inside() && scene, same = still.matches || (picked && picked.p === p && picked.k === view.k && picked.x === view.x && picked.y === view.y); covered = new Set(); let list
   const words = () => planned('in').filter((a) => view.k <= a.k && seat(a)).map((a) => { const [x, y] = seat(a); return [(x - view.x) / view.k, (y - view.y) / view.k, a.w + 2, 8] }).filter(([x, y]) => x > -40 && y > -20 && x < w + 40 && y < h + 20)
-  if (p) { const o = pins(ink, p, view, w, h, { shown: shownLayers(), sel: state.sel, hits: glow, risk: risks(), names: words, taken: [...words() /* 路名、站名讓開區名 */, ...phone() ? [[52, 34, 54, 30], [w / 2, low + 20, w / 2, 32]] : [[w - 34, h - 78, 30, 74]]] }); list = o.list; $('.legend').classList.toggle('many', o.many); } else list = points(low)
+  if (p) { const o = pins(ink, p, view, w, h, { shown: shownLayers(), sel: state.sel, hits: glow, risk: risks(), names: words, quiet: quiet(), held: [...words() /* 路名、站名讓開區名 */, ...phone() ? [[52, 34, 54, 30], [w / 2, low + 20, w / 2, 32]] : [[w - 34, h - 78, 30, 74]]] }); list = o.list; $('.legend').classList.toggle('many', o.many); $('.legend').classList.toggle('hush', quiet()); } else list = points(low)
   const old = new Map(marks.filter((m) => !m.gone).map((m) => [m.key, m])); for (const m of list) { m.born = old.get(m.key)?.born ?? (same ? 0 : now); old.delete(m.key) }
   marks = [...marks.filter((m) => m.gone), ...same ? [] : [...old.values()].map((m) => { m.gone = now; return m }), ...list]; picked = { ...view, p, near: near(), t: now }
 }
@@ -246,7 +248,7 @@ function unpack(d, t) {
   if (inns()) { const l = dots[d.i], [f, x, y, u, v] = islands(t), p = d.poi.inn = []; for (let i = 0; i < l.length; i += 2) p.push(['登記的民宿', (l[i] - u) / f + x, (l[i + 1] - v) / f + y]); if (!p.length) delete d.poi.inn }
   return Object.assign(prepare(d), { town: t })
 }
-const compose = (l) => { sides = l; scene = join([place, ...l]) }, relook = () => { for (const p of [place, ...sides]) { look(p, visitors); p.lands = visitors.lands } compose(sides) }
+const compose = (l) => { sides = l; scene = join([place, ...l]) }, relook = () => { for (const p of [place, ...sides]) if (p.saw !== state.block.land) { look(p, visitors); p.lands = visitors.lands; p.saw = state.block.land } compose(sides) } // 算過的、旅客沒換的不用再算
 const judge = (p) => { const keys = Object.keys(on()).filter(used), barred = reg() && !p.town.b[0]; for (const g of p.list) { match(g, keys); if (barred) g.hit = false } return p.list.filter((g) => g.hit) }
 const most = (l) => l.sort((a, b) => b.now.length - a.now.length), light = () => { glow = city ? most([place, ...sides].flatMap(judge)) : sides.length ? most([...hits, ...sides.flatMap(judge)]) : hits }
 // 看得到的每一區都讀，最多 30 區：離中間最近的 4 區先亮，其他的一起到。滑出去的留著，超過 40 區才丟；下載了整個城市的，同一個城市的都在
@@ -260,7 +262,7 @@ async function flank() {
     const got = (await Promise.allSettled(some.map((t) => packs.get(t)))).map((r) => r.value); some.forEach((t, i) => { if (!got[i]) packs.delete(t) }) // 讀不到的照舊壓淡，下次移動再試
     if (!inside() || key !== looked) return // 等的時候又滑走了：讀好的留在 packs，那一次會再找一遍
     some.forEach((t) => packs.delete(t)); const now = got.filter((p) => p && p.town !== place.town), rest = sides.filter((p) => !now.some((q) => q.town === p.town)), mine = rest.filter((p) => p.town.c === city?.c)
-    compose([...mine, ...[...now, ...rest.filter((p) => !mine.includes(p))].slice(0, 40)]); if (visitors && abroad()) relook(); light(); if (city && sift()) { count(); recount() } if (!leasing()) for (const p of now) member?.mark(p); openRisk(); show()
+    sides = [...mine, ...[...now, ...rest.filter((p) => !mine.includes(p))].slice(0, 40)]; if (visitors && abroad()) relook(); else compose(sides); light(); if (city && sift()) { count(); recount() } if (!leasing()) for (const p of now) member?.mark(p); openRisk(); show()
   }
   if (leasing()) level()
 }
@@ -391,7 +393,7 @@ land.onclick = (e) => {
   if (moved >= 6 || !towns.length) return
   const two = tapped && e.timeStamp - tapped.t < 350 && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 30 && tapped, tap = tapped = two ? null : { t: e.timeStamp, x: e.clientX, y: e.clientY }; if (two) return two.more?.()
   if (inside()) { const lets = leasing(), m = land.getBoundingClientRect(), b = bunches.find((b) => Math.hypot((b.x - view.x) / view.k - e.clientX + m.x, (b.z - view.y) / view.k - e.clientY + m.y) < Math.max(b.r, lets ? 14 : 0) + 4); if (b) { isHome = false; return fly(frame(b.box, 40, .03, view.k / 2)) }
-    const far = (g) => Math.hypot((g.x - view.x) / view.k - e.clientX + m.x, (g.z - view.y) / view.k - e.clientY + m.y) + (g.hit ? 0 : 12), l = scene.list.filter((g) => !g.off || g.saved), g = lets && bunches.length ? null : l.reduce((a, b) => a && far(a) <= far(b) ? a : b, null); state.within = ''; const x = view.x + (e.clientX - m.x) * view.k, y = view.y + (e.clientY - m.y) * view.k, other = isle(place.town) ? [] : towns.filter((t) => (city || t !== place.town) && !isle(t)), named = (t) => { const at = boards.at(-1).on.get(t)?.x; return at && Math.abs((at[0] - view.x) / view.k - e.clientX + m.x) < 26 && Math.abs((at[1] - view.y) / view.k - e.clientY + m.y) < 16 }, name = other.find(named), t = name ?? other.find((t) => under(e.clientX - m.x, e.clientY - m.y, t)), on = g && far(g) < 16 && !(name && view.k > .16), next = on ? g.of.town : t
+    const far = (g) => Math.hypot((g.x - view.x) / view.k - e.clientX + m.x, (g.z - view.y) / view.k - e.clientY + m.y) + (g.hit ? 0 : 12), l = scene.list.filter((g) => !g.off || g.saved), g = quiet() || (lets && bunches.length) ? null : l.reduce((a, b) => a && far(a) <= far(b) ? a : b, null); state.within = ''; const x = view.x + (e.clientX - m.x) * view.k, y = view.y + (e.clientY - m.y) * view.k, other = isle(place.town) ? [] : towns.filter((t) => (city || t !== place.town) && !isle(t)), named = (t) => { const at = boards.at(-1).on.get(t)?.x; return at && Math.abs((at[0] - view.x) / view.k - e.clientX + m.x) < 26 && Math.abs((at[1] - view.y) / view.k - e.clientY + m.y) < 16 }, name = other.find(named), t = name ?? other.find((t) => under(e.clientX - m.x, e.clientY - m.y, t)), on = g && far(g) < 16 && !(name && view.k > .16), next = on ? g.of.town : t
     if (city && !on && name && (lets || name === place.town)) return cross(name)
     // 拉遠了每個點都擠在一起，點到區名算區名。點到隔壁區，或它的名字（頭城有龜山島，名字落在海上）。已經亮著的隔壁，點到社區、或放大了在看街道，就在原地換成那一區
     if (!lets && next && next !== place.town && !(city && next.c === city.c && (on || !name))) { if (!sides.some((p) => p.town === next) || !(on || (street() && !name))) return beyond(next); enterPlace(next, false, true) }
@@ -480,8 +482,8 @@ function share() { const a = state.way, l = from() === 'home' ? ['home', 'blocks
 function updateBlocks() {
   plans = {}; share(); if (leasing() && state.sel && sel()?.s.every((s) => s[5] !== state.block.kind)) state.sel = '' // 換了租什麼，那個門牌沒有這一種
   if (!city) hits = most(judge(place)); light(); if (city) sift()
-  if (leasing()) $('.legend').innerHTML = `${zone().list.length ? `<li>${phone() ? '' : '數字是'}月租（萬元）<span class="cells">${phone() ? '' : '，圈越大租約越多'}</span><span class="doors">${phone() ? '・幾份租約' : '和租約份數'}</span></li>` : ''}${credit(true)}`
-  else $('.legend').innerHTML = `${!zone().list.length ? '' : phone() ? '<li class="unit">數字是每坪（萬元）</li>' : `<li><i></i>${free() ? '' : '符合的'}社區<span class="unit">，數字是每坪（萬元）</span></li>`}${credit(true)}`; count()
+  if (leasing()) $('.legend').innerHTML = `${zone().list.length ? `<li class="homes">${phone() ? '' : '數字是'}月租（萬元）<span class="cells">${phone() ? '' : '，圈越大租約越多'}</span><span class="doors">${phone() ? '・幾份租約' : '和租約份數'}</span></li>` : ''}${credit(true)}`
+  else $('.legend').innerHTML = `${!zone().list.length ? '' : phone() ? '<li class="homes unit">數字是每坪（萬元）</li>' : `<li class="homes"><i></i>${free() ? '' : '符合的'}社區<span class="unit">，數字是每坪（萬元）</span></li>`}${credit(true)}`; count()
   member?.changed(); show()
 }
 // 份數和清單
@@ -559,21 +561,21 @@ function items() {
   const [get, mode] = state.way.split('-'), w = W(), c = w.conds, small = phone(), grouped = new Set(inside() ? GROUP.floors[1] : Object.values(GROUP).flatMap(([, l]) => l)), cond = (id) => ({ id, name: glyph(id) + (c[id].short ?? c[id].name()) })
   const ways = small && mode ? [{ id: 'own', name: '怎麼來', must: true, list: [['buy', '自己買'], ['rent', '當二房東']], now: get, set: (v) => change(`${v}-${mode}`) }, { id: 'mode', name: '怎麼租', must: true, list: [['any', '不限'], ['day', '日租'], ['month', '月租']], now: mode, set: (v) => change(`${get}-${v}`) }] : []
   const house = inside() && !zone().list.length ? [] : [...(w.pick?.() ?? []).filter((p) => small || p.id !== 'span').map((p) => ({ ...p, must: ['n', 'as', 'kind'].includes(p.id), set: (v) => { p.set(v); redo() } })), ...Object.keys(c).filter((k) => c[k].range && !c[k].layer && !grouped.has(k) && !(inside() && moot(k))).map(cond), ...inside() && !moot('lift') ? [{ id: 'floors', name: GROUP.floors[0], items: GROUP.floors[1].map(cond) }] : []]
-  const near = (id, name) => ({ id, name, items: layers().filter((k) => groupOf(k) === id).map(cond) })
-  const groups = inside() ? [near('near', '附近'), near('far', '嫌惡設施'), { id: 'risk', name: '災害', items: zone().risk.map((id) => ({ id, name: riskMark(id) + RISKS[id], risk: true })) }] : Object.entries(GROUP).map(([id, [name, l]]) => ({ id, name, items: l.filter((k) => k in c).map(cond) }))
+  const price = zone()?.list.length ? [{ id: 'price', name: `<i class="glyph" style="background:var(--accent);color:var(--on-accent)" aria-hidden="true">${leasing() ? '租' : '價'}</i>${leasing() ? '租金' : '房價'}`, price: true }] : [], over = (g) => ({ ...g, items: g.items.length ? [...price, ...g.items] : [] }), near = (id, name) => over({ id, name, items: layers().filter((k) => groupOf(k) === id).map(cond) })
+  const groups = inside() ? [near('near', '附近'), near('far', '嫌惡設施'), over({ id: 'risk', name: '災害', items: zone().risk.map((id) => ({ id, name: riskMark(id) + RISKS[id], risk: true })) })] : Object.entries(GROUP).map(([id, [name, l]]) => ({ id, name, items: l.filter((k) => k in c).map(cond) }))
   return [...[...ways, ...house].sort((a, b) => rank(a) - rank(b)), ...groups.filter((g) => g.items.length), ...abroad() && !inside() ? [{ id: 'seen', name: `${glyph('seen')}外國客景點`, land: true }] : []]
 }
-const isSet = (x) => x.items ? x.items.some(isSet) : x.must || x.land || x.risk ? false : x.list ? x.id === 'span' ? x.now !== 3 : !!x.now : used(x.id)
+const isSet = (x) => x.items ? x.items.some(isSet) : x.must || x.land || x.risk || x.price ? false : x.list ? x.id === 'span' ? x.now !== 3 : !!x.now : used(x.id)
 // 只是畫在地圖上，沒有拿來篩
-const isLit = (x) => x.risk ? risks().includes(x.id) : x.id === 'risk' ? !!risks().length : x.items ? x.items.some(isLit) : x.land ? seeing() : !!W().conds[x.id]?.layer && x.id in on()
+const isLit = (x) => x.price ? !quiet() : x.risk ? risks().includes(x.id) : x.id === 'risk' ? !!risks().length : x.items ? x.items.some((i) => !i.price && isLit(i)) : x.land ? seeing() : !!W().conds[x.id]?.layer && x.id in on()
 function face(x) {
   if (x.items) { const l = x.items.filter(isSet); if (l.length === 1) return face(l[0]); const more = l.length ? `${l.length} 項` : x.id === 'risk' && risks().length ? risks().length > 1 ? `${risks().length} 種` : RISKS[risks()[0]] : ''; return `<span>${x.name}</span>${more && ` <b>${more}</b>`}` }
-  if (x.land || x.risk) return `<span>${x.name}</span>`
+  if (x.land || x.risk || x.price) return `<span>${x.name}</span>`
   const v = !x.list ? says(x.id).replace('走路 ', '') : x.id === 'beds' && x.now ? `${[...x.now].join('、')} 房${x.now.includes('4') ? '以上' : ''}` : x.multi && x.now.length > 1 ? `${x.now.length} 種` : x.list.find(([k]) => String(k) === String(x.now))[1]
   return v === '不限' ? `<span>${x.name}</span><b class="vh">不限</b>` : `<span${ALONE.has(x.id) && !(x.id === 'type' && x.now.length > 1) ? ' class="vh"' : ''}>${x.name}</span> <b>${v}</b>`
 }
 // 手機打開的那一個，數字寫在底下，不寫兩次
-const dress = (b, x) => { b.className = `tile${isSet(x) ? ' on' : isLit(x) ? ' lit' : ''}`; b.innerHTML = phone() && x.id === state.tile ? `<span>${x.name}</span>` : face(x); if (x.risk) b.setAttribute('aria-pressed', isLit(x)) }
+const dress = (b, x) => { b.className = `tile${isSet(x) ? ' on' : isLit(x) ? ' lit' : ''}`; b.innerHTML = phone() && x.id === state.tile ? `<span>${x.name}</span>` : face(x); if (x.risk || x.price) b.setAttribute('aria-pressed', isLit(x)) }
 const chip = (x) => { const b = document.createElement('button'); b.type = 'button'; b.id = `t-${x.id}`; dress(b, x); b.onclick = () => press(x); return b }
 const seek = () => { const box = $('.tiles'), now = $(`#t-${state.tile}`), edge = $('.out', box) ? 68 : 16; if (now?.offsetWidth && (now.offsetLeft < box.scrollLeft + edge || now.offsetLeft + now.offsetWidth > box.scrollLeft + box.clientWidth - 20)) box.scrollLeft = now.offsetLeft - edge }
 function tune() {
@@ -589,14 +591,15 @@ function tune() {
     more ??= { id: 'more', name: '更多', items: [] }; more.items.push(x); more.items.sort((a, b) => rank(a) - rank(b)); list = list.filter((i) => i !== x); const at = list.filter((i) => rank(i) < 98).length; lay([...list.slice(0, at), more, ...list.slice(at)])
   }
   if (!laid.some((x) => x.id === state.tile)) state.tile = more?.items.some((x) => x.id === state.tile) ? 'more' : ''
-  for (const x of laid) if (!x.risk) $(`#t-${x.id}`).setAttribute('aria-expanded', x.id === state.tile)
+  for (const x of laid) if (!x.risk && !x.price) $(`#t-${x.id}`).setAttribute('aria-expanded', x.id === state.tile)
   box.scrollLeft = left; seek(); edit()
 }
 // 點一個條件：打開，再點一次收起來
 function press(x) {
+  if (x.price) { hush(); dress($('#t-price'), x); return show() } // 手機的
   const was = state.tile, retry = (x.land && missed) || (x.risk && !place.hazard); missed = false
   if (x.risk && !(retry && isLit(x))) hazy(x.id) // 手機：點一下打開，再點一下拿掉；上一次沒讀到的，再點是重讀
-  if (x.items && phone()) { state.block.group = x.id; state.tile = (x.items.find(isSet) ?? x.items.find(isLit) ?? x.items[0]).id; if (x.id === 'risk' && !risks().length) hazy(state.tile); $('.tiles').scrollLeft = 0 } else state.tile = was === x.id && !retry && !x.risk ? '' : x.id
+  if (x.items && phone()) { state.block.group = x.id; const l = x.items.filter((i) => !i.price); state.tile = (l.find(isSet) ?? l.find(isLit) ?? l[0]).id; if (x.id === 'risk' && !risks().length) hazy(state.tile); $('.tiles').scrollLeft = 0 } else state.tile = was === x.id && !retry && !x.risk ? '' : x.id
   if (x.land && state.tile) state.block.seen = true
   turned(was); const now = $(`#t-${state.tile || x.id}`)
   if (state.tile && !phone()) return focus($('.edit :checked') ?? $('.edit :is(input, select)') ?? now)
@@ -616,11 +619,14 @@ function slide(act) {
   const d = was === null || s.hidden ? 0 : was - s.offsetTop, less = room - (land.clientHeight - cover()); if (d && !still.matches) for (const e of [s, $('.panel'), $('.legend')]) e.animate({ transform: [`translateY(${d}px)`, 'none'] }, { duration: 220, easing: 'ease-out' })
   if (isHome && !(inside() && leasing())) { if (Math.abs(less) > (inside() ? 100 : 0)) home() } else if (Math.abs(less) > 100) fly({ ...view, y: view.y + less / 2 * view.k })
 }
-const track = (c) => c.stops ? [0, c.stops.length - 1, 1] : c.range // 拉桿本身的頭尾和一格：格子不一樣寬的，拉的是第幾格
+// 總價、每坪拉的是第幾格，只有這個地方用得到的那幾格（build.mjs 算好的），最後一格是不限。看全台時照畫面正中間的縣市。已經拉好的數字不在裡面就多一格，換一區意思不變
+const region = () => inside() ? city?.c : near() && middle?.c, placed = () => (inside() && !city?.c ? place.town : county.find((c) => c.c === region()))?.l ?? ends
+const local = (k) => { const c = W().conds[k], [lo, hi] = placed().slice(k === 'total' ? 0 : 2), top = loose(c), v = on()[k]; return Object.assign([...c.stops.filter((s) => s < top && ((s >= lo && s < hi) || s === v)), top], { hi }) }
+const track = (c, l) => l ? [0, l.length - 1, 1] : c.range
 function range(k, after) {
-  const c = W().conds[k], i = document.createElement('input'), o = on(), [min, max, step] = track(c), l = c.stops
+  const c = W().conds[k], i = document.createElement('input'), o = on(), l = c.stops && local(k), [min, max, step] = track(c, l)
   Object.assign(i, { type: 'range', id: `c-${k}`, min, max, step, className: c.max ? 'max' : '' }); i.value = l ? notch(l, o[k] ?? loose(c)) : o[k] ?? loose(c); i.setAttribute('aria-label', c.name())
-  const say = () => { const at = (i.value - min) / (max - min); i.setAttribute('aria-valuetext', says(k)); i.style.setProperty('--at', at); after(at) }; say()
+  const say = () => { const at = (i.value - min) / (max - min); i.setAttribute('aria-valuetext', says(k)); i.style.setProperty('--at', at); after(at) }; i.stops = l; say()
   let wait = 0; i.addEventListener('input', () => { o[k] = l ? l[i.value] : +i.value; say(); cancelAnimationFrame(wait); wait = requestAnimationFrame(() => { update(); if (state.sel) card() }) })
   i.onchange = () => { const box = $('.tiles'); if (!phone() && box.scrollWidth > box.clientWidth) { tune(); focus(`#c-${k}`) } } // 寫上數字的那一格變寬，排不下了
   return i
@@ -635,7 +641,7 @@ function edit() {
   else if (x.land) whose(e)
   else if (x.risk) { e.innerHTML = '<p class="key"></p><button type="button" class="brief">怎麼看 ›</button>'; $('.brief').onclick = () => about('risk') }
   else {
-    const h = document.createElement('div'), [min, max] = c.range, mark = (v) => `${tidy(v)}${c.unit === '%' ? '' : ' '}${c.unit}`, ends = [c.least ?? (c.max ? mark(min) : '不限'), c.least ? '不限' : `${mark(max)}${c.unit === '%' ? ' ' : ''}以上`]
+    const h = document.createElement('div'), [min, max] = c.range, mark = (v) => `${tidy(v)}${c.unit === '%' ? '' : ' '}${c.unit}`, l = c.stops && local(x.id), ends = [c.least ?? (c.max ? mark(l?.[0] ?? min) : '不限'), c.least ? '不限' : `${mark(l?.hi ?? max)}${c.unit === '%' ? ' ' : ''}以上`]
     if (!c.layer) { h.className = 'hist'; h.setAttribute('aria-hidden', 'true'); e.append(h) }
     e.append(range(x.id, (at) => { $('b', say).textContent = says(x.id).replace('走路 ', ''); dress(b, x); tint(h, c, at) })); e.insertAdjacentHTML('beforeend', `<div class="ends" aria-hidden="true"><span>${ends[0]}</span><span>${ends[1]}</span></div>`); if (x.id === 'seen') e.append(landPick()); grow()
   }
@@ -658,9 +664,9 @@ function options(x, e) {
 }
 // 一組裡的一個。圖層有開關：打開就看得到位置，拉桿決定要多近、多遠；災害可以一起開
 function item(x, g) {
-  const c = W().conds[x.id], o = on(), lit = x.risk ? risks().includes(x.id) : x.id in o, switched = x.risk || c?.layer, d = document.createElement('div'), top = document.createElement(switched ? 'label' : 'div'), slider = !x.risk && !x.list && (lit || !switched); d.className = 'lay'
+  const c = W().conds[x.id], o = on(), lit = x.risk || x.price ? isLit(x) : x.id in o, switched = x.risk || x.price || c?.layer, d = document.createElement('div'), top = document.createElement(switched ? 'label' : 'div'), slider = !x.risk && !x.price && !x.list && (lit || !switched); d.className = 'lay'
   top.innerHTML = `<span>${x.name}</span>${slider ? '<b aria-hidden="true"></b>' : ''}`; d.append(top)
-  if (switched) top.append(toggle(x.id, lit, () => { if (x.risk) hazy(x.id); else if (lit) delete o[x.id]; else o[x.id] = loose(c); if (x.id === 'seen') state.block.seen = !lit }))
+  if (switched) top.append(toggle(x.id, lit, () => { if (x.price) hush(); else if (x.risk) hazy(x.id); else if (lit) delete o[x.id]; else o[x.id] = loose(c); if (x.id === 'seen') state.block.seen = !lit }))
   if (x.list) options(x, d); if (slider) { d.append(range(x.id, () => { const b = $('b', top); b.textContent = says(x.id); b.className = used(x.id) ? '' : 'none'; dress($(`#t-${g.id}`), g) })); if (x.id === 'seen') d.append(landPick()) }
   return d
 }
@@ -672,19 +678,21 @@ function whose(e) {
 }
 // 分布圖：三十根以內，跟拉桿對齊。房子的條件數成交，其他的數有幾區
 const kinds = () => { const { type, beds } = state.block; return Array.from({ length: 15 }, (_, i) => (!type || type.includes('eph'[Math.floor(i / 5)])) && (!beds || beds.includes(i % 5))) }
-function spread(k) {
-  const c = W().conds[k], [min, max, step] = track(c), n = Math.min(30, Math.round((max - min) / step)), out = Array(n).fill(0), { beds, span } = state.block, put = (v) => { out[Math.max(0, Math.min(n - 1, Math.floor((v - min + (c.max ? -.5 : .5) * step) / (max - min) * n)))]++ }
+function spread(k, l) {
+  const c = W().conds[k], [min, max, step] = track(c, l), steps = Math.round((max - min) / step), n = Math.min(30, steps), out = Array(n).fill(0), { beds, span } = state.block, bar = (v) => Math.max(0, Math.min(n - 1, Math.floor((v - min + (c.max ? -.5 : .5) * step) / (max - min) * n)))
+  // 一根代表幾格、一格多寬不一定一樣，除過才比得出高低；最後「以上」那一格當作跟前一格一樣寬
+  const wide = Array(n).fill(0), gap = (j) => l ? j < 1 ? l[1] - l[0] : j < steps ? l[j] - l[j - 1] : gap(j - 1) : 1, put = (v) => { const b = bar(v); out[b] += 1 / wide[b] }; for (let j = 0; j <= steps; j++) wide[bar(min + j * step)] += gap(j)
   if (c.least) { for (const g of zone().list) if (liftOf(g) === k && g.k !== 'h' && kin(g)) for (const s of g.s) if (storey(s[1]) < Infinity && (leasing() ? s[5] === state.block.kind : s[0] >= 36 - span * 12)) put(storey(s[1])); return out }
   if (leasing()) { for (const g of zone().list) if (kin(g)) for (const s of g.s) if (s[5] === state.block.kind) { const v = k === 'age' ? g.age : s[c.of]; if (v !== null) put(v) } return out }
   if (!DEAL.includes(k)) { for (const t of towns) { const v = c.get(t); if (v !== null) put(v) } return out }
-  if (inside()) { for (const g of zone().list) if (kin(g)) for (const s of g.s) { const v = k === 'age' ? g.age : s[c.of]; if (v !== null && (v || k === 'age') && s[0] >= 36 - span * 12 && (!beds || beds.includes(Math.min(4, s[3])))) put(c.stops ? notch(c.stops, v) : v) } return out }
+  if (inside()) { for (const g of zone().list) if (kin(g)) for (const s of g.s) { const v = k === 'age' ? g.age : s[c.of]; if (v !== null && (v || k === 'age') && s[0] >= 36 - span * 12 && (!beds || beds.includes(Math.min(4, s[3])))) put(l ? notch(l, v) : v) } return out }
   if (!bin) { if (!reading) sums(); return null }
-  const ok = kinds(), [shift, mask, none] = { total: [21, 63, 63], age: [15, 63, 63], size: [8, 127, 127], unit: [0, 255, 255] }[k]
-  for (let i = 0; i < bin.length; i++) { const v = bin[i], x = v >>> shift & mask; if (x !== none && ok[v >>> 28] && meets(i) && (span === 3 || v >>> 27 & 1)) put(x) }
+  const ok = kinds(), [shift, mask, none] = { total: [21, 63, 63], age: [15, 63, 63], size: [8, 127, 127], unit: [0, 255, 255] }[k], to = l && c.stops.map((s) => notch(l, s))
+  const area = l && region(); let i = 0; for (const t of towns) for (const end = i + (t.s[2] ?? 0); i < end; i++) { const v = bin[i], x = v >>> shift & mask; if ((!area || t.c === area) && x !== none && ok[v >>> 28] && meets(i) && (span === 3 || v >>> 27 & 1)) put(to ? to[x] ?? max : x) }
   return out
 }
 function grow() {
-  const h = $('.edit > .hist'), i = $(`#c-${state.tile}`), l = h && spread(state.tile); if (!l) return
+  const h = $('.edit > .hist'), i = $(`#c-${state.tile}`), l = h && spread(state.tile, i.stops); if (!l) return
   const m = Math.max(...l, 1); h.innerHTML = l.map((n) => `<i style="height:${n ? Math.max(4, n / m * 100) : 0}%"></i>`).join(''); tint(h, W().conds[state.tile], (i.value - i.min) / (i.max - i.min))
 }
 const tint = (h, c, at) => [...h.children].forEach((e, j, l) => { const x = (j + .5) / l.length; e.className = (c.max ? x <= at : x >= at) ? '' : 'past' })
@@ -977,7 +985,7 @@ if (direct) { document.body.classList.add('arriving'); ahead = renting() ? lease
 let loaded; member?.start({ loaded: new Promise((r) => { loaded = r }), phone, free, clear, redo, sel, enter, enterPlace: (t) => { if (renting()) { const to = from().replace('rent', 'buy'); if (inside()) state.from = to; else change(to) } return enterPlace(t) }, get, towns: () => towns, place: () => inside() && !leasing() ? place : null, parts: () => inside() && !leasing() ? scene.parts : [], show: () => show(), screen: () => screen(), veil, open: (g, moved) => { state.within = ''; if (phone()) mark(moved ? 'replaceState' : 'pushState', 'map', g.key); else { state.sel = g.key; card(); show() } go(g); focus(phone() ? '.spot h2' : '.card h2') } })
 screen(); change(state.way, true); if (direct) $('.ask h1').textContent = asked
 Promise.all([get('/towns.json'), state.way === 'home' ? [] : get('/dots.json'), stocked]).then(async ([d, p]) => {
-  ({ towns, county } = d); grid = new Set(d.base); if (d.lease) term = d.lease.map((m) => `${m.slice(0, 4)} 年 ${+m.slice(5)} 月`).join('～'); dots = p; sweep().catch(() => {}); shelved(); draw(); update(); home(true); loaded?.()
+  ({ towns, county, l: ends } = d); grid = new Set(d.base); if (d.lease) term = d.lease.map((m) => `${m.slice(0, 4)} 年 ${+m.slice(5)} 月`).join('～'); dots = p; sweep().catch(() => {}); shelved(); draw(); update(); home(true); loaded?.()
   const { at: next, sel: key } = history.state ?? {}, t = here()
   if (t) { state.sel = t.c + t.t; if (await enterPlace(t, false)) { if (phone() && (key || (next && next !== 'map'))) { state.sel = key ?? ''; if (!sel()) state.sel = ''; screen(back(next)); lens = null; redo(); if (state.sel) go(sel()) } return arrived() } arrived(); $('.ask h1').textContent = W().h1; document.title = W().title; history.replaceState(null, '', W().path); screen(); redo(); again(); return go(sel()) } // 那一區讀不到就停在選區
   arrived(); if (!phone()) return

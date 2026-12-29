@@ -41,11 +41,18 @@ all.towns.forEach((t, i) => {
 // 每一筆成交濃縮成五個位元組，照 towns 的順序排，選區的地圖才能照條件數筆數（app.js 的 tally 照這個拆）：
 // 房子與幾房 4 位、是不是近一年 1 位、總價是拉桿的第幾格 6 位、屋齡 6 位、坪數 7 位、每坪是拉桿的第幾格 8 位。沒有寫的：總價、屋齡是 63，每坪是 255。
 // 第五個是 1、2 有、沒有管理組織，加上 4 可能獨棟、8 是透天但查不到離門牌多遠
-const packed = all.towns.flatMap((t, i) => (!t.s[1] ? rest[i] ?? [] : read(`data/blocks/${t.s[0].replace('/', '-')}.json`).list.flatMap(g => g.s.map(([m, , size, beds, total, unit]) => [g.k, +(g.y ?? '').slice(0, 4), m, size, beds, total, unit, g.org, g.gap]))).map(([k, y, m, size, beds, total, unit, org, gap]) =>
+const sales = all.towns.map((t, i) => !t.s[1] ? rest[i] ?? [] : read(`data/blocks/${t.s[0].replace('/', '-')}.json`).list.flatMap(g => g.s.map(([m, , size, beds, total, unit]) => [g.k, +(g.y ?? '').slice(0, 4), m, size, beds, total, unit, g.org, g.gap])))
+// 總價、每坪的拉桿在這個地方從哪一格到哪一格：[總價, 總價, 每坪, 每坪]，最便宜的 2% 到九成五。成交不到 30 筆的看不出來，用全台的
+const ends = l => [['total', 5], ['unit', 6]].flatMap(([k, i]) => { const a = l.map(s => s[i]).filter(Boolean).sort((x, y) => x - y), s = STOPS[k], at = p => a[Math.floor((a.length - 1) * p)]; return a.length < 30 ? [] : [s.findLast(v => v <= at(.02)) ?? s[0], s[notch(s, at(.95))] ?? s.at(-1)] })
+all.l = ends(sales.flat()); const span = l => { const e = ends(l); return e.length === 4 ? e : undefined }
+all.towns.forEach((t, i) => { t.l = span(sales[i]) }); for (const c of all.county) c.l = span(sales.filter((_, i) => all.towns[i].c === c.c).flat())
+const packed = sales.flatMap((l) => l.map(([k, y, m, size, beds, total, unit, org, gap]) =>
   ((('eph'.indexOf(k) * 5 + Math.min(4, beds)) * 2 + (m >= 24)) * 2 ** 27 + (total ? notch(STOPS.total, total) : 63) * 2 ** 21 + (y ? Math.min(56, Math.max(0, YEAR - y)) : 63) * 2 ** 15 + Math.min(71, Math.floor(size)) * 2 ** 8 + (unit ? notch(STOPS.unit, unit) : 255)) * 16 + (k !== 'h' ? 0 : (gap ?? null) === null ? 8 : gap >= APART ? 4 : 0) + (org === true ? 1 : org === false ? 2 : 0)).sort((a, b) => a - b))
 if (!read('data/blocks/index.json').doors) throw new Error('data/blocks/ 還沒有跟鄰居有關的那幾樣，先跑 node estate/data/make-doors.mjs <原始檔資料夾>')
 if (packed.length !== all.towns.reduce((n, t) => n + t.s[2], 0)) throw new Error('成交的筆數跟總表不一樣')
 const planes = Buffer.alloc(packed.length * 5); packed.forEach((v, i) => { const w = Math.floor(v / 16); for (let b = 0; b < 4; b++) planes[b * packed.length + i] = w >>> (24 - b * 8) & 255; planes[4 * packed.length + i] = v % 16 }) // 同一種位元組放一起，壓縮後小三成
+// 一塊範圍的外框 [左, 上, 右, 下]，先算好放進檔裡：不在畫面上的，手機就不用找哪裡寫得下年份。路徑是 M 起點，後面 l 每一段加上去
+const bounds = p => { const b = [Infinity, Infinity, -Infinity, -Infinity]; let x = 0, y = 0; for (const [, c, u, v] of p.matchAll(/([Ml]?)(-?\d+),(-?\d+)/g)) { [x, y] = c === 'M' ? [+u, +v] : [x + +u, y + +v]; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y) } if (!b.every(Number.isFinite)) throw new Error('淹水範圍的路徑讀不懂：' + p.slice(0, 40)); return b }
 // 有不對的就不出檔：地政機關的造字（沒有通用的碼位，畫面上是空框）、名稱裡有人名、少了欄位的成交、沒有名稱或位置的設施
 const PERSON = /負責人|先生|女士|[<>?%]|等[\d一二三四五六七八九十]+[人戶名位]/
 for (const f of readdirSync(at('data/blocks/'))) {
@@ -60,7 +67,7 @@ function paper(path, title, desc, body, fill, script = '') {
   out('rent', `${path.slice(1)}.html`, put(text('src/404.html').replace(/<title>.*\n/, () => head).replace('</head>', () => script + '</head>').replace(/<main[\s\S]*<\/main>/, () => `<main class="doc gut">\n${body}</main>`), all))
 }
 const rule = way => WAYS[way].rule, inns = c => all.towns.filter(t => t.c === c).reduce((n, t) => n + t.b[0], 0)
-paper('/rules', '日租和月租怎麼分？有什麼規定？', '把房子放上 Airbnb，日租要先登記民宿，月租是租給要長住的人。自己買的、跟房東租來的各要什麼，沒照規定會罰多少，每一條都附法條。', text('src/rules.html'), { maybe: MAYBE, buyday: rule('buy-day'), rentday: rule('rent-day'), buymonth: rule('buy-month'), rentmonth: rule('rent-month') })
+paper('/rules', '日租和月租怎麼分？有什麼規定？', '想當房東，日租要先登記民宿，月租是租給要長住的人。自己買的、跟房東租來的各要什麼，沒照規定會罰多少，每一條都附法條。', text('src/rules.html'), { maybe: MAYBE, buyday: rule('buy-day'), rentday: rule('rent-day'), buymonth: rule('buy-month'), rentmonth: rule('rent-month') })
 { const v = read('data/visitors.json'), list = v.list.map(o => ({ ...o, p: o.p.map(Math.round) })).filter(o => Math.max(...o.p) >= 1), shown = list.filter(o => o.p[0] >= 1).length, LICENSE = { gov_open_data_v1: ([who, year, name, url]) => `${who}（${year}）<a href="${url}" target="_blank" rel="noopener">${name}<span class="vh">（另開新視窗）</span></a>`, odbl_1_0: ([, year, , url]) => `一部分景點的範圍（${year}）：<a href="${url}" target="_blank" rel="noopener">© OpenStreetMap contributors<span class="vh">（另開新視窗）</span></a>，依 ODbL 授權使用` }, drawn = v.list.filter(o => o.g)
   const row = o => { const t = all.towns[o.t], at = t && o.x !== undefined && !o.wide ? t.s[0] : ''; return `    <tr data-p="${o.p.join(' ')}"${at ? ` data-at="${at}"` : ''}${o.p[0] < 1 ? ' hidden' : ''}><th scope="row">${at ? `<a${o.p[0] >= 5 ? ` href="/?at=${at}&amp;from="` : ''}>${o.n}</a>` : o.n}<small>${o.c}${t?.t ?? ''}${o.x === undefined ? '・地圖上沒有，查不到位置' : ''}</small></th><td>${o.p[0]}</td><td>${t ? int(t.b[0]) : '－'}</td></tr>` }
   paper('/attractions', '外國客都去哪裡？', `${v.year} 年受訪的 ${int(v.n)} 位來台旅客去過哪些景點、各有幾 %，可以換成日本、韓國、美國等 ${v.lands.length} 種旅客看，旁邊寫那一區有幾家登記的民宿。`, text('src/attractions.html'), {
@@ -87,7 +94,7 @@ const FORM = 1 // 社區檔的欄位改了、app.js 讀不懂以前下載的，�
 const weigh = t => Math.ceil(brotliCompressSync(t, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length / 1000)
 for (const site of both) {
   const to = `${OUT}/${site}/`, lost = put(text('src/404.html'), about(site)); out(site, '404.html', lost); out(site, 'sales.bin', planes); if (site === 'rent') { const v = read('data/visitors.json'); out(site, 'visitors.json', JSON.stringify({ ...v, list: v.list.map(o => ({ ...o, note: undefined })) })) } // 說明只有名單那一頁用
-  cpSync(at('data/risk/'), at(to + 'risk/'), { recursive: true })
+  mkdirSync(at(to + 'risk/'), { recursive: true }); for (const f of readdirSync(at('data/risk/'))) { const h = read('data/risk/' + f); if (h.been) h.been = h.been.map(([p, y, ...at]) => [p, y, bounds(p), ...at]); writeFileSync(at(to + 'risk/' + f), JSON.stringify(h)) }
   mkdirSync(at(to + 'base/')); out(site, 'base/far.json', JSON.stringify(under.far)); for (const [k, { small, ...t }] of under.tiles) { out(site, `base/${k}.json`, JSON.stringify(t)); out(site, `base/${k}s.json`, JSON.stringify({ small })) }
   // 每一區的檔加上走路幾分鐘；登記的民宿、外國客景點只有安盈收租用得到
   const kb = {}, sums = {}, name = t => `${t.s[0].replace('/', '-')}.json`; for (const d of ['blocks/', 'walk/', ...site === 'rent' ? ['lease/'] : []]) mkdirSync(at(to + d)); const signed = {};  for (const f of readdirSync(at('data/walk/'))) {

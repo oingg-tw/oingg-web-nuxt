@@ -427,7 +427,7 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 /* 正在讀一區或成交的檔：地圖最上面一條線在跑 */
 .map.busy::after { content: ''; position: absolute; inset: 0 auto auto 0; width: 30%; height: 3px; background: var(--accent); animation: run 1s ease-in-out infinite alternate }
 @keyframes run { to { left: 70% } }
-.legend.many :is(.unit, .doors), .legend:not(.many) .cells { display: none }
+.legend.many :is(.unit, .doors), .legend:not(.many) .cells, .legend.hush .homes { display: none }
 /* 災害範圍的圖例：電腦在地圖角落，手機在底下那張 */
 .key { margin: 0; font-size: .8125rem; line-height: 1.6; color: var(--fg2) }
 .key span { margin-right: 2px; white-space: nowrap }
