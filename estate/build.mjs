@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { brotliCompressSync, constants } from 'node:zlib'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { baseMap } from './data/base.mjs'
+import { leaseFile, period } from './data/lease.mjs'
 import { APART, FAR, FLOOD_SIM, MAYBE, SITES, STOPS, WALK, WAYS, YEAR, lines, notch, siteOf } from './src/ways.js'
 const LOGIN = process.argv[2] === 'login', OUT = LOGIN ? 'dist-login' : 'dist'
 const at = f => new URL(f, import.meta.url), text = f => readFileSync(at(f), 'utf8'), both = Object.keys(SITES), out = (site, f, t) => writeFileSync(at(`${OUT}/${site}/${f}`), t), read = f => JSON.parse(text(f))
@@ -86,13 +87,14 @@ for (const site of both) {
   cpSync(at('data/risk/'), at(to + 'risk/'), { recursive: true })
   mkdirSync(at(to + 'base/')); out(site, 'base/far.json', JSON.stringify(under.far)); for (const [k, { small, ...t }] of under.tiles) { out(site, `base/${k}.json`, JSON.stringify(t)); out(site, `base/${k}s.json`, JSON.stringify({ small })) }
   // 每一區的檔加上走路幾分鐘；登記的民宿、外國客景點只有安盈收租用得到
-  const kb = {}, sums = {}, name = t => `${t.s[0].replace('/', '-')}.json`; mkdirSync(at(to + 'blocks/')); mkdirSync(at(to + 'walk/')); for (const f of readdirSync(at('data/walk/'))) {
+  const kb = {}, sums = {}, name = t => `${t.s[0].replace('/', '-')}.json`; for (const d of ['blocks/', 'walk/', ...site === 'rent' ? ['lease/'] : []]) mkdirSync(at(to + d)); const signed = {};  for (const f of readdirSync(at('data/walk/'))) {
     if (f.endsWith('.bin')) { if (site === 'rent' || !/-(inn|seen\d+)\.bin$/.test(f)) cpSync(at('data/walk/' + f), at(`${to}walk/${f}`)); continue }
     const d = read('data/blocks/' + f), { inn, seen, ...walk } = read('data/walk/' + f); for (const k in walk) if (walk[k].m.length !== d.list.length) throw new Error(`${f} 的社區換過了，要重跑 make-walk.py`)
+    if (site === 'rent') { const l = leaseFile(d, { ...walk, inn, seen }, f.slice(0, -5)); signed[f] = l.list.reduce((n, g) => n + g.s.length, 0); out(site, 'lease/' + f, JSON.stringify({ ...l, far: fars(l) })) } // 二房東的租金地圖
     const body = JSON.stringify({ ...d, far: far[f] ??= fars(d), walk: site === 'rent' ? { ...walk, inn, seen } : walk }); out(site, 'blocks/' + f, body); kb[f] = weigh(body); sums[f] = createHash('sha1').update(body).digest()
   }
   // 沒有社區的縣市（基隆、宜蘭、連江）不用下載
-  out(site, 'towns.json', JSON.stringify({ ...all, county: all.county.map(c => { const l = all.towns.filter(t => t.c === c.c), sum = createHash('sha1'); for (const t of l) sum.update(sums[name(t)]); return l.some(t => t.s[1]) ? { ...c, v: `${FORM}.${sum.digest('hex').slice(0, 8)}` } : c }), towns: all.towns.map(t => ({ ...t, s: [...t.s, kb[name(t)]] })) }))
+  out(site, 'towns.json', JSON.stringify({ ...all, ...site === 'rent' && { lease: period }, county: all.county.map(c => { const l = all.towns.filter(t => t.c === c.c), sum = createHash('sha1'); for (const t of l) sum.update(sums[name(t)]); return l.some(t => t.s[1]) ? { ...c, v: `${FORM}.${sum.digest('hex').slice(0, 8)}` } : c }), towns: all.towns.map(t => ({ ...t, s: [...t.s, kb[name(t)], ...site === 'rent' ? [signed[name(t)]] : []] })) }))
   for (const f of ['src/app.js', 'src/ways.js', 'src/blocks.js', 'src/site.css', 'src/licenses.txt', 'src/_headers', '../public/favicon.ico', ...site === 'rent' ? ['data/dots.json', 'src/attractions.js'] : [], ...LOGIN ? ['src/member.js', 'src/member.css', '../public/images/google-icon.svg', '../public/images/line-icon.svg'] : []]) cpSync(at(f), at(to + f.split('/').at(-1)))
   if (!LOGIN) continue
   out(site, 'app.js', swap(text('src/app.js'), /const member = null.*/, "import * as member from './member.js'"))

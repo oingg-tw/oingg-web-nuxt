@@ -20,7 +20,7 @@ const compare = (a, b, u, v, box) => lab.evaluate(async ({ a, b, u, v, box }) =>
 async function film(name, site, url, size, act, wait = 200) {
   const phone = size[0] < 500, c = await browser.newContext({ viewport: { width: size[0], height: size[1] }, isMobile: phone, hasTouch: phone }), p = await c.newPage(), cdp = await c.newCDPSession(p), held = []; let now = 0; p.on('pageerror', e => { throw e })
   await p.clock.install(); await p.goto(on[site] + url); await p.waitForFunction(() => document.querySelectorAll('.t').length > 300 && /\d/.test(document.querySelector('.sum p').textContent) && !document.body.classList.contains('arriving') && !document.querySelector('.map').classList.contains('busy')); await p.waitForTimeout(900)
-  await p.clock.pauseAt(Date.now() + 5000); await p.route(/\/(blocks|walk|risk)\//, r => held.push([now + wait, r])) // 一區的檔當作要 200 毫秒才到
+  await p.clock.pauseAt(Date.now() + 5000); await p.route(/\/(blocks|walk|risk|lease|base)\//, r => held.push([now + wait, r])) // 一區的檔當作要 200 毫秒才到
   const look = () => p.evaluate(() => { const m = document.querySelector('.map').getBoundingClientRect(), v = document.querySelector('.land').getAttribute('viewBox').split(' ').map(Number), low = document.querySelector('.tune').getBoundingClientRect(); return { x: v[0], y: v[1], k: v[2] / m.width, left: m.left, top: m.top, w: m.width, h: low.width && low.top > m.top + 9 && low.left < m.right - 1 ? low.top - m.top : m.height, in: document.querySelector('.map').classList.contains('in'), names: [...document.querySelectorAll('.names text')].map(e => e.firstChild.data) } })
   const shots = [], o = { p, cdp, look, size, async tick(n = 1, note = '') { for (; n--;) {
     now += FRAME; for (const [i, [t, r]] of [...held.entries()].reverse()) if (t <= now) { held.splice(i, 1); await r.continue(); await p.waitForResponse(() => true, { timeout: 2000 }).catch(() => {}); await p.waitForTimeout(60) }
@@ -48,7 +48,9 @@ const runs = {
   '手機兩指縮小，西屯': () => film('手機兩指縮小，西屯', 'home', '/taichung/xitun', PHONE, async o => pinch(o, [195, 260], 4, true)),
   '電腦滾輪放大，板橋': () => film('電腦滾輪放大，板橋', 'home', '/', PC, async o => { await wheel(o, await spot(o, '新北市板橋區'), 26) }),
   '電腦滾輪縮小，板橋': () => film('電腦滾輪縮小，板橋', 'home', '/new-taipei/banqiao', PC, async o => { await wheel(o, [920, 480], 20, true) }),
-  '手機按鈕，收租': () => film('手機按鈕，收租', 'rent', '/', PHONE, async o => { await button(o, 1.6, 7) })
+  '手機按鈕，收租': () => film('手機按鈕，收租', 'rent', '/', PHONE, async o => { await button(o, 1.6, 7) }),
+  '手機兩指放大，租金地圖': () => film('手機兩指放大，租金地圖', 'rent', '/rent-month', PHONE, async o => pinch(o, await spot(o, '台北市中山區'), 5)),
+  '電腦滾輪縮小，租金地圖': () => film('電腦滾輪縮小，租金地圖', 'rent', '/rent-month?at=new-taipei/banqiao', PC, async o => { await wheel(o, [920, 480], 14, true) })
 }
 const all = []; for (const [name, run] of Object.entries(runs)) if (!only || name.includes(only)) all.push(await run())
 await browser.close()

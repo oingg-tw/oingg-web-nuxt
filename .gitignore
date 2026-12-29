@@ -54,5 +54,6 @@ estate/data/in/
 estate/data/blocks/
 estate/data/risk/
 estate/data/walk/
+estate/data/leases/
 # 登入版的出檔（node estate/build.mjs login）
 estate/dist-login/

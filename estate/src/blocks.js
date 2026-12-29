@@ -1,7 +1,8 @@
 // 第二層：一個鄉鎮市區裡的社區和週邊，每一頁走進一區都是這一層。條件比的是「成交過的房子」：同一筆成交要同時符合總價、坪數、房數、每坪，社區才亮
 // 一區一個檔（data/make-blocks.mjs 算的）：list 社區 { a 門牌, nm 名稱, o 幾個門牌, k 大樓 e／公寓 p／透天 h, n 樓層, y 完工年月, x、z 位置, s 成交, gap 透天離最近的門牌幾公尺, org 有沒有管理組織 }，
 // 一筆成交 [第幾個月（2023-12 是 0）, 樓層, 坪數, 房數, 總價, 每坪, 車位, 1 是那個門號有一層 3 戶以上]，總價與車位是萬元；車位 0 是沒有、-1 是有但價錢沒分開寫，這種每坪是 0
-import { APART, FAR, FEW, FLOOD_SIM, REG, SITES, STOPS, TYPE, TYPES, WALK, WAYS, YEAR, fmt, int, siteOf, sole, start, state } from './ways.js'
+// 二房東走進去看的是租約（data/lease.mjs）：一個門牌一個，s 換成租約，第五個是月租、第六個是租什麼
+import { APART, FAR, FEW, FLOOD_SIM, KINDS, REG, SITES, STOPS, TYPE, TYPES, WALK, WAYS, YEAR, fmt, int, siteOf, sole, start, state } from './ways.js'
 export { FAR, YEAR }
 CanvasRenderingContext2D.prototype.roundRect ??= function (x, y, w, h) { this.rect(x, y, w, h) } // iOS 15 沒有圓角的方塊，畫直角的
 // 圖層：名稱、地圖上的字、顏色。前面是「離它多近」，FAR 那幾個是嫌惡設施，「離它多遠以外」
@@ -27,8 +28,14 @@ const one = (v) => v === null ? null : Math.round(v * 10) / 10, whole = (v) => v
 export const DEAL = ['total', 'size', 'unit', 'age'] // 房子的條件：選區和選社區共用，拿同一筆成交來比
 const high = (v) => v ? `${v} 樓以下` : '不要'
 export const liftOf = (g) => g.k === 'e' ? 'lift' : 'stairs', storey = (v) => typeof v === 'number' ? v : v.startsWith('地下') ? 0 : Infinity // 沒寫樓層的，選了幾樓以下就不算
-// 走進一區以後條件是共用的：二房東不比買價，別人不比樓層。藏起來的就不拿來篩
-export const moot = (k) => (state.from.startsWith('rent') ? ['total', 'unit'] : ['lift', 'stairs', 'crowd']).includes(k)
+// 二房東的租金地圖：正在看租約，不是買賣。kind：租什麼；分租和套房沒有「幾房」（寫的是整戶有幾房）
+export const leasing = () => state.way === 'blocks' && state.from.startsWith('rent'), CELLS = .075, kind = () => state.block.kind ?? 0, roomed = () => !leasing() || !kind()
+// 走進一區以後條件是共用的：二房東不比買價，別人不比月租和樓層。藏起來的就不拿來篩
+export const moot = (k) => (state.from.startsWith('rent') ? ['total', 'unit'] : ['rent', 'lift', 'stairs', 'crowd']).includes(k)
+// 好幾個門牌合起來的月租：不到 10 份、或同一個門牌占了三分之一以上，不當行情
+const fair = (l) => { const n = l.reduce((s, g) => s + g.now.length, 0); return n < FEW || l.some((g) => g.now.length * 3 >= n) ? null : whole(med(l.flatMap((g) => g.now.map((s) => s[4])))) }
+// 清單拉遠了一列是一個鄉鎮市區
+export const summed = (town, l) => ({ t: town.t, c: town.c, town, k: Object.keys(TYPES).reduce((a, k) => l.filter((g) => g.k === k).length > l.filter((g) => g.k === a).length ? k : a), rent: fair(l), now: l.flatMap((g) => g.now), near: {}, age: null })
 // 這一區有沒有這一層：附近兩公里內一個都沒有，或那個縣市沒有公布，就不列
 export const inPlace = (d, k) => k === 'spot' ? !!d.spots : !!d.poi[k]
 // 距離都寫成走路幾分鐘，一分鐘 80 公尺，出檔前就算好。附近的照街道實際走的路（d.walk，data/make-walk.py），不滿一分鐘算一分鐘；嫌惡設施照直線估（d.far，build.mjs），捨去零頭
@@ -37,20 +44,23 @@ const by = (k) => ({ name: () => `離${LAYERS[k][0]}`, short: LAYERS[k][0], unit
 WAYS.blocks = {
   // 走進一區：標題、網址、規定換成那一區的
   at(t) {
-    const w = WAYS.blocks, own = state.from === 'home', ask = own ? '選哪個社區？' : '週邊有什麼？'
-    w.path = own ? `/${t.s[0]}` : `${WAYS[state.from].path}?at=${t.s[0]}`; w.h1 = `${t.t}，${ask}`; w.title = `${t.c}${t.t}，${ask}｜${SITES[siteOf(state.from)].name}`
+    const w = WAYS.blocks, own = state.from === 'home', lets = state.from.startsWith('rent'), ask = own ? '選哪個社區？' : lets ? '月租多少？' : '週邊有什麼？'
+    w.path = own ? `/${t.s[0]}` : `${WAYS[state.from].path}?at=${t.s[0]}`; w.h1 = `${t.t}${lets ? '附近' : ''}，${ask}`; w.title = `${t.c}${t.t}${lets ? '附近' : ''}，${ask}｜${SITES[siteOf(state.from)].name}`
     w.rule = own ? '成交過符合條件的房子，那個社區就亮起來，看得到的隔壁區也一起。滑到隔壁，清單換成那一區的。' : WAYS[state.from].rule
   },
   few: () => '',
   pick: () => [
     ...(/^buy-(day|any)$/.test(state.way === 'blocks' ? state.from : state.way) || (state.way === 'blocks' && /^rent-(day|any)$/.test(state.from)) ? [REG()] : []),
-    TYPE(true),
-    ...state.way === 'blocks' && state.from.startsWith('rent') ? [{ id: 'crowd', name: '一層幾戶', list: [['', '不限'], ['1', '排除 3 戶以上']], now: state.block.crowd ? '1' : '', set: (v) => { state.block.crowd = !!v } }] : [],
-    { id: 'beds', name: '幾房', multi: true, list: [['', '不限'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4 以上']], now: state.block.beds, set: (v) => { const l = state.block.beds; state.block.beds = !v ? '' : l.includes(v) ? l.replace(v, '') : [...l, v].sort().join('') } },
+    ...leasing() ? [{ id: 'kind', name: '租什麼', list: KINDS.map((n, i) => [i, n]), now: kind(), set: (v) => { if (!+v !== !kind()) delete state.on.blocks.rent; state.block.kind = +v } }] : [],
+    TYPE(!leasing()),
+    ...leasing() ? [{ id: 'crowd', name: '一層幾戶', list: [['', '不限'], ['1', '排除 3 戶以上']], now: state.block.crowd ? '1' : '', set: (v) => { state.block.crowd = !!v } }] : [],
+    ...roomed() ? [{ id: 'beds', name: '幾房', multi: true, list: [['', '不限'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4 以上']], now: state.block.beds, set: (v) => { const l = state.block.beds; state.block.beds = !v ? '' : l.includes(v) ? l.replace(v, '') : [...l, v].sort().join('') } }] : [],
     { id: 'org', name: '管理組織', list: [['', '不限'], ['y', '有'], ['n', '沒有']], now: state.block.org, set: (v) => { state.block.org = v } },
-    { id: 'span', name: '成交', list: [[1, '近 1 年'], [3, '近 3 年']], now: state.block.span, set: (v) => { state.block.span = +v } }
+    ...leasing() ? [] : [{ id: 'span', name: '成交', list: [[1, '近 1 年'], [3, '近 3 年']], now: state.block.span, set: (v) => { state.block.span = +v } }]
   ],
   conds: {
+    // 整層九成五在 8 萬以下，套房、雅房在 5 萬以下，再過去的收在最後一格
+    rent: { name: () => '月租', unit: '元', col: () => '月租<br>（元）', of: 4, get: (g) => g.town ? g.rent : whole(med(g.now.map((s) => s[4]))), max: true, get range() { return kind() ? [5000, 50000, 1000] : [10000, 80000, 1000] }, text: (v) => `${int(v)} 元以下`, cell: int },
     total: { name: () => '總價', unit: '萬', col: () => '總價<br>（萬元）', of: 4, get: (g) => whole(med(g.now.map((s) => s[4]))), max: true, range: [100, 6000, 50], stops: STOPS.total, text: (v) => `${int(v)} 萬元以下`, cell: int },
     size: { name: () => '坪數', unit: '坪', col: () => '坪數<br>（坪）', of: 2, get: (g) => one(med(g.now.map((s) => s[2]))), range: [8, 70, 1], text: (v) => `${v} 坪以上`, cell: fmt },
     unit: { name: () => '每坪', unit: '萬', col: () => '每坪<br>（萬元）', of: 5, get: (g) => one(med(g.now.map((s) => s[5]))), max: true, range: [5, 150, 1], stops: STOPS.unit, text: (v) => `${v} 萬元以下`, cell: fmt },
@@ -58,6 +68,7 @@ WAYS.blocks = {
     // 二房東的：有電梯、沒電梯各自選幾樓以下，一起算；拉到 0 是那一種不要。透天整棟算沒電梯，不看樓層
     lift: { name: () => '有電梯的幾樓以下', short: '有電梯', unit: '樓', least: '不要', max: true, range: [0, 20, 1], text: high },
     stairs: { name: () => '沒電梯的幾樓以下', short: '沒電梯', unit: '樓', least: '不要', max: true, range: [0, 6, 1], text: high },
+    cnt: { name: () => '租約', unit: '份', col: () => '租約<br>（份）', get: (g) => g.now.length, cell: int },
     ...Object.fromEntries(Object.keys(LAYERS).map((k) => [k, by(k)])),
     spot: { name: () => '車位價格', short: '車位價格', unit: '萬', layer: 'spot', col: () => '車位<br>（萬元）', get: (g) => g.spot, max: true, range: [50, 450, 10], text: (v) => `${v} 萬元以下`, cell: int }
   }
@@ -81,10 +92,10 @@ export function look(d, all) {
 export function prepare(d) {
   const spot = new Map((d.spots ?? []).map(([x, y, v]) => [`${x},${y}`, v]))
   d.list.forEach((g, i) => {
-    g.key = `${d.i}b${i}`; g.of = d; g.age = g.y ? Math.max(0, YEAR - +g.y.slice(0, 4)) : null; g.now = g.s; g.spot = spot.get(`${Math.floor(g.x / 5)},${Math.floor(g.z / 5)}`) ?? null
+    g.key = `${d.i}${d.lease ? 'r' : 'b'}${i}`; g.of = d; g.age = g.y ? Math.max(0, YEAR - +g.y.slice(0, 4)) : null; g.now = g.s; g.spot = spot.get(`${Math.floor(g.x / 5)},${Math.floor(g.z / 5)}`) ?? null
     g.near = {}; for (const k in d.poi) { const w = d.walk[k] ?? d.far[k]; if (w.m[i] !== null) g.near[k] = [w.m[i], w.n[w.i[i]]] }
   })
-  d.paths = Object.fromEntries(['ring', 'water', 'park', 'rail'].map((k) => [k, new Path2D(d[k])])); d.lines = Object.fromEntries(Object.entries(d.road).map(([k, v]) => [k, new Path2D(v)]))
+  d.paths = Object.fromEntries(['ring', 'water', 'park', 'rail'].map((k) => [k, new Path2D(d[k])])); d.lines = Object.fromEntries(Object.entries(d.road ?? {}).map(([k, v]) => [k, new Path2D(v)]))
   return d
 }
 // 底圖的一格（build.mjs 的 base/）：沒讀進來的區只畫街道、河、公園
@@ -121,11 +132,11 @@ export function tags(ink, list, px, boxes, free, font, dark) {
   return [...[...list].reverse().map(([o, a, b]) => ({ key: `ring ${o.n}`, draw: (ink, at, v, alpha) => { const [x, y] = at(a, b); ink.beginPath(); ink.arc(x, y, size(o), 0, 7); ink.fillStyle = SEEN[0]; ink.globalAlpha = alpha * .85; ink.fill(); ink.globalAlpha = alpha; ink.lineWidth = 1.2; ink.strokeStyle = '#fff'; ink.stroke() } })), ...names]
 }
 // 是不是要的那一種房子；不是的整個不畫。沒有資料的，選了就不算
-export const kin = (g) => { const { type, lone, org } = state.block; return (!type || type.includes(g.k)) && (!lone || g.k !== 'h' || g.gap >= APART) && (!org || g.org === (org === 'y')) }
+export const kin = (g) => { const { type, lone, org } = state.block; return (!type || type.includes(g.k)) && (!lone || leasing() || g.k !== 'h' || g.gap >= APART) && (!org || g.org === (org === 'y')) }
 export function match(g, all) {
-  const o = state.on.blocks, cap = all.includes(liftOf(g)) ? o[liftOf(g)] : Infinity, used = all.filter((k) => k !== 'lift' && k !== 'stairs'), c = WAYS.blocks.conds, ok = (k, v) => v === null ? FAR.has(k) : c[k].max ? v <= o[k] : v >= o[k] /* 隔壁區附近一處都沒有的嫌惡設施，算夠遠 */, { beds, span } = state.block, crowd = state.block.crowd && !moot('crowd')
-  g.off = !kin(g); if (g.off) { g.hit = false; return }
-  const lately = g.s.filter((s) => s[0] >= MONTHS - span * 12), l = lately.filter((s) => (!crowd || !s[7]) && (cap === Infinity || (cap && (g.k === 'h' || storey(s[1]) <= cap))) && (!beds || beds.includes(Math.min(4, s[3]))) && used.every((k) => !c[k].of || (s[c[k].of] && ok(k, s[c[k].of]))))
+  const o = state.on.blocks, cap = all.includes(liftOf(g)) ? o[liftOf(g)] : Infinity, used = all.filter((k) => k !== 'lift' && k !== 'stairs'), c = WAYS.blocks.conds, ok = (k, v) => v === null ? FAR.has(k) : c[k].max ? v <= o[k] : v >= o[k] /* 隔壁區附近一處都沒有的嫌惡設施，算夠遠 */, { span } = state.block, beds = roomed() && state.block.beds, crowd = state.block.crowd && !moot('crowd'), lets = leasing(), lately = g.s.filter(lets ? (s) => s[5] === kind() : (s) => s[0] >= MONTHS - span * 12)
+  g.off = !kin(g) || (lets && !lately.length); if (g.off) { g.hit = false; return }
+  const l = lately.filter((s) => (!crowd || !(s[7] || g.c)) && (cap === Infinity || (cap && (g.k === 'h' || storey(s[1]) <= cap))) && (!beds || beds.includes(Math.min(4, s[3]))) && used.every((k) => !c[k].of || (s[c[k].of] && ok(k, s[c[k].of]))))
   g.now = l.length ? l : lately.length ? lately : g.s
   g.hit = l.length > 0 && used.every((k) => c[k].of || ok(k, c[k].get(g)))
 }
@@ -143,9 +154,10 @@ function gather(hits, k, gap) {
   bunchOf = [hits, k]; bunches = []; const r = gap * k, grid = new Map // 分格子找，整個城市一兩萬個社區也快
   for (const g of hits) {
     let b, m = r ** 2; const u = Math.floor(g.x / r), v = Math.floor(g.z / r); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const c of grid.get((u + i) * 4096 + v + j) ?? []) { const d = (c.x - g.x) ** 2 + (c.z - g.z) ** 2; if (d < m) { m = d; b = c } }
-    if (!b) { bunches.push(b = { key: g.key, x: g.x, z: g.z, n: 0, box: [g.x, g.z, g.x, g.z] }); const at = u * 4096 + v; if (grid.has(at)) grid.get(at).push(b); else grid.set(at, [b]) }
-    b.n += g.now.length; b.box = [Math.min(b.box[0], g.x), Math.min(b.box[1], g.z), Math.max(b.box[2], g.x), Math.max(b.box[3], g.z)]
+    if (!b) { bunches.push(b = { key: g.key, x: g.x, z: g.z, n: 0, l: [], box: [g.x, g.z, g.x, g.z] }); const at = u * 4096 + v; if (grid.has(at)) grid.get(at).push(b); else grid.set(at, [b]) }
+    b.n += g.now.length; b.l.push(g); b.box = [Math.min(b.box[0], g.x), Math.min(b.box[1], g.z), Math.max(b.box[2], g.x), Math.max(b.box[3], g.z)]
   }
+  if (leasing()) for (const b of bunches) b.rent = fair(b.l)
 }
 const SEEN = ['#1c4e80', '#7fb2e5']
 // 走得到的地方：50 公尺一格，一格一個位元組（0 是走不到，其他是分鐘數加 1），打開條件才讀。[檔名, 那一層]，外國客景點是一個景點一個檔
@@ -167,29 +179,30 @@ export function dim({ c, x, y, k, w, h }, r, coast, sheets) {
   ink.fillStyle = css('--sea'); ink.globalAlpha = .42; veil()
 }
 let last = '' // 街道上一次是照什麼畫的；拉條件時街道不變，舊手機才跟得上
-export function streets(top, d, view, w, h, r, { shown, set, risk, back }) {
+// tiles：租金地圖的街道不分區，整個畫面都從底圖的格子（base/）畫，不用壓暗
+export function streets(top, d, view, w, h, r, { shown, set, risk, back, tiles, coast }) {
   let ink = ground.getContext('2d')
   const k = view.k, s = r / k, unit = (px) => px * k, world = (c) => c.setTransform(s, 0, 0, s, -view.x * s, -view.y * s)
   const dark = isDark(), parts = d.parts.filter((p) => p.box[0] < view.x + w * k + 12 && p.box[1] < view.y + h * k + 12 && p.box[2] > view.x - 12 && p.box[3] > view.y - 12), same = JSON.stringify([d.id, // 看不到的區不畫；路會多收到隔壁一公里
-     view, w, h, r, dark, shown.includes('spot'), shown.includes('tomb'), shown.includes('seen') && state.block.land, risk, parts.map((p) => !!p.hazard?.at)]), old = same === last; last = same
+     view, w, h, r, dark, shown.includes('spot'), shown.includes('tomb'), shown.includes('seen') && state.block.land, risk, parts.map((p) => !!p.hazard?.at), tiles?.n]), old = same === last, ways = tiles?.l.filter(({ at }) => !at || (at[0] * 100 < view.x + w * k && at[1] * 100 < view.y + h * k && at[0] * 100 + 100 > view.x && at[1] * 100 + 100 > view.y)) ?? parts; last = same
   if (!old) {
     if (ground.width !== top.canvas.width || ground.height !== top.canvas.height) { ground.width = top.canvas.width; ground.height = top.canvas.height }
-    ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = 1; ink.fillStyle = css('--land'); ink.fillRect(0, 0, w * r, h * r); world(ink); const wash = (k, color) => { ink.fillStyle = color; for (const p of parts) ink.fill(p.paths[k]) }
+    ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = 1; ink.fillStyle = tiles ? WET[+dark] : css('--land'); ink.fillRect(0, 0, w * r, h * r); world(ink); if (tiles) { ink.fillStyle = css('--land'); ink.fill(coast) } const wash = (k, color) => { ink.fillStyle = color; for (const p of ways) if (p.paths[k]) ink.fill(p.paths[k]) }
     if (shown.includes('spot')) { const l = shades(d); for (const [x, y, v] of d.spots) { ink.fillStyle = l.find(([t]) => v < t)[dark ? 2 : 1]; ink.fillRect(x * 5, y * 5, 5, 5) } }
     else wash('park', GREEN[dark])
     wash('water', WET[dark])
     if (shown.includes('tomb')) { ink.fillStyle = dark ? '#5b4351' : '#c9b5c0'; for (const [, , , ring] of d.poi.tomb) if (ring) ink.fill(ringOf(ring)) }
     if (risk && risk !== 'wet') for (const p of parts) if (p.hazard?.at && p.risk.includes(risk)) hazard(ink, p.hazard, risk, dark, k)
-    const line = (p, color, width) => { ink.strokeStyle = color; ink.lineWidth = unit(width); ink.stroke(p) }, every = (of, color, width) => { for (const p of parts) line(of(p), color, width) }, { mid, big, lane, road, edge, small, main, rail } = pens(k, dark)
+    const line = (p, color, width) => { ink.strokeStyle = color; ink.lineWidth = unit(width); ink.stroke(p) }, every = (of, color, width, l = ways) => { for (const p of l) if (of(p)) line(of(p), color, width) }, { mid, big, lane, road, edge, small, main, rail } = pens(k, dark)
     // 拉遠到整個城市，次要的路不描邊、轉角不修圓，再遠就不畫：看不出差別，舊手機畫二十幾區的路才不會停住
     const far = k > .3; ink.lineJoin = far ? 'bevel' : 'round'; ink.lineCap = far ? 'butt' : 'round'
     if (k < .11) every((p) => p.lines.small, small, lane)
     if (!far) every((p) => p.lines.mid, edge, mid + 1.4); every((p) => p.lines.big, edge, big + 1.4); if (k < 1.2) every((p) => p.lines.mid, road, mid); every((p) => p.lines.big, main, big)
     every((p) => p.paths.rail, rail, 1.2)
     // 只留讀進來的這幾區，外面透出底圖。景點的範圍跨出去也照畫
-    const rings = new Path2D(); for (const p of parts) rings.addPath(p.paths.ring); ink.globalCompositeOperation = 'destination-in'; ink.fill(rings, 'evenodd'); ink.globalCompositeOperation = 'source-over'
+    if (!tiles) { const rings = new Path2D(); for (const p of parts) rings.addPath(p.paths.ring); ink.globalCompositeOperation = 'destination-in'; ink.fill(rings, 'evenodd'); ink.globalCompositeOperation = 'source-over' }
     if (shown.includes('seen')) for (const o of d.seen) if (o.g) { ink.fillStyle = ink.strokeStyle = SEEN[+dark]; if (o.k === 'area') { ink.globalAlpha = .28; ink.fill(path(o)); ink.globalAlpha = 1; line(path(o), SEEN[+dark], 1.6) } else { ink.globalAlpha = .55; ink.lineWidth = Math.max(unit(5), .3); ink.stroke(path(o)); ink.globalAlpha = 1 } }
-    every((p) => p.paths.ring, css('--county'), 1.6)
+    every((p) => p.paths.ring, css('--county'), 1.6, parts)
   }
   ink = top; ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = 1; ink.fillStyle = css('--faint'); ink.fillRect(0, 0, w * r, h * r); if (back?.c) { const z = back.k / k * r; ink.drawImage(back.c, (back.x - view.x) * s, (back.y - view.y) * s, back.w * z, back.h * z) } ink.drawImage(ground, 0, 0)
   // 設了距離的範圍疊在底圖上，一區一區畫，只畫那一區裡面：附近的疊在一起，每一種都走得到的地方才留著顏色，還沒讀完就先不塗；離嫌惡設施太近的塗暗，公墓照它的範圍往外量
@@ -201,6 +214,8 @@ export function streets(top, d, view, w, h, r, { shown, set, risk, back }) {
   for (const part of parts) if (close.length && close.every((l) => reach(part, l).every(([, w]) => w.bytes))) lay(part, (a) => close.forEach((l, i) => { const p = reach(part, l); if (!p.length) a.clearRect(view.x, view.y, w * k, h * k); a.globalCompositeOperation = i ? 'destination-in' : 'source-over'; for (const [, o] of p) { const [x, y, c, e] = o.box; a.drawImage(stain(o, state.on.blocks[l]), x / 2, y / 2, c / 2, e / 2) } }), dark ? '#c99a2e' : '#e9b83a', dark ? .36 : .34)
   if (away.length) for (const part of parts) lay(part, (a) => { for (const l of away) { const p = new Path2D(); for (const [, x, z, ring] of part.poi[l] ?? []) if (!ring) { p.moveTo(x + m(l), z); p.arc(x, z, m(l), 0, 7) } a.fill(p); a.lineWidth = m(l) * 2; for (const [, , , ring] of part.poi[l] ?? []) if (ring) { const p = ringOf(ring); a.stroke(p); a.fill(p) } } }, dark ? '#c98aa8' : '#5a3247', dark ? .3 : .22)
 }
+const tenK = (v) => fmt(Math.round(v / 1e3) / 10) // 寫幾萬
+export const crowded = (l, { x, y, k }, w, h) => k > CELLS && l.reduce((n, g) => n + (g.x > x && g.z > y && g.x < x + w * k && g.z < y + h * k), 0) > 40
 const grow = (k, far, close, a, b) => a + (b - a) * Math.min(1, Math.max(0, (far - k) / (far - close))) // 從 far 放大到 close，大小從 a 慢慢變成 b，不會跳
 const square = (l, k) => k > .1 ? grow(k, .36, .2, 2.5, TINY.has(l) ? 4 : 7) : grow(k, .1, .075, TINY.has(l) ? 4 : 7, 10)
 // 地圖上的點、牌子、字，照畫的順序：{ key 同一個東西下一次還在就不用淡入, draw(筆, 座標換成畫面位置, 畫面, 透明度) }。ink 在這裡只用來量字多寬
@@ -216,9 +231,10 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, taken, risk, whole 
     for (const [n, a, b] of d.poi[l]) { const [x, y] = px(a, b); if (!inView(x, y)) continue; boxes.push(near ? [x, y, q, q] : [x, y, 1, 1]); if ((near && l !== 'tower' && l !== 'inn') || (l === 'mrt' && k < .3)) signs.push([n, a, b, color, l]) }
     add(l, (ink, at, v) => { const q = square(l, v.k); ink.lineWidth = 1; ink.strokeStyle = card; ink.font = `700 ${Math.round(Math.max(10, q * 1.3))}px ${font}`
       for (const [, a, b] of d.poi[l]) { const [x, y] = at(a, b); if (!seenBy(v, x, y)) continue; ink.beginPath(); ink.roundRect(x - q, y - q, q * 2, q * 2, q * .4); ink.fillStyle = dark && q < 6 ? '#b98aa2' : color; ink.fill(); ink.stroke(); if (q > 6) { ink.fillStyle = '#fff'; ink.fillText(letter, x, y + .5) } } }) }
-  const many = !near && (!shown.length || (whole && k > .16)) && !risk && hits.length > 40; if (many) gather(hits, k, whole && k > .3 ? 64 : 84); else bunches = bunchOf = [] // 整個城市的，縮小了打開捷運也合成圈
+  // 租金地圖：拉遠了、一個畫面超過 40 個門牌，就合成圈，寫那一帶的月租
+  const lets = leasing(), many = lets ? crowded(hits, view, w, h) : !near && (!shown.length || (whole && k > .16)) && !risk && hits.length > 40; if (many) gather(hits, k, lets || (whole && k > .3) ? 64 : 84); else bunches = bunchOf = [] // 整個城市的，縮小了打開捷運也合成圈
   for (const b of bunches) {
-    const [x, y] = px(b.x, b.z), text = `${int(b.n)}筆`; b.r = Math.max(wide(text, '700 13px') + 5, 14 + Math.min(12, Math.sqrt(b.n) / 2)); if (!inView(x, y)) continue; boxes.push([x, y, b.r, b.r])
+    const [x, y] = px(b.x, b.z), text = !lets ? `${int(b.n)}筆` : b.rent ? tenK(b.rent) : ''; b.r = lets && !text ? 4 : Math.max(wide(text, '700 13px') + 5, lets ? 13 + Math.min(9, Math.sqrt(b.n) / 3) : 14 + Math.min(12, Math.sqrt(b.n) / 2)); if (!inView(x, y)) continue; boxes.push([x, y, b.r, b.r])
     add(`bunch ${b.key} ${text}`, (ink, at, v, a) => { const [x, y] = at(b.x, b.z); ink.beginPath(); ink.arc(x, y, b.r, 0, 7); ink.fillStyle = accent; ink.globalAlpha = a * .9; ink.fill(); ink.globalAlpha = a; ink.lineWidth = 1.5; ink.strokeStyle = card; ink.stroke(); ink.fillStyle = onAccent; ink.font = `700 13px ${font}`; ink.fillText(text, x, y + 1) })
   }
   const lit = many ? [] : hits.map((g) => [g, ...px(g.x, g.z)]).filter(([, x, y]) => inView(x, y)).sort((a, b) => !!b[0].saved - !!a[0].saved) // 收藏的先掛牌子（只有登入版有）
@@ -230,7 +246,13 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, taken, risk, whole 
   for (const { i, hazard } of risk === 'wet' ? d.parts : []) if (hazard?.wet) { const [u, z] = hazard.at; for (const [a, b] of hazard.wet) { const [x, y] = px(u + a / 100, z + b / 100); if (inView(x, y)) boxes.push([x, y, 1, 1]) }
     add(`wet ${i}`, (ink, at, v) => { ink.fillStyle = DEEP[4][+dark]; ink.strokeStyle = card; ink.lineWidth = 1; for (const [a, b] of hazard.wet) { const [x, y] = at(u + a / 100, z + b / 100); if (!seenBy(v, x, y)) continue; ink.beginPath(); ink.moveTo(x, y - 6); ink.lineTo(x + 6, y); ink.lineTo(x, y + 6); ink.lineTo(x - 6, y); ink.closePath(); ink.fill(); ink.stroke() } }) }
   const chosen = sel && d.list.find((g) => g.key === sel)
+  // 一個門牌的月租（萬元）和幾份租約；只有一兩份的用白底，比較不能當行情
+  const lease = (g, strong) => {
+    const text = tenK(WAYS.blocks.conds.rent.get(g)), tail = `${g.now.length}份`, pale = !strong && g.now.length < 3, f = `700 ${strong ? 15 : 13}px`, tw = wide(tail, '600 11px') + 1.5, pad = strong ? 9 : 6, bw = wide(text, f) + tw + pad, bh = strong ? 14 : 11
+    add(`${strong ? 'chosen' : 'tag'} ${g.key} ${text} ${tail}`, (ink, at) => { const [x, y] = at(g.x, g.z); ink.beginPath(); ink.roundRect(x - bw, y - bh, bw * 2, bh * 2, 8); ink.fillStyle = strong ? fg : pale ? card : accent; ink.fill(); ink.lineWidth = 1.5; ink.strokeStyle = pale ? accent : card; ink.stroke(); ink.fillStyle = strong ? card : pale ? accent : onAccent; ink.font = `${f} ${font}`; ink.fillText(text, x - tw, y + 1); ink.font = `600 11px ${font}`; ink.fillText(tail, x + bw - pad - tw + 1.5, y + 1.5) }); boxes.push([...px(g.x, g.z), bw, bh])
+  }
   const tag = (g, strong) => {
+    if (lets) return lease(g, strong)
     const text = `${g.saved ? '★\u2009' : ''}${g.k === 'h' && !sole() ? `透天\u2009${int(WAYS.blocks.conds.total.get(g))}` : Math.round(WAYS.blocks.conds.unit.get(g) ?? 0) || '－'}`, f = `700 ${strong ? 15 : 13}px`, bw = wide(text, f) + (strong ? 9 : 6), bh = strong ? 14 : 11
     add(`${strong ? 'chosen' : 'tag'} ${g.key} ${text}`, (ink, at) => { const [x, y] = at(g.x, g.z); ink.beginPath(); ink.roundRect(x - bw, y - bh, bw * 2, bh * 2, 8); ink.fillStyle = strong ? fg : accent; ink.fill(); ink.lineWidth = 1.5; ink.strokeStyle = card; ink.stroke(); ink.fillStyle = strong ? card : onAccent; ink.font = `${f} ${font}`; ink.fillText(text, x, y + 1) }); boxes.push([...px(g.x, g.z), bw, bh])
   }
@@ -238,7 +260,7 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, taken, risk, whole 
   // 收藏了、但不符合現在條件的，也看得到在哪裡
   for (const g of d.list) { if (!g.saved || g.hit || g.key === sel) continue; const [x, y] = px(g.x, g.z); if (!inView(x, y)) continue; boxes.push([x, y, 9, 9]); add(`star ${g.key}`, (ink, at) => { const [x, y] = at(g.x, g.z); ink.font = `700 18px ${font}`; ink.lineWidth = 4; ink.strokeStyle = card; ink.strokeText('★', x, y); ink.fillStyle = accent; ink.fillText('★', x, y) }) }
   // 成交多的先掛價錢牌，擠不下的留著點，放大就掛得上
-  { let n = 0; const most = k > .14 ? 16 : (w + 180) * (h + 180) / 5200; for (const [g, x, y] of lit) { if (n >= most) break; const house = g.k === 'h' && !sole(); if (g.key === sel || (!g.saved && !free(x, y, house ? 42 : 17, 12)) || !WAYS.blocks.conds[house ? 'total' : 'unit'].get(g)) continue; tag(g); n++ } }
+  { let n = 0; const most = k > .14 ? 16 : (w + 180) * (h + 180) / 5200; for (const [g, x, y] of lit) { if (n >= most) break; const house = !lets && g.k === 'h' && !sole(); if (g.key === sel || (!g.saved && !free(x, y, house ? 42 : lets ? 32 : 17, 12)) || !WAYS.blocks.conds[lets ? 'rent' : house ? 'total' : 'unit'].get(g)) continue; tag(g); n++ } }
   for (const [n, a, b, color, l] of signs) { const tw = wide(n, '600 12px'), [x, y] = px(a, b), low = square(l, k) + 9; if (tw > 80 || !free(x, y + low, tw, 6)) continue; boxes.push([x, y + low, tw, 6]); word(`sign ${n} ${a},${b}`, n, a, b, '600 12px', dark ? fg : color, 3, (k) => square(l, k) + 9) }
   for (const { hazard } of risk === 'sink' ? d.parts : []) for (const [v, , a, b] of hazard?.sink ?? []) { const at = [hazard.at[0] + a / 100, hazard.at[1] + b / 100], [x, y] = px(...at); if (!inView(x, y) || !free(x, y, 16, 9)) continue; boxes.push([x, y, 16, 9]); word(`sink ${a},${b}`, -v, ...at, '700 13px', RED[+dark], 7) }
   // 路名
@@ -253,14 +275,14 @@ export const shades = (d) => { const l = [...new Set(d.step)]; return [...l, Inf
 /* ---------- 一個社區 ---------- */
 export const ym = (m) => `${2023 + Math.floor((m + 11) / 12)}/${(m + 11) % 12 + 1}` // 0 是 2023/12
 export function sheet(g, row, d) {
-  const price = WAYS.blocks.conds.unit.get(g), l = g.s, some = g.hit && g.now.length < l.length, hit = new Set(g.hit ? g.now : []), u = l.filter((s) => s[5]), least = (k) => WAYS.blocks.conds[k].get(g), list = (group, v) => Object.keys(LAYERS).filter((k) => k !== 'seen' && groupOf(k) === group && g.near[k] && least(k) <= v)
+  if (leasing()) return letting(g, row, d)
+  const price = WAYS.blocks.conds.unit.get(g), l = g.s, some = g.hit && g.now.length < l.length, hit = new Set(g.hit ? g.now : []), u = l.filter((s) => s[5]), least = (k) => WAYS.blocks.conds[k].get(g)
   const facts = [['總價', int(least('total')), '萬'], ['每坪', price ? fmt(price) : '－', price ? '萬' : ''], ['屋齡', g.age ?? '－', g.age === null ? '' : '年'], ...g.spot ? [['附近車位', int(g.spot), '萬']] : []]
   const about = [`${g.hit ? some ? '符合條件的 ' : '' : '沒有符合的，這是全部 '}${g.now.length} 筆成交的中位數`, price ? '' : '每坪算不出來，車位的價錢沒有分開寫', g.y && `${g.y.slice(0, 4)} 年 ${+g.y.slice(5)} 月完工`, g.n && `${g.n} 層樓`].filter(Boolean).join('・')
   // 買到以後可以怎麼租：能不能登記民宿只是說明，不替人篩掉
   const town = d.town, k = town[g.k], use = !state.from.startsWith('buy') ? '' : `<h3 class="cap">買到以後可以怎麼租</h3><dl>${row('租給長住的人', k[3] >= FEW ? `一個月 ${int(k[5])} 元` : '－', k[3] >= FEW ? `${town.t}的${TYPES[g.k]}整間，中位數` : `${town.t}的${TYPES[g.k]}租約太少`)}${g.k === 'h' ? row('日租', '要先登記民宿', `${town.b[0] ? `${town.t}有 ${int(town.b[0])} 家登記的` : `${town.t}還沒有登記的民宿`}；土地、執照都符合才行`) : row('日租', '不能登記民宿', '公寓大廈的一戶不行，整棟一起申請才可以')}</dl>`
   // 跟鄰居隔多遠、一層幾戶、有沒有管理組織
   const shared = l.filter((s) => s[7]).length, door = `<h3 class="cap">跟鄰居</h3><dl>${g.k === 'h' ? row('最近的門牌', g.gap === undefined ? '沒有資料' : `${g.gap} 公尺`, g.gap >= APART ? '可能是獨棟，不是保證' : g.gap === 0 ? '同一個位置還有別的門牌' : '')  : row('一層幾戶', shared ? '有 3 戶以上的' : '沒有資料', shared && shared < l.length ? '其中幾個門號' : shared ? '' : '登錄的地址裡，沒看到同一層 3 戶以上')}${row('管理組織', g.org === undefined ? '沒有資料' : g.org ? '有' : '沒有', '實價登錄寫的')}</dl>`
-  const around = (l) => `<ul class="nearby">${l.map((k) => `<li><i style="background:${LAYERS[k][2]}">${LAYERS[k][1]}</i><span>${g.near[k][1] || LAYERS[k][0]}</span><b>${mins(least(k))}</b></li>`).join('')}</ul>`, good = list('near', 30), bad = list('far', 15).sort((a, b) => g.near[a][0] - g.near[b][0])
   // 在範圍裡、旁邊 50 公尺內有、不在
   const where = (v, yes, name) => v && v !== -1 ? [yes, name] : [v ? '旁邊 50 公尺內有' : '不在範圍裡', name], risk = `<h3 class="cap">災害範圍</h3><dl>${[
     FLOOD_SIM && ['淹水模擬', ...d.risk.includes('flood') ? where(g.f, `${['0.3～0.5', '0.5～1', '1～2', '2～3', '3'][g.f - 1]} 公尺${g.f === 5 ? '以上' : ''}`, '一天下 500 毫米雨的模擬') : ['沒有資料', '']],
@@ -271,10 +293,26 @@ export function sheet(g, row, d) {
   const done = g.y ? (g.y.slice(0, 4) - 2023) * 12 + +g.y.slice(5, 7) - 12 : -1, early = l.filter((s) => s[0] < done)
   const deals = l.slice(0, 40).map((s) => `<tr${some && hit.has(s) ? ' class="hit"' : ''}><th scope="row">${ym(s[0])}${s[0] < done ? '<small>預售</small>' : ''}</th><td>${g.k === 'h' ? '整棟' : s[1]}</td><td>${fmt(s[2])}</td><td>${int(s[4])}${s[6] ? `<small>含車位${s[6] > 0 ? ` ${int(s[6])}` : ''}</small>` : ''}</td><td>${s[5] ? fmt(s[5]) : '－'}</td></tr>`)
   return `<p class="sub">${TYPES[g.k]}${g.nm || g.o > 1 ? `・${many(g)}` : ''}</p><div class="facts">${facts.map(([k, v, u]) => `<p><span>${k}</span><b>${v}${u && `<small>${u}</small>`}</b></p>`).join('')}</div><p class="sub">${about}</p>${door}${use}
-    ${g.spots?.length ? `<h3 class="cap">外國客去過的景點（走路 30 分鐘內）</h3><ul class="nearby">${[...g.spots].sort((a, b) => pct(b[0]) - pct(a[0])).slice(0, 5).map(([o, m]) => `<li><i style="background:${LAYERS.seen[2]}">景</i><span>${o.n}</span><small>${m ? `${!o.g ? '走到中心點' : o.to ? `走到${o.to}` : '走路'} ${m} 分鐘` : '在裡面'}</small><b>${pct(o)}%</b></li>`).join('')}</ul><p class="small">% 是受訪的${state.block.land ? `${d.lands[state.block.land - 1][0]}` : ''}旅客裡去過的比例，2025 年。</p>` : ''}
-    ${good.length ? `<h3 class="cap">附近（走路時間）</h3>${around(good)}` : ''}
-    <h3 class="cap">嫌惡設施（走路 15 分鐘內）</h3>${bad.length ? around(bad) : ''}<p class="small">${bad.length ? '' : '圖上查不到。'}沒列出來的不代表沒有。</p>${risk}${chart(u, hit)}
+    ${around(g, d)}${risk}${chart(u, hit)}
     <h3 class="cap">近三年成交 ${l.length} 筆${some ? '，有底色的符合條件' : ''}</h3>${early.length ? `<p class="small">${early.length === l.length ? '都' : `其中 ${early.length} 筆`}是蓋好之前簽的預售約，價錢是簽約那時候談的。</p>` : ''}<table class="deals"><thead><tr><th scope="col">成交</th><th scope="col">樓層</th><th scope="col">坪數</th><th scope="col">總價<br>（萬元）</th><th scope="col">每坪<br>（萬元）</th></tr></thead><tbody>${deals.join('')}</tbody></table>${l.length > 40 ? '<p class="small">只列最近 40 筆。</p>' : ''}`
+}
+// 走路 30 分鐘內的景點和附近、15 分鐘內的嫌惡設施
+function around(g, d) {
+  const least = (k) => WAYS.blocks.conds[k].get(g), list = (group, v) => Object.keys(LAYERS).filter((k) => k !== 'seen' && groupOf(k) === group && g.near[k] && least(k) <= v)
+  const ul = (l) => `<ul class="nearby">${l.map((k) => `<li><i style="background:${LAYERS[k][2]}">${LAYERS[k][1]}</i><span>${g.near[k][1] || LAYERS[k][0]}</span><b>${mins(least(k))}</b></li>`).join('')}</ul>`, good = list('near', 30), bad = list('far', 15).sort((a, b) => g.near[a][0] - g.near[b][0])
+  return `${g.spots?.length ? `<h3 class="cap">外國客去過的景點（走路 30 分鐘內）</h3><ul class="nearby">${[...g.spots].sort((a, b) => pct(b[0]) - pct(a[0])).slice(0, 5).map(([o, m]) => `<li><i style="background:${LAYERS.seen[2]}">景</i><span>${o.n}</span><small>${m ? `${!o.g ? '走到中心點' : o.to ? `走到${o.to}` : '走路'} ${m} 分鐘` : '在裡面'}</small><b>${pct(o)}%</b></li>`).join('')}</ul><p class="small">% 是受訪的${state.block.land ? `${d.lands[state.block.land - 1][0]}` : ''}旅客裡去過的比例，2025 年。</p>` : ''}
+    ${good.length ? `<h3 class="cap">附近（走路時間）</h3>${ul(good)}` : ''}
+    <h3 class="cap">嫌惡設施（走路 15 分鐘內）</h3>${bad.length ? ul(bad) : ''}<p class="small">${bad.length ? '' : '圖上查不到。'}沒列出來的不代表沒有。</p>`
+}
+// 一個門牌：月租的中位數，和近一年在那裡簽的每一份租約
+function letting(g, row, d) {
+  const l = g.s.filter((s) => s[5] === kind()), some = g.hit && g.now.length < l.length, hit = new Set(g.hit ? g.now : []), c = WAYS.blocks.conds, v = g.now.map((s) => s[4]), size = c.size.get(g), n = g.now.length
+  const facts = [['月租', int(c.rent.get(g)), '元'], ['坪數', size === null ? '－' : fmt(size), size === null ? '' : '坪'], ['屋齡', g.age ?? '－', g.age === null ? '' : '年'], ['租約', int(n), '份']]
+  const about = [n > 1 ? `${!g.hit ? '沒有符合的，這是全部 ' : some ? '符合條件的 ' : ''}${n} 份租約的中位數` : `只有一份${g.hit ? some ? '符合條件' : '租約' : '租約，不符合'}`, n > 1 && `${int(Math.min(...v))}～${int(Math.max(...v))} 元`, g.y && `${g.y.slice(0, 4)} 年 ${+g.y.slice(5)} 月完工`].filter(Boolean).join('・')
+  const rows = l.slice(0, 40).map((s) => `<tr${some && hit.has(s) ? ' class="hit"' : ''}><th scope="row">${ym(s[0])}</th><td>${s[1] === '全' ? '整棟' : s[1].length > 4 ? '－' : s[1] || '－'}</td>${kind() ? '' : `<td>${s[3] || '－'}</td>`}<td>${fmt(s[2])}</td><td>${int(s[4])}</td></tr>`)
+  return `<p class="sub">${TYPES[g.k]}${g.nm ? `・${g.a}` : ''}</p><div class="facts">${facts.map(([k, v, u]) => `<p><span>${k}</span><b>${v}${u && `<small>${u}</small>`}</b></p>`).join('')}</div><p class="sub">${about}</p>
+    <h3 class="cap">近一年簽的 ${l.length} 份${KINDS[kind()]}租約${some ? '，有底色的符合條件' : ''}</h3><table class="deals"><thead><tr><th scope="col">簽約</th><th scope="col">樓層</th>${kind() ? '' : '<th scope="col">幾房</th>'}<th scope="col">坪數</th><th scope="col">月租<br>（元）</th></tr></thead><tbody>${rows.join('')}</tbody></table><p class="small">月租不含車位。${l.length > 40 ? '只列最近 40 份。' : ''}</p>
+    <h3 class="cap">跟鄰居</h3><dl>${row('管理組織', g.org === undefined ? '沒有資料' : g.org ? '有' : '沒有', '實價登錄寫的')}</dl>${around(g, d)}`
 }
 // 近三年每坪：一筆一個點，符合條件的是實心
 function chart(u, hit) {
