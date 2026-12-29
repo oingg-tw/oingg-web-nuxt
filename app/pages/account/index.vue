@@ -84,17 +84,20 @@ async function reauthenticate(password: string): Promise<string | null> {
 // 已用 Google／email 登入的人把 LINE 綁上來，之後用 LINE 登入就是這個帳號（業務中台 POST /auth/line/link 記下 LINE → 這個帳號）。
 // 只有這一條：不做 email 自動對應（使用者聽完風險後決定——LINE 不保證 email 驗證過）。綁定成功後業務中台會刪掉空的 line:{sub}。
 // 綁定會讓帳號多一種登入方式，所以最近 5 分鐘內沒登入過要先重新驗證（同刪帳號；業務中台也會再檢查一次）。
-// lineLinked 來自 GET /users/me：loading＝還在問；unknown＝讀不到（不給按鈕，按了也只會失敗）。
+// lineLinked 來自 GET /auth/line/link：loading＝還在問；unknown＝讀不到（不給按鈕，按了也只會失敗）。
 // LINE 那一列一開始就畫、右邊先留按鈕大小的空位，說明也固定一句：原本等回應才長出那一列與說明，把下面的方案往下推 120～145px
 //（2026-10-20 正式建置量到 /profile 位移 0.013／0.048）。綁定與解除綁定在下面的 LINE 對話框（解除 2026-11-09，對話框 2026-11-24）
 const lineStatus = ref<'loading' | 'linked' | 'unlinked' | 'unknown'>('loading')
 const lineLinked = computed(() => lineStatus.value === 'linked')
-// 綁定還在、LINE 登入停用。shortcut: 只有剛從 LINE 登入失敗那一頁過來才知道，GET /users/me 還沒給；給了之後改讀它，平常打開帳號頁也看得到
+// 綁定還在、LINE 登入停用（lineLinkRevoked，跟 LINE 登入回 line_link_revoked 同一個判斷）
 const linePaused = ref(false)
 watch(currentUser, async (user) => {
   lineStatus.value = 'loading'
   if (!user || user.uid.startsWith('line:')) return
-  const linked = await authedFetch<{ user: { lineLinked?: boolean } }>('/users/me').then(response => response.user.lineLinked, () => undefined)
+  // 要多問一次 Firebase，所以只在這一頁讀。shortcut: 業務中台還沒上這一支時（404）退回 GET /users/me，那時不知道有沒有停用；測試站上了就拿掉
+  const link = await authedFetch<{ lineLinked: boolean; lineLinkRevoked: boolean }>('/auth/line/link').catch(() => null)
+  const linked = link?.lineLinked ?? await authedFetch<{ user: { lineLinked?: boolean } }>('/users/me').then(response => response.user.lineLinked, () => undefined)
+  linePaused.value = link?.lineLinkRevoked ?? false
   lineStatus.value = linked === true ? 'linked' : linked === false ? 'unlinked' : 'unknown'
 }, { immediate: true })
 // 綁定與解除綁定 LINE 都在一個對話框裡走完（2026-11-24，使用者實測解除綁定覺得怪：「密碼欄離按鈕很遠」「要再按一次、確認問兩次」，

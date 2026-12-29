@@ -19,6 +19,8 @@ const base = process.env.BASE ?? 'http://localhost:3000'
 let failures = 0
 const check = (ok, label) => { console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${label}`); if (!ok) failures++ }
 const problem = (status, code, extra = {}) => ({ status, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'x', status, detail: 'english detail', code, ...extra }) })
+// 帳號頁讀的 LINE 綁定狀態（GET /auth/line/link）
+const lineState = (lineLinked, lineLinkRevoked = false) => ({ 'GET /api/core/auth/line/link': route => route.fulfill({ json: { lineLinked, lineLinkRevoked } }) })
 const routeWith = (ctx, handlers) => ctx.route('**/*', (route) => {
   const req = route.request(); const url = new URL(req.url()); const key = `${req.method()} ${url.pathname}`
   if (handlers[key]) return handlers[key](route)
@@ -33,7 +35,7 @@ for (const scenario of ['ok', 'reauth']) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState })
   const calls = []
   await routeWith(ctx, {
-    'GET /api/core/users/me': route => route.fulfill({ json: { user: { lineLinked: true } } }),
+    ...lineState(true),
     'DELETE /api/core/auth/line/link': (route) => { calls.push('DELETE'); return scenario === 'ok' ? route.fulfill({ json: { lineLinked: false } }) : route.fulfill(problem(401, 'reauth_required')) }
   })
   const page = await ctx.newPage()
@@ -62,7 +64,7 @@ for (const scenario of ['ok', 'reauth']) {
 console.log('帳號：綁定 LINE 的對話框')
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState })
-  await routeWith(ctx, { 'GET /api/core/users/me': route => route.fulfill({ json: { user: { lineLinked: false } } }) })
+  await routeWith(ctx, lineState(false))
   const page = await ctx.newPage()
   await page.goto(`${base}/account`, { waitUntil: 'networkidle', timeout: 180000 })
   await page.getByRole('button', { name: '綁定 LINE' }).click()
@@ -72,12 +74,29 @@ console.log('帳號：綁定 LINE 的對話框')
   await ctx.close()
 }
 
+console.log('帳號：LINE 登入停用中，平常打開帳號頁就看得到')
+for (const [name, handlers, expected] of [
+  ['停用中', lineState(true, true), '已停用'],
+  ['正常', lineState(true), '已綁定'],
+  ['業務中台還沒有這一支（404）', { 'GET /api/core/auth/line/link': route => route.fulfill(problem(404)), 'GET /api/core/users/me': route => route.fulfill({ json: { user: { lineLinked: true } } }) }, '已綁定']
+]) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState })
+  await routeWith(ctx, handlers)
+  const page = await ctx.newPage()
+  await page.goto(`${base}/account`, { waitUntil: 'networkidle', timeout: 180000 })
+  const line = page.locator('.account-page__method', { hasText: 'LINE' }).first()
+  await line.getByRole('button', { name: '解除綁定' }).waitFor({ timeout: 30000 })
+  const relink = await line.getByRole('button', { name: '重新綁定' }).count()
+  check((await line.innerText()).includes(expected) && relink === (expected === '已停用' ? 1 : 0) && await page.getByRole('dialog', { name: '重新綁定 LINE' }).count() === 0, `${name}：寫「${expected}」，${relink ? '有' : '沒有'}「重新綁定」，不自己跳視窗`)
+  await ctx.close()
+}
+
 console.log('帳號：登出所有裝置')
 for (const scenario of ['ok', 'reauth']) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState })
   const calls = []
   await routeWith(ctx, {
-    'GET /api/core/users/me': route => route.fulfill({ json: { user: { lineLinked: true } } }),
+    ...lineState(true),
     'POST /api/core/users/me/sessions/revoke': (route) => { calls.push('POST'); return scenario === 'ok' ? route.fulfill({ status: 204, body: '' }) : route.fulfill(problem(401, 'reauth_required')) }
   })
   const page = await ctx.newPage()
@@ -106,7 +125,7 @@ async function failedLineLogin({ viewport, failure, linked = true, query = 'code
   const seen = { authorize: [], links: [], unlinks: 0 }
   await routeWith(ctx, {
     'POST /api/core/auth/line': route => route.fulfill(failure),
-    'GET /api/core/users/me': route => route.fulfill({ json: { user: { lineLinked: linked } } }),
+    'GET /api/core/auth/line/link': route => route.fulfill({ json: { lineLinked: linked, lineLinkRevoked: linked && !seen.links.length } }),
     'GET /oauth2/v2.1/authorize': (route) => { seen.authorize.push(new URL(route.request().url())); return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>LINE</title>' }) },
     'POST /api/core/auth/line/link': (route) => { seen.links.push(route.request().postDataJSON()); return route.fulfill({ json: { lineLinked: true } }) },
     'DELETE /api/core/auth/line/link': (route) => { seen.unlinks++; return route.fulfill({ json: { lineLinked: false } }) }
@@ -153,6 +172,34 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
   check(seen.links.length === 1 && seen.links[0].code === 'c-9' && seen.unlinks === 0, at + '只送一次綁定、帶新的授權碼，沒有先解除')
   check((await line.innerText()).includes('已綁定') && !(await line.innerText()).includes('已停用'), at + '那一列換回已綁定')
   await shot('4-relinked')
+  await ctx.close()
+}
+
+console.log('用 LINE 重新登入同一個帳號（刪除帳號、登出所有裝置前的重新驗證）')
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState })
+  // LINE 換來的憑證用測試帳號真的再登入一次的那一份代替（拿不到真的 custom token）
+  await ctx.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('line-login', JSON.stringify({ state: 's-1', nonce: 'n-1', returnTo: '/account?line=revoke', intent: 'login' })) } })
+  await routeWith(ctx, {
+    ...lineState(true),
+    'POST /api/core/auth/line': route => route.fulfill({ json: { customToken: 'fake' } }),
+    'POST /v1/accounts:signInWithCustomToken': async (route) => {
+      const url = route.request().url().replace('signInWithCustomToken', 'signInWithPassword')
+      const response = await ctx.request.post(url, { headers: { referer: `${base}/` }, data: { email: process.env.A11Y_TEST_EMAIL, password: process.env.A11Y_TEST_PASSWORD, returnSecureToken: true } })
+      return route.fulfill({ response })
+    }
+  })
+  const page = await ctx.newPage()
+  const signedInAt = () => page.evaluate(async () => Date.parse((await window.useNuxtApp().payload.state['$sfirebase-current-user'].getIdTokenResult()).authTime))
+  await page.goto(`${base}/account`, { waitUntil: 'networkidle', timeout: 180000 })
+  await page.locator('.account-page__revoke').waitFor({ timeout: 30000 })
+  const before = await signedInAt()
+  await page.goto(`${base}/auth/line?code=c-1&state=s-1`, { waitUntil: 'networkidle', timeout: 180000 })
+  const dialog = page.getByRole('dialog', { name: '登出所有裝置' })
+  check(await dialog.waitFor({ timeout: 30000 }).then(() => true, () => false) && pathOf(page) === '/account', '回到帳號頁，「登出所有裝置」已經打開')
+  const after = await signedInAt()
+  check(after > before, `畫面用的是新的登入時間（晚了 ${(after - before) / 1000} 秒）`)
+  check(await dialog.getByRole('button', { name: '登出所有裝置' }).isEnabled(), '「登出所有裝置」按得下去')
   await ctx.close()
 }
 

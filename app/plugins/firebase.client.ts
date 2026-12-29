@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app'
-import { getAuth, onAuthStateChanged, type User } from 'firebase/auth'
+import { getAuth, onIdTokenChanged, type User } from 'firebase/auth'
 
 export default defineNuxtPlugin(() => {
   const { firebase: firebaseConfig } = useRuntimeConfig().public
@@ -51,16 +51,18 @@ export default defineNuxtPlugin(() => {
   // single app-lifetime subscription, useCurrentUser() just reads this state.
   const currentUser = useState<User | null>('firebase-current-user', () => null)
   // Separate from currentUser being non-null — this flips true the first time
-  // onAuthStateChanged fires AT ALL, including a real "signed out" resolution (currentUser
+  // onIdTokenChanged fires AT ALL, including a real "signed out" resolution (currentUser
   // stays null in that case, so watching currentUser alone can't tell "not signed in" apart
-  // from "haven't checked yet"). onAuthStateChanged's callback is always asynchronous, even
+  // from "haven't checked yet"). onIdTokenChanged's callback is always asynchronous, even
   // for a warm/cached session — see useAuthResolved.ts for why callers need this.
   const authResolved = useState('firebase-auth-resolved', () => false)
   // 這台瀏覽器有沒有登入中的帳號（2026-10-20，使用者：「重新整理的時候會閃動」）：登入狀態只在瀏覽器、要等 Firebase 非同步還原，
   // 伺服器不知道，頁首原本先畫「登入」、還原後才換成頭像。這個 cookie 只是給畫面的提示（不是憑證、不帶身分），讓頁首先留一個頭像大小
   // 的空位（UserMenuButton）
   const authHint = useCookie<boolean | null>('auth-hint', { maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
-  onAuthStateChanged(auth, user => {
+  // 不用 onAuthStateChanged（2026-12-29，使用者：「按下了用line重新登入，但是仍是無法點按登出所有裝置」）：同一個帳號再登入一次，Firebase 換了一個
+  // User 物件卻不通知它，畫面拿著舊的那個，登入時間一直是舊的、一直要求重新驗證。定時換憑證時是同一個物件，設回去不會觸發 watch
+  onIdTokenChanged(auth, user => {
     currentUser.value = user
     authResolved.value = true
     authHint.value = user ? true : null
