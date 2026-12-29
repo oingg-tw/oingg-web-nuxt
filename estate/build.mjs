@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto'
 import { brotliCompressSync, constants } from 'node:zlib'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { apart } from './data/apart.mjs'
 import { baseMap } from './data/base.mjs'
 import { leaseFile, period } from './data/lease.mjs'
 import { APART, FAR, FLOOD_SIM, MAYBE, SITES, STOPS, WALK, WAYS, YEAR, lines, notch, siteOf } from './src/ways.js'
@@ -17,6 +18,7 @@ if (!readFileSync(at('data/risk/taipei-neihu.json'), 'utf8').includes('"salt"'))
 if (!existsSync(at('data/blocks/index.json'))) throw new Error('沒有 data/blocks/，先跑 node estate/data/make-blocks.mjs <原始檔資料夾>')
 if (!existsSync(at('data/walk/'))) throw new Error('沒有 data/walk/，先跑 python estate/data/make-walk.py <taiwan.osm.pbf>')
 const index = read('data/blocks/index.json'), all = read('data/towns.json'), int = n => n.toLocaleString('en-US')
+apart(all.towns)
 // 每一頁都一樣的：站名、網址、頁首的連結（這一站的其他頁、另一站；<span> 裡的字手機不顯示）
 const PAPERS = [['/rules', '<span>日租、月租的</span>規定'], ['/attractions', '外國客<span>去的景點</span>']]
 const about = (site, path) => { const o = SITES[both.find(s => s !== site)]; return { site: SITES[site].name, host: SITES[site].host, nav: [...site === 'rent' ? PAPERS.map(([p, t]) => `<a href="${p}"${p === path ? ' aria-current="page"' : ''}>${t}</a>`) : [], `<a href="${o.host}/">${site === 'rent' ? `<span>${o.ask}</span>` : o.ask}${o.name}</a>`].join('') } }

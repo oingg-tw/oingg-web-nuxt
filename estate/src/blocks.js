@@ -221,7 +221,7 @@ export const crowded = (l, { x, y, k }, w, h) => k > CELLS && l.reduce((n, g) =>
 const grow = (k, far, close, a, b) => a + (b - a) * Math.min(1, Math.max(0, (far - k) / (far - close))) // 從 far 放大到 close，大小從 a 慢慢變成 b，不會跳
 const square = (l, k) => k > .1 ? grow(k, .36, .2, 2.5, TINY.has(l) ? 4 : 7) : grow(k, .1, .075, TINY.has(l) ? 4 : 7, 10)
 // 地圖上的點、牌子、字，照畫的順序：{ key 同一個東西下一次還在就不用淡入, draw(筆, 座標換成畫面位置, 畫面, 透明度) }。ink 在這裡只用來量字多寬
-export function pins(ink, d, view, w, h, { shown, sel, hits, taken, risk, whole }) {
+export function pins(ink, d, view, w, h, { shown, sel, hits, taken, names, risk, whole }) {
   const k = view.k, near = k < .075, px = (x, z) => [(x - view.x) / k, (z - view.y) / k], dark = matchMedia('(prefers-color-scheme: dark)').matches, list = [], add = (key, draw) => list.push({ key, draw })
   const [card, accent, onAccent, fg, fg3, soil] = ['--card', '--accent', '--on-accent', '--fg', '--fg3', '--land'].map(css), font = getComputedStyle(document.body).fontFamily
   const inView = (x, y, m = 90) => x > -m && y > -m && x < w + m && y < h + m, seenBy = (v, x, y) => x > -20 && y > -20 && x < v.w + 20 && y < v.h + 20 // 挑的時候多挑一圈，滑一下、縮一點邊上才不會空空的
@@ -239,6 +239,7 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, taken, risk, whole 
     const [x, y] = px(b.x, b.z), text = !lets ? `${int(b.n)}筆` : b.rent ? tenK(b.rent) : ''; b.r = lets && !text ? 4 : Math.max(wide(text, '700 13px') + 5, lets ? 13 + Math.min(9, Math.sqrt(b.n) / 3) : 14 + Math.min(12, Math.sqrt(b.n) / 2)); if (!inView(x, y)) continue; boxes.push([x, y, b.r, b.r])
     add(`bunch ${b.key} ${text}`, (ink, at, v, a) => { const [x, y] = at(b.x, b.z); ink.beginPath(); ink.arc(x, y, b.r, 0, 7); ink.fillStyle = accent; ink.globalAlpha = a * .9; ink.fill(); ink.globalAlpha = a; ink.lineWidth = 1.5; ink.strokeStyle = card; ink.stroke(); ink.fillStyle = onAccent; ink.font = `700 13px ${font}`; ink.fillText(text, x, y + 1) })
   }
+  boxes.push(...names()) // 圈分好，區名讓開以後的位置
   const lit = many ? [] : hits.map((g) => [g, ...px(g.x, g.z)]).filter(([, x, y]) => inView(x, y)).sort((a, b) => !!b[0].saved - !!a[0].saved) // 收藏的先掛牌子（只有登入版有）
   if (!many) {
     add('others', (ink, at, v, a) => { const r = grow(v.k, .11, .075, 1.3, 2.6); ink.fillStyle = fg3; ink.globalAlpha = a * .5; ink.beginPath(); for (const g of d.list) { if (g.off || g.hit) continue; const x = (g.x - v.x) / v.k, y = (g.z - v.y) / v.k; if (!seenBy(v, x, y)) continue; ink.moveTo(x + r, y); ink.arc(x, y, r, 0, 7) } ink.fill() })
