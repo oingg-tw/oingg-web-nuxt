@@ -123,7 +123,7 @@ const town = (s) => app.towns().find((t) => t.code === s.townshipCode), here = (
 export function mark(place) { for (const g of place.list) g.saved = null; for (const s of list ?? []) if (s.townshipCode === place.town.code) { const g = find(place.list, s); if (g) g.saved = s } }
 function count() {
   const n = list?.length ?? 0; $('.mine').innerHTML = `${STAR(n > 0)}<span class="w">收藏</span>${n ? ` <b>${n}</b><span class="vh"> 個社區</span>` : ''}`
-  if (app.place()) { mark(app.place()); app.show() }
+  if (app.place()) { app.parts().forEach(mark); app.show() }
   for (const f of all('.fav[data-star]')) paint(f, !!app.sel()?.saved)
 }
 function paint(b, on) { b.innerHTML = STAR(on); b.setAttribute('aria-label', on ? '取消收藏' : '收藏') }
