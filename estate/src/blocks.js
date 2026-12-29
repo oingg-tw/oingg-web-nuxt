@@ -228,7 +228,7 @@ export function sheet(g, row, d) {
   const about = [`${g.hit ? some ? '符合條件的 ' : '' : '沒有符合的，這是全部 '}${g.now.length} 筆成交的中位數`, price ? '' : '每坪算不出來，車位的價錢沒有分開寫', g.y && `${g.y.slice(0, 4)} 年 ${+g.y.slice(5)} 月完工`, g.n && `${g.n} 層樓`].filter(Boolean).join('・')
   // 買到以後可以怎麼租：能不能登記民宿只是說明，不替人篩掉
   const town = d.town, k = town[g.k], use = !state.from.startsWith('buy') ? '' : `<h3 class="cap">買到以後可以怎麼租</h3><dl>${row('租給長住的人', k[3] >= FEW ? `一個月 ${int(k[5])} 元` : '－', k[3] >= FEW ? `${town.t}的${TYPES[g.k]}整間，中位數` : `${town.t}的${TYPES[g.k]}租約太少`)}${g.k === 'h' ? row('日租', '要先登記民宿', `${town.b[0] ? `${town.t}有 ${int(town.b[0])} 家登記的` : `${town.t}還沒有登記的民宿`}；土地、執照都符合才行`) : row('日租', '不能登記民宿', '公寓大廈的一戶不行，整棟一起申請才可以')}</dl>`
-  const around = (l) => `<ul class="nearby">${l.map((k) => `<li><i style="background:${LAYERS[k][2]}">${LAYERS[k][1]}</i><span>${g.near[k][1]}</span><b>${mins(least(k))}</b></li>`).join('')}</ul>`, good = list('near', 30), bad = list('far', 15).sort((a, b) => g.near[a][0] - g.near[b][0])
+  const around = (l) => `<ul class="nearby">${l.map((k) => `<li><i style="background:${LAYERS[k][2]}">${LAYERS[k][1]}</i><span>${g.near[k][1] || LAYERS[k][0]}</span><b>${mins(least(k))}</b></li>`).join('')}</ul>`, good = list('near', 30), bad = list('far', 15).sort((a, b) => g.near[a][0] - g.near[b][0])
   // 在範圍裡、旁邊 50 公尺內有、不在
   const where = (v, yes, name) => v && v !== -1 ? [yes, name] : [v ? '旁邊 50 公尺內有' : '不在範圍裡', name], risk = `<h3 class="cap">災害範圍</h3><dl>${[
     FLOOD_SIM && ['淹水模擬', ...d.risk.includes('flood') ? where(g.f, `${['0.3～0.5', '0.5～1', '1～2', '2～3', '3'][g.f - 1]} 公尺${g.f === 5 ? '以上' : ''}`, '一天下 500 毫米雨的模擬') : ['沒有資料', '']],
