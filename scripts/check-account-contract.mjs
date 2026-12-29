@@ -79,8 +79,7 @@ console.log('帳號：綁定 LINE 的對話框')
 console.log('帳號：LINE 登入停用中，平常打開帳號頁就看得到')
 for (const [name, handlers, expected] of [
   ['停用中', lineState(true, true), '已停用'],
-  ['正常', lineState(true), '已綁定'],
-  ['業務中台還沒有這一支（404）', { 'GET /api/core/auth/line/link': route => route.fulfill(problem(404)), 'GET /api/core/users/me': route => route.fulfill({ json: { user: { lineLinked: true } } }) }, '已綁定']
+  ['正常', lineState(true), '已綁定']
 ]) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState })
   await routeWith(ctx, handlers)

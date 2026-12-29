@@ -126,11 +126,10 @@ const linePaused = ref(false)
 watch(currentUser, async (user) => {
   lineStatus.value = 'loading'
   if (!user || user.uid.startsWith('line:')) return
-  // 要多問一次 Firebase，所以只在這一頁讀。shortcut: 業務中台還沒上這一支時（404）退回 GET /users/me，那時不知道有沒有停用；測試站上了就拿掉
+  // 業務中台要多問一次 Firebase，所以只在這一頁讀
   const link = await authedFetch<{ lineLinked: boolean; lineLinkRevoked: boolean }>('/auth/line/link').catch(() => null)
-  const linked = link?.lineLinked ?? await authedFetch<{ user: { lineLinked?: boolean } }>('/users/me').then(response => response.user.lineLinked, () => undefined)
   linePaused.value = link?.lineLinkRevoked ?? false
-  lineStatus.value = linked === true ? 'linked' : linked === false ? 'unlinked' : 'unknown'
+  lineStatus.value = !link ? 'unknown' : link.lineLinked ? 'linked' : 'unlinked'
 }, { immediate: true })
 // 綁定與解除綁定 LINE 都在一個對話框裡走完（2026-11-24，使用者實測解除綁定覺得怪：「密碼欄離按鈕很遠」「要再按一次、確認問兩次」，
 // 選「一個對話框走完」）。上面一句講後果；最近 5 分鐘內沒登入過，驗證就在同一個對話框裡（同刪除帳號：密碼欄、Google 視窗；這次用
