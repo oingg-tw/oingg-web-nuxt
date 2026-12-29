@@ -1,3 +1,4 @@
+// towns.json 公司官網（company/build.mjs）也讀：c、t、d、i、e、p、h 與 county 的 d 改形狀或順序，要一起改那邊
 // 原始檔（in/，不進版控：民宿營運報表是觀光署的整份報表，不放到公開的 repo）→ towns.json（地圖、卡片、試算）、dots.json（每一家登記的民宿）。
 // 用法：node estate/data/make.mjs。in/ 裡有：map.json（鄉鎮界線、人口、所得；裡面的買賣行情 h 混進預售，不用了）、homestays.json（觀光署民宿名冊，只留用到的欄位）、
 // occupancy-2025.txt（民宿營運報表 PDF 轉的文字）、homestay-zones.csv（民宿在哪種土地），還有房價與月租，都從實價登錄算，排掉預售約和社會住宅：
