@@ -107,8 +107,8 @@ export const patch = (d) => { const p = (l) => Object.fromEntries(l.filter((k) =
 export function join(parts) {
   const poi = {}, names = new Map
   for (const k of new Set(parts.flatMap((d) => Object.keys(d.poi)))) poi[k] = [...new Map(parts.flatMap((d) => d.poi[k] ?? []).map((o) => [`${o[1]},${o[2]},${o[0]}`, o])).values()]
-  for (const [n, big, l] of parts.flatMap((d) => d.names)) { const o = names.get(n); if (o) { o[1] ||= big; o[2] = [...o[2], ...l] } else names.set(n, [n, big, l]) }
-  return { parts, poi, risk: [...new Set(parts.flatMap((d) => d.risk))], wet: parts.reduce((n, d) => n + (d.wet ?? 0), 0), salt: parts.reduce((n, d) => n + (d.salt ?? 0), 0), id: parts.map((d) => d.i).join(), list: parts.flatMap((d) => d.list), names: [...names.values()], seen: [...new Set(parts.flatMap((d) => d.seen ?? []))], spots: parts.some((d) => d.spots) ? parts.flatMap((d) => d.spots ?? []) : null, step: parts.find((d) => d.step)?.step }
+  for (const [n, big, l, i] of parts.flatMap((d) => d.names.map((o, i) => [...o, i]))) { const o = names.get(n); if (o) { o[1] ||= big; o[2] = [...o[2], ...l]; o[3] = Math.min(o[3], i) } else names.set(n, [n, big, l, i]) }
+  return { parts, poi, risk: [...new Set(parts.flatMap((d) => d.risk))], wet: parts.reduce((n, d) => n + (d.wet ?? 0), 0), salt: parts.reduce((n, d) => n + (d.salt ?? 0), 0), id: parts.map((d) => d.i).join(), list: parts.flatMap((d) => d.list), names: [...names.values()].sort((a, b) => a[3] - b[3] || (a[0] < b[0] ? -1 : 1)) /* 照在自己那一區排第幾，不照哪一區先讀進來 */, seen: [...new Set(parts.flatMap((d) => d.seen ?? []))], spots: parts.some((d) => d.spots) ? parts.flatMap((d) => d.spots ?? []) : null, step: parts.find((d) => d.step)?.step }
 }
 export const prepareRisk = (h) => ({ ...h, flood: h.flood?.map((p) => new Path2D(p)), been: h.been?.map(([p, ...at]) => [new Path2D(p), ...at]), fault: h.fault?.map(([n, p]) => [n, new Path2D(p)]), slide: h.slide && new Path2D(h.slide), sink: h.sink?.map((p) => new Path2D(p)) })
 const probe = document.createElement('canvas').getContext('2d') // 只拿來問一個點在不在範圍裡
@@ -158,18 +158,20 @@ export function match(g, all) {
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n)
 const ringOf = (l) => { const p = new Path2D(); for (let i = 0; i < l.length; i += 2) p.lineTo(l[i], l[i + 1]); p.closePath(); return p }
 const area = document.createElement('canvas'), ground = document.createElement('canvas')
-// 拉遠時社區太多：一帶合成一圈，寫成交幾筆。成交多的社區當中心，圈和圈隔 80 像素以上（96 ÷ 1.2），再密就寫不下區名；比例每差 1.4 倍才重分一次，移動、放大一點點都不會重分
+// 拉遠時社區太多：一帶合成一圈，寫成交幾筆。圈的中心全台先挑好（build.mjs 的 rings，at 是位置、up 是遠一級併進哪一個），比例每差 1.4 倍換一級：放大、縮小、滑動、拉條件，圈都在同一個地方，只有數字會變
 export let bunches = []
-let bunchOf = []
-function gather(hits, k, gap) {
-  k = 2 ** (Math.round(Math.log2(k) * 2) / 2); if (bunchOf[0] === hits && bunchOf[1] === k) return
-  bunchOf = [hits, k]; bunches = []; const r = gap * k, grid = new Map // 分格子找，整個城市一兩萬個社區也快
+let bunchOf = [], rings = {}
+export const setRings = (d) => { for (const o of Object.values(d)) { o.grid = new Map; for (let i = 0; i < o.up[0].length; i++) { const k = Math.floor(o.at[i * 2] / o.r) * 4096 + Math.floor(o.at[i * 2 + 1] / o.r); if (o.grid.has(k)) o.grid.get(k).push(i); else o.grid.set(k, [i]) } } return rings = d }
+const center = ({ at, r, grid }, g) => { let m = Infinity, c = 0; const u = Math.floor(g.x / r), v = Math.floor(g.z / r); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const n of grid.get((u + i) * 4096 + v + j) ?? []) { const d = (at[n * 2] - g.x) ** 2 + (at[n * 2 + 1] - g.z) ** 2; if (d < m) { m = d; c = n } } return c }
+function gather(hits, k) {
+  const o = rings[leasing() ? 'lease' : 'sale'], n = Math.min(o.up.length, Math.max(0, Math.round(Math.log2(k) * 2) + 7)); if (bunchOf[0] === hits && bunchOf[1] === n) return
+  bunchOf = [hits, n]; const on = new Map
   for (const g of hits) {
-    let b, m = r ** 2; const u = Math.floor(g.x / r), v = Math.floor(g.z / r); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const c of grid.get((u + i) * 4096 + v + j) ?? []) { const d = (c.x - g.x) ** 2 + (c.z - g.z) ** 2; if (d < m) { m = d; b = c } }
-    if (!b) { bunches.push(b = { key: g.key, x: g.x, z: g.z, n: 0, l: [], box: [g.x, g.z, g.x, g.z] }); const at = u * 4096 + v; if (grid.has(at)) grid.get(at).push(b); else grid.set(at, [b]) }
+    let c = g.ring ??= center(o, g); for (let i = 0; i < n; i++) c = o.up[i][c]
+    let b = on.get(c); if (!b) on.set(c, b = { key: c, x: o.at[c * 2], z: o.at[c * 2 + 1], n: 0, l: [], box: [g.x, g.z, g.x, g.z] })
     b.n += g.now.length; b.l.push(g); b.box = [Math.min(b.box[0], g.x), Math.min(b.box[1], g.z), Math.max(b.box[2], g.x), Math.max(b.box[3], g.z)]
   }
-  if (leasing()) for (const b of bunches) b.rent = fair(b.l)
+  bunches = [...on.values()]; if (leasing()) for (const b of bunches) b.rent = fair(b.l)
 }
 const SEEN = ['#1c4e80', '#7fb2e5']
 // 走得到的地方：50 公尺一格，一格一個位元組（0 是走不到，其他是分鐘數加 1），打開條件才讀。[檔名, 那一層]，外國客景點是一個景點一個檔
@@ -182,12 +184,14 @@ function stain(w, most) {
 }
 const WET = ['#d3e0e6', '#1b2a33'], GREEN = ['#eaefe0', '#2f3a30'], isDark = () => +matchMedia('(prefers-color-scheme: dark)').matches
 const pens = (k, dark) => { const mid = 1 + 3 * Math.min(1.6, Math.min(1, .1 / k) * (.1 / Math.max(k, .02)) / 1.6); return { mid, big: mid * 1.5, lane: Math.max(.6, Math.min(5, .12 / k)), road: dark ? '#565656' : '#fff', edge: dark ? '#262626' : '#d8d0c1', small: dark ? '#474747' : '#e4dccd', main: dark ? '#6b6353' : '#fbe9bf', rail: dark ? '#8a8a8a' : '#a79c8a' } }
+const ROUGH = .08 // 拉遠時，每一區的界線都用選區那張地圖的，還沒讀進來的也有；放大了那條線太粗略，只畫讀進來的
 // 沒讀進來的那幾區：畫簡單一點（不描邊、轉角不修圓），整張壓暗（使用者 2026-12-29：「街道變暗可以，完全消失全黑我認為有問題」）。空地壓完就是 site.css 的 --faint。海跟河同一個顏色
 export function dim({ c, x, y, k, w, h }, r, coast, sheets) {
   c.width = w * r; c.height = h * r; const ink = c.getContext('2d'), dark = isDark(), p = pens(k, dark), s = r / k, veil = () => { ink.setTransform(1, 0, 0, 1, 0, 0); ink.fillRect(0, 0, c.width, c.height) }
   ink.fillStyle = WET[dark]; veil(); ink.setTransform(s, 0, 0, s, -x * s, -y * s); ink.fillStyle = css('--land'); ink.fill(coast)
   for (const [n, color] of [['park', GREEN[dark]], ['water', WET[dark]]]) { ink.fillStyle = color; for (const { paths } of sheets) if (paths[n]) ink.fill(paths[n]) }
   ink.lineJoin = 'bevel'; for (const [of, color, px] of [[(o) => k < .11 && o.lines.small, p.small, p.lane], [(o) => k < 1.2 && o.lines.mid, dark ? p.road : p.edge, p.mid], [(o) => o.lines.big, p.main, p.big], [(o) => o.paths.rail, p.rail, 1.2]]) { ink.strokeStyle = color; ink.lineWidth = px * k; for (const o of sheets) if (of(o)) ink.stroke(of(o)) }
+  if (k > ROUGH) { ink.strokeStyle = css('--county'); ink.lineWidth = k * 1.6; ink.stroke(coast) }
   ink.fillStyle = css('--sea'); ink.globalAlpha = .42; veil()
 }
 let last = '' // 街道上一次是照什麼畫的；拉條件時街道不變，舊手機才跟得上
@@ -212,9 +216,9 @@ export function streets(top, d, view, w, h, r, { shown, set, risk, back, tiles, 
     if (!far) every((p) => p.lines.mid, edge, mid + 1.4); every((p) => p.lines.big, edge, big + 1.4); if (k < 1.2) every((p) => p.lines.mid, road, mid); every((p) => p.lines.big, main, big)
     every((p) => p.paths.rail, rail, 1.2)
     // 只留讀進來的這幾區，外面透出底圖。景點的範圍跨出去也照畫
-    if (!tiles) { const rings = new Path2D(); for (const p of parts) rings.addPath(p.paths.ring); ink.globalCompositeOperation = 'destination-in'; ink.fill(rings, 'evenodd'); ink.globalCompositeOperation = 'source-over' }
+    if (!tiles) { const rings = new Path2D(); rings.rect(-9, -9, 1, 1); for (const p of parts) rings.addPath(p.paths.ring); ink.globalCompositeOperation = 'destination-in'; ink.fill(rings, 'evenodd'); /* 空的範圍不會擦，所以放一格在外面 */ ink.globalCompositeOperation = 'source-over' }
     if (shown.includes('seen')) for (const o of d.seen) if (o.g) { ink.fillStyle = ink.strokeStyle = SEEN[+dark]; if (o.k === 'area') { ink.globalAlpha = .28; ink.fill(path(o)); ink.globalAlpha = 1; line(path(o), SEEN[+dark], 1.6) } else { ink.globalAlpha = .55; ink.lineWidth = Math.max(unit(5), .3); ink.stroke(path(o)); ink.globalAlpha = 1 } }
-    every((p) => p.paths.ring, css('--county'), 1.6, parts)
+    if (tiles && k > ROUGH) line(coast, css('--county'), 1.6); else every((p) => p.paths.ring, css('--county'), 1.6, parts)
   }
   ink = top; ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = 1; ink.fillStyle = css('--faint'); ink.fillRect(0, 0, w * r, h * r); if (back?.c) { const z = back.k / k * r; ink.drawImage(back.c, (back.x - view.x) * s, (back.y - view.y) * s, back.w * z, back.h * z) } ink.drawImage(ground, 0, 0)
   // 設了距離的範圍疊在底圖上，一區一區畫，只畫那一區裡面：附近的疊在一起，每一種都走得到的地方才留著顏色，還沒讀完就先不塗；離嫌惡設施太近的塗暗，公墓照它的範圍往外量
@@ -258,10 +262,10 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, held, names, risk, 
   const word = (key, text, a, b, f, color, edge, dy = () => 0) => add(key, (ink, at, v) => { const [x, y] = at(a, b), t = y + dy(v.k); ink.font = `${f} ${font}`; ink.lineWidth = edge; ink.strokeStyle = soil; ink.strokeText(text, x, t); ink.fillStyle = color; ink.fillText(text, x, t) })
   const top5 = shown.includes('seen') ? tags(ink, d.seen.map((o) => [o, o.x, o.z]).filter(([, x, z]) => inView(...px(x, z))).sort((a, b) => pct(b[0]) - pct(a[0])), px, boxes, free, font, dark) : []
   // 租金地圖：拉遠了、一個畫面超過 40 個門牌，就合成圈，寫那一帶的月租
-  const lets = leasing(), many = lets ? crowded(hits, view, w, h) : !near && hits.length > 40; if (many) gather(hits, k, lets ? 64 : 96); else bunches = bunchOf = [] // 打開捷運、災害也一樣照遠近合成圈，不然幾千個點把範圍蓋住了（使用者 2026-12-29）
+  const lets = leasing(), many = lets ? crowded(hits, view, w, h) : !near && hits.length > 40; if (many) gather(hits, k); else bunches = bunchOf = [] // 打開捷運、災害也一樣照遠近合成圈，不然幾千個點把範圍蓋住了（使用者 2026-12-29）
   const counts = [] // 圈裡的數字最後才寫，淹水紀錄、設施的點才不會蓋住它
   for (const b of bunches) {
-    const [x, y] = px(b.x, b.z), text = !lets ? `${int(b.n)}筆` : b.rent ? tenK(b.rent) : ''; b.r = lets && !text ? 4 : Math.max(wide(text, '700 13px') + 5, lets ? 13 + Math.min(9, Math.sqrt(b.n) / 3) : 14 + Math.min(12, Math.sqrt(b.n) / 2)); if (!inView(x, y)) continue; boxes.push([x, y, b.r, b.r])
+    const [x, y] = px(b.x, b.z), text = !lets ? `${int(b.n)}筆` : b.rent ? tenK(b.rent) : ''; b.r = lets && !text ? 4 : Math.max(wide(text, '700 13px') + 5, lets ? 13 + Math.min(9, Math.sqrt(b.n) / 3) : 14 + Math.min(12, Math.sqrt(b.n) / 2)); if (!inView(x, y, 200)) continue; boxes.push([x, y, b.r, b.r])
     add(`bunch ${b.key} ${text}`, (ink, at, v, a) => { const [x, y] = at(b.x, b.z); ink.beginPath(); ink.arc(x, y, b.r, 0, 7); ink.fillStyle = accent; ink.globalAlpha = a * .9; ink.fill(); ink.globalAlpha = a; ink.lineWidth = 1.5; ink.strokeStyle = card; ink.stroke() })
     if (text) counts.push({ key: `count ${b.key} ${text}`, draw: (ink, at) => { const [x, y] = at(b.x, b.z); ink.font = `700 13px ${font}`; ink.lineWidth = 3; ink.strokeStyle = accent; ink.strokeText(text, x, y + 1); ink.fillStyle = onAccent; ink.fillText(text, x, y + 1) } })
   }

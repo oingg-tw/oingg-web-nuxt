@@ -83,8 +83,8 @@ a { color: var(--accent) }
 .legend .hatch { background: repeating-linear-gradient(135deg, var(--none) 0 2px, var(--land) 2px 5px) }
 .legend a { position: relative; color: var(--fg2) }
 .legend a::after { content: ""; position: absolute; inset: -14px -16px -6px }
-.legend a:has(+ a)::after { right: -6px }
-.legend a + a::after { left: -6px }
+.legend .osm a::after { right: -6px }
+.legend .osm + a::after { left: -6px }
 .legend .bare { background: var(--land); outline: 1px solid var(--land-line); outline-offset: -1px }
 .hatch-back { fill: var(--land) }
 .hatch-line { fill: var(--none) }
@@ -419,7 +419,8 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 /* 選社區 */
 /* 走進一區、退出來：街道蓋在鄉鎮的色塊上面淡入、淡出，色塊等它蓋滿了才收 */
 .streets { background: var(--faint); transition: opacity .3s linear, visibility 0s }
-.map:not(.in) .streets { opacity: 0; visibility: hidden; transition-delay: 0s, .3s }
+.map:not(.in) .streets { opacity: var(--veil, 0); transition: none }
+.map:not(.in) .streets:not(.near) { visibility: hidden }
 .map.in .land :is(g, .county, .sel) { visibility: hidden; transition: visibility 0s .3s }
 /* 直接打開某一區的網址，那一區還沒到 */
 .arriving :is(.tune, .panel, .legend, .map > *) { visibility: hidden }
@@ -427,6 +428,7 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 /* 正在讀一區或成交的檔：地圖最上面一條線在跑 */
 .map.busy::after { content: ''; position: absolute; inset: 0 auto auto 0; width: 30%; height: 3px; background: var(--accent); animation: run 1s ease-in-out infinite alternate }
 @keyframes run { to { left: 70% } }
+.legend:not(.near) .osm:not(.on) { display: none }
 .legend.many :is(.unit, .doors), .legend:not(.many) .cells, .legend.hush .homes { display: none }
 /* 災害範圍的圖例：電腦在地圖角落，手機在底下那張 */
 .key { margin: 0; font-size: .8125rem; line-height: 1.6; color: var(--fg2) }
@@ -466,6 +468,7 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 .dots-chart circle { fill: none; stroke: var(--rest); stroke-width: 1.5 }
 .dots-chart .hit { fill: var(--accent); stroke: var(--card); stroke-width: .8 }
 .legend .scale i { margin: 0 3px; background: var(--shade, var(--a)) }
+.legend:not(.in) .scale i { opacity: calc(1 - var(--veil, 0) * .9) } /* 地圖上的色塊淡掉多少，圖例跟著淡多少 */
 @media (prefers-color-scheme: dark) { .legend .scale i { background: var(--shade, var(--b)) } }
 @media not all and (min-width: 900px) { .legend.scaled li:not(.scale, .lack):not(:last-child) { display: none } }
 /* 外國客去過的景點 */

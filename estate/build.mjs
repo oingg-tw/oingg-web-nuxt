@@ -87,6 +87,24 @@ const fars = d => Object.fromEntries(Object.entries(d.poi).filter(([k]) => FAR.h
   return [k, { m, i, n }]
 }))
 const far = {}
+// 地圖拉遠了合成圈，圈的中心在這裡先挑好，手機只要把數字加起來：成交（租約）多的當中心，隔 gap 像素以上。第一級是一像素 2 ** -3.5 單位，每一級遠 1.4 倍，中心從上一級的裡面挑，排在前面
+// at：[x, z, x, z…]，前面幾個就是遠幾級的中心；up：上一級的每一個併進下一級的哪一個；r：第一級的每一個社區離中心最遠多少
+function rings(list, gap) {
+  let l = list.map(g => ({ x: g.x, z: g.z, n: g.s.length })).sort((a, b) => b.n - a.n || a.x - b.x || a.z - b.z); const levels = [], start = l
+  for (let z = -3.5; z <= 3; z += .5) {
+    const r = gap * 2 ** z, grid = new Map, on = []
+    for (const g of l) {
+      let b, m = r * r; const u = Math.floor(g.x / r), v = Math.floor(g.z / r); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const c of grid.get(`${u + i},${v + j}`) ?? []) { const d = (c.x - g.x) ** 2 + (c.z - g.z) ** 2; if (d < m) { m = d; b = c } }
+      if (!b) { on.push(b = { x: g.x, z: g.z, n: 0, from: g }); const k = `${u},${v}`; if (grid.has(k)) grid.get(k).push(b); else grid.set(k, [b]) }
+      b.n += g.n; g.to = b
+    }
+    levels.push(on); l = [...on].sort((a, b) => b.n - a.n || a.x - b.x || a.z - b.z)
+  }
+  // 排順序：留到越遠的越前面，前幾個就是那一級的中心
+  for (let i = levels.length - 1; i >= 0; i--) { levels[i].sort((a, b) => (b.to?.from === b) - (a.to?.from === a) || (a.to?.from === a ? a.to.i - b.to.i : b.n - a.n)); levels[i].forEach((c, j) => { c.i = j }) }
+  if (start.some(g => Math.hypot(g.to.x - g.x, g.to.z - g.z) > gap * 2 ** -3.5)) throw new Error('有社區離圈的中心太遠')
+  return { r: Math.ceil(gap * 2 ** -3.5 * 10) / 10, at: levels[0].flatMap(c => [c.x, c.z].map(v => Math.round(v * 10) / 10)), up: levels.slice(0, -1).map(on => on.map(c => c.to.i)) }
+}
 // 沒讀進來的那幾區也畫得出街道：10 公里一格一個檔，小路另外放（s 結尾，放很大才讀）；拉遠了讀全台的大路和河，一個檔
 const under = baseMap(); all.base = [...under.tiles.keys()]
 // 下載整個城市：每一區壓縮後幾 KB（s 的第五個）、每個縣市的版本（county 的 v，內容有變就會變）。手機照版本知道有沒有新的
@@ -97,12 +115,14 @@ for (const site of both) {
   mkdirSync(at(to + 'risk/'), { recursive: true }); for (const f of readdirSync(at('data/risk/'))) { const h = read('data/risk/' + f); if (h.been) h.been = h.been.map(([p, y, ...at]) => [p, y, bounds(p), ...at]); writeFileSync(at(to + 'risk/' + f), JSON.stringify(h)) }
   mkdirSync(at(to + 'base/')); out(site, 'base/far.json', JSON.stringify(under.far)); for (const [k, { small, ...t }] of under.tiles) { out(site, `base/${k}.json`, JSON.stringify(t)); out(site, `base/${k}s.json`, JSON.stringify({ small })) }
   // 每一區的檔加上走路幾分鐘；登記的民宿、外國客景點只有安盈收租用得到
-  const kb = {}, sums = {}, name = t => `${t.s[0].replace('/', '-')}.json`; for (const d of ['blocks/', 'walk/', ...site === 'rent' ? ['lease/'] : []]) mkdirSync(at(to + d)); const signed = {};  for (const f of readdirSync(at('data/walk/'))) {
+  const kb = {}, sums = {}, name = t => `${t.s[0].replace('/', '-')}.json`; for (const d of ['blocks/', 'walk/', ...site === 'rent' ? ['lease/'] : []]) mkdirSync(at(to + d)); const signed = {}, sold = [], rented = []; for (const f of readdirSync(at('data/walk/'))) {
     if (f.endsWith('.bin')) { if (site === 'rent' || !/-(inn|seen\d+)\.bin$/.test(f)) cpSync(at('data/walk/' + f), at(`${to}walk/${f}`)); continue }
     const d = read('data/blocks/' + f), { inn, seen, ...walk } = read('data/walk/' + f); for (const k in walk) if (walk[k].m.length !== d.list.length) throw new Error(`${f} 的社區換過了，要重跑 make-walk.py`)
-    if (site === 'rent') { const l = leaseFile(d, { ...walk, inn, seen }, f.slice(0, -5)); signed[f] = l.list.reduce((n, g) => n + g.s.length, 0); out(site, 'lease/' + f, JSON.stringify({ ...l, far: fars(l) })) } // 二房東的租金地圖
+    sold.push(...d.list)
+    if (site === 'rent') { const l = leaseFile(d, { ...walk, inn, seen }, f.slice(0, -5)); signed[f] = l.list.reduce((n, g) => n + g.s.length, 0); rented.push(...l.list); out(site, 'lease/' + f, JSON.stringify({ ...l, far: fars(l) })) } // 二房東的租金地圖
     const body = JSON.stringify({ ...d, far: far[f] ??= fars(d), walk: site === 'rent' ? { ...walk, inn, seen } : walk }); out(site, 'blocks/' + f, body); kb[f] = weigh(body); sums[f] = createHash('sha1').update(body).digest()
   }
+  out(site, 'rings.json', JSON.stringify({ sale: rings(sold, 96), ...site === 'rent' && { lease: rings(rented, 64) } }))
   // 沒有社區的縣市（基隆、宜蘭、連江）不用下載
   out(site, 'towns.json', JSON.stringify({ ...all, ...site === 'rent' && { lease: period }, county: all.county.map(c => { const l = all.towns.filter(t => t.c === c.c), sum = createHash('sha1'); for (const t of l) sum.update(sums[name(t)]); return l.some(t => t.s[1]) ? { ...c, v: `${FORM}.${sum.digest('hex').slice(0, 8)}` } : c }), towns: all.towns.map(t => ({ ...t, s: [...t.s, kb[name(t)], ...site === 'rent' ? [signed[name(t)]] : []] })) }))
   for (const f of ['src/app.js', 'src/ways.js', 'src/blocks.js', 'src/site.css', 'src/licenses.txt', 'src/_headers', '../public/favicon.ico', ...site === 'rent' ? ['data/dots.json', 'src/attractions.js'] : [], ...LOGIN ? ['src/member.js', 'src/member.css', '../public/images/google-icon.svg', '../public/images/line-icon.svg'] : []]) cpSync(at(f), at(to + f.split('/').at(-1)))
