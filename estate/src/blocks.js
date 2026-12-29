@@ -10,7 +10,8 @@ export const LAYERS = { seen: ['外國客景點', '景', '#1c4e80'], inn: ['登�
   tomb: ['殯葬設施', '殯', '#5a3247'], shrine: ['宮廟', '廟', '#5a3247'], gas: ['加油站', '油', '#5a3247'], sub: ['變電所', '變', '#5a3247'], tower: ['高壓電塔', '塔', '#5a3247'], waste: ['垃圾處理場', '垃', '#5a3247'], dirt: ['污染場址', '污', '#5a3247'], lpg: ['瓦斯分裝場', '瓦', '#5a3247'], sewage: ['污水處理廠', '水', '#5a3247'] }
 export const TINY = new Set(['lot', 'tower', 'shrine', 'inn']) // TINY：太多了，沒放大時只畫小方塊
 // 災害範圍：一次看一種，只畫出來，不當條件。範圍的檔打開才讀
-export const RISKS = { flood: '淹水模擬', wet: '淹水紀錄', fault: '斷層', slide: '山崩', sink: '地層下陷' }
+export const RISKS = { flood: '淹水模擬', wet: '淹水紀錄', fault: '斷層', slide: '山崩', sink: '地層下陷', salt: '海砂屋' }
+export const SPOTS = new Set(['wet', 'salt']) // 一點一點的，不是一塊範圍
 const DEEP = [['#a9cfe6', '#2f4d60'], ['#7db3d6', '#356a8c'], ['#4e8fbe', '#4489b5'], ['#2c6a9a', '#68add6'], ['#174468', '#a9d8f2']], RED = ['#b0452c', '#e08a72']
 export const inRisk = (g, k) => k === 'flood' ? g.f > 0 : k === 'fault' ? typeof g.q === 'string' : g.l > 0
 const swatch = ([a, b], c = '') => `<i class="${c}" style="--a:${a};--b:${b}"></i>`
@@ -19,7 +20,8 @@ export const riskKey = (k, d) => ({
   wet: () => `${swatch(DEEP[4], 'dia')}2021～2025 年淹過的地方`,
   fault: () => `${swatch(RED, 'area')}活動斷層地質敏感區${d.hazard?.fault ? `：${d.hazard.fault.map(([n]) => n).join('、')}` : ''}`,
   slide: () => `${swatch(RED, 'area')}山崩與地滑地質敏感區`,
-  sink: () => `${swatch(RED, 'line')}線上是一年下陷幾公分${d.hazard?.year ? `（${d.hazard.year} 年量的）` : ''}`
+  sink: () => `${swatch(RED, 'line')}線上是一年下陷幾公分${d.hazard?.year ? `（${d.hazard.year} 年量的）` : ''}`,
+  salt: () => `${swatch(RED, 'dia')}台北市列管的，沒列的不代表不是`
 })[k]()
 export const groupOf = (k) => FAR.has(k) ? 'far' : k in LAYERS || k === 'spot' ? 'near' : 'house'
 const MONTHS = 36
@@ -105,7 +107,7 @@ export function join(parts) {
   const poi = {}, names = new Map
   for (const k of new Set(parts.flatMap((d) => Object.keys(d.poi)))) poi[k] = [...new Map(parts.flatMap((d) => d.poi[k] ?? []).map((o) => [`${o[1]},${o[2]},${o[0]}`, o])).values()]
   for (const [n, big, l] of parts.flatMap((d) => d.names)) { const o = names.get(n); if (o) { o[1] ||= big; o[2] = [...o[2], ...l] } else names.set(n, [n, big, l]) }
-  return { parts, poi, risk: [...new Set(parts.flatMap((d) => d.risk))], wet: parts.reduce((n, d) => n + (d.wet ?? 0), 0), id: parts.map((d) => d.i).join(), list: parts.flatMap((d) => d.list), names: [...names.values()], seen: [...new Set(parts.flatMap((d) => d.seen ?? []))], spots: parts.some((d) => d.spots) ? parts.flatMap((d) => d.spots ?? []) : null, step: parts.find((d) => d.step)?.step }
+  return { parts, poi, risk: [...new Set(parts.flatMap((d) => d.risk))], wet: parts.reduce((n, d) => n + (d.wet ?? 0), 0), salt: parts.reduce((n, d) => n + (d.salt ?? 0), 0), id: parts.map((d) => d.i).join(), list: parts.flatMap((d) => d.list), names: [...names.values()], seen: [...new Set(parts.flatMap((d) => d.seen ?? []))], spots: parts.some((d) => d.spots) ? parts.flatMap((d) => d.spots ?? []) : null, step: parts.find((d) => d.step)?.step }
 }
 export const prepareRisk = (h) => ({ ...h, flood: h.flood?.map((p) => new Path2D(p)), fault: h.fault?.map(([n, p]) => [n, new Path2D(p)]), slide: new Path2D(h.slide ?? ''), sink: h.sink?.map(([v, p, ...at]) => [v, new Path2D(p), ...at]) })
 // 畫在路的底下。檔裡的單位是公尺，從那一區的左上角算起
@@ -192,7 +194,7 @@ export function streets(top, d, view, w, h, r, { shown, set, risk, back, tiles, 
     else wash('park', GREEN[dark])
     wash('water', WET[dark])
     if (shown.includes('tomb')) { ink.fillStyle = dark ? '#5b4351' : '#c9b5c0'; for (const [, , , ring] of d.poi.tomb) if (ring) ink.fill(ringOf(ring)) }
-    if (risk && risk !== 'wet') for (const p of parts) if (p.hazard?.at && p.risk.includes(risk)) hazard(ink, p.hazard, risk, dark, k)
+    if (risk && !SPOTS.has(risk)) for (const p of parts) if (p.hazard?.at && p.risk.includes(risk)) hazard(ink, p.hazard, risk, dark, k)
     const line = (p, color, width) => { ink.strokeStyle = color; ink.lineWidth = unit(width); ink.stroke(p) }, every = (of, color, width, l = ways) => { for (const p of l) if (of(p)) line(of(p), color, width) }, { mid, big, lane, road, edge, small, main, rail } = pens(k, dark)
     // 拉遠到整個城市，次要的路不描邊、轉角不修圓，再遠就不畫：看不出差別，舊手機畫二十幾區的路才不會停住
     const far = k > .3; ink.lineJoin = far ? 'bevel' : 'round'; ink.lineCap = far ? 'butt' : 'round'
@@ -242,9 +244,9 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, taken, risk, whole 
     add('others', (ink, at, v, a) => { const r = grow(v.k, .11, .075, 1.3, 2.6); ink.fillStyle = fg3; ink.globalAlpha = a * .5; ink.beginPath(); for (const g of d.list) { if (g.off || g.hit) continue; const x = (g.x - v.x) / v.k, y = (g.z - v.y) / v.k; if (!seenBy(v, x, y)) continue; ink.moveTo(x + r, y); ink.arc(x, y, r, 0, 7) } ink.fill() })
     add('hits', (ink, at, v) => { const r = grow(v.k, .2, .075, 2.6, 5.5); ink.fillStyle = accent; ink.strokeStyle = card; ink.lineWidth = grow(v.k, .2, .075, .8, 1.5); for (const g of hits) { const x = (g.x - v.x) / v.k, y = (g.z - v.y) / v.k; if (!seenBy(v, x, y)) continue; ink.beginPath(); ink.arc(x, y, r, 0, 7); ink.fill(); ink.stroke() } })
   }
-  // 淹水紀錄也是點，畫在社區上面，不然市區的全被蓋住
-  for (const { i, hazard } of risk === 'wet' ? d.parts : []) if (hazard?.wet) { const [u, z] = hazard.at; for (const [a, b] of hazard.wet) { const [x, y] = px(u + a / 100, z + b / 100); if (inView(x, y)) boxes.push([x, y, 1, 1]) }
-    add(`wet ${i}`, (ink, at, v) => { ink.fillStyle = DEEP[4][+dark]; ink.strokeStyle = card; ink.lineWidth = 1; for (const [a, b] of hazard.wet) { const [x, y] = at(u + a / 100, z + b / 100); if (!seenBy(v, x, y)) continue; ink.beginPath(); ink.moveTo(x, y - 6); ink.lineTo(x + 6, y); ink.lineTo(x, y + 6); ink.lineTo(x - 6, y); ink.closePath(); ink.fill(); ink.stroke() } }) }
+  // 淹水紀錄、海砂屋也是點，畫在社區上面，不然市區的全被蓋住
+  for (const { i, hazard } of SPOTS.has(risk) ? d.parts : []) if (hazard?.[risk]) { const [u, z] = hazard.at; for (const [a, b] of hazard[risk]) { const [x, y] = px(u + a / 100, z + b / 100); if (inView(x, y)) boxes.push([x, y, 1, 1]) }
+    add(`${risk} ${i}`, (ink, at, v) => { ink.fillStyle = (risk === 'wet' ? DEEP[4] : RED)[+dark]; ink.strokeStyle = card; ink.lineWidth = 1; for (const [a, b] of hazard[risk]) { const [x, y] = at(u + a / 100, z + b / 100); if (!seenBy(v, x, y)) continue; ink.beginPath(); ink.moveTo(x, y - 6); ink.lineTo(x + 6, y); ink.lineTo(x, y + 6); ink.lineTo(x - 6, y); ink.closePath(); ink.fill(); ink.stroke() } }) }
   const chosen = sel && d.list.find((g) => g.key === sel)
   // 一個門牌的月租（萬元）和幾份租約；只有一兩份的用白底，比較不能當行情
   const lease = (g, strong) => {
@@ -288,7 +290,8 @@ export function sheet(g, row, d) {
     FLOOD_SIM && ['淹水模擬', ...d.risk.includes('flood') ? where(g.f, `${['0.3～0.5', '0.5～1', '1～2', '2～3', '3'][g.f - 1]} 公尺${g.f === 5 ? '以上' : ''}`, '一天下 500 毫米雨的模擬') : ['沒有資料', '']],
     ['淹水紀錄', g.w ? `${g.w[1]} 年` : '沒有查到', g.w ? g.w[0] ? `離 ${g.w[0]} 公尺` : '就在旁邊' : '300 公尺內，2021～2025 年'],
     ['斷層', ...where(g.q, '在範圍裡', typeof g.q === 'string' ? `${g.q}地質敏感區` : '已公告的 22 條，另外 5 條還沒有範圍檔')],
-    ['山崩', ...where(g.l, '在範圍裡', '山崩與地滑地質敏感區')]].filter(Boolean).map((r) => row(...r)).join('')}</dl><p class="small">${FLOOD_SIM ? '淹水模擬圖依規定只供防災參考。' : ''}沒有查到、不在範圍裡，都不代表不會發生；靠近邊界的以公告的圖為準。${d.risk.includes('sink') ? '地層下陷只有線，看地圖。' : ''}</p>`
+    ['山崩', ...where(g.l, '在範圍裡', '山崩與地滑地質敏感區')],
+    d.salt && ['海砂屋', g.salt?.[3] ? '門牌在名冊上' : g.salt ? '附近有列管的' : '附近沒有列管的', g.salt ? `${g.salt[3] ? '' : `離 ${g.salt[0]} 公尺，`}${g.salt[1] ? '要拆除重建' : '可以補強'}` : '100 公尺內']].filter(Boolean).map((r) => row(...r)).join('')}</dl><p class="small">${FLOOD_SIM ? '淹水模擬圖依規定只供防災參考。' : ''}沒有查到、不在範圍裡，都不代表不會發生；靠近邊界的以公告的圖為準。${d.risk.includes('sink') ? '地層下陷只有線，看地圖。' : ''}${d.salt ? '海砂屋只有台北市的名冊，沒列的不代表不是。' : ''}</p>${g.salt ? `<details class="fold"><summary>名冊上那一案的門牌</summary><p>${g.salt[2]}</p></details>` : ''}`
   // 完工前簽的約（預售），交屋後才登錄，日期和價錢都是簽約那時候的
   const done = g.y ? (g.y.slice(0, 4) - 2023) * 12 + +g.y.slice(5, 7) - 12 : -1, early = l.filter((s) => s[0] < done)
   const deals = l.slice(0, 40).map((s) => `<tr${some && hit.has(s) ? ' class="hit"' : ''}><th scope="row">${ym(s[0])}${s[0] < done ? '<small>預售</small>' : ''}</th><td>${g.k === 'h' ? '整棟' : s[1]}</td><td>${fmt(s[2])}</td><td>${int(s[4])}${s[6] ? `<small>含車位${s[6] > 0 ? ` ${int(s[6])}` : ''}</small>` : ''}</td><td>${s[5] ? fmt(s[5]) : '－'}</td></tr>`)

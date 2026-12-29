@@ -13,6 +13,7 @@ const at = f => new URL(f, import.meta.url), text = f => readFileSync(at(f), 'ut
 const swap = (t, from, to) => { if (t.split(from).length !== 2) throw new Error(`對不到 ${from}`); return t.replace(from, () => to) }
 const page = text('src/page.html').replace(/<!--(login|guest)-->\n([\s\S]*?)<!--\/\1-->\n/g, (_, name, body) => (name === 'login') === LOGIN ? body : '')
 if (!existsSync(at('data/risk/'))) throw new Error('沒有 data/risk/，先跑 node estate/data/make-risk.mjs <原始檔資料夾>')
+if (!readFileSync(at('data/risk/taipei-neihu.json'), 'utf8').includes('"salt"')) throw new Error('沒有海砂屋，先跑 node estate/data/make-salt.mjs <名冊>（make-risk.mjs 重跑過就要再跑）')
 if (!existsSync(at('data/blocks/index.json'))) throw new Error('沒有 data/blocks/，先跑 node estate/data/make-blocks.mjs <原始檔資料夾>')
 if (!existsSync(at('data/walk/'))) throw new Error('沒有 data/walk/，先跑 python estate/data/make-walk.py <taiwan.osm.pbf>')
 const index = read('data/blocks/index.json'), all = read('data/towns.json'), int = n => n.toLocaleString('en-US')

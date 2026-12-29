@@ -431,6 +431,8 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 .key i { display: inline-block; width: 14px; height: 14px; --c: var(--a); margin: 0 4px 0 0; border-radius: 3px; background: var(--c); vertical-align: -2px }
 .key .area { border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 30%, transparent) }
 .key .dia { width: 9px; height: 9px; margin: 0 6px 0 3px; border-radius: 0; transform: rotate(45deg); vertical-align: 0 }
+.fold summary { padding: 11px 0; color: var(--accent); cursor: pointer }
+.fold p { margin: 0 0 8px; color: var(--fg2); font-size: .875rem; line-height: 1.6; overflow-wrap: anywhere }
 .key .line { height: 3px; border-radius: 0; vertical-align: 4px }
 @media (prefers-color-scheme: dark) { .key i { --c: var(--b) } }
 .glyph { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-right: 4px; border-radius: 4px; color: #fff; font-size: .6875rem; font-style: normal; font-weight: 700; line-height: 1; vertical-align: 1px }

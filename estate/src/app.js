@@ -1,7 +1,7 @@
 // 畫面：地圖、條件與結果、選到的地方、試算。每一頁比什麼、規定怎麼寫都在 ways.js；數字是 data/make.mjs 算好的兩個 json。
 // 電腦：左邊一欄是清單，點了換成那個地方，條件排在地圖上面。手機：地圖佔滿，底下一張寫有幾筆、排條件；調條件、選到地方、清單都在那一張裡，來源和細節才整頁打開
 import { APART, FEW, LANDS, MAYBE, ROOMS, STOPS, TYPES, WAYS, cost, floor, fmt, house, inn, int, islands, layer, leased, liked, lines, loose, newer, notch, ping, price, reg, rent, room, siteOf, sole, state, sublet, times, wanted } from './ways.js'
-import { CUT, DEAL, dim, FAR, LAYERS, RISKS, bunches, CELLS, crowded, groupOf, inPlace, inRisk, join, kin, leasing, liftOf, look, match, moot, patch, pct, pins, prepare, prepareRisk, reach, riskKey, roomed, sheet, shades, storey, streets, summed, tags, title } from './blocks.js'
+import { CUT, DEAL, dim, FAR, LAYERS, RISKS, SPOTS, bunches, CELLS, crowded, groupOf, inPlace, inRisk, join, kin, leasing, liftOf, look, match, moot, patch, pct, pins, prepare, prepareRisk, reach, riskKey, roomed, sheet, shades, storey, streets, summed, tags, title } from './blocks.js'
 const $ = (s, root = document) => root.querySelector(s), all = (s, root = document) => [...root.querySelectorAll(s)]
 state.way = document.body.dataset.way
 const member = null // 登入版出檔時，build.mjs 把這一行換成 import
@@ -511,8 +511,8 @@ function loadRisk(p) {
 // 打開車位價格、災害範圍時，圖例寫顏色的意思；災害範圍的，手機寫在底下那張
 function legend() {
   if (!inside()) return
-  const k = risk(), all = city && scene.parts.flatMap((p) => p.hazard?.fault ?? []), z = city ? { hazard: { fault: all.length ? [...new Map(all)] : null, year: scene.parts.find((p) => p.hazard?.year)?.hazard.year } } : place, n = k && k !== 'sink' && k !== 'wet' && zone().list.length && !leasing() ? `${int(hits.filter((g) => inRisk(g, k)).length)} 個社區` : ''; $('.legend .key')?.remove()
-  if (phone()) { if (k && $('.edit .key')) { $('.edit .key').innerHTML = riskKey(k, z); $('.say b').textContent = n ? `${n}在範圍裡` : k === 'sink' ? '一年幾公分' : k === 'wet' ? `${zone().wet} 處` : '' } }
+  const k = risk(), all = city && scene.parts.flatMap((p) => p.hazard?.fault ?? []), z = city ? { hazard: { fault: all.length ? [...new Map(all)] : null, year: scene.parts.find((p) => p.hazard?.year)?.hazard.year } } : place, n = k && k !== 'sink' && !SPOTS.has(k) && zone().list.length && !leasing() ? `${int(hits.filter((g) => inRisk(g, k)).length)} 個社區` : ''; $('.legend .key')?.remove()
+  if (phone()) { if (k && $('.edit .key')) { $('.edit .key').innerHTML = riskKey(k, z); $('.say b').textContent = n ? `${n}在範圍裡` : k === 'sink' ? '一年幾公分' : SPOTS.has(k) ? `${zone()[k]} ${k === 'wet' ? '處' : '案'}` : '' } }
   else if (k) { const e = document.createElement('li'); e.className = 'key'; e.innerHTML = `${riskKey(k, z)}${n && `<br>${n}在範圍裡`}`; $('.legend').prepend(e) }
   openRisk(); parking(); legendSeen()
 }
