@@ -54,6 +54,11 @@ async function openLogin() {
   return page
 }
 let created = false
+// 送出失敗後：焦點回到要改的那一欄，那一欄標成無效、連著錯誤那句話（處理中的按鈕是停用的，焦點原本掉到頁面外）
+const fieldState = page => page.evaluate(() => {
+  const active = document.activeElement
+  return { focus: active?.id, invalid: active?.getAttribute('aria-invalid'), says: document.getElementById(active?.getAttribute('aria-describedby') ?? '')?.textContent?.trim() ?? '' }
+})
 
 try {
   console.log(`登入檢查：${base}（Firebase ${projectId}）`)
@@ -108,6 +113,8 @@ try {
   await provider(page, /^登入$/).click()
   const wrong = await dialog.getByRole('alert').innerText({ timeout: 20000 }).catch(() => '')
   check(wrong.startsWith('電子郵件或密碼不對'), 'Email：密碼打錯說得出來', wrong)
+  const back = await fieldState(page)
+  check(back.focus === 'login-password' && back.invalid === 'true' && back.says === wrong, 'Email：密碼打錯後焦點回到密碼欄，錯誤連著那一欄', JSON.stringify(back))
   await provider(page, '忘記密碼').click()
   check(await dialog.locator('input[name="email"]').inputValue() === account.email, 'Email：忘記密碼帶著剛才的信箱')
   await provider(page, '寄重設密碼的信').click()
@@ -161,6 +168,7 @@ try {
   await provider(signUpPage, /^註冊$/).click()
   const taken = await form.getByRole('alert').innerText({ timeout: 20000 }).catch(() => '')
   check(taken.startsWith('這個電子郵件已經註冊過'), '註冊：用過的信箱說得出來', taken)
+  check((await fieldState(signUpPage)).focus === 'login-email', '註冊：用過的信箱，焦點回到信箱那一欄')
   await form.locator('input[name="email"]').fill(signedUp.email)
   await provider(signUpPage, /^註冊$/).click()
   check(await signedInOn(signUpPage), '註冊：新帳號建立後是登入狀態')

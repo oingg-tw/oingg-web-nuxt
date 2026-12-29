@@ -89,7 +89,7 @@ onUnmounted(() => {
 
 <template>
   <div v-if="isGated" class="email-verification-gate">
-    <el-result icon="warning" title="請先驗證您的電子郵件">
+    <el-result icon="warning" title="請先驗證你的電子郵件">
       <template #sub-title>
         <p class="email-verification-gate__message">
           我們已寄送驗證信到 {{ currentUser?.email }}，請點擊信中的連結完成驗證後再繼續使用。
