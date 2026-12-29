@@ -5,7 +5,7 @@ import { createServer } from 'node:http'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
-import { FAR, FLOOD_SIM, SITES, WAYS, islands, siteOf } from './src/ways.js'
+import { FAR, FLOOD_SIM, SITES, STOPS, WAYS, islands, notch, siteOf } from './src/ways.js'
 import old from './old.js'
 
 const at = f => new URL(f, import.meta.url), read = f => readFileSync(at(f), 'utf8').replace(/^\uFEFF/, '')
@@ -46,7 +46,7 @@ const want = {
 }
 // 每一區有幾筆成交符合：抽這幾區拿社區的檔一筆一筆數，其他區信頁面上的數字，不把全國的成交讀過一遍。沒有社區的區看 rest.json（總價不到 5,000 元的四捨五入成 0，當作沒寫）
 const REST = JSON.parse(read('data/blocks/rest.json')); { const by = {}; for (const t of live) if (!t.s[1] && /基隆|宜蘭|連江/.test(t.c)) by[t.c] = [(by[t.c]?.[0] ?? 0) + t.s[2], (by[t.c]?.[1] ?? 0) + t.s[3]]; for (const [c, [a, b]] of Object.entries(by)) assert.equal(a, b, c + '的筆數') }
-const SAMPLE = [...['台北市大安區', '新北市板橋區', '花蓮縣花蓮市', '宜蘭縣羅東鎮'].map(n => live.find(t => t.c + t.t === n)), live.at(-1)], sold = new Map(); for (const t of SAMPLE) sold.set(t.c + t.t, t.s[1] ? (await blocks(t)).list.flatMap(g => g.s.map(s => [g.k, s[4], g.y ? Math.max(0, 2026 - +g.y.slice(0, 4)) : null, s[3], g.org, g.gap])) : t.s[2] === null ? null : (REST[live.indexOf(t)] ?? []).map(([k, y, , , beds, total, , org, gap]) => [k, total || Infinity, y ? Math.max(0, 2026 - y) : null, beds, org, gap]))
+const SAMPLE = [...['台北市大安區', '新北市板橋區', '花蓮縣花蓮市', '宜蘭縣羅東鎮'].map(n => live.find(t => t.c + t.t === n)), live.at(-1)], sold = new Map(); for (const t of SAMPLE) sold.set(t.c + t.t, t.s[1] ? (await blocks(t)).list.flatMap(g => g.s.map(s => [g.k, s[4], g.y ? Math.max(0, 2026 - +g.y.slice(0, 4)) : null, s[3], g.org, g.gap, s[5] || Infinity])) : t.s[2] === null ? null : (REST[live.indexOf(t)] ?? []).map(([k, y, , , beds, total, unit, org, gap]) => [k, total || Infinity, y ? Math.max(0, 2026 - y) : null, beds, org, gap, unit || Infinity]))
 const cnt = (t, is = () => true) => { const l = sold.get(t.c + t.t); return l && l.filter(is).length }, salesOf = t => t.s[2] ?? 0; for (const t of SAMPLE) assert.equal(cnt(t), t.s[2], t.t + '的筆數')
 const int = v => v.toLocaleString('en-US'), big = v => v >= 1e4 ? `${(v / 1e4).toFixed(1)}萬筆` : `${int(v)}筆`, total = l => l.reduce((a, b) => a + b, 0)
 const bare = s => s.replace(/\s/g, ''), HOUSE = way => !way.startsWith('rent')
@@ -96,9 +96,9 @@ const text = (p, s) => p.locator(s).innerText(), set = (p, name, value) => p.loc
 const still = p => p.waitForFunction(() => !document.querySelector('.map').classList.contains('busy')) // 筆數的檔讀完才上色，正式網站要半秒多
 // 打開一個條件：收在一組裡的先開那一組，圖層的先打開開關。拉到 v，和真的拉一樣
 const unfold = (p, k) => p.evaluate(k => { const at = id => document.getElementById(id); if (at('c-' + k)) return; for (const id of [`t-${k}`, 't-more', 't-people', 't-let', 't-stay', 't-near', 't-far', 't-floors']) { if (at(id) && at(id).getAttribute('aria-expanded') !== 'true') at(id).click(); if (at('a-' + k) && !at('a-' + k).checked) at('a-' + k).click(); if (at('c-' + k)) return } throw new Error('找不到條件 ' + k) }, k)
-const dial = async (p, o) => { for (const [k, v] of Object.entries(o)) { await unfold(p, k); await p.evaluate(([k, v]) => { const i = document.querySelector('#c-' + k); i.value = v; for (const n of ['input', 'change']) i.dispatchEvent(new Event(n, { bubbles: true })) }, [k, v]) } await p.waitForTimeout(80); await still(p) }
-// 房子可以選好幾種：opt 是只選這一種，先按不限再選；plus 是再多選一種，或拿掉
-const plus = (p, v) => p.locator(`[name=e-type][value="${v}"]`).click({ force: true })
+const dial = async (p, o) => { for (const [k, v] of Object.entries(o)) { await unfold(p, k); await p.evaluate(([k, v]) => { const i = document.querySelector('#c-' + k); i.value = v; for (const n of ['input', 'change']) i.dispatchEvent(new Event(n, { bubbles: true })) }, [k, k in STOPS ? notch(STOPS[k], v) : v]) } await p.waitForTimeout(80); await still(p) } // 總價、每坪的拉桿拉的是第幾格
+// 可以選好幾個的（房子、幾房）：opt 是只選這一種，先按不限再選；plus 是再多選一種，或拿掉
+const plus = (p, v, id = 'type') => p.locator(`[name=e-${id}][value="${v}"]`).click({ force: true })
 const opt = async (p, id, v) => { if (id === 'type' && v) await opt(p, id, ''); if (!await p.locator(`[name=e-${id}]`).count()) await p.locator('#t-' + id).click(); await p.locator(`[name=e-${id}][value="${v}"]`).check({ force: true }) }, chosen = (p, id) => p.locator(`#t-${id} b`).textContent()
 const told = async p => bare(await p.locator('.sum p').textContent()), sums = (l, n, some) => `${l.length}區${some ? '符合' : ''}${n === null ? '' : big(n)}` // 「12 區符合 3,456 筆」
 const first = p => p.locator('.hits tbody button').first().click(), list = async p => { await p.locator('.go:visible, .sold:visible').first().click(); await p.locator('.body.pulled').waitFor() } // 手機打開清單：條件打開的時候按右上角的筆數
@@ -132,10 +132,17 @@ for (const [way, f] of Object.entries(want)) {
   await opt(p, 'type', 'p'); assert.equal(await chosen(p, 'reg'), '不限'); assert.equal((await seen(p)).filter(l => l[1]).length, live.filter(await counts(p, s => s[0] === 'p')).length); await opt(p, 'reg', '1'); await set(p, 'mode', 'month'); assert.equal(await p.locator('#t-reg').count(), 0); assert.equal((await seen(p)).filter(l => l[1]).length, live.filter(await counts(p, s => s[0] === 'h')).length); await done(p)
   const q = await open('rent-day'); await opt(q, 'reg', '1'); assert.equal((await seen(q)).filter(l => l[1]).length, live.filter(t => t.b[0] > 0).length); await done(q) }
 // 筆數的檔讀不到要說，再拉一次就好
-{ const p = await open('home'); await p.route('**/deals.bin', r => r.abort()); await dial(p, { total: 1000 }); await p.waitForFunction(() => /再拉一次/.test(document.querySelector('.sum p').textContent)); await p.unroute('**/deals.bin'); await p.waitForTimeout(2100); await dial(p, { total: 1100 }); await p.waitForFunction(() => /符合/.test(document.querySelector('.legend').textContent)); assert.equal((await seen(p)).filter(l => l[1]).length, live.filter(await counts(p, s => s[1] <= 1100)).length); await p.waitForFunction(() => document.querySelectorAll('.hist i').length > 9); await p.context().close() }
+{ const p = await open('home'); await p.route('**/sales.bin', r => r.abort()); await dial(p, { total: 1000 }); await p.waitForFunction(() => /再拉一次/.test(document.querySelector('.sum p').textContent)); await p.unroute('**/sales.bin'); await p.waitForTimeout(2100); await dial(p, { total: 1100 }); await p.waitForFunction(() => /符合/.test(document.querySelector('.legend').textContent)); assert.equal((await seen(p)).filter(l => l[1]).length, live.filter(await counts(p, s => s[1] <= 1100)).length); await p.waitForFunction(() => document.querySelectorAll('.hist i').length > 9); await p.context().close() }
 // 可能獨棟、管理組織：選區時照每一筆數；宜蘭沒有門牌位置，選可能獨棟是資料不夠，不是 0 筆。沒有成交可以數的二房東沒有這兩格
 { const p = await open('home'), lack = '宜蘭縣羅東鎮'; for (const v of ['y', 'n']) { await opt(p, 'org', v).catch(async () => { await p.locator('#t-more').click(); await opt(p, 'org', v) }); await still(p); const n = new Map((await seen(p)).map(([k, , n]) => [k, n])); for (const t of SAMPLE) assert.equal(n.get(t.c + t.t), cnt(t, s => s[4] === (v === 'y')), t.t + '管理組織') } await p.locator('.wipe').click()
   await opt(p, 'type', 'd'); await still(p); const look = new Map((await seen(p)).map(([k, ...l]) => [k, l])); for (const t of SAMPLE) assert.equal(look.get(t.c + t.t)[1], t.c + t.t === lack ? null : cnt(t, s => s[0] === 'h' && s[5] >= 15), t.t + '可能獨棟'); assert.equal(look.get(lack)[3], true, '羅東要畫斜線'); assert.equal(await chosen(p, 'type'), '可能獨棟'); assert.match(await text(p, '.edit .small'), /15 公尺以上.*不是保證/)
+  // 幾房也可以選好幾種；總價、每坪的拉桿低的一格小、高的一格大，拉到頭是不限。放在同一頁一起數
+  { const q = await open('home'), sees = async (is, what) => { await still(q); const n = new Map((await seen(q)).map(([k, , n]) => [k, n])); for (const t of SAMPLE) assert.equal(n.get(t.c + t.t), cnt(t, is), t.t + what) }, face = id => q.locator('#t-' + id).innerText().then(bare)
+    if (!await q.locator('#t-beds').count()) await q.locator('#t-more').click(); else await q.locator('#t-beds').click(); await plus(q, '3', 'beds'); await sees(s => s[3] === 3, ' 3 房'); await plus(q, '2', 'beds'); await sees(s => [2, 3].includes(s[3]), ' 2、3 房'); await plus(q, '4', 'beds'); await sees(s => s[3] >= 2, ' 2 房以上'); await plus(q, '2', 'beds'); await plus(q, '3', 'beds'); await sees(s => s[3] >= 4, ' 4 房以上'); await plus(q, '4', 'beds'); assert.equal(await q.locator('.wipe:visible').count(), 0)
+    for (const v of ['2', '4']) await plus(q, v, 'beds'); await q.keyboard.press('Escape'); if (await q.locator('#t-beds').count()) assert.equal(await face('beds'), '幾房2、4房以上')
+    for (const v of ['2', '4']) { if (!await q.locator('[name=e-beds]').count()) await q.locator(await q.locator('#t-beds').count() ? '#t-beds' : '#t-more').click(); await plus(q, v, 'beds') }
+    for (const v of [350, 2600, 4500]) { await dial(q, { total: v }); await sees(s => s[1] <= v, ` 總價 ${v} 萬以下`); assert.equal(await face('total'), `總價${v.toLocaleString('en-US')}萬元以下`) } await dial(q, { total: 6000 }); assert.equal(await q.locator('.wipe:visible').count(), 0)
+    for (const v of [23, 95]) { await dial(q, { unit: v }); await sees(s => s[6] <= v, ` 每坪 ${v} 萬以下`) } await done(q) }
   // 房子可以選好幾種：有一種符合就算。可能獨棟是透天的一部分，兩個只能選一個；全部拿掉就是不限
   const kinds = () => p.locator('[name=e-type]:checked').evaluateAll(l => l.map(i => i.value).join('')), sees = async (is, what) => { await still(p); const n = new Map((await seen(p)).map(([k, , n]) => [k, n])); for (const t of SAMPLE) assert.equal(n.get(t.c + t.t), cnt(t, is), t.t + what) }
   await plus(p, 'e'); assert.equal(await kinds(), 'ed'); assert.match(await text(p, '#t-type'), /^房子\s2 種$/); await sees(s => s[0] === 'e' || (s[0] === 'h' && s[5] >= 15), '電梯大樓和可能獨棟')
@@ -242,7 +249,7 @@ const gap = (x, z, l, closed = true) => { let inside = false, m = Infinity; for 
 { let n = 0, blank = []; for (const t of live) { if (!t.s[1]) { blank.push(t.t); continue } n++ } assert.ok(n >= 270, `有社區的只有 ${n} 區`); console.log(n, '區有社區，沒有的', blank.length) }
 for (const [name, size] of [['新北市板橋區', [390, 664]], ['桃園市中壢區', [375, 553]], ['金門縣金城鎮', [320, 568]], ['高雄市左營區', null]]) {
   const t = town(name), d = await blocks(t), p = await open('/' + t.s[0], size ? { ...PHONE, viewport: { width: size[0], height: size[1] } } : {}), now = async () => { await p.waitForTimeout(480); return num((await p.locator('[role=status]').textContent()).match(/([\d,]+) 筆/)[1]) } // 念給讀屏器聽的那一句有完整的筆數
-  const hits = (max, old, beds = 0) => total(d.list.filter(g => g.y && Math.max(0, 2026 - +g.y.slice(0, 4)) <= old).map(g => g.s.filter(s => s[4] <= max && (!beds || s[3] === beds)).length))
+  const hits = (max, old, beds) => total(d.list.filter(g => g.y && Math.max(0, 2026 - +g.y.slice(0, 4)) <= old).map(g => g.s.filter(s => s[4] <= max && (!beds || beds.includes(s[3]))).length))
   assert.equal(await text(p, 'h1'), `${t.t}，選哪個社區？`); assert.match(await p.title(), new RegExp(`^${name}，選哪個社區？`)); assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'), `${SITES.home.host}/${t.s[0]}`)
   assert.equal(await now(), t.s[2], name + '一開始不篩')
   // 離殯葬設施走路 5 分鐘外（一分鐘是直線 80÷1.3 公尺，五分鐘是 308 公尺）：差 10 公尺以內的兩邊都算對
@@ -252,8 +259,8 @@ for (const [name, size] of [['新北市板橋區', [390, 664]], ['桃園市中�
     await p.waitForTimeout(150); const n = await now(); assert.ok(n >= least && n <= most, `${name} 離殯葬設施走路 5 分鐘外 ${n}，應該在 ${least}～${most}`)
     if (size) { assert.ok(await inPhone(p) >= .65); await p.locator('.edit input[type=range]').evaluate(i => { i.value = 0; i.dispatchEvent(new Event('input', { bubbles: true })) }); await p.locator('.out').click() } else await p.locator('#a-tomb').click() }
   if (size) { assert.ok(await inPhone(p) >= .65, `${name} 地圖只有 ${await inPhone(p)}`); assert.doesNotMatch(await p.evaluate(() => [...document.querySelectorAll('.map, .tune')].map(e => e.innerText).join('')), /。/)
-    await p.locator('#t-age').click(); await p.locator('.edit input[type=range]').evaluate(i => { i.value = 10; i.dispatchEvent(new Event('input', { bubbles: true })) }); await p.waitForTimeout(150); assert.equal(await now(), hits(Infinity, 10), name + '十年內'); await p.locator('#t-total').click(); await p.locator('.edit input[type=range]').evaluate(i => { i.value = 1000; i.dispatchEvent(new Event('input', { bubbles: true })) }); await p.waitForTimeout(150); assert.equal(await now(), hits(1000, 10), name + '十年內、一千萬以下') }
-  else { await dial(p, { total: 1500, age: 30 }); assert.equal(await now(), hits(1500, 30), name) }
+    await p.locator('#t-age').click(); await p.locator('.edit input[type=range]').evaluate(i => { i.value = 10; i.dispatchEvent(new Event('input', { bubbles: true })) }); await p.waitForTimeout(150); assert.equal(await now(), hits(Infinity, 10), name + '十年內'); await p.locator('#t-total').click(); await p.locator('.edit input[type=range]').evaluate((i, v) => { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })) }, notch(STOPS.total, 1000)); await p.waitForTimeout(150); assert.equal(await now(), hits(1000, 10), name + '十年內、一千萬以下') }
+  else { await dial(p, { total: 1500, age: 30 }); assert.equal(await now(), hits(1500, 30), name); await p.locator('#t-beds').click(); for (const v of ['2', '3']) await plus(p, v, 'beds'); assert.equal(await now(), hits(1500, 30, [2, 3]), name + ' 2、3 房') }
   await done(p)
 }
 { const t = town('新北市板橋區'), p = await open('home', PHONE), spot = () => p.locator('.spot h2').innerText(), tap = () => p.evaluate(() => [...document.querySelectorAll('.t')].find(e => e.t.c + e.t.t === '新北市板橋區').dispatchEvent(new MouseEvent('click', { bubbles: true })))

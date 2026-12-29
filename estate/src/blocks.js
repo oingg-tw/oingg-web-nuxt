@@ -1,7 +1,7 @@
 // 第二層：一個鄉鎮市區裡的社區和週邊，每一頁走進一區都是這一層。條件比的是「成交過的房子」：同一筆成交要同時符合總價、坪數、房數、每坪，社區才亮
 // 一區一個檔（data/make-blocks.mjs 算的）：list 社區 { a 門牌, nm 名稱, o 幾個門牌, k 大樓 e／公寓 p／透天 h, n 樓層, y 完工年月, x、z 位置, s 成交, gap 透天離最近的門牌幾公尺, org 有沒有管理組織 }，
 // 一筆成交 [第幾個月（2023-12 是 0）, 樓層, 坪數, 房數, 總價, 每坪, 車位, 1 是那個門號有一層 3 戶以上]，總價與車位是萬元；車位 0 是沒有、-1 是有但價錢沒分開寫，這種每坪是 0
-import { APART, FAR, FEW, FLOOD_SIM, REG, SITES, TYPE, TYPES, WALK, WAYS, YEAR, fmt, int, siteOf, sole, start, state } from './ways.js'
+import { APART, FAR, FEW, FLOOD_SIM, REG, SITES, STOPS, TYPE, TYPES, WALK, WAYS, YEAR, fmt, int, siteOf, sole, start, state } from './ways.js'
 export { FAR, YEAR }
 CanvasRenderingContext2D.prototype.roundRect ??= function (x, y, w, h) { this.rect(x, y, w, h) } // iOS 15 沒有圓角的方塊，畫直角的
 // 圖層：名稱、地圖上的字、顏色。前面是「離它多近」，FAR 那幾個是嫌惡設施，「離它多遠以外」
@@ -46,14 +46,14 @@ WAYS.blocks = {
     ...(/^buy-(day|any)$/.test(state.way === 'blocks' ? state.from : state.way) || (state.way === 'blocks' && /^rent-(day|any)$/.test(state.from)) ? [REG()] : []),
     TYPE(true),
     ...state.way === 'blocks' && state.from.startsWith('rent') ? [{ id: 'crowd', name: '一層幾戶', list: [['', '不限'], ['1', '排除 3 戶以上']], now: state.block.crowd ? '1' : '', set: (v) => { state.block.crowd = !!v } }] : [],
-    { id: 'beds', name: '幾房', list: [[0, '不限'], [1, '1'], [2, '2'], [3, '3'], [4, '4 以上']], now: state.block.beds, set: (v) => { state.block.beds = +v } },
+    { id: 'beds', name: '幾房', multi: true, list: [['', '不限'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4 以上']], now: state.block.beds, set: (v) => { const l = state.block.beds; state.block.beds = !v ? '' : l.includes(v) ? l.replace(v, '') : [...l, v].sort().join('') } },
     { id: 'org', name: '管理組織', list: [['', '不限'], ['y', '有'], ['n', '沒有']], now: state.block.org, set: (v) => { state.block.org = v } },
     { id: 'span', name: '成交', list: [[1, '近 1 年'], [3, '近 3 年']], now: state.block.span, set: (v) => { state.block.span = +v } }
   ],
   conds: {
-    total: { name: () => '總價', unit: '萬', col: () => '總價<br>（萬元）', of: 4, get: (g) => whole(med(g.now.map((s) => s[4]))), max: true, range: [100, 6000, 100], text: (v) => `${int(v)} 萬元以下`, cell: int },
+    total: { name: () => '總價', unit: '萬', col: () => '總價<br>（萬元）', of: 4, get: (g) => whole(med(g.now.map((s) => s[4]))), max: true, range: [100, 6000, 50], stops: STOPS.total, text: (v) => `${int(v)} 萬元以下`, cell: int },
     size: { name: () => '坪數', unit: '坪', col: () => '坪數<br>（坪）', of: 2, get: (g) => one(med(g.now.map((s) => s[2]))), range: [8, 70, 1], text: (v) => `${v} 坪以上`, cell: fmt },
-    unit: { name: () => '每坪', unit: '萬', col: () => '每坪<br>（萬元）', of: 5, get: (g) => one(med(g.now.map((s) => s[5]))), max: true, range: [5, 150, 1], text: (v) => `${v} 萬元以下`, cell: fmt },
+    unit: { name: () => '每坪', unit: '萬', col: () => '每坪<br>（萬元）', of: 5, get: (g) => one(med(g.now.map((s) => s[5]))), max: true, range: [5, 150, 1], stops: STOPS.unit, text: (v) => `${v} 萬元以下`, cell: fmt },
     age: { name: () => '屋齡', unit: '年', col: () => '屋齡<br>（年）', get: (g) => g.age, max: true, range: [1, 55, 1], text: (v) => `${v} 年以內`, cell: int },
     // 二房東的：有電梯、沒電梯各自選幾樓以下，一起算；拉到 0 是那一種不要。透天整棟算沒電梯，不看樓層
     lift: { name: () => '有電梯的幾樓以下', short: '有電梯', unit: '樓', least: '不要', max: true, range: [0, 20, 1], text: high },
@@ -125,7 +125,7 @@ export const kin = (g) => { const { type, lone, org } = state.block; return (!ty
 export function match(g, all) {
   const o = state.on.blocks, cap = all.includes(liftOf(g)) ? o[liftOf(g)] : Infinity, used = all.filter((k) => k !== 'lift' && k !== 'stairs'), c = WAYS.blocks.conds, ok = (k, v) => v === null ? FAR.has(k) : c[k].max ? v <= o[k] : v >= o[k] /* 隔壁區附近一處都沒有的嫌惡設施，算夠遠 */, { beds, span } = state.block, crowd = state.block.crowd && !moot('crowd')
   g.off = !kin(g); if (g.off) { g.hit = false; return }
-  const lately = g.s.filter((s) => s[0] >= MONTHS - span * 12), l = lately.filter((s) => (!crowd || !s[7]) && (cap === Infinity || (cap && (g.k === 'h' || storey(s[1]) <= cap))) && (!beds || (beds === 4 ? s[3] >= 4 : s[3] === beds)) && used.every((k) => !c[k].of || (s[c[k].of] && ok(k, s[c[k].of]))))
+  const lately = g.s.filter((s) => s[0] >= MONTHS - span * 12), l = lately.filter((s) => (!crowd || !s[7]) && (cap === Infinity || (cap && (g.k === 'h' || storey(s[1]) <= cap))) && (!beds || beds.includes(Math.min(4, s[3]))) && used.every((k) => !c[k].of || (s[c[k].of] && ok(k, s[c[k].of]))))
   g.now = l.length ? l : lately.length ? lately : g.s
   g.hit = l.length > 0 && used.every((k) => c[k].of || ok(k, c[k].get(g)))
 }

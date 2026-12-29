@@ -5,7 +5,7 @@
   Referrer-Policy: no-referrer
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 # 說是文字，Cloudflare 才會壓縮
-/deals.bin
+/sales.bin
   Content-Type: text/plain; charset=utf-8
 /walk/*
   Content-Type: text/plain; charset=utf-8

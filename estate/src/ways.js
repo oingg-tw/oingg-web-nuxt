@@ -11,7 +11,7 @@ export const FAR = new Set(['tomb', 'shrine', 'gas', 'sub', 'tower', 'waste', 'd
 export const FLOOD_SIM = true
 export const TYPES = { e: '電梯大樓', p: '公寓', h: '透天' }, ROOMS = { r: '雅房', g: '套房' }, LANDS = ['非都市土地', '國家公園', '休閒農業區', '國家風景區', '其他']
 // block 是每一頁共用的：哪幾種房子（TYPES 的代號連著寫，空的是不限）、只留可能獨棟的、有沒有管理組織（y、n，空的是不限）、排除同一層 3 戶以上的（二房東）、幾房、看幾年的成交、要不要只留有機會登記民宿的；sub 是二房東租幾房來、分租成什麼。from：從哪一頁走進一區
-export const state = { way: 'home', from: 'home', block: { type: '', lone: false, org: '', crowd: false, beds: 0, span: 3, reg: false, group: '', land: 0, seen: false }, sub: { n: 3, as: 'g' }, tab: 'area', sel: '', typed: {},
+export const state = { way: 'home', from: 'home', block: { type: '', lone: false, org: '', crowd: false, beds: '', span: 3, reg: false, group: '', land: 0, seen: false }, sub: { n: 3, as: 'g' }, tab: 'area', sel: '', typed: {},
   on: {} }
 
 /* ---------- 一區的數字（data/towns.json，data/make.mjs 算的） ----------
@@ -45,6 +45,10 @@ export const times = (t) => floor(t) && room(t) && two(state.sub.n * room(t) / f
 
 // 條件拉到最寬的那一頭就是不限，不拿來篩。數字有長尾的，拉桿只到九成五左右的地方為止，再過去的收在最後一格（畫面上寫「以上」），一般人在比的那一段才拉得細
 export const loose = (c) => c.range[c.max ? 1 : 0]
+// 總價、每坪：多數地方擠在低的那一段，台北又差好幾倍。低的一格小、高的一格大，拉桿兩頭都夠用（使用者 2026-12-29：「每坪 選項的長尾也滿嚴重的」「總價也是」）。sales.bin 存的是第幾格，改了格子要重新出檔
+const steps = (...l) => [...l.flatMap(([a, b, s]) => Array.from({ length: (b - a) / s }, (_, i) => a + i * s)), l.at(-1)[1]]
+export const STOPS = { total: steps([100, 2000, 50], [2000, 3000, 100], [3000, 6000, 500]), unit: steps([5, 60, 1], [60, 150, 5]) }
+export const notch = (l, v) => { const i = l.findIndex((s) => s >= v); return i < 0 ? l.length : i } // 第幾格才包得住這個數字；超過最後一格的是格數
 
 // 標題底下那段規定：放得下就一句一行
 export const lines = (s) => s.match(/[^。]+。?/g).map((x) => `<span>${x}</span>`).join('')

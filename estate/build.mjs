@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 import { brotliCompressSync, constants } from 'node:zlib'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { baseMap } from './data/base.mjs'
-import { APART, FAR, FLOOD_SIM, MAYBE, SITES, WALK, WAYS, YEAR, lines, siteOf } from './src/ways.js'
+import { APART, FAR, FLOOD_SIM, MAYBE, SITES, STOPS, WALK, WAYS, YEAR, lines, notch, siteOf } from './src/ways.js'
 const LOGIN = process.argv[2] === 'login', OUT = LOGIN ? 'dist-login' : 'dist'
 const at = f => new URL(f, import.meta.url), text = f => readFileSync(at(f), 'utf8'), both = Object.keys(SITES), out = (site, f, t) => writeFileSync(at(`${OUT}/${site}/${f}`), t), read = f => JSON.parse(text(f))
 // 改一處，對不到就停：來源改過、這裡沒跟著改
@@ -35,10 +35,10 @@ all.towns.forEach((t, i) => {
   write('home', { path: `/${slug}`, h1: `${t.t}，選哪個社區？`, title: `${t.c}${t.t}，選哪個社區？｜${SITES.home.name}`, desc: `${t.c}${t.t}三年內成交過的 ${int(n)} 個社區，地圖上標著每坪多少。拉總價、坪數、屋齡、走到捷運或學校幾分鐘、離嫌惡設施多遠，符合的社區就亮起來，點開看每一筆成交。`, rule: '成交過符合條件的房子，那個社區就亮起來。滑到隔壁，就換隔壁那一區的。' })
 })
 // 每一筆成交濃縮成五個位元組，照 towns 的順序排，選區的地圖才能照條件數筆數（app.js 的 tally 照這個拆）：
-// 房子與幾房 4 位、是不是近一年 1 位、總價幾百萬（無條件進位）6 位、屋齡 6 位、坪數 7 位、每坪幾萬（無條件進位）8 位。沒有寫的：總價、屋齡是 63，每坪是 0。
+// 房子與幾房 4 位、是不是近一年 1 位、總價是拉桿的第幾格 6 位、屋齡 6 位、坪數 7 位、每坪是拉桿的第幾格 8 位。沒有寫的：總價、屋齡是 63，每坪是 255。
 // 第五個是 1、2 有、沒有管理組織，加上 4 可能獨棟、8 是透天但查不到離門牌多遠
 const packed = all.towns.flatMap((t, i) => (!t.s[1] ? rest[i] ?? [] : read(`data/blocks/${t.s[0].replace('/', '-')}.json`).list.flatMap(g => g.s.map(([m, , size, beds, total, unit]) => [g.k, +(g.y ?? '').slice(0, 4), m, size, beds, total, unit, g.org, g.gap]))).map(([k, y, m, size, beds, total, unit, org, gap]) =>
-  ((('eph'.indexOf(k) * 5 + Math.min(4, beds)) * 2 + (m >= 24)) * 2 ** 27 + (total ? Math.min(61, Math.ceil(total / 100)) : 63) * 2 ** 21 + (y ? Math.min(56, Math.max(0, YEAR - y)) : 63) * 2 ** 15 + Math.min(71, Math.floor(size)) * 2 ** 8 + Math.min(151, Math.ceil(unit))) * 16 + (k !== 'h' ? 0 : (gap ?? null) === null ? 8 : gap >= APART ? 4 : 0) + (org === true ? 1 : org === false ? 2 : 0)).sort((a, b) => a - b))
+  ((('eph'.indexOf(k) * 5 + Math.min(4, beds)) * 2 + (m >= 24)) * 2 ** 27 + (total ? notch(STOPS.total, total) : 63) * 2 ** 21 + (y ? Math.min(56, Math.max(0, YEAR - y)) : 63) * 2 ** 15 + Math.min(71, Math.floor(size)) * 2 ** 8 + (unit ? notch(STOPS.unit, unit) : 255)) * 16 + (k !== 'h' ? 0 : (gap ?? null) === null ? 8 : gap >= APART ? 4 : 0) + (org === true ? 1 : org === false ? 2 : 0)).sort((a, b) => a - b))
 if (!read('data/blocks/index.json').doors) throw new Error('data/blocks/ 還沒有跟鄰居有關的那幾樣，先跑 node estate/data/make-doors.mjs <原始檔資料夾>')
 if (packed.length !== all.towns.reduce((n, t) => n + t.s[2], 0)) throw new Error('成交的筆數跟總表不一樣')
 const planes = Buffer.alloc(packed.length * 5); packed.forEach((v, i) => { const w = Math.floor(v / 16); for (let b = 0; b < 4; b++) planes[b * packed.length + i] = w >>> (24 - b * 8) & 255; planes[4 * packed.length + i] = v % 16 }) // 同一種位元組放一起，壓縮後小三成
@@ -82,7 +82,7 @@ const under = baseMap(); all.base = [...under.tiles.keys()]
 const FORM = 1 // 社區檔的欄位改了、app.js 讀不懂以前下載的，就加一，舊的會當作沒有下載
 const weigh = t => Math.ceil(brotliCompressSync(t, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length / 1000)
 for (const site of both) {
-  const to = `${OUT}/${site}/`, lost = put(text('src/404.html'), about(site)); out(site, '404.html', lost); out(site, 'deals.bin', planes); if (site === 'rent') { const v = read('data/visitors.json'); out(site, 'visitors.json', JSON.stringify({ ...v, list: v.list.map(o => ({ ...o, note: undefined })) })) } // 說明只有名單那一頁用
+  const to = `${OUT}/${site}/`, lost = put(text('src/404.html'), about(site)); out(site, '404.html', lost); out(site, 'sales.bin', planes); if (site === 'rent') { const v = read('data/visitors.json'); out(site, 'visitors.json', JSON.stringify({ ...v, list: v.list.map(o => ({ ...o, note: undefined })) })) } // 說明只有名單那一頁用
   cpSync(at('data/risk/'), at(to + 'risk/'), { recursive: true })
   mkdirSync(at(to + 'base/')); out(site, 'base/far.json', JSON.stringify(under.far)); for (const [k, { small, ...t }] of under.tiles) { out(site, `base/${k}.json`, JSON.stringify(t)); out(site, `base/${k}s.json`, JSON.stringify({ small })) }
   // 每一區的檔加上走路幾分鐘；登記的民宿、外國客景點只有安盈收租用得到
