@@ -3,14 +3,15 @@
 // 方案與用量搬到 /account/plan。設定頁：不給搜尋引擎收錄，也不進 sitemap（nuxt.config 的 sitemap.exclude）
 useSeoMeta({ title: '帳號與登入', robots: 'noindex, nofollow' })
 
-import { SwitchButton } from '@element-plus/icons-vue'
-import { EmailAuthProvider, GoogleAuthProvider, linkWithPopup, reauthenticateWithCredential, reauthenticateWithPopup, signOut } from 'firebase/auth'
+import type { Transaction } from '~/composables/holdings/holdings-model'
+import { EmailAuthProvider, GoogleAuthProvider, linkWithPopup, reauthenticateWithCredential, reauthenticateWithPopup, signOut, updatePassword } from 'firebase/auth'
 
 const currentUser = useCurrentUser()
 const auth = useFirebaseAuth()
 const route = useRoute()
 
-const displayLabel = computed(() => currentUser.value?.displayName || currentUser.value?.email || '')
+// 沒有名稱的（電子郵件註冊的都沒有）只寫信箱：名稱在網站上沒有別的地方用，不請人填
+const displayLabel = computed(() => currentUser.value?.displayName || currentUser.value?.email || (lineAccount.value ? 'LINE 帳號' : ''))
 
 // 舊網址 /profile#plan 轉過來時：伺服器轉址看不到 #，瀏覽器會把它接在 /account 後面。方案與用量現在是自己的一頁
 onMounted(() => {
@@ -55,7 +56,37 @@ async function recentlySignedIn() {
   return !!result && Date.now() - Date.parse(result.authTime) <= REAUTH_WINDOW_MS
 }
 
+// 刪除前可以先下載自己的交易紀錄（2026-12-29，使用者：「刪除帳號前，給人下載自己的交易紀錄，但不可以因為用戶沒下載就不給刪帳號」）。只是
+// 多一個選項：沒下載、還在下載、下載失敗，「永久刪除」都照樣能按
+const { data: companies } = useCompanyIndex()
+const downloading = ref(false)
+const downloadNote = ref('')
+async function downloadLedger() {
+  downloading.value = true
+  downloadNote.value = ''
+  try {
+    const [{ transactions }, { portfolios }] = await Promise.all([
+      authedFetch<{ transactions: Transaction[] }>('/transactions'),
+      authedFetch<{ portfolios: { id: string; name: string }[] }>('/portfolios')
+    ])
+    if (!transactions.length) {
+      downloadNote.value = '這個帳號沒有交易紀錄。'
+      return
+    }
+    // 買賣別上游給小寫，網站用大寫（同 useHoldings 的 loadTransactions）
+    const entries = transactions.map(entry => ({ ...entry, action: entry.action.toUpperCase() as Transaction['action'] }))
+    downloadCsv(`交易紀錄_${holdingsTaipeiDate()}`, ledgerCsv(entries, new Map(portfolios.map(({ id, name }) => [id, name])), new Map(companies.value.map(({ code, name }) => [code, name]))))
+    downloadNote.value = `已下載 ${groupThousands(entries.length)} 筆交易紀錄。`
+  } catch (error) {
+    devWarn('account', 'ledger download failed', error)
+    downloadNote.value = '沒有下載成功，請再試一次。不下載也可以刪除帳號。'
+  } finally {
+    downloading.value = false
+  }
+}
+
 async function openDelete() {
+  downloadNote.value = ''
   deleteConfirmEmail.value = ''
   deletePassword.value = ''
   deleteMessage.value = ''
@@ -85,10 +116,11 @@ async function reauthenticate(password: string): Promise<string | null> {
 // 只有這一條：不做 email 自動對應（使用者聽完風險後決定——LINE 不保證 email 驗證過）。綁定成功後業務中台會刪掉空的 line:{sub}。
 // 綁定會讓帳號多一種登入方式，所以最近 5 分鐘內沒登入過要先重新驗證（同刪帳號；業務中台也會再檢查一次）。
 // lineLinked 來自 GET /auth/line/link：loading＝還在問；unknown＝讀不到（不給按鈕，按了也只會失敗）。
-// LINE 那一列一開始就畫、右邊先留按鈕大小的空位，說明也固定一句：原本等回應才長出那一列與說明，把下面的方案往下推 120～145px
-//（2026-10-20 正式建置量到 /profile 位移 0.013／0.048）。綁定與解除綁定在下面的 LINE 對話框（解除 2026-11-09，對話框 2026-11-24）
+// LINE 那一列一開始就畫，每一列一樣高（72px 起），答案回來時下面不會動：原本等回應才長出那一列，把下面往下推 120～145px
+//（2026-10-20）。綁定與解除綁定在下面的 LINE 對話框（解除 2026-11-09，對話框 2026-11-24）
 const lineStatus = ref<'loading' | 'linked' | 'unlinked' | 'unknown'>('loading')
 const lineLinked = computed(() => lineStatus.value === 'linked')
+const LINE_STATUS_TEXT = { loading: '讀取中…', linked: '已綁定', unlinked: '綁定後，用 LINE 登入也是這個帳號', paused: '已停用：改過密碼或登出過所有裝置', unknown: '暫時讀不到有沒有綁定' }
 // 綁定還在、LINE 登入停用（lineLinkRevoked，跟 LINE 登入回 line_link_revoked 同一個判斷）
 const linePaused = ref(false)
 watch(currentUser, async (user) => {
@@ -109,38 +141,45 @@ watch(currentUser, async (user) => {
 // 業務中台選「加端點＋解除綁定也撤銷」）：POST /users/me/sessions/revoke 與解除綁定都會撤銷這個帳號全部的登入，連這一台的也作廢
 //（手上的 token 還能用到過期，但換不到新的），所以兩者成功後這一台立刻登出；同樣要 10 分鐘內登入過
 // relink（2026-12-29）：改過密碼或登出所有裝置之後，綁定還在、LINE 登入停用。同一組再綁一次就恢復，不用先解除（業務中台 POST /auth/line/link）
-type SecurityAction = 'link' | 'relink' | 'unlink' | 'revoke'
+type SecurityAction = 'link' | 'relink' | 'unlink' | 'revoke' | 'password'
 const LINE_DIALOG_TEXT: Record<SecurityAction, { title: string, button: string }> = {
   link: { title: '綁定 LINE', button: '綁定 LINE' },
   relink: { title: '重新綁定 LINE', button: '重新綁定 LINE' },
   unlink: { title: '解除綁定 LINE', button: '解除綁定' },
-  revoke: { title: '登出所有裝置', button: '登出所有裝置' }
+  revoke: { title: '登出所有裝置', button: '登出所有裝置' },
+  password: { title: '改密碼', button: '改密碼' }
 }
 const lineDialog = ref<SecurityAction | null>(null)
+// 這次用 LINE 登入的只能重新用 LINE 登入（按鈕在對話框裡）；改密碼要的是目前的密碼，不管這次怎麼登入
+const reauthByLine = computed(() => lineNeedsReauth.value && lineSession.value && lineDialog.value !== 'password')
 const lineDialogOpen = computed({ get: () => lineDialog.value !== null, set: (open) => { if (!open) lineDialog.value = null } })
 const lineNeedsReauth = ref(false)
 const linePassword = ref('')
+const newPassword = ref('')
 const lineMessage = ref('')
 const lineBusy = ref(false)
 
 async function openLineDialog(mode: SecurityAction) {
   linePassword.value = ''
+  newPassword.value = ''
   lineMessage.value = ''
   lineDialog.value = mode
-  lineNeedsReauth.value = !(await recentlySignedIn())
+  // 改密碼一律要目前的密碼
+  lineNeedsReauth.value = mode === 'password' || !(await recentlySignedIn())
 }
 // 對話框上面那一句：按下去之後會怎樣
 const lineDialogText = computed(() => {
   if (lineDialog.value === 'unlink') return '解除之後，所有裝置（包括這一台）都會登出、要重新登入；用 LINE 登入會變成另一個新帳號，看不到這裡的持股與觀察清單，要再用 LINE 登入這個帳號，得重新綁定。'
   if (lineDialog.value === 'relink') return '這個帳號綁定 LINE 之後改過密碼或登出了所有裝置，為了安全，LINE 登入先停用。按下「重新綁定 LINE」會先到 LINE 授權，再回到這裡，之後就能再用 LINE 登入這個帳號。'
+  if (lineDialog.value === 'password') return `改了之後，其他裝置都會登出，要用新密碼重新登入。${lineLinked.value ? '綁定的 LINE 也要重新綁定，才能再用 LINE 登入。' : ''}`
   if (lineDialog.value === 'revoke') return `所有登入這個帳號的裝置都會登出，包括這一台，要重新登入才能再用。${lineLinked.value ? '綁定的 LINE 也要重新綁定，才能再用 LINE 登入。' : ''}`
   return '綁定之後，用 LINE 登入（例如在 LINE 裡打開網站）就是這個帳號，看得到同一份持股與觀察清單。按下「綁定 LINE」會先到 LINE 授權，再回到這裡。'
 })
 
 async function confirmLineDialog() {
   const mode = lineDialog.value
-  // 這次用 LINE 登入的只能重新用 LINE 登入（按鈕在對話框裡），這顆按鈕是灰的
-  if (!mode || (lineNeedsReauth.value && lineSession.value)) return
+  if (!mode || confirmDisabled.value) return
+  const pressed = document.activeElement as HTMLElement | null
   lineMessage.value = ''
   lineBusy.value = true
   try {
@@ -150,11 +189,22 @@ async function confirmLineDialog() {
         lineMessage.value = failed
         return
       }
-      lineNeedsReauth.value = false
+      // 改密碼的兩欄留著：新密碼被擋下時還要能改
+      if (mode !== 'password') lineNeedsReauth.value = false
     }
     if (mode === 'link' || mode === 'relink') {
       // 沒有綁成功會回到這裡：停用中的再打開同一個對話框（綁成功一律回 /account，見 auth/line.vue）
       startLineLogin(mode === 'relink' ? '/account?line=relink' : '/account', 'link')
+      return
+    }
+    if (mode === 'password') {
+      const user = currentUser.value
+      if (!user) return
+      await updatePassword(user, newPassword.value)
+      // 其他裝置的登入都失效，綁定的 LINE 也跟著停用（業務中台看的是同一個時間）；這一台還是登入中
+      linePaused.value = lineLinked.value
+      lineDialog.value = null
+      ElMessage.success('密碼改好了，其他裝置要用新密碼重新登入。')
       return
     }
     if (mode === 'unlink') await authedFetch('/auth/line/link', { method: 'DELETE' })
@@ -168,6 +218,8 @@ async function confirmLineDialog() {
     if (code === 'reauth_required') {
       lineNeedsReauth.value = true
       lineMessage.value = '為了安全，請再驗證一次身分。'
+    } else if (mode === 'password') {
+      lineMessage.value = /weak-password|password-does-not-meet/.test((error as { code?: string }).code ?? '') ? '新密碼太簡單，請換一個至少 6 個字元的密碼。' : '沒有改密碼，請稍後再試。'
     } else if (code === 'line_account_cannot_unlink') {
       lineMessage.value = '這是用 LINE 建立的帳號，沒辦法解除綁定。'
     } else {
@@ -175,8 +227,13 @@ async function confirmLineDialog() {
     }
   } finally {
     lineBusy.value = false
+    // 處理中的按鈕是停用的，焦點會掉到對話框外：沒成功就回到密碼欄，沒有密碼欄就回到剛才按的按鈕
+    if (lineMessage.value) void nextTick(() => (document.getElementById('line-dialog-password') ?? pressed)?.focus())
   }
 }
+const confirmDisabled = computed(() => reauthByLine.value
+  || (lineNeedsReauth.value && !reauthWithGoogle.value && !linePassword.value)
+  || (lineDialog.value === 'password' && newPassword.value.length < 6))
 
 // 重新用 LINE 登入回來（?line=unlink／?line=delete）：打開原本那個對話框，停在最後一步，不用再按一次。解除綁定要等知道已綁定
 const router = useRouter()
@@ -230,7 +287,7 @@ async function addGoogle() {
     googleMessage.value = /credential-already-in-use|email-already-in-use|account-exists/.test(code)
       ? '這個 Google 帳號已經是另一個帳號了（之前用它登入過），沒辦法加到這裡。'
       : /requires-recent-login/.test(code)
-        ? '為了安全，請先重新用 LINE 登入，再按一次「加上 Google 登入」。'
+        ? '為了安全，請先重新用 LINE 登入，再按一次「加上」。'
         : /popup-blocked/.test(code)
           ? '瀏覽器擋住了 Google 視窗，請允許彈出視窗後再試一次。'
           : /popup-closed|cancelled-popup/.test(code) ? 'Google 視窗關掉了，請再按一次。' : '沒有加上 Google 登入，請稍後再試。'
@@ -248,6 +305,7 @@ async function reauthForDelete() {
 }
 
 async function deleteAccount() {
+  const pressed = document.activeElement as HTMLElement | null
   deleteMessage.value = ''
   deleting.value = true
   try {
@@ -279,6 +337,7 @@ async function deleteAccount() {
     }
   } finally {
     deleting.value = false
+    if (deleteMessage.value) void nextTick(() => (document.getElementById('delete-account-password') ?? pressed)?.focus())
   }
 }
 
@@ -289,53 +348,71 @@ const dateText = (iso: string | null | undefined) => (iso ? new Date(iso).toLoca
   <AccountPageShell title="帳號與登入">
     <template v-if="currentUser">
       <div class="account-page__layout">
-        <AccountSection title="個人資料">
-          <div class="app-card account-page__card">
-            <el-avatar :size="72" :src="currentUser.photoURL ?? undefined" alt="" class="account-page__avatar">
-              {{ displayLabel.slice(0, 1).toUpperCase() }}
-            </el-avatar>
-            <div class="account-page__identity">
-              <p class="account-page__name">{{ currentUser.displayName || '未設定名稱' }}</p>
-              <p class="account-page__email">{{ currentUser.email }}</p>
-            </div>
-            <el-button :icon="SwitchButton" class="account-page__signout" @click="handleSignOut">登出</el-button>
+        <div class="app-card account-page__me">
+          <el-avatar :size="56" :src="currentUser.photoURL ?? undefined" alt="" class="account-page__avatar">{{ displayLabel.slice(0, 1).toUpperCase() }}</el-avatar>
+          <div class="account-page__identity">
+            <p v-if="currentUser.displayName || !currentUser.email" class="account-page__name">{{ displayLabel }}</p>
+            <!-- 太長的信箱從 @ 前面折行 -->
+            <p v-if="currentUser.email" :class="currentUser.displayName ? 'account-page__sub' : 'account-page__name'">{{ currentUser.email.split('@')[0] }}<wbr>@{{ currentUser.email.split('@')[1] }}</p>
           </div>
-        </AccountSection>
+          <el-button @click="handleSignOut">登出</el-button>
+        </div>
 
         <AccountSection id="sign-in-methods-title" title="登入方式">
-          <ul class="app-card account-page__methods">
-            <li v-if="providers.includes('google.com')" class="account-page__method"><span>Google</span><span class="account-page__method-note">{{ currentUser.email }}</span></li>
-            <li v-if="providers.includes('password')" class="account-page__method"><span>電子郵件</span><span class="account-page__method-note">{{ currentUser.email }}</span></li>
-            <li class="account-page__method">
-              <span>LINE</span>
-              <span v-if="lineAccount" class="account-page__method-note">已綁定</span>
-              <span v-else-if="lineLinked" class="account-page__method-actions">
-                <span class="account-page__method-note">{{ linePaused ? '已停用' : '已綁定' }}</span>
-                <el-button v-if="linePaused" type="primary" @click="openLineDialog('relink')">重新綁定</el-button>
-                <el-button @click="openLineDialog('unlink')">解除綁定</el-button>
+          <ul class="app-card account-page__rows">
+            <li v-if="providers.includes('google.com')">
+              <div>
+                <p>Google</p>
+                <p class="account-page__sub">已綁定</p>
+              </div>
+            </li>
+            <li v-if="providers.includes('password')">
+              <div><p>電子郵件與密碼</p></div>
+              <el-button @click="openLineDialog('password')">改密碼</el-button>
+            </li>
+            <li>
+              <div>
+                <p>LINE</p>
+                <p v-if="lineAccount" class="account-page__sub">這個帳號是用 LINE 建立的</p>
+                <p v-else class="account-page__sub">{{ LINE_STATUS_TEXT[lineLinked && linePaused ? 'paused' : lineStatus] }}</p>
+              </div>
+              <span v-if="lineLinked" class="account-page__actions">
+                <el-button v-if="linePaused" type="primary" aria-label="重新綁定 LINE" @click="openLineDialog('relink')">重新綁定</el-button>
+                <el-button aria-label="解除綁定 LINE" @click="openLineDialog('unlink')">解除綁定</el-button>
               </span>
-              <el-button v-else-if="lineStatus === 'unlinked'" @click="openLineDialog('link')">綁定 LINE</el-button>
-              <span v-else-if="lineStatus === 'loading'" class="account-page__method-pending" aria-hidden="true" />
+              <el-button v-else-if="lineStatus === 'unlinked'" aria-label="綁定 LINE" @click="openLineDialog('link')">綁定</el-button>
             </li>
             <!-- LINE 建立的帳號還沒有 Google：加上去之後上面就會多一列 Google -->
-            <li v-if="lineAccount && !providers.includes('google.com')" class="account-page__method">
-              <span>Google</span>
-              <a v-if="inLineBrowser" href="/account?openExternalBrowser=1" class="account-page__method-link">用外部瀏覽器開啟</a>
-              <el-button v-else :loading="googleBusy" @click="addGoogle">加上 Google 登入</el-button>
+            <li v-if="lineAccount && !providers.includes('google.com')">
+              <div>
+                <p>Google</p>
+                <p class="account-page__sub">{{ inLineBrowser ? 'LINE 裡打不開 Google 的登入視窗，請用外部瀏覽器開啟這一頁再加上' : '加上後，沒有 LINE 的電腦也能登入這個帳號' }}</p>
+              </div>
+              <a v-if="inLineBrowser" href="/account?openExternalBrowser=1" class="account-page__link">用外部瀏覽器開啟</a>
+              <el-button v-else aria-label="加上 Google 登入" :loading="googleBusy" @click="addGoogle">加上</el-button>
             </li>
           </ul>
           <p v-if="googleMessage" class="account-page__message" role="alert">{{ googleMessage }}</p>
           <el-button v-if="googleMessage.startsWith('為了安全')" @click="startLineLogin('/account')">重新用 LINE 登入</el-button>
-          <p v-if="lineAccount && inLineBrowser && !providers.includes('google.com')" class="account-page__note">LINE 內建瀏覽器打不開 Google 的登入視窗：用外部瀏覽器開啟這一頁、用 LINE 登入後，再按「加上 Google 登入」。</p>
-          <p v-if="lineAccount && !providers.includes('google.com')" class="account-page__note">這是用 LINE 建立的帳號。加上 Google 登入後，換到沒有 LINE 的電腦也能用 Google 登入同一個帳號。（之前已經用 Google 或電子郵件建過帳號的話，請改用那個方式登入，再綁定 LINE。）</p>
-          <p v-else-if="!lineAccount" class="account-page__note">綁定 LINE 之後，用 LINE 登入（例如在 LINE 裡打開網站）就是這個帳號、看得到同一份持股與觀察清單。</p>
-          <p class="account-page__note">在別人的電腦登入過忘了登出，或擔心帳號被別人用了，可以一次登出所有裝置。</p>
-          <el-button class="account-page__revoke" @click="openLineDialog('revoke')">登出所有裝置…</el-button>
         </AccountSection>
 
-        <AccountSection title="刪除帳號">
-          <p class="account-page__text">刪除帳號會把你在這裡的資料一起刪掉，而且無法復原。</p>
-          <el-button type="danger" plain class="account-page__delete-button" @click="openDelete">刪除帳號…</el-button>
+        <AccountSection title="登出與刪除">
+          <ul class="app-card account-page__rows">
+            <li>
+              <div>
+                <p>登出所有裝置</p>
+                <p class="account-page__sub">在別人的電腦忘了登出，或擔心帳號被別人用了</p>
+              </div>
+              <el-button @click="openLineDialog('revoke')">全部登出</el-button>
+            </li>
+            <li>
+              <div>
+                <p>刪除帳號</p>
+                <p class="account-page__sub">持股、觀察清單與篩選一起刪掉，無法復原</p>
+              </div>
+              <el-button type="danger" plain aria-label="刪除帳號" @click="openDelete">刪除</el-button>
+            </li>
+          </ul>
         </AccountSection>
       </div>
 
@@ -347,6 +424,13 @@ const dateText = (iso: string | null | undefined) => (iso ? new Date(iso).toLoca
           <li>篩選分頁、欄位組合、釘選指標與外觀設定</li>
           <li>登入帳號本身（之後要用需要重新註冊）</li>
         </ul>
+        <p class="account-page__text">想留一份的話，可以先下載交易紀錄；不下載也可以刪除。</p>
+        <!-- LINE 內建瀏覽器不能下載檔案 -->
+        <a v-if="inLineBrowser" href="/account?openExternalBrowser=1" class="account-page__link">用外部瀏覽器開啟這一頁再下載</a>
+        <template v-else>
+          <el-button :loading="downloading" @click="downloadLedger">下載交易紀錄（CSV）</el-button>
+          <p class="account-page__download-note" role="status">{{ downloadNote }}</p>
+        </template>
         <!-- 業務中台刪完帳號會記下 email 與 LINE 帳號的 HMAC 雜湊 365 天（2026-11-09 資安盤點 L8，只用來防止重複試用）：按下去之前要說
              （2026-11-09，使用者：「加」） -->
         <p class="account-page__text">刪除後還有幾樣會留一段時間：用你的 email 和 LINE 帳號算出的代碼一年（無法反推回原本的內容，只用來讓同一個人重新註冊時，不再有 14 天大容量版試用）、系統備份 7 天、伺服器日誌最長 365 天、管理人員查閱你資料的紀錄五年。詳細寫在<NuxtLink to="/privacy" class="hub-inline-link">隱私權政策</NuxtLink>。</p>
@@ -380,23 +464,28 @@ const dateText = (iso: string | null | undefined) => (iso ? new Date(iso).toLoca
       <el-dialog v-model="lineDialogOpen" :title="lineDialog ? LINE_DIALOG_TEXT[lineDialog].title : ''" width="min(480px, 92vw)">
         <p class="account-page__text">{{ lineDialogText }}</p>
         <template v-if="lineNeedsReauth">
-          <template v-if="lineSession">
+          <template v-if="reauthByLine">
             <p class="account-page__text">為了安全，請先重新用 LINE 登入；回來會自動打開這個視窗。</p>
             <el-button @click="startLineLogin(`/account?line=${lineDialog}`)">用 LINE 重新登入</el-button>
           </template>
           <p v-else-if="reauthWithGoogle" class="account-page__text">為了安全，按下「{{ lineDialog && LINE_DIALOG_TEXT[lineDialog].button }}」時會先跳出 Google 視窗，確認是你本人。</p>
           <template v-else>
-            <label for="line-dialog-password" class="account-page__label">為了安全，請輸入密碼</label>
-            <el-input id="line-dialog-password" v-model="linePassword" type="password" show-password autocomplete="current-password" @keyup.enter="confirmLineDialog" />
+            <label for="line-dialog-password" class="account-page__label">{{ lineDialog === 'password' ? '目前的密碼' : '為了安全，請輸入密碼' }}</label>
+            <el-input id="line-dialog-password" v-model="linePassword" type="password" show-password autocomplete="current-password" placeholder="輸入密碼" :aria-invalid="lineMessage.startsWith('密碼不正確')" @keyup.enter="confirmLineDialog" />
+            <template v-if="lineDialog === 'password'">
+              <label for="line-dialog-new-password" class="account-page__label">新密碼</label>
+              <el-input id="line-dialog-new-password" v-model="newPassword" type="password" show-password autocomplete="new-password" placeholder="設定新密碼" aria-describedby="line-dialog-rule" @keyup.enter="confirmLineDialog" />
+              <p id="line-dialog-rule" class="account-page__sub">至少 6 個字元</p>
+            </template>
           </template>
         </template>
         <p v-if="lineMessage" class="account-page__message account-page__delete-message" role="alert">{{ lineMessage }}</p>
         <template #footer>
           <el-button @click="lineDialog = null">取消</el-button>
           <el-button
-            :type="lineDialog === 'link' || lineDialog === 'relink' ? 'primary' : 'danger'"
+            :type="lineDialog === 'unlink' || lineDialog === 'revoke' ? 'danger' : 'primary'"
             :loading="lineBusy"
-            :disabled="lineNeedsReauth && (lineSession || (!reauthWithGoogle && !linePassword))"
+            :disabled="confirmDisabled"
             @click="confirmLineDialog"
           >
             {{ lineDialog && LINE_DIALOG_TEXT[lineDialog].button }}
@@ -408,160 +497,127 @@ const dateText = (iso: string | null | undefined) => (iso ? new Date(iso).toLoca
 </template>
 
 <style scoped>
-.account-page__card {
+.account-page__layout {
+  display: grid;
+  gap: 24px;
+}
+
+/* 內容區 960 以上：登入方式與登出、刪除並排，兩張卡都是兩列、一樣高 */
+@container (min-width: 960px) {
+  .account-page__layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .account-page__me {
+    grid-column: 1 / -1;
+  }
+}
+
+.account-page__me {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 32px 16px;
+  gap: 12px;
+  padding: 16px;
 }
 
 .account-page__avatar {
+  flex: none;
   background: var(--el-color-primary);
-  margin-bottom: 8px;
+  font-size: 1.25rem;
+}
+
+/* 320 寬放不下大頭貼、信箱與登出時，登出換到下一行 */
+.account-page__identity {
+  flex: 1 1 10em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-page__me .el-button {
+  margin-left: auto;
 }
 
 .account-page__name {
   margin: 0;
-  font-size: 1.125rem;
   font-weight: 600;
 }
 
-.account-page__email {
-  margin: 0 0 16px;
-  font-size: 1rem;
-  color: var(--el-text-color-secondary);
-}
-
-/* 內容區 960 以上（2026-11-16，使用者：「重心不穩 而且又留白過多」）：個人資料在左一欄，登入方式與刪除帳號疊在右邊兩欄寬，
-   左右差不多高。兩欄都要放得下：個人資料卡至少 300、登入方式那張至少 600（email 與綁定按鈕同一列） */
-.account-page__layout {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-@container (min-width: 960px) {
-  .account-page__layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-    align-items: start;
-  }
-
-  .account-page__layout > :first-child {
-    grid-row: span 2;
-  }
-}
-
-.account-page__identity {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.account-page__signout {
-  width: 100%;
-  max-width: 240px;
-}
-
-/* 一欄很寬時（平板直拿、內容區 720～959）：大頭貼、名稱與 email、登出排成一列，不是一張寬卡片中間一小塊。容器是這一段的內容欄：
-   手機與電腦版左欄都窄，照手機的直排 */
-@container (min-width: 720px) {
-  .account-page__card {
-    flex-direction: row;
-    gap: 16px;
-    padding: 16px 24px;
-  }
-
-  .account-page__avatar {
-    flex: none;
-    margin-bottom: 0;
-  }
-
-  .account-page__identity {
-    flex: 1;
-    align-items: flex-start;
-    gap: 2px;
-  }
-
-  .account-page__email {
-    margin-bottom: 0;
-  }
-
-  .account-page__signout {
-    width: auto;
-  }
-}
-
-.account-page__text {
-  margin: 0 0 12px;
-}
-
-/* 登入方式：一行一種，名稱靠左、狀態或按鈕靠右（同卡片的框） */
-.account-page__methods {
-  margin: 0 0 12px;
+/* 一件事一列：名稱與一行小字在左，狀態或按鈕在右 */
+.account-page__rows {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.account-page__method {
+.account-page__rows > li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  min-height: 44px;
-  padding: 8px 16px;
+  min-height: 72px;
+  box-sizing: border-box;
+  padding: 12px 16px;
 }
 
-.account-page__method + .account-page__method {
+.account-page__rows > li + li {
   border-top: 1px solid var(--app-divider);
 }
 
-.account-page__method-note {
-  color: var(--el-text-color-regular);
-  overflow-wrap: anywhere;
+/* 字這一欄剩不到 8 個字寬（手機上兩顆按鈕並排時），按鈕換到下一行 */
+.account-page__rows > li > div {
+  flex: 1 1 8em;
+  min-width: 0;
 }
 
-.account-page__method-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.account-page__method .el-button {
-  min-height: var(--app-control-height);
+.account-page__rows p {
   margin: 0;
 }
 
-/* 還在問有沒有綁定：跟「綁定 LINE」按鈕差不多大的空位，答案回來時這一列不變高 */
-.account-page__method-pending {
-  width: 6.5em;
-  height: 44px;
+.account-page__rows > li > :last-child:not(div) {
+  flex: none;
+  margin-left: auto;
 }
 
-.account-page__method-link {
+.account-page__sub {
+  margin: 0;
+  color: var(--el-text-color-secondary);
+  font-size: 0.875rem;
+}
+
+.account-page__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.account-page__actions .el-button {
+  margin: 0;
+}
+
+.account-page__link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   color: var(--el-color-primary-dark-2);
 }
 
-.account-page__note {
-  margin: 0;
-  color: var(--el-text-color-regular);
-}
-
-.account-page__note + .account-page__note,
-.account-page__note + .el-button {
-  margin-top: 12px;
+.account-page__text {
+  margin: 0 0 12px;
 }
 
 .account-page__delete-list {
   margin: 0 0 16px;
   padding-left: 1.25em;
+}
+
+/* 下載之前就留著這一行的高度，下載完寫字時下面不會動 */
+.account-page__download-note {
+  min-height: 1.5em;
+  margin: 4px 0 12px;
 }
 
 .account-page__label {
@@ -572,15 +628,5 @@ const dateText = (iso: string | null | undefined) => (iso ? new Date(iso).toLoca
 .account-page__message {
   margin: 12px 0 0;
   color: var(--el-color-danger);
-}
-
-.account-page__delete-button,
-.account-page__revoke {
-  min-height: var(--app-control-height);
-}
-
-/* 登入方式那一段是直排：按鈕照自己的寬，不撐滿 */
-.account-page__revoke {
-  align-self: flex-start;
 }
 </style>

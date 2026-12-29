@@ -72,6 +72,7 @@ async function signIn(code: string, nonce: string) {
     retry: 0
   })
   await signInWithCustomToken(auth, result.customToken)
+  rememberChoice('last-login-method', 'line')
   armPostLoginLoader()
   await navigateTo(returnTo.value, { replace: true })
   if (result.newAccount) {

@@ -349,7 +349,7 @@ const importAccountId = ref<string | null>(null)
 watch(importVisible, (open) => { if (open) importAccountId.value = defaultAccountId() })
 // ---- 匯出 CSV（2026-12-08，使用者：「持股明細 可以匯出為csv檔案嗎」，選「畫面是哪個就匯哪個」、免費版也能用）----
 // 損益：畫面的排序與欄，數字是原始值（市值不寫萬、億），表頭帶單位，加上平均成本；指標：每一類一段（同畫面），多類時段落前一列寫類別、段落之間空一列。
-// 全部帳戶的持股是跨帳戶加總、沒有帳戶這一欄，帳戶寫在檔名。檔案在瀏覽器裡產生（toCsv），不經過伺服器
+// 全部帳戶的持股是跨帳戶加總、沒有帳戶這一欄，帳戶寫在檔名。檔案在瀏覽器裡產生（downloadCsv），不經過伺服器
 const PNL_UNITS: Record<string, string> = { price: '元', marketValue: '元', totalCost: '元', realized: '元', pnl: '元', pnlPct: '%', dayChange: '%', annualDividend: '元' }
 // 算出來的比率與金額帶浮點尾數（今日漲跌 2.0408163265306145）：百分比留 4 位、金額 2 位；股數照原數
 const csvNumber = (value: number | string | null, unit: string | undefined) => (typeof value !== 'number' || !unit ? value : Number(value.toFixed(unit === '%' ? 4 : 2)))
@@ -369,13 +369,7 @@ function exportMatrix(): SheetCopyValue[][] {
 }
 function exportCsv() {
   const account = (selectedPortfolio.value?.name ?? '全部帳戶').replace(/[\\/:*?"<>|]/g, '_')
-  const url = URL.createObjectURL(new Blob([`\uFEFF${toCsv(exportMatrix())}`], { type: 'text/csv;charset=utf-8' }))
-  const link = Object.assign(document.createElement('a'), { href: url, download: `持股明細（${view.value === 'pnl' ? '損益' : '指標'}）_${account}_${holdingsTaipeiDate()}.csv` })
-  document.body.append(link)
-  link.click()
-  link.remove()
-  // 太早收回網址，有的瀏覽器還沒開始下載（FileSaver 的做法：等 40 秒）
-  setTimeout(() => URL.revokeObjectURL(url), 40_000)
+  downloadCsv(`持股明細（${view.value === 'pnl' ? '損益' : '指標'}）_${account}_${holdingsTaipeiDate()}`, exportMatrix())
 }
 
 const importIntoAccount = (source: string, trades: ImportedTrade[], openings: OpeningPosition[], dryRun: boolean, skipManualMatches: boolean) =>

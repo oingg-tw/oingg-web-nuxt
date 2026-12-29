@@ -3,7 +3,7 @@
 //   Google：彈出視窗到得了 Google 帳號選擇（網域在 Firebase 授權清單；不在的話 FirebaseUI 報 unauthorized-domain）
 //   LINE：網站的按鈕跳到 LINE 登入頁（Callback URL 有登記；沒登記是 400 Invalid redirect_uri）
 //   Email：建一個臨時帳號、從畫面登入、開 /watchlist 讀會員資料（Firebase token 經 /api/core 到業務中台），跑完刪掉
-//   註冊、忘記密碼、密碼打錯、登入失效（業務中台回 401）：都從畫面走。信件的請求在瀏覽器裡擋下，不會真的寄出
+//   註冊、忘記密碼、密碼打錯、改密碼、登入失效（業務中台回 401）：都從畫面走。信件的請求在瀏覽器裡擋下，不會真的寄出
 // 「既有帳號從畫面登入」與「註冊」分開驗：Firebase 開著信箱列舉保護時，舊的 FirebaseUI 把既有帳號帶去註冊（2026-12-28）
 // Google、LINE 只走到輸入帳密為止（不碰任何人的帳密）；登入後的流程三種都一樣，Email 那條走完了。
 // 會寫進那個網站的 Firebase 與業務中台（臨時帳號 check-login-<時間>@example.com），跑完用 DELETE /users/me 刪，刪不掉的會列出來。
@@ -141,6 +141,34 @@ try {
     await page.unroute('**/api/core/**')
   }
 
+  // 改密碼（2026-12-29 帳號頁才有）：另一台也登入著。改完這一台照樣能用，另一台重新整理就登出，舊密碼不能再登入
+  {
+    const other = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    const otherPage = await other.newPage()
+    await otherPage.goto(base, { waitUntil: 'networkidle', timeout: 120000 })
+    await otherPage.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 60000 })
+    await signInButton(otherPage).click()
+    await signInWithEmail(otherPage, account.email, account.password)
+    await page.goto(`${base}/account`, { waitUntil: 'networkidle', timeout: 120000 })
+    await page.getByRole('button', { name: '改密碼' }).click()
+    const change = page.getByRole('dialog', { name: '改密碼' })
+    const next = `Chk!${crypto.randomUUID()}`
+    await change.getByLabel('目前的密碼').fill(account.password)
+    await change.getByLabel('新密碼').fill(next)
+    await change.getByRole('button', { name: '改密碼' }).click()
+    const changed = await page.locator('.el-message', { hasText: '密碼改好了' }).waitFor({ timeout: 20000 }).then(() => true, () => false)
+    const old = await firebase('accounts:signInWithPassword', { ...account, returnSecureToken: true })
+    if (changed) account.password = next
+    const renewed = await firebase('accounts:signInWithPassword', { ...account, returnSecureToken: true })
+    check(changed && !old.ok && renewed.ok, '改密碼：從帳號頁改好，舊密碼不能登入、新密碼可以')
+    authed.length = 0
+    await page.goto(`${base}/watchlist`, { waitUntil: 'networkidle', timeout: 120000 })
+    check(authed.length > 0 && authed.every(line => line.startsWith('2')) && await signInButton(page).count() === 0, '改密碼：這一台還是登入中，讀得到會員資料', `${authed.length} 次呼叫`)
+    await otherPage.goto(`${base}/account`, { waitUntil: 'networkidle', timeout: 120000 })
+    check(await signInButton(otherPage).waitFor({ timeout: 30000 }).then(() => true, () => false), '改密碼：另一台重新整理就登出')
+    await other.close()
+  }
+
   // 登入失效：業務中台不收這張憑證（撤銷過、換了 Firebase 專案）→ 說一聲、登出、重載後打開登入視窗
   const rejected = []
   await page.route('**/api/core/**', (route) => {
@@ -162,7 +190,7 @@ try {
   const signUpPage = await openLogin()
   const form = dialogOf(signUpPage)
   await provider(signUpPage, '使用電子郵件登入').click()
-  await provider(signUpPage, '註冊新帳號').click()
+  await provider(signUpPage, /^註冊$/).click()
   await form.locator('input[name="email"]').fill(account.email)
   await form.locator('input[name="password"]').fill(signedUp.password)
   await provider(signUpPage, /^註冊$/).click()

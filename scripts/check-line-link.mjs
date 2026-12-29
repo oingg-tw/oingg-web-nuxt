@@ -26,6 +26,9 @@ const mock = async (ctx, { lineLinked = false, linkResponse = { status: 200, jso
     if (p === '/api/core/users/me' && m === 'GET') {
       return route.fulfill({ json: { user: { id: 'u-1', firebaseUid: 'x', email: null, displayName: null, createdAt: '2026-10-01T00:00:00Z', ...(lineLinked === 'absent' ? {} : { lineLinked }) } } })
     }
+    if (p === '/api/core/auth/line/link' && m === 'GET') {
+      return lineLinked === 'absent' ? route.fulfill({ status: 503, json: { status: 503, code: 'upstream_unavailable' } }) : route.fulfill({ json: { lineLinked, lineLinkRevoked: false } })
+    }
     if (p === '/api/core/auth/line/link' && m === 'POST') {
       calls.push(`LINK ${req.headers().authorization?.startsWith('Bearer ') ? 'bearer' : 'no-auth'} ${req.postData()}`)
       const { status, json } = linkResponse
@@ -79,19 +82,19 @@ console.log('個人資料「登入方式」')
   const link = calls.find(call => call.startsWith('LINK'))
   check(!!link && link.includes('bearer') && link.includes('"code":"fake-code"') && link.includes(`"redirectUri":"${base}/auth/line"`) && link.includes('"nonce"'), `綁定：帶 Bearer 打 /auth/line/link（${link?.slice(0, 60)}…）`)
   check(!calls.includes('LOGIN') && await uidOf(page) === uid, '沒有重新登入（沒打 /auth/line、uid 不變）')
-  check(await page.locator('.el-message', { hasText: '已綁定 LINE' }).count() > 0, '回到帳號頁，提示「已綁定 LINE」')
+  check(await page.locator('.el-message', { hasText: 'LINE 綁定好了' }).count() > 0, '回到帳號頁，提示「LINE 綁定好了」')
   await ctx.close()
 }
 
-console.log('已綁定／舊版業務中台')
+console.log('已綁定／讀不到')
 // 'absent'：回應裡沒有這一欄（傳 undefined 會被參數預設值換成 false）
 for (const [lineLinked, expected] of [[true, '已綁定'], ['absent', null]]) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState })
   await mock(ctx, { lineLinked })
   const page = await open(ctx, '/account')
   const text = await section(page).innerText()
-  if (expected) check(text.includes('LINE') && text.includes(expected) && await section(page).getByRole('button', { name: '綁定 LINE' }).count() === 0, 'lineLinked true：寫「已綁定」、沒有按鈕')
-  else check(!text.includes('已綁定') && await section(page).getByRole('button', { name: '綁定 LINE' }).count() === 0, '舊版 業務中台（沒有 lineLinked）：LINE 那一列沒有按鈕、也不寫已綁定')
+  if (expected) check(text.includes('LINE') && text.includes(expected) && await section(page).getByRole('button', { name: '綁定 LINE', exact: true }).count() === 0, 'lineLinked true：寫「已綁定」、沒有「綁定」按鈕')
+  else check(!text.includes('已綁定') && await section(page).getByRole('button', { name: '綁定 LINE', exact: true }).count() === 0, '讀不到：LINE 那一列沒有按鈕、也不寫已綁定')
   await ctx.close()
 }
 

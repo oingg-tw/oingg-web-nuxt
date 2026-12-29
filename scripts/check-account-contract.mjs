@@ -9,10 +9,12 @@
 //     寫綁定好了；在 LINE 按取消，回到帳號頁還看得到重新綁定；登入到沒綁 LINE 的帳號會說；其他失敗回到原本要去的地方。Firebase 登入是真的，
 //     LINE 的網頁與業務中台的 LINE 端點是假的
 //   - LINE 登入回呼頁接不上（2026-12-02，手機上 LINE App 自動登入）：說明之後的重試帶 disable_auto_login=true；新分頁讀得到這次的 state
+//   - 改密碼、刪除帳號前下載交易紀錄（2026-12-29）：沒下載、沒有紀錄、下載失敗都照樣刪得掉
 //   - 記一筆交易被 409 transaction_limit_reached 擋下：寫出上限與目前筆數（延伸欄位 limit／used）
 // 業務中台全部模擬，其他寫入一律擋下（測試帳號不會被寫入）。
 //
 // Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-account-contract.mjs（要 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD）
+import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { signedInState, signInWithEmail } from './sign-in.mjs'
 const base = process.env.BASE ?? 'http://localhost:3000'
@@ -40,7 +42,7 @@ for (const scenario of ['ok', 'reauth']) {
   })
   const page = await ctx.newPage()
   await page.goto(`${base}/account`, { waitUntil: 'networkidle', timeout: 180000 })
-  const unlink = page.getByRole('button', { name: '解除綁定' })
+  const unlink = page.getByRole('button', { name: '解除綁定 LINE' })
   await unlink.waitFor({ timeout: 30000 })
   await unlink.click()
   const dialog = page.getByRole('dialog', { name: '解除綁定 LINE' })
@@ -84,7 +86,7 @@ for (const [name, handlers, expected] of [
   await routeWith(ctx, handlers)
   const page = await ctx.newPage()
   await page.goto(`${base}/account`, { waitUntil: 'networkidle', timeout: 180000 })
-  const line = page.locator('.account-page__method', { hasText: 'LINE' }).first()
+  const line = page.locator('.account-page__rows > li', { hasText: 'LINE' }).first()
   await line.getByRole('button', { name: '解除綁定' }).waitFor({ timeout: 30000 })
   const relink = await line.getByRole('button', { name: '重新綁定' }).count()
   check((await line.innerText()).includes(expected) && relink === (expected === '已停用' ? 1 : 0) && await page.getByRole('dialog', { name: '重新綁定 LINE' }).count() === 0, `${name}：寫「${expected}」，${relink ? '有' : '沒有'}「重新綁定」，不自己跳視窗`)
@@ -101,7 +103,7 @@ for (const scenario of ['ok', 'reauth']) {
   })
   const page = await ctx.newPage()
   await page.goto(`${base}/account`, { waitUntil: 'networkidle', timeout: 180000 })
-  await page.getByRole('button', { name: '登出所有裝置…' }).click()
+  await page.getByRole('button', { name: '全部登出' }).click()
   const dialog = page.getByRole('dialog', { name: '登出所有裝置' })
   await dialog.waitFor({ timeout: 5000 })
   const text = await dialog.innerText()
@@ -153,7 +155,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
   await shot('2-relink-dialog')
   await relink.getByRole('button', { name: '取消' }).click()
   await relink.waitFor({ state: 'hidden' })
-  const line = page.locator('.account-page__method', { hasText: 'LINE' }).first()
+  const line = page.locator('.account-page__rows > li', { hasText: 'LINE' }).first()
   check((await line.innerText()).includes('已停用') && await line.getByRole('button', { name: '重新綁定' }).isVisible(), at + '關掉對話框，那一列寫已停用、有「重新綁定」')
   await shot('3-account-row')
   // 在 LINE 按取消：回到帳號頁還看得到重新綁定
@@ -192,7 +194,7 @@ console.log('用 LINE 重新登入同一個帳號（刪除帳號、登出所有�
   const page = await ctx.newPage()
   const signedInAt = () => page.evaluate(async () => Date.parse((await window.useNuxtApp().payload.state['$sfirebase-current-user'].getIdTokenResult()).authTime))
   await page.goto(`${base}/account`, { waitUntil: 'networkidle', timeout: 180000 })
-  await page.locator('.account-page__revoke').waitFor({ timeout: 30000 })
+  await page.getByRole('button', { name: '全部登出' }).waitFor({ timeout: 30000 })
   const before = await signedInAt()
   await page.goto(`${base}/auth/line?code=c-1&state=s-1`, { waitUntil: 'networkidle', timeout: 180000 })
   const dialog = page.getByRole('dialog', { name: '登出所有裝置' })
@@ -200,6 +202,80 @@ console.log('用 LINE 重新登入同一個帳號（刪除帳號、登出所有�
   const after = await signedInAt()
   check(after > before, `畫面用的是新的登入時間（晚了 ${(after - before) / 1000} 秒）`)
   check(await dialog.getByRole('button', { name: '登出所有裝置' }).isEnabled(), '「登出所有裝置」按得下去')
+  await ctx.close()
+}
+
+console.log('改密碼（登入服務的修改密碼是假的，測試帳號的密碼不會變）')
+for (const scenario of ['ok', 'wrong', 'weak']) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState })
+  const updates = []
+  await routeWith(ctx, {
+    ...lineState(true),
+    'POST /v1/accounts:update': (route) => {
+      updates.push(route.request().postDataJSON())
+      return scenario === 'weak' ? route.fulfill({ status: 400, json: { error: { code: 400, message: 'WEAK_PASSWORD : Password should be at least 6 characters' } } }) : route.fulfill({ json: { localId: 'x' } })
+    }
+  })
+  const page = await ctx.newPage()
+  await page.goto(`${base}/account`, { waitUntil: 'networkidle', timeout: 180000 })
+  await page.getByRole('button', { name: '改密碼' }).click()
+  const dialog = page.getByRole('dialog', { name: '改密碼' })
+  const submit = dialog.getByRole('button', { name: '改密碼' })
+  await dialog.getByLabel('目前的密碼').fill(scenario === 'wrong' ? 'not-the-password' : process.env.A11Y_TEST_PASSWORD)
+  await dialog.getByLabel('新密碼').fill('12345')
+  const tooShort = await submit.isDisabled()
+  await dialog.getByLabel('新密碼').fill('a-new-password-1')
+  if (scenario === 'ok') check(tooShort && (await dialog.innerText()).includes('綁定的 LINE 也要重新綁定'), 'ok：少於 6 個字元不能按；綁了 LINE 的先寫要重新綁定')
+  await submit.click()
+  if (scenario === 'ok') {
+    check(await dialog.waitFor({ state: 'hidden', timeout: 20000 }).then(() => true, () => false) && (await page.locator('.el-message').first().innerText()).includes('密碼改好了'), 'ok：關掉對話框，寫密碼改好了')
+    check(updates.length === 1 && updates[0].password === 'a-new-password-1', 'ok：只送一次，是新的密碼')
+    check((await page.locator('.account-page__rows > li', { hasText: 'LINE' }).first().innerText()).includes('已停用') && pathOf(page) === '/account', 'ok：留在帳號頁、還是登入中，LINE 那一列寫已停用')
+  } else {
+    const alert = await dialog.getByRole('alert').innerText({ timeout: 20000 }).catch(() => '')
+    await page.waitForTimeout(300)
+    const focused = await page.evaluate(() => document.activeElement?.id)
+    check(alert.startsWith(scenario === 'wrong' ? '密碼不正確' : '新密碼太簡單') && updates.length === (scenario === 'wrong' ? 0 : 1), `${scenario}：${alert}`)
+    check(focused === 'line-dialog-password' && await dialog.getByLabel('新密碼').inputValue() === 'a-new-password-1', `${scenario}：焦點回到密碼欄，新密碼還在`)
+  }
+  await ctx.close()
+}
+
+console.log('刪除帳號前下載交易紀錄（刪除是假的）')
+for (const scenario of ['ok', 'none', 'failed']) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, storageState })
+  let deletes = 0
+  const entry = { portfolioId: 'p1', symbol: '2330', action: 'buy', quantity: 1000, price: 500.5, fee: 20, tax: 0, tradeDate: '2026-03-02', note: '第一筆, 試買', source: 'yuanta-csv', externalRef: '2026-03-02|A123', importId: null, costUnknown: false }
+  await routeWith(ctx, {
+    ...lineState(false),
+    'GET /api/core/portfolios': route => route.fulfill({ json: { portfolios: [{ id: 'p1', name: '元大' }] } }),
+    'GET /api/core/transactions': route => scenario === 'failed' ? route.fulfill(problem(503, 'upstream_unavailable')) : route.fulfill({ json: { transactions: scenario === 'none' ? [] : [{ ...entry, id: 's', action: 'buy', quantity: 25, price: 0, fee: 0, tradeDate: '2026-08-14', note: null, source: 'stock-dividend', externalRef: null }, { ...entry, id: 'a' }] } }),
+    'DELETE /api/core/users/me': (route) => { deletes++; return route.fulfill({ status: 204, body: '' }) }
+  })
+  const page = await ctx.newPage()
+  await page.goto(`${base}/account`, { waitUntil: 'networkidle', timeout: 180000 })
+  await page.getByRole('button', { name: '刪除帳號' }).click()
+  const dialog = page.getByRole('dialog', { name: '永久刪除帳號' })
+  await dialog.waitFor({ timeout: 10000 })
+  const file = page.waitForEvent('download', { timeout: 15000 }).catch(() => null)
+  await dialog.getByRole('button', { name: '下載交易紀錄' }).click()
+  if (scenario === 'ok') {
+    const text = await readFile(await (await file).path(), 'utf8')
+    const [head, ...rows] = text.replace('\uFEFF', '').split('\r\n')
+    check(head.startsWith('成交日,帳戶,代號,名稱,項目,股數') && rows.length === 2 && rows[1] === '2026-03-02,元大,2330,台積電,買進,1000,500.5,20,0,"第一筆, 試買",A123' && rows[0] === '2026-08-14,元大,2330,台積電,配股,25,,,,,', `ok：檔案一筆一列，配股沒有價格（${rows[1]}）`)
+    check((await dialog.getByRole('status').innerText()).includes('已下載 2 筆'), 'ok：寫下載了幾筆')
+  } else {
+    const said = dialog.getByRole('status').filter({ hasText: scenario === 'none' ? '沒有交易紀錄' : '沒有下載成功' })
+    check(await said.waitFor({ timeout: 20000 }).then(() => true, () => false), `${scenario}：說${scenario === 'none' ? '沒有交易紀錄' : '沒有下載成功、不下載也可以刪除'}`)
+  }
+  // 有沒有下載都能刪
+  const dead = page.getByRole('dialog', { name: '很抱歉' })
+  if (await dead.count()) await page.keyboard.press('Escape')
+  await dialog.getByLabel('請輸入你的電子郵件').fill(process.env.A11Y_TEST_EMAIL)
+  if (await dialog.getByLabel('密碼', { exact: true }).count()) await dialog.getByLabel('密碼', { exact: true }).fill(process.env.A11Y_TEST_PASSWORD)
+  await dialog.getByRole('button', { name: '永久刪除' }).click()
+  await page.waitForTimeout(3000)
+  check(deletes === 1 && pathOf(page) === '/', `${scenario}：照樣刪得掉`)
   await ctx.close()
 }
 

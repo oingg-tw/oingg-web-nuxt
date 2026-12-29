@@ -23,3 +23,14 @@ export const ledgerEntryLabel = (transaction: Transaction, symbolLabel: string):
 // 系統記的那一筆，說明圖示裡寫的
 export const systemEntryNotes = (transaction: Transaction): string[] =>
   [transaction.note ? `${transaction.note}。` : '', transaction.source === 'stock-dividend' ? '系統自動記的，沒有買進成本。' : '系統自動記的。'].filter(Boolean)
+
+// 刪除帳號前下載的交易紀錄：你記的、匯入的、系統記的都在，一筆一列。成交價不知道的（成本不明、系統記的）留空白，不寫 0
+export const ledgerCsv = (transactions: readonly Transaction[], accounts: ReadonlyMap<string, string>, names: ReadonlyMap<string, string>): (string | number | null)[][] => [
+  ['成交日', '帳戶', '代號', '名稱', '項目', '股數', '每股價格（元）', '手續費（元）', '交易稅（元）', '備註', '委託書號'],
+  ...transactions.map((entry) => {
+    const priced = !entry.costUnknown && !isSystemEntry(entry)
+    const order = entry.externalRef?.endsWith('|pre') ? null : entry.externalRef?.split('|')[1]
+    return [entry.tradeDate, accounts.get(entry.portfolioId) ?? null, entry.symbol, names.get(entry.symbol) ?? null, ledgerWord(entry), entry.quantity,
+      priced ? entry.price : null, priced ? entry.fee : null, priced ? entry.tax : null, entry.note, order ?? null]
+  })
+]

@@ -724,6 +724,12 @@ html:root {
   --el-border-color-light: var(--app-surface-border);
 }
 
+/* 關閉鈕的 × 對齊標題那一行（標題離上緣 16px、行高 24px，中線在 28px；Element 放在 24px） */
+html .el-dialog__headerbtn {
+  top: 28px;
+  transform: translateY(-50%);
+}
+
 html .el-dialog {
   --el-dialog-border-radius: 12px;
 }

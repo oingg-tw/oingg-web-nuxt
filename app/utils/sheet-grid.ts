@@ -10,7 +10,7 @@ export type SheetCopyValue = string | number | null
 // 畫面上的負號是減號「−」（minusSign），試算表只認連字號「-」：匯出時換回來，打開才是數字
 const asciiMinus = (text: string) => text.replace(/−(?=\d)/g, '-')
 
-// 匯出檔（2026-12-08 持股明細匯出 CSV）；Excel 要 BOM 才認得是 UTF-8，由下載的那一頁加
+// 匯出檔（2026-12-08 持股明細匯出 CSV）；Excel 要 BOM 才認得是 UTF-8，由 downloadCsv 加
 export function toCsv(matrix: SheetCopyValue[][]): string {
   const cell = (value: SheetCopyValue) => {
     if (value === null) return ''
@@ -18,6 +18,17 @@ export function toCsv(matrix: SheetCopyValue[][]): string {
     return /[,\n\r"]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
   }
   return matrix.map(row => row.map(cell).join(',')).join('\r\n')
+}
+
+// 下載成 CSV（持股明細的匯出、刪除帳號前的交易紀錄）：檔案在瀏覽器裡產生，不經過伺服器
+export function downloadCsv(name: string, matrix: SheetCopyValue[][]) {
+  const url = URL.createObjectURL(new Blob([`\uFEFF${toCsv(matrix)}`], { type: 'text/csv;charset=utf-8' }))
+  const link = Object.assign(document.createElement('a'), { href: url, download: `${name}.csv` })
+  document.body.append(link)
+  link.click()
+  link.remove()
+  // 太早收回網址，有的瀏覽器還沒開始下載（FileSaver 的做法：等 40 秒）
+  setTimeout(() => URL.revokeObjectURL(url), 40_000)
 }
 
 // 依一欄排序：持股表格（HoldingsSymbolTable）與持股明細的排序共用。沒有值（null）一律排最後、

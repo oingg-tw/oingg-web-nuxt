@@ -81,7 +81,7 @@ try {
     await page.waitForTimeout(800)
     const failure = await page.locator('.line-login-page__panel').innerText().catch(() => '')
     if (failure) console.log(`  綁定沒有成功：${failure.replace(/\s+/g, ' ')}`)
-    check(page.url().endsWith('/account') && !failure && await page.locator('.el-message', { hasText: '已綁定 LINE' }).count() > 0, '綁定完成、回到個人資料並提示已綁定')
+    check(page.url().endsWith('/account') && !failure && await page.locator('.el-message', { hasText: 'LINE 綁定好了' }).count() > 0, '綁定完成、回到個人資料並提示已綁定')
   } else {
     console.log('  已經綁定過，跳過綁定、直接驗證 LINE 登入')
   }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Message } from '@element-plus/icons-vue'
+import { ArrowLeft, Message } from '@element-plus/icons-vue'
 
 // 登入、註冊、重設密碼，全站一個（app.vue）。2026-12-28 起不用 FirebaseUI：它先用信箱查「這個人有沒有註冊過」再決定畫登入還是註冊，
 // Firebase 開著「信箱列舉保護」時一律查不到，既有會員全被帶去註冊、登不進來（正式站的專案本來就開著）。改成登入與註冊分開，由使用者自己選
@@ -12,7 +12,7 @@ const route = useRoute()
 const inLine = isLineInAppBrowser()
 
 type Mode = 'list' | 'signIn' | 'signUp' | 'reset'
-const TITLES: Record<Mode, string> = { list: '登入', signIn: '登入', signUp: '註冊', reset: '重設密碼' }
+const TITLES: Record<Mode, string> = { list: '登入或註冊', signIn: '登入', signUp: '註冊', reset: '重設密碼' }
 const SUBMIT: Record<Exclude<Mode, 'list'>, string> = { signIn: '登入', signUp: '註冊', reset: '寄重設密碼的信' }
 const mode = ref<Mode>('list')
 const email = ref('')
@@ -24,6 +24,10 @@ const busy = ref(false)
 type Field = 'email' | 'password'
 const invalid = ref<Field[]>([])
 watch([email, password], () => { invalid.value = [] })
+
+// 上次在這台裝置用哪一種登入（只存在這個瀏覽器）。用錯一種會變成另一個空帳號，所以標出來
+const lastUsed = ref<string | null>(null)
+watch(visible, (open) => { if (open) lastUsed.value = rememberedChoice('last-login-method') }, { immediate: true })
 
 function show(next: Mode) {
   mode.value = next
@@ -79,6 +83,7 @@ async function run(action: () => Promise<boolean>) {
 const signInWithGoogle = () => run(async () => {
   const { GoogleAuthProvider, signInWithPopup } = await import('firebase/auth')
   await signInWithPopup(auth, new GoogleAuthProvider())
+  rememberChoice('last-login-method', 'google')
   return true
 })
 
@@ -93,9 +98,11 @@ const submit = () => run(async () => {
   }
   if (mode.value === 'signIn') {
     await signInWithEmailAndPassword(auth, address, password.value)
+    rememberChoice('last-login-method', 'email')
     return true
   }
   const { user } = await createUserWithEmailAndPassword(auth, address, password.value)
+  rememberChoice('last-login-method', 'email')
   // 寄不出去不算註冊失敗：驗證那一頁（UserEmailVerificationGate）有重新寄送
   sendEmailVerification(user).catch(error => devWarn('login', 'verification email failed', error))
   return true
@@ -114,20 +121,27 @@ onMounted(() => { if (takeSignInAgain()) open() })
        Login only ever happens after a click, well after hydration, so deferring this to
        client-only is free. -->
   <ClientOnly>
-    <el-dialog v-model="visible" class="login-dialog" :title="TITLES[mode]" width="min(360px, calc(100vw - 32px))" @closed="show('list')">
+    <!-- 手機是貼底的面板、電腦是置中對話框，跟全站的面板同一套（main.css 的 .condition-panel） -->
+    <el-dialog v-model="visible" class="login-dialog condition-panel condition-panel--narrow" modal-class="condition-panel-overlay" @closed="show('list')">
+      <template #header="{ titleId, titleClass }">
+        <div class="login-dialog__header">
+          <el-button v-if="mode !== 'list' && !resetSentTo" text class="login-dialog__back" :aria-label="mode === 'reset' ? '回到登入' : '其他登入方式'" @click="show(mode === 'reset' ? 'signIn' : 'list')"><el-icon size="1.25rem"><ArrowLeft /></el-icon></el-button>
+          <h2 :id="titleId" :class="titleClass">{{ TITLES[mode] }}</h2>
+        </div>
+      </template>
       <template v-if="mode === 'list'">
         <p v-if="reason" class="login-dialog__text">{{ reason }}</p>
         <p v-if="inLine" class="login-dialog__text">在 LINE 裡無法用 Google 登入，請用 LINE 或電子郵件。</p>
         <ul class="login-dialog__providers">
           <li v-if="!inLine">
-            <el-button :disabled="busy" @click="signInWithGoogle"><img src="/images/google-icon.svg" alt="" class="login-dialog__icon">使用 Google 帳號登入</el-button>
+            <el-button :disabled="busy" @click="signInWithGoogle"><img src="/images/google-icon.svg" alt="" class="login-dialog__icon">使用 Google 帳號登入<span v-if="lastUsed === 'google'" class="login-dialog__last">上次使用</span></el-button>
           </li>
           <!-- LINE 登入是一般的網頁跳轉（app/utils/line-login.ts），不經過 Firebase 的登入方式 -->
           <li>
-            <el-button :disabled="busy" @click="startLineLogin(returnTo ?? route.fullPath)"><img src="/images/line-icon.svg" alt="" class="login-dialog__icon">使用 LINE 帳號登入</el-button>
+            <el-button :disabled="busy" @click="startLineLogin(returnTo ?? route.fullPath)"><img src="/images/line-icon.svg" alt="" class="login-dialog__icon">使用 LINE 帳號登入<span v-if="lastUsed === 'line'" class="login-dialog__last">上次使用</span></el-button>
           </li>
           <li>
-            <el-button id="login-with-email" :disabled="busy" @click="show('signIn')"><el-icon class="login-dialog__icon" size="1.25rem"><Message /></el-icon>使用電子郵件登入</el-button>
+            <el-button id="login-with-email" :disabled="busy" @click="show('signIn')"><el-icon class="login-dialog__icon" size="1.25rem"><Message /></el-icon>使用電子郵件登入<span v-if="lastUsed === 'email'" class="login-dialog__last">上次使用</span></el-button>
           </li>
         </ul>
         <p v-if="message" class="login-dialog__text login-dialog__error" role="alert">{{ message }}</p>
@@ -139,10 +153,13 @@ onMounted(() => { if (takeSignInAgain()) open() })
       </template>
 
       <form v-else class="login-dialog__form" @submit.prevent="submit">
-        <label for="login-email">電子郵件</label>
-        <el-input id="login-email" v-model="email" name="email" type="email" autocomplete="username" maxlength="254" required placeholder="name@example.com"
-          :class="{ 'is-invalid': invalid.includes('email') }" :aria-invalid="invalid.includes('email')" :aria-describedby="invalid.includes('email') ? 'login-error' : undefined" />
-        <template v-if="mode !== 'reset'">
+        <div class="login-dialog__field">
+          <label for="login-email">電子郵件</label>
+          <el-input
+            id="login-email" v-model="email" name="email" type="email" autocomplete="username" maxlength="254" required placeholder="name@example.com"
+            :class="{ 'is-invalid': invalid.includes('email') }" :aria-invalid="invalid.includes('email')" :aria-describedby="invalid.includes('email') ? 'login-error' : undefined" />
+        </div>
+        <div v-if="mode !== 'reset'" class="login-dialog__field">
           <label for="login-password">密碼</label>
           <el-input
             id="login-password" :key="mode" v-model="password" name="password" type="password" show-password required
@@ -153,19 +170,18 @@ onMounted(() => { if (takeSignInAgain()) open() })
             :aria-describedby="invalid.includes('password') ? 'login-error' : mode === 'signUp' ? 'login-password-rule' : undefined"
           />
           <p v-if="mode === 'signUp'" id="login-password-rule" class="login-dialog__hint">至少 6 個字元</p>
-        </template>
+          <!-- 畫在「密碼」那一行的右邊，順序在密碼欄之後：按 Tab 從信箱直接到密碼 -->
+          <el-button v-else text type="primary" class="login-dialog__forgot" @click="show('reset')">忘記密碼</el-button>
+        </div>
         <p v-if="message" id="login-error" class="login-dialog__text login-dialog__error" role="alert">{{ message }}</p>
         <el-button type="primary" native-type="submit" class="login-dialog__submit" :loading="busy">{{ SUBMIT[mode as Exclude<Mode, 'list'>] }}</el-button>
-        <div class="login-dialog__links">
-          <el-button v-if="mode === 'signIn'" text type="primary" @click="show('signUp')">註冊新帳號</el-button>
-          <el-button v-else text type="primary" @click="show('signIn')">{{ mode === 'signUp' ? '已經有帳號，登入' : '回到登入' }}</el-button>
-          <el-button v-if="mode === 'signIn'" text type="primary" @click="show('reset')">忘記密碼</el-button>
-          <el-button text type="primary" @click="show('list')">其他登入方式</el-button>
-        </div>
+        <p v-if="mode !== 'reset'" class="login-dialog__switch">
+          {{ mode === 'signIn' ? '還沒有帳號？' : '已經有帳號？' }}<el-button text type="primary" @click="show(mode === 'signIn' ? 'signUp' : 'signIn')">{{ mode === 'signIn' ? '註冊' : '登入' }}</el-button>
+        </p>
       </form>
 
       <!-- 用 Google、LINE 第一次登入就會建立帳號，所以清單與註冊表單都寫（2026-12-22，使用者：「註冊畫面加上」）。另開新視窗，填到一半的表單才不會不見 -->
-      <p v-if="mode === 'list' || mode === 'signUp'" class="login-dialog__text login-dialog__consent">
+      <p v-if="mode === 'list' || mode === 'signUp'" class="login-dialog__consent">
         {{ mode === 'list' ? '第一次登入就會註冊帳號；' : '' }}註冊即表示你同意<a href="/terms" target="_blank" rel="noopener" class="hub-inline-link">使用條款<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden">（另開新視窗）</span></a>、<a href="/privacy" target="_blank" rel="noopener" class="hub-inline-link">隱私權政策<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden">（另開新視窗）</span></a>與<a href="/disclaimer" target="_blank" rel="noopener" class="hub-inline-link">免責聲明<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden">（另開新視窗）</span></a>。
       </p>
     </el-dialog>
@@ -173,6 +189,24 @@ onMounted(() => { if (takeSignInAgain()) open() })
 </template>
 
 <style scoped>
+.login-dialog__header {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+.login-dialog__header h2 {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* 圖示對齊標題的左緣（16px），按的範圍照樣 44 */
+.login-dialog__back {
+  width: var(--app-control-height);
+  height: var(--app-control-height);
+  margin: -8px 0 -8px -12px;
+}
+
 .login-dialog__text {
   margin: 0 0 12px;
   line-height: 1.7;
@@ -182,35 +216,58 @@ onMounted(() => { if (takeSignInAgain()) open() })
   color: var(--el-color-danger);
 }
 
-/* 三顆一樣寬、照最長的那顆字（使用者 2026-10-20：放寬成整個彈窗寬「文字後面的留白過多」），圖示對齊左邊 */
 .login-dialog__providers {
   display: grid;
   gap: 12px;
-  width: max-content;
-  max-width: 100%;
-  margin: 8px auto 16px;
+  margin: 0 0 16px;
   padding: 0;
   list-style: none;
 }
 
+/* 整排寬，字置中，圖示固定在左邊；「上次使用」在右邊，不影響字的位置 */
 .login-dialog__providers .el-button {
-  justify-content: flex-start;
+  position: relative;
   width: 100%;
 }
 
 .login-dialog__icon {
+  position: absolute;
+  left: 16px;
   width: 1.25rem;
   height: 1.25rem;
-  margin-right: 12px;
+}
+
+.login-dialog__last {
+  position: absolute;
+  right: 12px;
+  color: var(--el-text-color-secondary);
+  font-size: 0.875rem;
+  font-weight: 400;
 }
 
 .login-dialog__form {
   display: grid;
+  gap: 16px;
+}
+
+.login-dialog__field {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
   gap: 8px;
 }
 
-.login-dialog__form > .el-input {
-  margin-bottom: 8px;
+.login-dialog__field > .el-input,
+.login-dialog__hint {
+  grid-column: 1 / -1;
+}
+
+/* 跟「密碼」同一行，不把那一行撐高：按的範圍（觸控 44）用負的 margin 退回去 */
+.login-dialog__forgot {
+  grid-area: 1 / 2;
+  height: var(--app-control-height);
+  margin: calc((1.5rem - var(--app-control-height)) / 2) 0;
+  padding: 0;
 }
 
 .login-dialog__form .login-dialog__error {
@@ -223,7 +280,7 @@ onMounted(() => { if (takeSignInAgain()) open() })
 }
 
 .login-dialog__hint {
-  margin: -8px 0 8px;
+  margin: 0;
   color: var(--el-text-color-secondary);
 }
 
@@ -231,18 +288,37 @@ onMounted(() => { if (takeSignInAgain()) open() })
   width: 100%;
 }
 
-.login-dialog__links {
+.login-dialog__switch {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  align-items: center;
+  justify-content: center;
+  margin: -8px 0;
 }
 
-.login-dialog__links .el-button {
-  margin: 0;
-  padding-inline: 0;
+.login-dialog__switch .el-button {
+  padding-inline: 4px;
 }
 
 .login-dialog__consent {
-  margin: 12px 0 0;
+  margin: 0;
+  color: var(--el-text-color-regular);
+  line-height: 1.7;
+}
+
+.login-dialog__consent a {
+  white-space: nowrap;
+}
+
+.login-dialog__form + .login-dialog__consent {
+  margin-top: 16px;
+}
+</style>
+
+<!-- 面板掛在 <body>：寬度蓋過 .condition-panel--narrow 的 600 -->
+<style>
+@media (min-width: 768px) {
+  html .el-dialog.condition-panel.login-dialog {
+    width: min(400px, 92vw) !important;
+  }
 }
 </style>

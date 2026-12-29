@@ -104,7 +104,7 @@ try {
   const created = await api(pageA, '/watchlists', { method: 'POST', body: JSON.stringify({ name: 'E2E 綁定測試' }) })
   check(created.status === 201, `A 建一份觀察清單（${created.status}）`)
   await bindLine(pageA, SUB)
-  check(pageA.url().endsWith('/account') && await pageA.locator('.el-message', { hasText: '已綁定 LINE' }).count() > 0, '綁定成功：回到個人資料、提示已綁定')
+  check(pageA.url().endsWith('/account') && await pageA.locator('.el-message', { hasText: 'LINE 綁定好了' }).count() > 0, '綁定成功：回到個人資料、提示已綁定')
   const me = await api(pageA, '/users/me')
   check(me.body?.user?.lineLinked === true, `GET /users/me 的 lineLinked 是 true（${me.body?.user?.lineLinked}）`)
   await pageA.goto(`${base}/account`, { waitUntil: 'networkidle' }); await pageA.waitForTimeout(1500)
