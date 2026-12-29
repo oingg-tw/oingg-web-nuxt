@@ -52,7 +52,7 @@ const runs = {
   '手機兩指縮小，西屯': () => film('手機兩指縮小，西屯', 'home', '/taichung/xitun', PHONE, async o => pinch(o, [195, 260], 4, true)),
   '電腦滾輪放大，板橋': () => film('電腦滾輪放大，板橋', 'home', '/', PC, async o => { await wheel(o, await spot(o, '新北市板橋區'), 26) }),
   '電腦滾輪縮小，板橋': () => film('電腦滾輪縮小，板橋', 'home', '/new-taipei/banqiao', PC, async o => { await wheel(o, [920, 480], 20, true) }),
-  '手機按鈕，收租': () => film('手機按鈕，收租', 'rent', '/', PHONE, async o => { await button(o, 1.6, 7) }),
+  '手機按鈕，收租': () => film('手機按鈕，收租', 'rent', '/buy', PHONE, async o => { await button(o, 1.6, 7) }),
   '手機兩指放大，租金地圖': () => film('手機兩指放大，租金地圖', 'rent', '/rent-month', PHONE, async o => pinch(o, await spot(o, '台中市西屯區'), 5)),
   '電腦滾輪縮小，租金地圖': () => film('電腦滾輪縮小，租金地圖', 'rent', '/rent-month?at=new-taipei/banqiao', PC, async o => { await wheel(o, [920, 480], 14, true) }),
   '手機拖曳，租金地圖': () => film('手機拖曳，租金地圖', 'rent', '/rent-month?at=taipei/zhongzheng', PHONE, async o => { await button(o, .625, 2); await drag(o, 4) }),

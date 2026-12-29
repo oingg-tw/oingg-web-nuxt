@@ -48,6 +48,8 @@ export const loose = (c) => c.range[c.max ? 1 : 0]
 // 總價、每坪：多數地方擠在低的那一段，台北又差好幾倍。低的一格小、高的一格大，拉桿兩頭都夠用（使用者 2026-12-29：「每坪 選項的長尾也滿嚴重的」「總價也是」）。同一個數字在每個地方的長尾又不一樣，拉桿只用當地最便宜的 2% 到九成五那幾格，每一區、每個縣市是哪幾格由 build.mjs 先算好（「這個能有個算法自動調整嗎?」）。sales.bin 存的是第幾格，總價最多 62 格，改了要重新出檔
 const steps = (...l) => [...l.flatMap(([a, b, s]) => Array.from({ length: (b - a) / s }, (_, i) => a + i * s)), l.at(-1)[1]]
 export const STOPS = { total: steps([100, 2000, 50], [2000, 3000, 100], [3000, 6000, 500], [6000, 10000, 1000]), unit: steps([2, 60, 1], [60, 200, 5], [200, 250, 10]) }
+// 分四階的三個界線，照拉桿一格的大小取整；筆數（step 是 0）留一兩位數字，最少是 1
+export const quarters = (list, step) => { const a = list.filter((v) => v !== null).sort((x, y) => x - y); return a.length ? [.25, .5, .75].map((p) => { const v = a[Math.floor((a.length - 1) * p)]; return step ? +(Math.round(v / step) * step).toFixed(1) : Math.max(1, +v.toPrecision(v < 100 ? 1 : 2)) }) : [] }
 export const notch = (l, v) => { const i = l.findIndex((s) => s >= v); return i < 0 ? l.length : i } // 第幾格才包得住這個數字；超過最後一格的是格數
 
 // 標題底下那段規定：放得下就一句一行
@@ -143,7 +145,7 @@ export const WAYS = {
 // 日租、月租不限：兩邊的條件都列，有一種符合就亮；規定兩邊都寫
 const both = (own, o) => { const m = WAYS[`${own}-month`], d = WAYS[`${own}-day`]; return { h1: HOST, brief: '日租、月租怎麼分？', few: few('資料不夠'), pick: () => [REG(), ...m.pick()], conds: { ...m.conds, ...d.conds }, sets: [m, d].map((w) => Object.keys(w.conds)), law: '', ...o } }
 WAYS['buy-any'] = both('buy', {
-  path: '/', title: '買房子收租，選哪裡？',
+  path: '/buy', title: '買房子收租，選哪裡？',
   desc: '先看房價、成交和月租，買到再決定要不要登記民宿。各鄉鎮市區的租金占房價多少、民宿一間房一年收多少，放大就看得到社區和週邊。',
   rule: '大樓、公寓、透天都先看，買到再決定怎麼租。月租租給要長住的人，每次簽 30 天以上；租給旅客，按月訂房也可能被當成沒登記的旅館。日租要先登記民宿：本人實際使用、自己經營，一人一家，公寓大廈的一戶不能登記。'
 })

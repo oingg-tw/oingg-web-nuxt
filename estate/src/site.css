@@ -404,6 +404,52 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 .lost { padding-block: 48px; display: grid; gap: 16px; justify-items: start }
 .lost h1, .lost p { margin: 0 }
 /* 收租站的規定、外國客景點：一般的文字頁 */
+/* 安盈收租的首頁。深色那一條跟安盈選股、安盈總經的首頁同一組顏色（theme.css 的 --app-band-*），深淺色都一樣 */
+.start { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); min-height: calc(100vh - 48px); background: var(--page) }
+.band { --accent: #d6b351; --k0: #66573a; --k1: #8d7743; --k2: #b2964b; --k3: #e2bd57; padding: 28px var(--side) 24px; background: #262019; color: #c9c1b2; text-align: center }
+.band h1 { margin: 0; color: #f8f4ec; font-size: 1.8125rem; line-height: 1.35; letter-spacing: .01em }
+.band .lead { margin: 8px 0 0 }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 20px }
+.two a { padding: 14px 8px 12px; border-radius: 12px; background: #322a20; color: inherit; text-decoration: none }
+.two a > * { display: block }
+.two a > svg { width: 100%; height: 232px }
+/* 底圖兩張共用一份（<use>），外面那層選不到裡面，只能用單一個 class */
+.two path, .no { stroke: #262019; stroke-width: .5; vector-effect: non-scaling-stroke }
+.no { fill: #41382c }
+.edge { fill: none; stroke: #17130e; stroke-width: 1; vector-effect: non-scaling-stroke }
+.k0 { fill: var(--k0); background: var(--k0) } .k1 { fill: var(--k1); background: var(--k1) } .k2 { fill: var(--k2); background: var(--k2) } .k3 { fill: var(--k3); background: var(--k3) }
+.two b { margin-top: 10px; color: #f8f4ec; font-size: 1.25rem }
+.two b::after { content: ' ›'; content: ' ›' / ''; font-weight: 400 }
+.two small { font-size: .875rem }
+.two .cuts { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: .8125rem; font-variant-numeric: tabular-nums }
+.cuts i { width: 11px; height: 11px; border-radius: 3px; forced-color-adjust: none }
+.more { margin: 0; padding: 0 var(--side); list-style: none }
+.more li { border-bottom: 1px solid var(--line) }
+.more a { position: relative; display: grid; gap: 0 24px; padding: 12px 24px 12px 0; color: var(--fg2); text-decoration: none }
+.more a::after { content: '›'; content: '›' / ''; position: absolute; top: calc(50% - .85em); right: 2px; color: var(--accent); font-size: 1.25rem }
+.more b { color: var(--accent); font-size: 1.0625rem }
+.more span { font-size: .9375rem }
+.term { margin: 0; padding: 12px var(--side) 20px; color: var(--fg3); font-size: .875rem }
+@media (hover: hover) { .two a:hover { background: #3d3427 } .more a:hover b { text-decoration: underline; text-underline-offset: 4px } }
+@media not all and (min-width: 360px) { .two .cuts { gap: 3px } .cuts i { width: 9px } }
+@media (min-width: 900px) {
+  .start { --side: max(32px, 50vw - 556px) }
+  .bar:has(+ .start) { padding-inline: max(32px, 50vw - 556px) }
+  .band { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 600px); gap: 48px; align-items: center; padding-block: 56px; text-align: left }
+  .band h1 { font-size: 2.875rem; line-height: 1.3 }
+  .band .lead { margin-top: 20px; font-size: 1.125rem }
+  .two { gap: 20px; margin: 0; text-align: center }
+  .two a { padding: 24px 20px 20px }
+  .two a > svg { height: 400px }
+  .two b { margin-top: 16px; font-size: 1.5rem }
+  .two small { font-size: 1rem }
+  .two .cuts { font-size: .9375rem }
+  .cuts i { width: 13px; height: 13px }
+  .more { padding-top: 12px }
+  .more a { grid-template-columns: 12rem 1fr; align-items: baseline; padding: 18px 32px 18px 0 }
+  .term { padding-block: 16px 32px }
+}
+
 .doc { max-width: 720px; margin: 0 auto; padding-block: 24px 56px }
 .doc h1 { margin: 0 0 8px; text-wrap: balance; font-size: 1.5rem; line-height: 1.4 }
 .doc h2 { margin: 36px 0 8px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 1.1875rem; line-height: 1.4 }

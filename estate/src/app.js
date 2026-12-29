@@ -1,7 +1,7 @@
 // 畫面：地圖、條件與結果、選到的地方、試算。每一頁比什麼、規定怎麼寫都在 ways.js；數字是 data/make.mjs 算好的兩個 json。
 // 電腦：左邊一欄是清單，點了換成那個地方，條件排在地圖上面。手機：地圖佔滿，底下一張寫有幾筆、排條件；調條件、選到地方、清單都在那一張裡，來源和細節才整頁打開
-import { APART, FEW, LANDS, MAYBE, ROOMS, STOPS, TYPES, WAYS, cost, floor, fmt, house, inn, int, islands, layer, leased, liked, lines, loose, newer, notch, ping, price, reg, rent, room, siteOf, sole, state, sublet, times, wanted } from './ways.js'
-import { CUT, DEAL, dim, FAR, LAYERS, RISKS, SPOTS, setRings, bunches, CELLS, crowded, groupOf, inPlace, inRisk, join, kin, leasing, liftOf, look, match, moot, patch, pct, pins, prepare, prepareRisk, reach, riskKey, riskMark, roomed, sheet, shades, storey, streets, summed, tags, title } from './blocks.js'
+import { APART, FEW, LANDS, MAYBE, ROOMS, STOPS, TYPES, WAYS, cost, floor, fmt, house, inn, int, islands, layer, leased, liked, lines, loose, newer, notch, ping, price, reg, rent, room, siteOf, sole, state, sublet, times, wanted, quarters } from './ways.js'
+import { CUT, DEAL, dim, FAR, LAYERS, RISKS, SPOTS, setMetro, setRings, bunches, CELLS, crowded, groupOf, inPlace, inRisk, join, kin, leasing, liftOf, look, match, metro, moot, patch, pct, pins, prepare, prepareRisk, reach, riskKey, riskMark, roomed, sheet, shades, storey, streets, summed, tags, title } from './blocks.js'
 const $ = (s, root = document) => root.querySelector(s), all = (s, root = document) => [...root.querySelectorAll(s)]
 state.way = document.body.dataset.way
 const member = null // 登入版出檔時，build.mjs 把這一行換成 import
@@ -98,8 +98,9 @@ function pave(v = view) {
   if (turn && left > 0) { clearTimeout(later); later = setTimeout(() => fingers.size || flight ? redraw() : show(), left + 10); return }
   // 走得到的範圍，設了條件才讀；讀不到就不塗，亮起來的社區還是對的
   for (const q of p.parts) if (inSight(q, v)) for (const k of set) if (!FAR.has(k)) for (const [f, o] of reach(q, k)) if (!o.asked) { o.asked = true; raw(`/walk/${q.town.s[0].replace('/', '-')}-${f}.bin`).then((b) => { if (b.length !== o.box[2] * o.box[3]) return /* 下載的城市是舊的一期，格子對不上 */; o.bytes = b; if (inside() && scene.parts.includes(q)) show() }, () => {}) }
+  if (shown.includes('mrt') && !metro.asked) { metro.asked = true; get('/metro.json').then((o) => { setMetro(o); show() }, () => {}) }
   // 跟畫好的一樣（拉總價、點了一個社區）就不重畫
-  const key = JSON.stringify([v, w, h, ratio(), dark.matches, shown, set.map((k) => [on()[k], !FAR.has(k) && p.parts.map((q) => reach(q, k).filter(([, o]) => o.bytes).length)]), risk, p.parts.map((q) => !!q.hazard?.at), state.block.land, haze.n, tiles.n]); if (!turn && s.key === key) return
+  const key = JSON.stringify([v, w, h, ratio(), dark.matches, shown, set.map((k) => [on()[k], !FAR.has(k) && p.parts.map((q) => reach(q, k).filter(([, o]) => o.bytes).length)]), risk, p.parts.map((q) => !!q.hazard?.at), state.block.land, haze.n, tiles.n, !!metro.lines]); if (!turn && s.key === key) return
   s.c.style.width = `${w}px`; s.c.style.height = `${h}px`; fits(s.c, w, h); streets(s.ink, p, v, w, h, ratio(), { shown, set, risk, ...there && isle(place.town) ? {} : renting() ? { tiles, coast: coast() } : { back: haze } }); s.v = { ...v }; s.p = p; s.key = key
   if (turn) { sheets.reverse(); s.c.parentNode.append(s.c); if (old.v.k !== v.k || old.p !== p) { appear(s.c); fading = still.matches ? 0 : performance.now() + FADE } } // 只是滑動，重疊的地方一模一樣，直接換
 }
@@ -470,8 +471,6 @@ function update() {
 }
 // 圖例最後那一格：街道是 OpenStreetMap 的，照它的規定連到授權頁；資料來源在同一頁，停在清單那裡
 const credit = (on) => `<li><span class="osm${on ? ' on' : ''}"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap<span class="vh">（另開新視窗）</span></a>・</span><a href="#credits">資料來源</a></li>`
-// 分四階的三個界線，照拉桿一格的大小取整；筆數（step 是 0）留一兩位數字，最少是 1
-const quarters = (list, step) => { const a = list.filter((v) => v !== null).sort((x, y) => x - y); return a.length ? [.25, .5, .75].map((p) => { const v = a[Math.floor((a.length - 1) * p)]; return step ? +(Math.round(v / step) * step).toFixed(1) : Math.max(1, +v.toPrecision(v < 100 ? 1 : 2)) }) : [] }
 // 每一區有幾筆成交符合房子的條件。沒動過就是全部，總表裡有；動過才讀 sales.bin（build.mjs 做的），每一筆拆開來比
 let bin = null, more = null, reading = false, lost = false // more：第五個位元組，1、2 是有、沒有管理組織，4 是可能獨棟，8 是查不到離門牌多遠；lost：剛才沒讀到
 const meets = (i) => { const { lone, org } = state.block, e = more[i]; return (!lone || bin[i] >>> 28 < 10 || (e & 4) > 0) && (!org || (e & 3) === (org === 'y' ? 1 : 2)) }

@@ -173,6 +173,9 @@ function gather(hits, k) {
   bunches = [...on.values()]; if (leasing()) for (const b of bunches) b.rent = fair(b.l)
 }
 const SEEN = ['#1c4e80', '#7fb2e5']
+// 捷運、輕軌的線（data/make-lines.mjs），圖層打開才讀。整條都畫，那一區讀了沒有都一樣，才看得出通到哪裡；線讀不到的時候，車站照別的設施那樣畫方塊
+export const metro = { lines: null, stops: [] }
+export const setMetro = ({ lines, stops }) => { for (const l of lines) { l.path = new Path2D; for (const d of l.d) for (let i = 0, x = 0, z = 0; i < d.length; i += 2) { x += d[i]; z += d[i + 1]; l.path[i ? 'lineTo' : 'moveTo'](x / 100, z / 100) } } Object.assign(metro, { lines, stops }) }
 // 走得到的地方：50 公尺一格，一格一個位元組（0 是走不到，其他是分鐘數加 1），打開條件才讀。[檔名, 那一層]，外國客景點是一個景點一個檔
 export const reach = (d, k) => (k === 'seen' ? (d.walk.seen ?? []).map((w, i) => [`seen${i}`, w]).filter(([, w]) => pct(w.o) >= CUT) : [[k, d.walk[k]]]).filter(([, w]) => w?.box)
 // 夠近的格子畫成一張小圖，疊上去再放大
@@ -228,6 +231,7 @@ export function streets(top, d, view, w, h, r, { shown, set, risk, back, tiles, 
   }
   for (const part of parts) if (close.length && close.every((l) => reach(part, l).every(([, w]) => w.bytes))) lay(part, (a) => close.forEach((l, i) => { const p = reach(part, l); if (!p.length) a.clearRect(view.x, view.y, w * k, h * k); a.globalCompositeOperation = i ? 'destination-in' : 'source-over'; for (const [, o] of p) { const [x, y, c, e] = o.box; a.drawImage(stain(o, state.on.blocks[l]), x / 2, y / 2, c / 2, e / 2) } }), dark ? '#c99a2e' : '#e9b83a', dark ? .36 : .34)
   if (away.length) for (const part of parts) lay(part, (a) => { for (const l of away) { const p = new Path2D(); for (const [, x, z, ring] of part.poi[l] ?? []) if (!ring) { p.moveTo(x + m(l), z); p.arc(x, z, m(l), 0, 7) } a.fill(p); a.lineWidth = m(l) * 2; for (const [, , , ring] of part.poi[l] ?? []) if (ring) { const p = ringOf(ring); a.stroke(p); a.fill(p) } } }, dark ? '#c98aa8' : '#5a3247', dark ? .3 : .22)
+  if (shown.includes('mrt') && metro.lines) { world(ink); ink.lineJoin = ink.lineCap = 'round'; const px = grow(k, .4, .06, 2.6, 5); for (const { path, c } of metro.lines) { ink.strokeStyle = c[1 + dark]; ink.lineWidth = unit(px + 1.8); ink.stroke(path); ink.strokeStyle = c[0]; ink.lineWidth = unit(px); ink.stroke(path) } }
 }
 const tenK = (v) => fmt(Math.round(v / 1e3) / 10) // 寫幾萬
 export const crowded = (l, { x, y, k }, w, h) => k > CELLS && l.reduce((n, g) => n + (g.x > x && g.z > y && g.x < x + w * k && g.z < y + h * k), 0) > 40
@@ -268,16 +272,23 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, held, names, risk, 
     add(`bunch ${b.key} ${text}`, (ink, at, v, a) => { const [x, y] = at(b.x, b.z); ink.beginPath(); ink.arc(x, y, b.r, 0, 7); ink.fillStyle = accent; ink.globalAlpha = a * .9; ink.fill(); ink.globalAlpha = a; ink.lineWidth = 1.5; ink.strokeStyle = card; ink.stroke() })
     if (text) counts.push({ key: `count ${b.key} ${text}`, draw: (ink, at) => { const [x, y] = at(b.x, b.z); ink.font = `700 13px ${font}`; ink.lineWidth = 3; ink.strokeStyle = accent; ink.strokeText(text, x, y + 1); ink.fillStyle = onAccent; ink.fillText(text, x, y + 1) } })
   }
+  const above = [] // 捷運站和線的名牌畫在社區的點上面
   for (const l of shown) { if (l === 'spot' || l === 'seen') continue
-    const [, letter, color] = LAYERS[l], q = square(l, k)
-    for (const [n, a, b] of d.poi[l]) { const [x, y] = px(a, b); if (!inView(x, y)) continue; boxes.push(near ? [x, y, q, q] : [x, y, 1, 1]); if ((near && l !== 'tower' && l !== 'inn') || (l === 'mrt' && k < .3)) signs.push([n, a, b, color, l]) }
-    add(l, (ink, at, v) => { const q = square(l, v.k); ink.lineWidth = 1; ink.strokeStyle = card; ink.font = `700 ${Math.round(Math.max(10, q * 1.3))}px ${font}`
-      for (const [, a, b] of d.poi[l]) { const [x, y] = at(a, b); if (!seenBy(v, x, y)) continue; ink.beginPath(); ink.roundRect(x - q, y - q, q * 2, q * 2, q * .4); ink.fillStyle = dark && q < 6 ? '#b98aa2' : color; ink.fill(); ink.stroke(); if (q > 6) { ink.fillStyle = '#fff'; ink.fillText(letter, x, y + .5) } } }) }
+    const [, letter, color] = LAYERS[l], q = square(l, k), rail = l === 'mrt' && metro.lines, all = rail ? metro.stops : d.poi[l]
+    for (const [n, a, b] of all) { const [x, y] = px(a, b); if (!inView(x, y)) continue; boxes.push(near ? [x, y, q, q] : [x, y, 1, 1]); if ((near && l !== 'tower' && l !== 'inn') || (l === 'mrt' && k < .3)) signs.push([n, a, b, color, l]) }
+    (rail ? above : list).push({ key: l, draw: (ink, at, v) => { const q = square(l, v.k); ink.lineWidth = 1; ink.strokeStyle = card; ink.font = `700 ${Math.round(Math.max(10, q * 1.3))}px ${font}`
+      for (const [, a, b, on] of all) { const [x, y] = at(a, b); if (!seenBy(v, x, y)) continue; ink.beginPath()
+        if (rail) { const r = Math.max(2.4, q * .8); ink.arc(x, y, r, 0, 7); ink.fillStyle = '#fff'; ink.fill(); ink.lineWidth = r * .4; ink.strokeStyle = on.length > 1 ? '#222' : rail[on[0]].c[1]; ink.stroke(); continue } // 白底一圈線的顏色；黑圈是可以轉車的
+        ink.roundRect(x - q, y - q, q * 2, q * 2, q * .4); ink.fillStyle = dark && q < 6 ? '#b98aa2' : color; ink.fill(); ink.stroke(); if (q > 6) { ink.fillStyle = '#fff'; ink.fillText(letter, x, y + .5) } } } }) }
   boxes.push(...names()) // 圈分好，區名讓開以後的位置
+  // 捷運線的名牌：一條線一個，掛在兩站中間
+  if (shown.includes('mrt')) for (const { n, c, at: l } of metro.lines ?? []) { const tw = wide(n, '600 12px') + 7; for (let i = 0; i < l.length; i += 2) { const a = l[i] / 100, b = l[i + 1] / 100, [x, y] = px(a, b); if (x < tw || y < 50 || x > w - tw || y > h - 60 || !free(x, y, tw, 10)) continue
+    boxes.push([x, y, tw + 2, 12]); above.push({ key: `line ${n} ${i}`, draw: (ink, at) => { const [x, y] = at(a, b); ink.beginPath(); ink.roundRect(x - tw, y - 10, tw * 2, 20, 10); ink.fillStyle = c[0]; ink.fill(); ink.lineWidth = 1.5; ink.strokeStyle = '#fff'; ink.stroke(); ink.fillStyle = c[3]; ink.font = `600 12px ${font}`; ink.fillText(n, x, y + .5) } }); break } }
   const lit = many ? [] : hits.map((g) => [g, ...px(g.x, g.z)]).filter(([, x, y]) => inView(x, y)), onScreen = ([, x, y]) => x > 0 && y > 0 && x < w && y < h
   if (!many && !quiet) {
     let fresh = true; add('dots', (ink, at, v, a) => { dots(ink, { list: d.list, hits, v, a, fresh, color: [fg3, accent, card] }); fresh = false })
   }
+  list.push(...above)
   // 淹水紀錄、海砂屋也是點，畫在社區上面，不然市區的全被蓋住
   if (risk.includes('salt')) for (const { i, hazard } of d.parts) if (hazard?.salt) { const [u, z] = hazard.at; for (const [a, b] of hazard.salt) { const [x, y] = px(u + a / 100, z + b / 100); if (inView(x, y)) boxes.push([x, y, 1, 1]) }
     add(`salt ${i}`, (ink, at, v) => { ink.fillStyle = RED[+dark]; ink.strokeStyle = card; ink.lineWidth = 1; for (const [a, b] of hazard.salt) { const [x, y] = at(u + a / 100, z + b / 100); if (!seenBy(v, x, y)) continue; ink.beginPath(); ink.moveTo(x, y - 6); ink.lineTo(x + 6, y); ink.lineTo(x, y + 6); ink.lineTo(x - 6, y); ink.closePath(); ink.fill(); ink.stroke() } }) }
