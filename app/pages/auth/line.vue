@@ -12,22 +12,23 @@ import type { LineIntent } from '~/utils/line-login'
 //   - intent link：帳號頁按「綁定 LINE」來的。**不重新登入**（換使用者會讓已載入的觀察清單等留在舊帳號），用目前的 token 打
 //     POST /auth/line/link，業務中台把這個 LINE 記到目前的帳號，之後用 LINE 登入就是這個帳號
 // revoked（2026-11-09，業務中台 48a1c34 的 401 line_link_revoked）：帳號綁定 LINE 之後撤銷過登入（改密碼、登出所有裝置），LINE 登入
-// 不發 token。用原本的方式登入、到帳號頁重新綁定就恢復——所以這一種不給「重新用 LINE 登入」，再試也一樣
+// 不發 token。用原本的方式登入、再綁一次就恢復（不用先解除）——所以這一種不給「重新用 LINE 登入」，再試也一樣；登入後直接帶到帳號頁
+// 打開「重新綁定 LINE」（2026-12-29，使用者實測登入後停在這一頁：「跳去帳號與登入 引導用戶重新綁定」）。其他失敗登入後回到原本要去的地方
 // expired（2026-12-02 改說法）：回來的登入接不上——這個瀏覽器沒有這次的 state（LINE App 自動登入失敗，或把人帶回別的瀏覽器），
 // 或業務中台換 code 回 401（code 用過、過期、自動登入失敗時的無效 code）。原本寫「登入連結只能用一次」，手機上 LINE App 的情況
 // 對不上。它的重試關掉 LINE 的自動登入（見 app/utils/line-login.ts）；取消與暫時失敗的重試照舊
 type Failure = 'cancelled' | 'expired' | 'unavailable' | 'signedOut' | 'alreadyLinked' | 'accountLinked' | 'lineAccount' | 'hasData' | 'reauth' | 'revoked'
 const FAILURES: Record<Failure, { title: string; detail: string }> = {
   cancelled: { title: '已取消 LINE 登入', detail: '沒有登入，也沒有存取你的 LINE 資料。' },
-  revoked: { title: '這次沒辦法用 LINE 登入', detail: '這個帳號綁定 LINE 之後改過密碼或登出了所有裝置，為了安全，LINE 登入先停用。請改用原本的方式（Google 或電子郵件）登入，再到「帳號」重新綁定 LINE。' },
+  revoked: { title: '這次沒辦法用 LINE 登入', detail: '這個帳號綁定 LINE 之後改過密碼或登出了所有裝置，為了安全，LINE 登入先停用。請先用 Google 或電子郵件登入，接著重新綁定 LINE，就能再用 LINE 登入。' },
   expired: { title: '這次沒有完成 LINE 登入', detail: 'LINE App 的自動登入有時會失敗。請再試一次，這次改在 LINE 的網頁登入。' },
   unavailable: { title: '暫時無法完成登入', detail: '請稍後再試；一直失敗的話，可以先改用其他方式登入。' },
   signedOut: { title: '沒有綁定 LINE', detail: '要先登入原本的帳號，才能把 LINE 綁上去。' },
   alreadyLinked: { title: '沒有綁定 LINE', detail: '這個 LINE 已經綁在另一個帳號上了。' },
-  accountLinked: { title: '沒有綁定 LINE', detail: '你的帳號已經綁了另一個 LINE，一個帳號只能綁一個 LINE。' },
+  accountLinked: { title: '沒有綁定 LINE', detail: '你的帳號已經綁了另一個 LINE，一個帳號只能綁一個。想換成這個 LINE，請先到帳號頁解除綁定。' },
   lineAccount: { title: '沒有綁定 LINE', detail: '現在登入的是 LINE 帳號，請先改用 Google 或電子郵件登入原本的帳號，再綁定 LINE。' },
   hasData: { title: '沒有綁定 LINE', detail: '這個 LINE 帳號已經有自己的持股或觀察清單，兩個帳號的資料沒辦法合併。' },
-  reauth: { title: '沒有綁定 LINE', detail: '為了安全，請在帳號頁再按一次「綁定 LINE」，先驗證身分。' }
+  reauth: { title: '沒有綁定 LINE', detail: '離上次登入太久了。為了安全，請回到帳號頁再按一次，先驗證身分。' }
 }
 
 const route = useRoute()
@@ -36,9 +37,12 @@ const currentUser = useCurrentUser()
 const authResolved = useAuthResolved()
 const authedFetch = useAuthedFetch()
 const { arm: armPostLoginLoader } = usePostLoginLoader()
-const { open: openLoginDialog } = useLoginDialog()
+const { open: openLoginDialog, returnTo: loginReturnTo } = useLoginDialog()
 const failure = ref<Failure | null>(null)
 const returnTo = ref('/')
+// 停在失敗畫面時，從這一頁或頁首登入成功後要去的地方（UserLoginDialog 讀）
+watch(failure, () => (loginReturnTo.value = failure.value === 'revoked' ? '/account?line=relink' : returnTo.value))
+onBeforeUnmount(() => (loginReturnTo.value = null))
 const intent = ref<LineIntent>('login')
 const linking = computed(() => intent.value === 'link')
 const pageTitle = computed(() => (linking.value ? '綁定 LINE' : '用 LINE 登入'))
@@ -96,8 +100,9 @@ async function link(code: string, nonce: string) {
     failure.value = (code && byCode[code]) || (statusOf(caught) === 401 ? 'expired' : 'unavailable')
     return
   }
-  await navigateTo(returnTo.value, { replace: true })
-  ElMessage.success('已綁定 LINE，之後用 LINE 登入就是這個帳號。')
+  await navigateTo('/account', { replace: true })
+  // 剛從 LINE 跳回來，三秒的提示容易錯過
+  showClosableMessage('LINE 綁定好了，之後可以用 LINE 登入這個帳號。', 'success', 10000)
 }
 
 onMounted(async () => {
@@ -137,7 +142,7 @@ onMounted(async () => {
       <template v-else>
         <div class="line-login-page__actions">
           <el-button v-if="failure !== 'revoked'" type="primary" size="large" @click="startLineLogin(returnTo, 'login', failure === 'expired')">重新用 LINE 登入</el-button>
-          <el-button :type="failure === 'revoked' ? 'primary' : undefined" size="large" @click="openLoginDialog">改用其他方式登入</el-button>
+          <el-button :type="failure === 'revoked' ? 'primary' : undefined" size="large" @click="openLoginDialog">{{ failure === 'revoked' ? '用 Google 或電子郵件登入' : '改用其他方式登入' }}</el-button>
         </div>
         <NuxtLink :to="returnTo" class="line-login-page__back">回到剛才的頁面</NuxtLink>
       </template>

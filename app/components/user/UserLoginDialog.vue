@@ -4,7 +4,7 @@ import { Message } from '@element-plus/icons-vue'
 // 登入、註冊、重設密碼，全站一個（app.vue）。2026-12-28 起不用 FirebaseUI：它先用信箱查「這個人有沒有註冊過」再決定畫登入還是註冊，
 // Firebase 開著「信箱列舉保護」時一律查不到，既有會員全被帶去註冊、登不進來（正式站的專案本來就開著）。改成登入與註冊分開，由使用者自己選
 // firebase/auth 用到才載入：伺服器端不載它的 Node 版（同 UserEmailVerificationGate）
-const { visible, reason, open, close } = useLoginDialog()
+const { visible, reason, returnTo, open, close } = useLoginDialog()
 const { arm: armPostLoginLoader } = usePostLoginLoader()
 const auth = useFirebaseAuth()
 const route = useRoute()
@@ -51,6 +51,7 @@ async function run(action: () => Promise<boolean>) {
     if (!await action()) return
     armPostLoginLoader()
     close()
+    if (returnTo.value) await navigateTo(returnTo.value, { replace: true })
   } catch (error) {
     const code = (error as { code?: string }).code ?? ''
     message.value = ERROR_TEXT.find(([pattern]) => pattern.test(code))?.[1] ?? '沒有成功，請稍後再試一次。'
@@ -106,7 +107,7 @@ onMounted(() => { if (takeSignInAgain()) open() })
           </li>
           <!-- LINE 登入是一般的網頁跳轉（app/utils/line-login.ts），不經過 Firebase 的登入方式 -->
           <li>
-            <el-button :disabled="busy" @click="startLineLogin(route.fullPath)"><img src="/images/line-icon.svg" alt="" class="login-dialog__icon">使用 LINE 帳號登入</el-button>
+            <el-button :disabled="busy" @click="startLineLogin(returnTo ?? route.fullPath)"><img src="/images/line-icon.svg" alt="" class="login-dialog__icon">使用 LINE 帳號登入</el-button>
           </li>
           <li>
             <el-button id="login-with-email" :disabled="busy" @click="show('signIn')"><el-icon class="login-dialog__icon" size="1.25rem"><Message /></el-icon>使用電子郵件登入</el-button>

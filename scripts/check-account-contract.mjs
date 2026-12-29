@@ -5,13 +5,16 @@
 //     2026-11-29 起解除綁定也撤銷全部的登入（業務中台，紫隊 M1）：對話框先寫所有裝置都會登出，成功後這一台登出、回首頁
 //   - 登出所有裝置（2026-11-29，POST /users/me/sessions/revoke）：同一個對話框；成功送一次、這一台登出回首頁；401 reauth_required 在框裡要密碼
 //   - LINE 登入回呼頁的 401 line_link_revoked：說明改用原本的方式登入、再重新綁定，不給「重新用 LINE 登入」
+//   - 從失敗畫面登入成功後離開那一頁（2026-12-29，使用者實測停在原畫面）：停用的到帳號頁、直接打開「重新綁定 LINE」，按一次就到 LINE，回來
+//     寫綁定好了；在 LINE 按取消，回到帳號頁還看得到重新綁定；登入到沒綁 LINE 的帳號會說；其他失敗回到原本要去的地方。Firebase 登入是真的，
+//     LINE 的網頁與業務中台的 LINE 端點是假的
 //   - LINE 登入回呼頁接不上（2026-12-02，手機上 LINE App 自動登入）：說明之後的重試帶 disable_auto_login=true；新分頁讀得到這次的 state
 //   - 記一筆交易被 409 transaction_limit_reached 擋下：寫出上限與目前筆數（延伸欄位 limit／used）
 // 業務中台全部模擬，其他寫入一律擋下（測試帳號不會被寫入）。
 //
 // Run: 本機 dev（:3000）開著，node --env-file=.env scripts/check-account-contract.mjs（要 A11Y_TEST_EMAIL／A11Y_TEST_PASSWORD）
 import { chromium } from 'playwright'
-import { signedInState } from './sign-in.mjs'
+import { signedInState, signInWithEmail } from './sign-in.mjs'
 const base = process.env.BASE ?? 'http://localhost:3000'
 let failures = 0
 const check = (ok, label) => { console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${label}`); if (!ok) failures++ }
@@ -96,18 +99,82 @@ for (const scenario of ['ok', 'reauth']) {
   await ctx.close()
 }
 
-console.log('LINE 登入：綁定後撤銷過登入')
-{
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-  await ctx.addInitScript(() => localStorage.setItem('line-login', JSON.stringify({ state: 's-1', nonce: 'n-1', returnTo: '/', intent: 'login' })))
-  await routeWith(ctx, { 'POST /api/core/auth/line': route => route.fulfill(problem(401, 'line_link_revoked')) })
+// 失敗畫面的共用起點：LINE 帶著這次的 state 回來，換登入時業務中台回 failure
+async function failedLineLogin({ viewport, failure, linked = true, query = 'code=c-1&state=s-1' }) {
+  const ctx = await browser.newContext({ viewport })
+  await ctx.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('line-login', JSON.stringify({ state: 's-1', nonce: 'n-1', returnTo: '/calendar', intent: 'login' })) } })
+  const seen = { authorize: [], links: [], unlinks: 0 }
+  await routeWith(ctx, {
+    'POST /api/core/auth/line': route => route.fulfill(failure),
+    'GET /api/core/users/me': route => route.fulfill({ json: { user: { lineLinked: linked } } }),
+    'GET /oauth2/v2.1/authorize': (route) => { seen.authorize.push(new URL(route.request().url())); return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>LINE</title>' }) },
+    'POST /api/core/auth/line/link': (route) => { seen.links.push(route.request().postDataJSON()); return route.fulfill({ json: { lineLinked: true } }) },
+    'DELETE /api/core/auth/line/link': (route) => { seen.unlinks++; return route.fulfill({ json: { lineLinked: false } }) }
+  })
   const page = await ctx.newPage()
-  await page.goto(`${base}/auth/line?code=c-1&state=s-1`, { waitUntil: 'networkidle', timeout: 180000 })
+  await page.goto(`${base}/auth/line?${query}`, { waitUntil: 'networkidle', timeout: 180000 })
   await page.locator('.line-login-page__title').waitFor({ timeout: 20000 })
-  check((await page.locator('.line-login-page__title').innerText()).trim() === '這次沒辦法用 LINE 登入', '標題寫沒辦法用 LINE 登入')
-  check((await page.locator('.line-login-page__detail').innerText()).includes('到「帳號」重新綁定 LINE'), '說明寫改用原本的方式登入、再重新綁定')
-  check(await page.getByRole('button', { name: '重新用 LINE 登入' }).count() === 0 && await page.getByRole('button', { name: '改用其他方式登入' }).count() === 1, '不給「重新用 LINE 登入」，只給「改用其他方式登入」')
+  return { ctx, page, seen, shot: name => process.env.SHOTS ? page.waitForTimeout(400).then(() => page.screenshot({ path: `${process.env.SHOTS}/${name}-${viewport.width}.png` })) : undefined }
+}
+const pathOf = page => { const url = new URL(page.url()); return url.pathname + url.search }
+
+console.log('LINE 登入停用（綁定後撤銷過登入）')
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  const { ctx, page, seen, shot } = await failedLineLogin({ viewport, failure: problem(401, 'line_link_revoked') })
+  const at = `${viewport.width}：`
+  const detail = await page.locator('.line-login-page__detail').innerText()
+  check((await page.locator('.line-login-page__title').innerText()).trim() === '這次沒辦法用 LINE 登入' && detail.includes('先用 Google 或電子郵件登入') && detail.includes('重新綁定 LINE'), at + '說明先用原本的方式登入、再重新綁定')
+  check(await page.getByRole('button', { name: '重新用 LINE 登入' }).count() === 0, at + '不給「重新用 LINE 登入」')
+  await shot('1-line-paused')
+  await page.getByRole('button', { name: '用 Google 或電子郵件登入' }).click()
+  await signInWithEmail(page)
+  const relink = page.getByRole('dialog', { name: '重新綁定 LINE' })
+  check(await relink.waitFor({ timeout: 30000 }).then(() => true, () => false) && pathOf(page) === '/account', at + `登入成功後到帳號頁，「重新綁定 LINE」已經打開（${pathOf(page)}）`)
+  check((await relink.innerText()).includes('LINE 登入先停用') && await relink.locator('input').count() === 0, at + '寫出 LINE 登入停用中；剛登入過，不用再驗證')
+  await shot('2-relink-dialog')
+  await relink.getByRole('button', { name: '取消' }).click()
+  await relink.waitFor({ state: 'hidden' })
+  const line = page.locator('.account-page__method', { hasText: 'LINE' }).first()
+  check((await line.innerText()).includes('已停用') && await line.getByRole('button', { name: '重新綁定' }).isVisible(), at + '關掉對話框，那一列寫已停用、有「重新綁定」')
+  await shot('3-account-row')
+  // 在 LINE 按取消：回到帳號頁還看得到重新綁定
+  await line.getByRole('button', { name: '重新綁定' }).click()
+  await relink.getByRole('button', { name: '重新綁定 LINE' }).click()
+  await page.waitForURL(/access\.line\.me/, { timeout: 15000 })
+  await page.goto(`${base}/auth/line?error=access_denied&state=${seen.authorize.at(-1).searchParams.get('state')}`, { waitUntil: 'networkidle', timeout: 180000 })
+  await page.getByRole('button', { name: '回到帳號' }).click()
+  check(await relink.waitFor({ timeout: 30000 }).then(() => true, () => false), at + '在 LINE 按取消，回到帳號頁還是「重新綁定 LINE」')
+  // 綁成功：一個動作，沒有先解除
+  await relink.getByRole('button', { name: '重新綁定 LINE' }).click()
+  await page.waitForURL(/access\.line\.me/, { timeout: 15000 })
+  await page.goto(`${base}/auth/line?code=c-9&state=${seen.authorize.at(-1).searchParams.get('state')}`, { waitUntil: 'networkidle', timeout: 180000 })
+  const told = page.locator('.el-message', { hasText: '之後可以用 LINE 登入這個帳號' })
+  check(await told.waitFor({ timeout: 30000 }).then(() => true, () => false) && pathOf(page) === '/account' && await relink.count() === 0, at + '綁好後回到帳號頁，寫之後可以用 LINE 登入這個帳號')
+  check(seen.links.length === 1 && seen.links[0].code === 'c-9' && seen.unlinks === 0, at + '只送一次綁定、帶新的授權碼，沒有先解除')
+  check((await line.innerText()).includes('已綁定') && !(await line.innerText()).includes('已停用'), at + '那一列換回已綁定')
+  await shot('4-relinked')
   await ctx.close()
+}
+
+console.log('從失敗畫面登入成功後，離開那一頁')
+{
+  const desktop = { width: 1440, height: 900 }
+  const { ctx, page } = await failedLineLogin({ viewport: desktop, failure: problem(401, 'line_link_revoked'), linked: false })
+  await page.getByRole('button', { name: '用 Google 或電子郵件登入' }).click()
+  await signInWithEmail(page)
+  const other = page.locator('.el-message', { hasText: '這個帳號沒有綁定 LINE' })
+  check(await other.waitFor({ timeout: 30000 }).then(() => true, () => false) && pathOf(page) === '/account' && await page.getByRole('dialog', { name: '重新綁定 LINE' }).count() === 0, '登入到沒綁 LINE 的帳號：說 LINE 綁在另一個帳號上，不打開重新綁定')
+  await ctx.close()
+  const cases = [['暫時失敗', { failure: problem(503, 'upstream_unavailable') }], ['過期', { failure: problem(401) }], ['取消', { failure: problem(401), query: 'error=access_denied&state=s-1' }]]
+  for (const [name, options] of cases) {
+    const started = await failedLineLogin({ viewport: desktop, ...options })
+    // 一半從頁首的「登入」進來：停在失敗畫面的人不一定按頁面上的按鈕
+    if (name === '取消') await started.page.locator('button[title="登入"]:visible').first().click()
+    else await started.page.getByRole('button', { name: '改用其他方式登入' }).click()
+    await signInWithEmail(started.page)
+    check(await started.page.waitForURL(`${base}/calendar`, { timeout: 30000 }).then(() => true, () => false), `${name}：登入成功後回到原本要去的 /calendar（${pathOf(started.page)}）`)
+    await started.ctx.close()
+  }
 }
 
 console.log('LINE 登入：接不上（2026-12-02，手機上 LINE App 自動登入失敗，或用新分頁回來）')

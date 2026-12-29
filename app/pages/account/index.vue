@@ -89,6 +89,8 @@ async function reauthenticate(password: string): Promise<string | null> {
 //（2026-10-20 正式建置量到 /profile 位移 0.013／0.048）。綁定與解除綁定在下面的 LINE 對話框（解除 2026-11-09，對話框 2026-11-24）
 const lineStatus = ref<'loading' | 'linked' | 'unlinked' | 'unknown'>('loading')
 const lineLinked = computed(() => lineStatus.value === 'linked')
+// 綁定還在、LINE 登入停用。shortcut: 只有剛從 LINE 登入失敗那一頁過來才知道，GET /users/me 還沒給；給了之後改讀它，平常打開帳號頁也看得到
+const linePaused = ref(false)
 watch(currentUser, async (user) => {
   lineStatus.value = 'loading'
   if (!user || user.uid.startsWith('line:')) return
@@ -103,9 +105,11 @@ watch(currentUser, async (user) => {
 // 登出所有裝置也在這個對話框（2026-11-29，紫隊 M1 的缺口：偷到憑證的人用綁上的 LINE 登入過，解除綁定之後那個登入照樣能用。使用者在
 // 業務中台選「加端點＋解除綁定也撤銷」）：POST /users/me/sessions/revoke 與解除綁定都會撤銷這個帳號全部的登入，連這一台的也作廢
 //（手上的 token 還能用到過期，但換不到新的），所以兩者成功後這一台立刻登出；同樣要 10 分鐘內登入過
-type SecurityAction = 'link' | 'unlink' | 'revoke'
+// relink（2026-12-29）：改過密碼或登出所有裝置之後，綁定還在、LINE 登入停用。同一組再綁一次就恢復，不用先解除（業務中台 POST /auth/line/link）
+type SecurityAction = 'link' | 'relink' | 'unlink' | 'revoke'
 const LINE_DIALOG_TEXT: Record<SecurityAction, { title: string, button: string }> = {
   link: { title: '綁定 LINE', button: '綁定 LINE' },
+  relink: { title: '重新綁定 LINE', button: '重新綁定 LINE' },
   unlink: { title: '解除綁定 LINE', button: '解除綁定' },
   revoke: { title: '登出所有裝置', button: '登出所有裝置' }
 }
@@ -125,6 +129,7 @@ async function openLineDialog(mode: SecurityAction) {
 // 對話框上面那一句：按下去之後會怎樣
 const lineDialogText = computed(() => {
   if (lineDialog.value === 'unlink') return '解除之後，所有裝置（包括這一台）都會登出、要重新登入；用 LINE 登入會變成另一個新帳號，看不到這裡的持股與觀察清單，要再用 LINE 登入這個帳號，得重新綁定。'
+  if (lineDialog.value === 'relink') return '這個帳號綁定 LINE 之後改過密碼或登出了所有裝置，為了安全，LINE 登入先停用。按下「重新綁定 LINE」會先到 LINE 授權，再回到這裡，之後就能再用 LINE 登入這個帳號。'
   if (lineDialog.value === 'revoke') return `所有登入這個帳號的裝置都會登出，包括這一台，要重新登入才能再用。${lineLinked.value ? '綁定的 LINE 也要重新綁定，才能再用 LINE 登入。' : ''}`
   return '綁定之後，用 LINE 登入（例如在 LINE 裡打開網站）就是這個帳號，看得到同一份持股與觀察清單。按下「綁定 LINE」會先到 LINE 授權，再回到這裡。'
 })
@@ -144,8 +149,9 @@ async function confirmLineDialog() {
       }
       lineNeedsReauth.value = false
     }
-    if (mode === 'link') {
-      startLineLogin('/account', 'link')
+    if (mode === 'link' || mode === 'relink') {
+      // 沒有綁成功會回到這裡：停用中的再打開同一個對話框（綁成功一律回 /account，見 auth/line.vue）
+      startLineLogin(mode === 'relink' ? '/account?line=relink' : '/account', 'link')
       return
     }
     if (mode === 'unlink') await authedFetch('/auth/line/link', { method: 'DELETE' })
@@ -179,6 +185,12 @@ function reopenAfterLineLogin(target: string) {
 }
 watch(lineStatus, (status) => {
   if (status === 'linked' && reopenAfterLineLogin('unlink')) void openLineDialog('unlink')
+  // LINE 登入停用的人改用別的方式登入後（auth/line.vue 的 revoked）。登入的這個帳號沒有綁 LINE，就是登入到另一個帳號了
+  if (status === 'linked' && reopenAfterLineLogin('relink')) {
+    linePaused.value = true
+    void openLineDialog('relink')
+  }
+  if (status === 'unlinked' && reopenAfterLineLogin('relink')) showClosableMessage('這個帳號沒有綁定 LINE。剛才的 LINE 綁在你的另一個帳號上，請登出後改用那個帳號登入。', 'info', 10000)
 }, { immediate: true })
 onMounted(() => {
   if (reopenAfterLineLogin('delete')) void openDelete()
@@ -295,7 +307,8 @@ const dateText = (iso: string | null | undefined) => (iso ? new Date(iso).toLoca
               <span>LINE</span>
               <span v-if="lineAccount" class="account-page__method-note">已綁定</span>
               <span v-else-if="lineLinked" class="account-page__method-actions">
-                <span class="account-page__method-note">已綁定</span>
+                <span class="account-page__method-note">{{ linePaused ? '已停用' : '已綁定' }}</span>
+                <el-button v-if="linePaused" type="primary" @click="openLineDialog('relink')">重新綁定</el-button>
                 <el-button @click="openLineDialog('unlink')">解除綁定</el-button>
               </span>
               <el-button v-else-if="lineStatus === 'unlinked'" @click="openLineDialog('link')">綁定 LINE</el-button>
@@ -378,7 +391,7 @@ const dateText = (iso: string | null | undefined) => (iso ? new Date(iso).toLoca
         <template #footer>
           <el-button @click="lineDialog = null">取消</el-button>
           <el-button
-            :type="lineDialog === 'link' ? 'primary' : 'danger'"
+            :type="lineDialog === 'link' || lineDialog === 'relink' ? 'primary' : 'danger'"
             :loading="lineBusy"
             :disabled="lineNeedsReauth && (lineSession || (!reauthWithGoogle && !linePassword))"
             @click="confirmLineDialog"
@@ -517,6 +530,7 @@ const dateText = (iso: string | null | undefined) => (iso ? new Date(iso).toLoca
 
 .account-page__method .el-button {
   min-height: var(--app-control-height);
+  margin: 0;
 }
 
 /* 還在問有沒有綁定：跟「綁定 LINE」按鈕差不多大的空位，答案回來時這一列不變高 */
@@ -535,6 +549,11 @@ const dateText = (iso: string | null | undefined) => (iso ? new Date(iso).toLoca
 .account-page__note {
   margin: 0;
   color: var(--el-text-color-regular);
+}
+
+.account-page__note + .account-page__note,
+.account-page__note + .el-button {
+  margin-top: 12px;
 }
 
 .account-page__delete-list {
