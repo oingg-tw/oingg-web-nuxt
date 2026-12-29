@@ -147,10 +147,10 @@ console.log('試算跟另外算的一樣')
   // 只用鍵盤：打開一個條件、拉、關起來
   { const before = await text(p, '.head h2'); await p.locator('#t-floor').press('Enter'); assert.equal(await p.evaluate(() => document.activeElement.id), 'c-floor'); assert.equal(await text(p, '.head h2'), before, '只是點開不能改結果')
     for (let i = 0; i < 56; i++) await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(60); assert.notEqual(await chosen(p, 'floor'), '不限'); assert.notEqual(await text(p, '.head h2'), before); await p.keyboard.press('Escape'); assert.equal(await p.locator('.drop').isVisible(), false); assert.equal(await p.evaluate(() => document.activeElement.id), 't-floor') }
-  // 細節蓋在清單上，關掉回到原來那一列；換做法，看房子打的勾還在
-  await first(p); assert.equal(await p.evaluate(() => document.activeElement.tagName), 'H2'); assert.equal(await p.evaluate(() => document.querySelector('.panel').inert), true); await set(p, 'tab', 'visit'); await p.locator('.list input').first().check(); assert.match(await text(p, '.done'), /已經確認 1 件/)
+  // 細節蓋在清單上，關掉回到原來那一列；換做法，分頁還停在算一算
+  await first(p); assert.equal(await p.evaluate(() => document.activeElement.tagName), 'H2'); assert.equal(await p.evaluate(() => document.querySelector('.panel').inert), true); assert.deepEqual(await p.locator('.card [name=tab]').evaluateAll(l => l.map(e => e.value)), ['area', 'sum']); await set(p, 'tab', 'sum')
   await p.keyboard.press('Escape'); assert.equal(await p.locator('.card').isVisible(), false); assert.equal(await p.evaluate(() => document.activeElement === document.querySelector('.hits tbody button')), true)
-  await p.locator('[name=own]:checked').focus(); await p.keyboard.press('ArrowLeft'); assert.equal(path(p), '/buy-month'); await set(p, 'own', 'rent'); await first(p); assert.match(await text(p, '.done'), /這 9 件，已經確認 1 件/); await p.locator('.card .x').click()
+  await p.locator('[name=own]:checked').focus(); await p.keyboard.press('ArrowLeft'); assert.equal(path(p), '/buy-month'); await set(p, 'own', 'rent'); await first(p); assert.ok(await p.locator('.card [name=tab][value=sum]').isChecked()); await p.locator('.card .x').click()
   // 清單照欄名排：按一下、再按反過來、第三下回到平常的
   { const names = () => p.locator('.hits tbody th').allInnerTexts(), was = await names(), at = [], th = p.locator('.hits thead th').nth(2)
     for (let i = 0; i < 2; i++) { await th.locator('button').click(); const way = await th.getAttribute('aria-sort'), l = (await p.locator('.hits tbody tr td:nth-child(3)').allInnerTexts()).map(num).filter(Number.isFinite); at.push(way); assert.ok(l.length > 9 && l.every((v, i) => !i || (way === 'ascending' ? v >= l[i - 1] : v <= l[i - 1])), way + '：' + l) }
@@ -175,7 +175,7 @@ console.log('點地圖選得到對的地方')
     const look = at => { seen++; const s = document.querySelector('.card').innerText; if (/NaN|undefined|null|Infinity/.test(s)) bad.push(at + s.slice(0, 80)) }
     const press = (name, value) => { const r = document.querySelector(`[name=${name}][value=${value}]`); if (r && !r.checked) r.click() }
     for (const w of document.querySelector('[name=own]') ? [['buy', 'any'], ['buy', 'day'], ['buy', 'month'], ['rent', 'any'], ['rent', 'day'], ['rent', 'month']] : [null]) { if (w) { press('own', w[0]); press('mode', w[1]) }
-      for (const e of document.querySelectorAll('.t')) { e.dispatchEvent(new MouseEvent('click', { bubbles: true })); if (!w) look(e.t.t); else for (const k of w[1] === 'any' ? ['area'] : ['area', 'sum', 'visit']) { press('tab', k); look(`${w} ${e.t.c}${e.t.t} ${k}`) } } if (w) press('tab', 'area')
+      for (const e of document.querySelectorAll('.t')) { e.dispatchEvent(new MouseEvent('click', { bubbles: true })); if (!w) look(e.t.t); else for (const k of w[1] === 'any' ? ['area'] : ['area', 'sum']) { press('tab', k); look(`${w} ${e.t.c}${e.t.t} ${k}`) } } if (w) press('tab', 'area')
       for (const v of ['e', 'p', 'h', '']) { if (!document.querySelector('[name=e-type]')) document.querySelector('#t-type').click(); document.querySelector(`[name=e-type][value="${v}"]`).click(); if (v) for (const e of [...document.querySelectorAll('.t')].filter((_, i) => i % 3 === 0)) { e.dispatchEvent(new MouseEvent('click', { bubbles: true })); look(`${w} ${v} ${e.t.c}${e.t.t}`) } } }
     return { bad: bad.slice(0, 10), seen } }); assert.deepEqual(out.bad, []); seen += out.seen; await done(p) } console.log(seen, '張卡片都沒有壞掉的數字') }
 // 6. 讀不到資料要說；找不到的網址是 404；標頭在
@@ -339,7 +339,7 @@ for (const [name, o, ways = Object.keys(want)] of [['桌機淺色', {}], ['桌�
     if (slider) { const t = p.locator('#' + slider); if (await t.getAttribute('aria-expanded') !== 'true') await t.click(); await p.waitForTimeout(350); await look('拉桿') }
     await list(p); await p.waitForTimeout(250); await look('清單'); await first(p); await p.waitForTimeout(400); await look('一個地方'); await p.locator('.more-of:not(.into)').click(); await p.waitForTimeout(250)
   } else { for (const id of ['type', 'total', 'people', 'let', 'stay', 'seen']) if (await p.locator('#t-' + id).count()) { await p.locator('#t-' + id).click(); await p.waitForTimeout(150); await look('打開 ' + id) } await p.keyboard.press('Escape'); await first(p); await p.waitForTimeout(100) }
-  for (const tab of way === 'home' || way.endsWith('any') ? ['area'] : ['area', 'sum', 'visit']) { if (WAYS[way].fields) await set(p, 'tab', tab); await look(tab) }
+  for (const tab of way === 'home' || way.endsWith('any') ? ['area'] : ['area', 'sum']) { if (WAYS[way].fields) await set(p, 'tab', tab); await look(tab) }
   await done(p)
 }
 for (const [name, o] of [['桌機淺色', {}], ['桌機深色', { colorScheme: 'dark' }], ['手機', PHONE], ['手機深色', { ...PHONE, colorScheme: 'dark' }], ['320 寬', { ...PHONE, viewport: { width: 320, height: 568 } }], ['手機橫放', { ...PHONE, viewport: { width: 750, height: 330 } }]]) {

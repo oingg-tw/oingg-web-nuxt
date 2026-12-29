@@ -271,15 +271,6 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 .box span { color: var(--fg3); font-size: .875rem }
 .small { margin: 12px 0 0; color: var(--fg3); font-size: .8125rem }
 
-/* 看房子 */
-.list { list-style: none; margin: 0; padding: 0 }
-.list label { display: flex; gap: 12px; padding-block: 11px; border-bottom: 1px solid var(--line); cursor: pointer }
-.list h3 { margin: 16px 0 0; font-size: .875rem; font-weight: 600; color: var(--fg3) }
-.list input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--accent) }
-.list b { font-weight: 600 }
-.list small { display: block; color: var(--fg2); font-size: .875rem; line-height: 1.55 }
-.done { margin: 12px 0 2px; font-weight: 600 }
-
 @media not all and (min-width: 360px) { .facts { gap: 6px } .facts b { font-size: 1rem } .facts p > span { letter-spacing: -.02em } }
 /* 矮的手機：地圖要留得下，分布圖和頭尾的數字先不畫，選到的地方排成一列 */
 @media not all and (min-height: 641px) {

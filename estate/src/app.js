@@ -1,13 +1,13 @@
 // 畫面：地圖、條件與結果、選到的地方、試算。每一頁比什麼、規定怎麼寫都在 ways.js；數字是 data/make.mjs 算好的兩個 json。
 // 電腦：左邊一欄是清單，點了換成那個地方，條件排在地圖上面。手機：地圖佔滿，底下一張寫有幾筆、排條件；調條件、選到地方、清單都在那一張裡，來源和細節才整頁打開
-import { CHECK, FEW, LANDS, MAYBE, ROOMS, TYPES, WAYS, cost, floor, fmt, house, inn, int, islands, layer, leased, liked, lines, loose, newer, ping, price, reg, rent, room, siteOf, state, sublet, times } from './ways.js'
+import { FEW, LANDS, MAYBE, ROOMS, TYPES, WAYS, cost, floor, fmt, house, inn, int, islands, layer, leased, liked, lines, loose, newer, ping, price, reg, rent, room, siteOf, state, sublet, times } from './ways.js'
 import { CUT, DEAL, FAR, LAYERS, RISKS, bunches, groupOf, inPlace, inRisk, look, match, pct, pins, prepare, prepareRisk, reach, riskKey, sheet, shades, streets, tags, title } from './blocks.js'
 const $ = (s, root = document) => root.querySelector(s), all = (s, root = document) => [...root.querySelectorAll(s)]
 state.way = document.body.dataset.way
 const member = null // 登入版出檔時，build.mjs 把這一行換成 import
 const FIRST = Object.fromEntries(Object.entries(state.on).map(([k, o]) => [k, Object.keys(o)])) // 每一頁一開始列哪幾個條件
 // 調過的條件、填過的數字、打過的勾：同一個分頁裡重新整理、換頁都還在，關掉就沒了。改了這幾樣的長相就換一個名字
-const KEEP = ['block', 'on', 'sub', 'typed', 'ticked', 'tab', 'tile'], BOX = 'estate-6'
+const KEEP = ['block', 'on', 'sub', 'typed', 'tab', 'tile'], BOX = 'estate-7'
 try { const old = JSON.parse(sessionStorage.getItem(BOX)); if (old) for (const k of KEEP) state[k] = old[k] ?? state[k]; else member?.kept() } catch { /* 瀏覽器不給存就用一開始的 */ }
 for (const n of ['visibilitychange', 'pagehide']) addEventListener(n, () => { try { sessionStorage.setItem(BOX, JSON.stringify(Object.fromEntries(KEEP.map((k) => [k, state[k]])))) } catch { /* 同上 */ } })
 const W = () => WAYS[state.way], on = () => state.on[state.way], day = () => state.way.endsWith('day'), buy = () => state.way.startsWith('buy'), sub = () => state.way.startsWith('rent')
@@ -639,7 +639,7 @@ function spot(t) {
   flip(s); $('.x', s).onclick = () => pick(null); $('.more-of', s).onclick = () => enter('area'); if (inside()) member?.star($('header', s), t)
 }
 const INTO = () => own() ? '看社區' : '看週邊'
-const TABS = { area: '這一區', sum: '算一算', visit: '看房子' }
+const TABS = { area: '這一區', sum: '算一算' }
 function card() {
   const t = sel(), a = $('.card'), top = a.dataset.of === state.sel ? $('.pane', a)?.scrollTop : 0, l = queue(), i = l.indexOf(t); $('.sel').setAttribute('d', t?.d ?? ''); if (phone() && t) spot(t)
   a.hidden = !t || (phone() && where !== 'area'); a.dataset.of = state.sel; if (!phone() && !member?.over()) veil(!a.hidden); if (a.hidden) return // 電腦的蓋在清單上
@@ -650,7 +650,7 @@ function card() {
   pane(); $('.pane', a).scrollTop = top
 }
 // 自己住沒有分頁
-function pane() { const p = $('.pane'), tab = W().fields ? state.tab : 'area'; p.scrollTop = 0; p.setAttribute('aria-label', TABS[tab]); const t = sel(); ({ area: AREA[state.way], sum, visit })[tab](t, p); if (tab === 'area' && !inside()) { if (inns() && visitors) seenIn(t, p); walk(t, p) } }
+function pane() { const p = $('.pane'), tab = W().fields ? state.tab : 'area'; p.scrollTop = 0; p.setAttribute('aria-label', TABS[tab]); const t = sel(); ({ area: AREA[state.way], sum })[tab](t, p); if (tab === 'area' && !inside()) { if (inns() && visitors) seenIn(t, p); walk(t, p) } }
 function seenIn(t, p) {
   const i = towns.indexOf(t), l = visitors.list.filter((o) => o.t === i && pct(o) >= 1).sort((a, b) => pct(b) - pct(a)), who = state.block.land ? visitors.lands[state.block.land - 1][0] : ''
   p.insertAdjacentHTML('beforeend', `<h3 class="cap">外國客去過的景點</h3>${l.length ? `<ul class="nearby">${l.slice(0, 5).map((o) => `<li><i style="background:${LAYERS.seen[2]}">景</i><span>${o.n}</span><b>${pct(o)}%</b></li>`).join('')}</ul>` : ''}<p class="small">${l.length ? `受訪的${who}旅客裡去過的比例，2025 年。${l.length > 5 ? `<a href="/attractions">另外 ${l.length - 5} 個看名單</a>` : ''}` : `這裡沒有 1% 以上受訪${who}旅客去過的景點。`}</p>`)
@@ -788,14 +788,6 @@ function answer(t) {
 }
 const at = (r, half) => `left:clamp(${half}rem,${Math.min(100, r * 100)}%,calc(100% - ${half}rem))`
 const ruler = (x, a, y, b, scale, label) => `<div class="ruler" role="img" aria-label="${label}"><span class="need" style="${at(x, 3.4)}">${a}</span><div class="ruler__bar ${scale}"><i style="width:${x * 100}%"></i></div>${y ? `<div class="ruler__mark" style="left:${Math.min(100, y * 100)}%"></div><span class="avg" style="${at(y, 6)}">${b}</span>` : ''}</div>`
-
-/* ---------- 看房子 ---------- */
-function visit(t, p) {
-  const { head, groups, end } = W().visit, list = groups.map(([title, items]) => [title, items.map((x) => typeof x === 'string' ? [x, ...CHECK[x]] : [x[0], ...x])]), total = list.flatMap(([, l]) => l)
-  p.innerHTML = `<p class="done" aria-live="polite"></p><div class="list">${list.map(([title, l], g) => `${title ? `<h3>${title}</h3>` : ''}${l.map(([k, a, b], i) => `<label><input type="checkbox" id="v-${g}-${i}"${state.ticked[k] ? ' checked' : ''}><span><b>${a}</b><small>${b}</small></span></label>`).join('')}`).join('')}</div>${end ? `<p class="small">${end}</p>` : ''}`
-  const count = () => { const n = total.filter(([k]) => state.ticked[k]).length; $('.done', p).textContent = n === total.length ? `${n} 件都確認了` : `${head}這 ${total.length} 件，已經確認 ${n} 件` }
-  list.forEach(([, l], g) => l.forEach(([k], i) => { $(`#v-${g}-${i}`, p).onchange = (e) => { state.ticked[k] = e.target.checked; count() } })); count()
-}
 
 /* ---------- 開始 ---------- */
 // 收藏清單要等登入完才有，重新整理就從地圖開始

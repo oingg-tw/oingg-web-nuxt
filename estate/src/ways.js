@@ -1,4 +1,4 @@
-// 七個頁面：自己住，和放 Airbnb 的六種做法（自己買 buy／當二房東 rent × 不限／日租／月租）。每一頁比什麼、有什麼規定、看房子確認什麼都寫在這裡，
+// 七個頁面：自己住，和放 Airbnb 的六種做法（自己買 buy／當二房東 rent × 不限／日租／月租）。每一頁比什麼、有什麼規定都寫在這裡，
 // 畫面在 app.js；build.mjs 也讀這個檔，把標題和說明寫進網頁
 export const fmt = (v) => v.toFixed(1).replace('-', '−'), int = (v) => Math.round(v).toLocaleString('en-US')
 const one = (v) => Math.round(v * 10) / 10, two = (v) => Math.round(v * 100) / 100 // 比的數字跟畫面上寫的一樣，才不會寫著 3.0 卻不算 3 以上
@@ -11,7 +11,7 @@ export const FAR = new Set(['tomb', 'shrine', 'gas', 'sub', 'tower', 'waste', 'd
 export const FLOOD_SIM = true
 export const TYPES = { e: '電梯大樓', p: '公寓', h: '透天' }, ROOMS = { r: '雅房', g: '套房' }, LANDS = ['非都市土地', '國家公園', '休閒農業區', '國家風景區', '其他']
 // block 是每一頁共用的：哪種房子（空的是不限）、幾房、看幾年的成交、要不要只留有機會登記民宿的；sub 是二房東租幾房來、分租成什麼。from：從哪一頁走進一區
-export const state = { way: 'home', from: 'home', block: { type: '', beds: 0, span: 3, reg: false, group: '', land: 0, seen: false }, sub: { n: 3, as: 'g' }, tab: 'area', sel: '', typed: {}, ticked: {},
+export const state = { way: 'home', from: 'home', block: { type: '', beds: 0, span: 3, reg: false, group: '', land: 0, seen: false }, sub: { n: 3, as: 'g' }, tab: 'area', sel: '', typed: {},
   on: {} }
 
 /* ---------- 一區的數字（data/towns.json，data/make.mjs 算的） ----------
@@ -46,22 +46,6 @@ export const loose = (c) => c.range[c.max ? 1 : 0]
 
 // 標題底下那段規定：放得下就一句一行
 export const lines = (s) => s.match(/[^。]+。?/g).map((x) => `<span>${x}</span>`).join('')
-
-/* ---------- 規定與看房清單 ---------- */
-export const CHECK = {
-  land: ['土地在可以登記民宿的地方', '非都市土地和國家公園可以申請，也要符合當地的土地使用管制；都市計畫裡只有風景特定區、觀光地區、原住民族地區、偏遠和離島地區、休閒農業區和有許可登記證的休閒農場，還有文化資產或有歷史風貌的地區。先看土地使用分區證明。'],
-  get use() { return ['使用執照寫的是住宅', state.way === 'rent-day' ? '農舍不行，要農舍和土地的所有權人自己經營才能登記。' : '農舍只有部分地區可以登記，而且你要是農舍和土地的所有權人。'] },
-  flat: ['不是公寓大廈裡的一戶', '整棟一起申請，社區的區分所有權人會議也同意，才可以登記。'],
-  stairs: ['樓梯、走道、出入口是自己的', '不能跟別家民宿或旅館共用。'],
-  size: ['客房在 8 間、240 平方公尺以內', '原住民族地區、觀光地區、偏遠地區、離島、休閒農業區和休閒農場可以到 15 間、400 平方公尺，用農舍的最多 300 平方公尺。客房原則上不能在地下室。'],
-  safe: ['消防設備和保險都辦得到', '緊急照明、火災警報器和滅火器都要有，各縣市可能要求更多。還要投保責任保險：每個人傷亡至少 200 萬元，一次事故至少 1,000 萬元。'],
-  get self() { return ['你本人實際使用、自己經營，而且只有這一家', `民宿是家庭副業，${state.way === 'rent-day' ? '租' : '買'}來自己不用、只想收錢的，或是用公司的名義，都不能登記。有的縣市還要你把戶籍設在那裡，例如彰化縣。`] },
-  term: ['租給要長住的人，每次簽 30 天以上', '不到 30 天，或是給人旅遊、休閒住的，不算一般的租屋。'],
-  page: ['訂房頁最短設 30 天', '房客能只訂幾晚或一週，就會被當成日租。只設 30 天還不夠，租給來旅遊的人一樣可能被罰。'],
-  rules: ['社區規約沒有限制出租', '簽約之前，先跟管理委員會要規約來看。'],
-  deposit: ['押金最多收兩個月', '這是法律定的上限。租約可以用內政部公布的範本。']
-}
-const MINSU = '都打勾了，再帶著地址去問縣市政府的觀光單位，建築和消防的規定各縣市不一樣。登記下來以前，先登廣告也會被罰。'
 
 /* ---------- 每一頁 ---------- */
 const INN = {
@@ -103,8 +87,7 @@ export const WAYS = {
     brief: '要登記、自己經營', rule: '要登記民宿：本人實際使用、自己經營，一人一家。公寓大廈的一戶不能登記。',
     few: few('民宿或成交太少'), law: '#day',
     conds: { rev, ...inns }, // 自己買的還有房子的條件（總價、坪數、每坪、屋齡），在 blocks.js
-    fields: ['price', 'down', 'rate', 'years', 'fit', 'rooms', 'adr', 'cost', 'fix'],
-    visit: { head: '看房子時確認', groups: [['', ['self', 'land', 'use', 'flat', 'stairs', 'size', 'safe']]], end: MINSU }
+    fields: ['price', 'down', 'rate', 'years', 'fit', 'rooms', 'adr', 'cost', 'fix']
   },
   'buy-month': {
     path: '/buy-month', h1: AIRBNB, title: '買房子放 Airbnb 月租，選哪裡？',
@@ -116,8 +99,7 @@ export const WAYS = {
       rent: { name: () => '整間月租', unit: '元', col: () => '整間<br>月租<br>（元）', get: rent, range: [5000, 60000, 1000], text: (v) => `${int(v)} 元以上`, cell: int },
       lease: { name: () => '一年簽了幾份租約', short: '租約', unit: '份', col: () => '租約<br>（份）', get: (t) => { const k = t[leased(t)]; return k[3] >= FEW && k[6] === 1 ? k[3] : null }, range: [10, 300, 10], text: (v) => `${v} 份以上`, cell: int }
     },
-    fields: ['price', 'down', 'rate', 'years', 'fit', 'let', 'fix'],
-    visit: { head: '看房子時確認', groups: [['', ['term', 'page', 'rules', 'deposit']]], end: '' }
+    fields: ['price', 'down', 'rate', 'years', 'fit', 'let', 'fix']
   },
   'rent-day': {
     path: '/rent-day', h1: AIRBNB, title: '當二房東做 Airbnb 日租，選哪裡？',
@@ -126,10 +108,7 @@ export const WAYS = {
     few: few('民宿或租約太少、或集中在同一棟'), law: '#day',
     pick: () => [REG(), TYPE()],
     conds: { rev, pay: { name: () => '整間月租', unit: '元', col: () => '整間<br>月租<br>（元）', get: rent, max: true, range: [10000, 80000, 1000], text: (v) => `${int(v)} 元以下`, cell: int }, ...inns },
-    fields: ['pay', 'years2', 'fit', 'rooms', 'adr', 'cost', 'fix'],
-    visit: { head: '簽約之前確認', groups: [
-      ['跟房東談', [['房東願意出同意書', '土地和房子都要有所有權人同意使用的證明，才能用你的名字登記民宿。'], ['租約夠長，也寫明可以做民宿', '租約結束、不能再用這棟房子，民宿登記也會被廢止，裝潢帶不走。']]],
-      ['看房子', ['self', 'land', 'use', 'flat', 'stairs', 'size', 'safe']]], end: MINSU }
+    fields: ['pay', 'years2', 'fit', 'rooms', 'adr', 'cost', 'fix']
   },
   'rent-month': {
     path: '/rent-month', h1: AIRBNB, title: '當二房東做 Airbnb 月租，選哪裡？',
@@ -146,11 +125,7 @@ export const WAYS = {
       floor: { name: () => '付給房東', unit: '元', col: () => '付給<br>房東<br>（元）', get: floor, max: true, range: [8000, 80000, 1000], text: (v) => `${int(v)} 元以下`, cell: int },
       room: { name: () => `分租一間${ROOMS[state.sub.as]}`, get short() { return `一間${ROOMS[state.sub.as]}` }, unit: '元', col: () => '分租<br>一間<br>（元）', get: room, range: [3000, 20000, 500], text: (v) => `${int(v)} 元以上`, cell: int }
     },
-    fields: ['pay', 'years2', 'fit', 'rooms', 'let', 'fix'],
-    visit: { head: '簽約之前確認', groups: [
-      ['跟房東談', [['房東寫了同意轉租', '要書面的，轉租的時候也要拿給房客看。'], ['轉租的租約寫清楚', '寫上你跟房東租的範圍、租到什麼時候，還有什麼情況會提前終止。'], ['簽完 30 天內通知房東', '要用書面通知。'], ['現在的隔間是合法的', '想改隔間，先問房東和當地的建築管理單位。']]],
-      ['當生意做', [['有公司和包租業的許可', '要開公司、繳保證金、請有資格的管理人員，領到登記證才能開始。']]],
-      ['租給房客', ['term', 'page', 'rules', 'deposit']]], end: '' }
+    fields: ['pay', 'years2', 'fit', 'rooms', 'let', 'fix']
   }
 }
 // 日租、月租不限：兩邊的條件都列，有一種符合就亮；規定兩邊都寫
