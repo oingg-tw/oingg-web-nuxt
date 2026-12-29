@@ -253,11 +253,15 @@ addEventListener('pointermove', (e) => {
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => fingers.delete(e.pointerId))
 // 同一個地方連點兩下：拉近，放在看得到的正中間。選區時是走進那一區；看全台的手機點一下就已經拉近那個縣市，第二下不用再做什麼；走進一區以後，拉近點的那裡
 const deep = (t) => { const { x, y, width, height } = t.bb; isHome = false; eye = null; fly(frame([x, y, x + width, y + height], 24)); if (mapped(t)) enterPlace(t) }
+// 在一區裡點隔壁：走進那一區。那裡沒有社區、或讀不到的，退回選區，選到那裡，寫著原因
+async function beyond(t) { t.lost = false; if (mapped(t) && (await enterPlace(t) || !t.lost)) return; leavePlace(true, true); state.within = t.c; pick(t); go(t); if (t.lost) again() }
 land.onclick = (e) => {
   if (moved >= 6 || !towns.length) return
   const two = tapped && e.timeStamp - tapped.t < 350 && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 30 && tapped, tap = tapped = two ? null : { t: e.timeStamp, x: e.clientX, y: e.clientY }; if (two) return two.more?.()
   if (inside()) { const m = land.getBoundingClientRect(), b = bunches.find((b) => Math.hypot((b.x - view.x) / view.k - e.clientX + m.x, (b.z - view.y) / view.k - e.clientY + m.y) < b.r + 4); if (b) { isHome = false; return fly(frame(b.box, 40, .03, view.k / 2)) }
-    const far = (g) => Math.hypot((g.x - view.x) / view.k - e.clientX + m.x, (g.z - view.y) / view.k - e.clientY + m.y) + (g.hit ? 0 : 12), l = place.list.filter((g) => !g.off || g.saved), g = l.reduce((a, b) => far(b) < far(a) ? b : a); state.within = ''; const x = view.x + (e.clientX - m.x) * view.k, y = view.y + (e.clientY - m.y) * view.k; tap.more = () => { isHome = false; fly(frame([x, y, x, y], 0, Math.max(.012, view.k / 2))) }; return pick(far(g) < 28 ? g : null) }
+    const far = (g) => Math.hypot((g.x - view.x) / view.k - e.clientX + m.x, (g.z - view.y) / view.k - e.clientY + m.y) + (g.hit ? 0 : 12), l = place.list.filter((g) => !g.off || g.saved), g = l.reduce((a, b) => a && far(a) <= far(b) ? a : b, null); state.within = ''; const x = view.x + (e.clientX - m.x) * view.k, y = view.y + (e.clientY - m.y) * view.k, other = isle(place.town) ? [] : towns.filter((t) => t !== place.town && !isle(t)), named = (t) => boards.at(-1).on.has(t) && Math.abs((t.x[0] - view.x) / view.k - e.clientX + m.x) < 26 && Math.abs((t.x[1] - view.y) / view.k - e.clientY + m.y) < 16, t = other.find(named) ?? other.find((t) => under(e.clientX - m.x, e.clientY - m.y, t))
+    if (t && !(g && far(g) < 16)) return beyond(t) // 點到隔壁區，或它的名字（頭城有龜山島，名字落在海上）
+    tap.more = () => { isHome = false; fly(frame([x, y, x, y], 0, Math.max(.012, view.k / 2))) }; return pick(g && far(g) < 28 ? g : null) }
   if (phone() && !near()) { const g = countyAt(e); if (g) { isHome = false; fly(frame(g.b, 20, .7)) } return }
   const t = e.target.t; if (t) tap.more = () => deep(t); state.within = t?.c ?? ''; pick(t ?? null)
 }
@@ -575,11 +579,11 @@ async function enterPlace(t, push = true, stay = false) {
   if (fresh) state.tile = state.block.group = ''
   // 有在看日租的，登記的民宿也是一層
   if (inns()) { const l = dots[d.i], [f, x, y, u, v] = islands(t), p = d.poi.inn = []; for (let i = 0; i < l.length; i += 2) p.push(['登記的民宿', (l[i] - u) / f + x, (l[i + 1] - v) / f + y]); if (!p.length) delete d.poi.inn; else if (fresh) state.on.blocks.inn ??= loose(WAYS.blocks.conds.inn) }
-  const jump = swap || early || isle(t); // 不用飛的：換做法、直接打開網址、位置跟選區不一樣的金門和馬祖
+  const jump = early || isle(t) || (swap && (place.town === t || isle(place.town))); // 不用飛的：換做法、直接打開網址、位置跟選區不一樣的金門和馬祖
   if (!swap || isle(t) || isle(place.town)) wipe(); t.lost = false; plans = {}; place = Object.assign(prepare(d), { town: t }); if (inns()) { missed = false; if (visitors) { joinSeen(); come = null } else wantSeen() } WAYS.blocks.at(t); member?.mark(place); state.sel = ''
   if (push) history.pushState({ at: 'map', sel: '' }, '', WAYS.blocks.path); else if (stay) history.replaceState({ at: 'map', sel: '' }, '', WAYS.blocks.path)
   $('.here').textContent = d.list.length ? `${t.t}有 ${int(t.s[2])} 筆成交畫在地圖上${t.s[3] ? `，另外 ${int(t.s[3])} 筆沒有門牌位置，不在裡面` : ''}。` : `${t.t}的成交太少，或沒有門牌位置，地圖上沒有社區，只看得到週邊。`; $('.here').hidden = false
-  held = !stay; change('blocks'); screen(); held = false; if (stay) card(); else { isHome = true; home(jump ? true : undefined); if (push) focus(phone() ? '.back' : '.up') } return true
+  held = !stay; change('blocks'); screen(); held = false; if (stay) card(); else { if (jump || !swap || still.matches) { isHome = true; home(jump ? true : undefined) } else { isHome = false; show(); const v = view; setTimeout(() => { if (inside() && place.town === t && view === v) home() }, FADE) } /* 從隔壁來的：先在原地換成亮這一區，再飛過去 */ if (push) focus(phone() ? '.back' : '.up') } return true
 }
 function leavePlace(push = true, stay = false) {
   turn++; coming = null; busy(false); const t = place.town, far = isle(t) // 金門、馬祖的位置跟選區的地圖不一樣，直接到
