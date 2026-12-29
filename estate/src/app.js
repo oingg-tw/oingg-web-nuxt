@@ -14,7 +14,7 @@ const W = () => WAYS[state.way], on = () => state.on[state.way], day = () => sta
 let towns = [], county = [], dots = [], hits = [], place = null, sides = [], scene = null, glow = [] // place：正在看哪一區的社區；sides：看得到的隔壁，也讀進來了；scene：合成一張圖；glow：亮起來的社區，不管哪一區（hits 只有正在看的那一區）
 let city = null // 下載了整個城市的，正在看的那個城市：parts 是每一區
 const zone = () => city ? scene : place // 條件和清單比的是哪些社區
-const inside = () => state.way === 'blocks', from = () => inside() ? state.from : state.way, own = () => state.way === 'home', deals = () => own() || buy(), inns = () => /day|any/.test(from()) // from：正在比哪一種，走進一區也不變；deals：選區時數得出每一區有幾筆成交符合（要買的）；inns：有沒有在看日租，要畫登記的民宿
+const inside = () => state.way === 'blocks', from = () => inside() ? state.from : state.way, own = () => state.way === 'home', deals = () => own() || buy(), inns = () => /day|any/.test(from()), abroad = () => from() !== 'home' // from：正在比哪一種，走進一區也；inns：看得到民宿；abroad：看得到外國客景點（安盈收租每一頁都有）不變；deals：選區時數得出每一區有幾筆成交符合（要買的）；inns：有沒有在看日租，要畫登記的民宿
 const areas = () => Object.keys(on()).filter((k) => used(k) && !(deals() && DEAL.includes(k))) // 正在篩的條件，選區時不含房子的
 const picky = () => (deals() || inside()) && (DEAL.some(used) || !!state.block.type || !!state.block.org || (state.block.crowd && inside() && !moot('crowd')) || state.block.beds > 0 || state.block.span !== 3) // 房子的條件有沒有動過
 const big = (n) => n >= 1e4 ? `${fmt(n / 1e4)}萬` : int(n)
@@ -130,10 +130,10 @@ function beside() {
   const layer = Object.keys(on()).some((k) => used(k) && W().conds[k].layer), was = state.way; state.way = state.from
   try { const count = deals() && (own() || picky()), ok = count && !layer && tally(); return towns.map((t) => !count ? tells(t) : ok && t.cnt ? `${big(t.cnt)}筆` : null) } finally { state.way = was }
 }
-// 外國客去過的景點：打開那一層，或走進一區才讀。只有看得到日租的頁面有
+// 外國客去過的景點：打開那一層，或走進一區才讀。安盈收租每一頁都有
 let visitors = null, missed = false, asking = false, come = new URLSearchParams(location.search).get('from') // come：從名單那一頁點過來的，是在看哪一種旅客
 if (come !== null) { state.block.seen = true; if (phone()) state.tile = 'seen' }
-const seeing = () => !!visitors && !inside() && inns() && state.block.seen
+const seeing = () => !!visitors && !inside() && abroad() && state.block.seen
 const joinSeen = () => { relook(); if (!state.block.seen || !zone().poi.seen) return; state.on.blocks.seen ??= loose(WAYS.blocks.conds.seen); if (come !== null && phone()) { state.tile = 'seen'; state.block.group = 'near' } }
 function wantSeen() {
   if (visitors || asking || missed) return // 沒讀到的要再按一次才再讀
@@ -225,7 +225,7 @@ function flank() {
   Promise.allSettled(want.map((t) => packs.get(t))).then((l) => {
     l.forEach((r, i) => { if (!r.value) packs.delete(want[i]) }) // 讀不到的照舊壓淡，下次移動再試
     if (looked !== key || !inside()) return; for (const t of packs.keys()) if (!want.includes(t)) packs.delete(t)
-    compose([...mine, ...l.map((r) => r.value).filter(Boolean)]); if (visitors && inns()) relook(); light(); for (const p of sides) member?.mark(p); openRisk(); show()
+    compose([...mine, ...l.map((r) => r.value).filter(Boolean)]); if (visitors && abroad()) relook(); light(); for (const p of sides) member?.mark(p); openRisk(); show()
   })
 }
 
@@ -297,7 +297,7 @@ async function adopt(c, old, was) {
   if (!inside() || place.town.c !== c) return
   const w = await whole(c, old ? [] : [place, ...sides]).catch(() => null); await new Promise((r) => setTimeout(r)) // 讓畫面喘一口氣再換
   if (!w || !inside() || place.town.c !== c) return
-  if (old) state.sel = ''; city = w; place = w.parts.find((p) => p.town === place.town); compose(w.parts.filter((p) => p !== place)); if (visitors && inns()) relook(); w.parts.forEach((p) => member?.mark(p))
+  if (old) state.sel = ''; city = w; place = w.parts.find((p) => p.town === place.town); compose(w.parts.filter((p) => p !== place)); if (visitors && abroad()) relook(); w.parts.forEach((p) => member?.mark(p))
   const wide = !state.sel && (isHome || view === was); looked = ''; plans = {}; held = wide; change('blocks', true); held = false; if (wide) { afar = true; home() }
 }
 async function drop(c) {
@@ -375,7 +375,7 @@ let speak
 function update() {
   if (!towns.length) return
   if (inside()) return updateBlocks()
-  if (state.block.seen && inns()) wantSeen() // 重新整理，或換到看得到日租的做法
+  if (state.block.seen && abroad()) wantSeen() // 重新整理
   plans = {}
   share(); const w = W(), c = w.conds, keys = areas(), deal = deals() && picky(), must = reg(), first = c[keys[0]], some = !!first || deal || must, base = c[lead()]; let few = 0
   if (deals() && !tally()) return // 筆數的檔還沒到，到了會再叫一次
@@ -515,7 +515,7 @@ function items() {
   const house = inside() && !zone().list.length ? [] : [...(w.pick?.() ?? []).filter((p) => small || p.id !== 'span').map((p) => ({ ...p, must: p.id === 'n' || p.id === 'as', set: (v) => { p.set(v); redo() } })), ...Object.keys(c).filter((k) => c[k].range && !c[k].layer && !grouped.has(k) && !(inside() && moot(k))).map(cond), ...inside() && !moot('lift') ? [{ id: 'floors', name: GROUP.floors[0], items: GROUP.floors[1].map(cond) }] : []]
   const near = (id, name) => ({ id, name, items: layers().filter((k) => groupOf(k) === id).map(cond) })
   const groups = inside() ? [near('near', '附近'), near('far', '嫌惡設施'), { id: 'risk', name: '災害', items: zone().risk.map((id) => ({ id, name: RISKS[id], risk: true })) }] : Object.entries(GROUP).map(([id, [name, l]]) => ({ id, name, items: l.filter((k) => k in c).map(cond) }))
-  return [...[...ways, ...house].sort((a, b) => rank(a) - rank(b)), ...groups.filter((g) => g.items.length), ...inns() && !inside() ? [{ id: 'seen', name: `${glyph('seen')}外國客景點`, land: true }] : []]
+  return [...[...ways, ...house].sort((a, b) => rank(a) - rank(b)), ...groups.filter((g) => g.items.length), ...abroad() && !inside() ? [{ id: 'seen', name: `${glyph('seen')}外國客景點`, land: true }] : []]
 }
 const isSet = (x) => x.items ? x.items.some(isSet) : x.must || x.land || x.risk ? false : x.list ? x.id === 'span' ? x.now !== 3 : !!x.now : used(x.id)
 // 只是畫在地圖上，沒有拿來篩
@@ -698,7 +698,7 @@ async function enterPlace(t, push = true, stay = false) {
   if (!swap) state.from = state.way
   if (fresh) state.tile = state.block.group = ''
   const jump = early || isle(t) || (swap && (place.town === t || isle(place.town))); // 不用飛的：換做法、直接打開網址、位置跟選區不一樣的金門和馬祖
-  if (!swap || isle(t) || isle(place.town)) wipe(); t.lost = false; plans = {}; const had = city; afar = false; city = w; place = w ? d : known || unpack(d, t); looked = ''; if (old) packs.set(old.town, Promise.resolve(old)); else packs.clear(); compose(w ? w.parts.filter((p) => p !== place) : old && (stay || known) ? [old, ...had ? [] : sides.filter((p) => p !== place)] : []); if (fresh && place.poi.inn) state.on.blocks.inn ??= loose(WAYS.blocks.conds.inn); if (inns()) { missed = false; if (visitors) { joinSeen(); come = null } else wantSeen() } WAYS.blocks.at(t); for (const p of w?.parts ?? [place]) member?.mark(p); state.sel = ''
+  if (!swap || isle(t) || isle(place.town)) wipe(); t.lost = false; plans = {}; const had = city; afar = false; city = w; place = w ? d : known || unpack(d, t); looked = ''; if (old) packs.set(old.town, Promise.resolve(old)); else packs.clear(); compose(w ? w.parts.filter((p) => p !== place) : old && (stay || known) ? [old, ...had ? [] : sides.filter((p) => p !== place)] : []); if (fresh && place.poi.inn) state.on.blocks.inn ??= loose(WAYS.blocks.conds.inn); if (abroad()) { missed = false; if (visitors) { joinSeen(); come = null } else wantSeen() } WAYS.blocks.at(t); for (const p of w?.parts ?? [place]) member?.mark(p); state.sel = ''
   if (push) history.pushState({ at: 'map', sel: '' }, '', WAYS.blocks.path); else if (stay) history.replaceState({ at: 'map', sel: '' }, '', WAYS.blocks.path)
   held = !stay; change('blocks'); screen(); held = false; if (stay) card(); else { if (jump || !swap || still.matches) { isHome = true; home(jump ? true : undefined) } else { isHome = false; show(); const v = view; setTimeout(() => { if (inside() && place.town === t && view === v) home() }, FADE) } /* 從隔壁來的：先在原地換成亮這一區，再飛過去 */ if (push) focus(phone() ? '.back' : '.up') } return true
 }
@@ -769,7 +769,7 @@ function card() {
   pane(); $('.pane', a).scrollTop = top
 }
 // 自己住沒有分頁
-function pane() { const p = $('.pane'), tab = W().fields ? state.tab : 'area'; p.scrollTop = 0; p.setAttribute('aria-label', TABS[tab]); const t = sel(); ({ area: AREA[state.way], sum })[tab](t, p); if (tab === 'area' && !inside()) { if (inns() && visitors) seenIn(t, p); walk(t, p) } }
+function pane() { const p = $('.pane'), tab = W().fields ? state.tab : 'area'; p.scrollTop = 0; p.setAttribute('aria-label', TABS[tab]); const t = sel(); ({ area: AREA[state.way], sum })[tab](t, p); if (tab === 'area' && !inside()) { if (abroad() && visitors) seenIn(t, p); walk(t, p) } }
 function seenIn(t, p) {
   const i = towns.indexOf(t), l = visitors.list.filter((o) => o.t === i && pct(o) >= 1).sort((a, b) => pct(b) - pct(a)), who = state.block.land ? visitors.lands[state.block.land - 1][0] : ''
   p.insertAdjacentHTML('beforeend', `<h3 class="cap">外國客去過的景點</h3>${l.length ? `<ul class="nearby">${l.slice(0, 5).map((o) => `<li><i style="background:${LAYERS.seen[2]}">景</i><span>${o.n}</span><b>${pct(o)}%</b></li>`).join('')}</ul>` : ''}<p class="small">${l.length ? `受訪的${who}旅客裡去過的比例，2025 年。${l.length > 5 ? `<a href="/attractions">另外 ${l.length - 5} 個看名單</a>` : ''}` : `這裡沒有 1% 以上受訪${who}旅客去過的景點。`}</p>`)

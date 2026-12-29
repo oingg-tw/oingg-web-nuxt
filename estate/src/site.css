@@ -15,6 +15,8 @@
 body { margin: 0; background: var(--shell); color: var(--fg); font: inherit; line-height: 1.6 }
 button, select, input { font: inherit; color: inherit }
 button, select { cursor: pointer }
+/* 箭頭自己畫：瀏覽器給的那個大小、高低、離邊多遠都不一樣，跟旁邊對不齊。跟條件上的箭頭同一種 */
+select { --end: 0px; appearance: none; background: linear-gradient(45deg, transparent calc(50% - .8px), currentColor 0 calc(50% + .8px), transparent 0) right calc(var(--end) + 5px) center / 5px 5px, linear-gradient(135deg, transparent calc(50% - .8px), currentColor 0 calc(50% + .8px), transparent 0) right var(--end) center / 5px 5px, var(--card); background-repeat: no-repeat }
 button:active:enabled { opacity: .7 }
 a { color: var(--accent) }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
@@ -341,7 +343,7 @@ figcaption { font-size: .875rem; color: var(--fg2) }
   .head { min-height: 44px; border: 0 }
   .head h2 { font-size: .9375rem; font-weight: 400; color: var(--fg2) }
   .head h2 b { font-size: 1.125rem }
-  .span { min-height: 36px; margin-right: -4px; padding: 0 4px; border: 0; border-radius: 8px; background: var(--card); color: var(--fg2); font-size: .9375rem }
+  .span { min-height: 36px; padding: 0 17px 0 4px; border: 0; border-radius: 8px; color: var(--fg2); font-size: .9375rem }
   .note { padding: 0 16px 4px }
   .panel .head .x, .spot, .all, .map.in .back { display: none }
   tbody tr:hover { background: var(--tonal) }
@@ -457,7 +459,7 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 @media (prefers-color-scheme: dark) { .legend .scale i { background: var(--shade, var(--b)) } }
 @media not all and (min-width: 900px) { .legend.scaled li:not(.scale, .lack):not(:last-child) { display: none } }
 /* 外國客去過的景點 */
-.from { flex: 1; min-width: 0; max-width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--card); font-size: 1rem }
+.from { flex: 1; min-width: 0; max-width: 100%; min-height: 44px; --end: 13px; padding: 0 32px 0 12px; border: 1px solid var(--ctl); border-radius: 8px; font-size: 1rem }
 .legend .round i { width: 12px; height: 12px; border-radius: 50%; background: #1c4e80; border: 1px solid #fff }
 .seen { margin-top: 4px }
 .seen tbody th { padding-block: 8px; line-height: 1.4; font-weight: 600 }
