@@ -2,13 +2,13 @@
 :root {
   --page: #f4f1ea; --shell: #faf9f6; --card: #fff; --line: #e6dfd2; --frame: #d9d1c2; --ctl: #857c6f;
   --fg: #303133; --fg2: #55575c; --fg3: #66686d; --accent: #8a6823; --on-accent: #fff; --tonal: rgba(120, 90, 30, .12);
-  --sea: #e9e6df; --land: #fbfaf6; --faint: #eeece5; --land-line: #cfc6b5; --county: #9d927f; --none: #b9ae9a; --rest: #d8d0c1; --s0: #eadab3; --s1: #d2b87c; --s2: #b08d4c;
+  --sea: #e9e6df; --land: #fbfaf6; --faint: #f3f2ec; --land-line: #cfc6b5; --county: #9d927f; --none: #b9ae9a; --rest: #d8d0c1; --s0: #eadab3; --s1: #d2b87c; --s2: #b08d4c;
   font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; font-size: 16px; color-scheme: light;
 }
 @media (prefers-color-scheme: dark) { :root {
   --page: #121212; --shell: #1e1e1e; --card: #2a2a2a; --line: #3a3a3a; --frame: #414243; --ctl: #75767a;
   --fg: #e5eaf3; --fg2: #cfd3dc; --fg3: #a3a6ad; --accent: #d6b351; --on-accent: #1a1a1a; --tonal: rgba(255, 255, 255, .08);
-  --sea: #161616; --land: #333; --faint: #1e1e1e; --land-line: #4b4b4b; --county: #7c7c7c; --none: #666; --rest: #55565a; --s0: #554b32; --s1: #7d6b3b; --s2: #ab8f46; color-scheme: dark } }
+  --sea: #161616; --land: #333; --faint: #272727; --land-line: #4b4b4b; --county: #7c7c7c; --none: #666; --rest: #55565a; --s0: #554b32; --s1: #7d6b3b; --s2: #ab8f46; color-scheme: dark } }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 :root { padding-top: env(safe-area-inset-top, 0px); -webkit-tap-highlight-color: transparent } /* 不要手機瀏覽器點下去的藍色閃塊 */

@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto'
 import { brotliCompressSync, constants } from 'node:zlib'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { baseMap } from './data/base.mjs'
 import { APART, FAR, FLOOD_SIM, MAYBE, SITES, WALK, WAYS, YEAR, lines, siteOf } from './src/ways.js'
 const LOGIN = process.argv[2] === 'login', OUT = LOGIN ? 'dist-login' : 'dist'
 const at = f => new URL(f, import.meta.url), text = f => readFileSync(at(f), 'utf8'), both = Object.keys(SITES), out = (site, f, t) => writeFileSync(at(`${OUT}/${site}/${f}`), t), read = f => JSON.parse(text(f))
@@ -75,12 +76,15 @@ const fars = d => Object.fromEntries(Object.entries(d.poi).filter(([k]) => FAR.h
   return [k, { m, i, n }]
 }))
 const far = {}
+// 沒讀進來的那幾區也畫得出街道：10 公里一格一個檔，小路另外放（s 結尾，放很大才讀）；拉遠了讀全台的大路和河，一個檔
+const under = baseMap(); all.base = [...under.tiles.keys()]
 // 下載整個城市：每一區壓縮後幾 KB（s 的第五個）、每個縣市的版本（county 的 v，內容有變就會變）。手機照版本知道有沒有新的
 const FORM = 1 // 社區檔的欄位改了、app.js 讀不懂以前下載的，就加一，舊的會當作沒有下載
 const weigh = t => Math.ceil(brotliCompressSync(t, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length / 1000)
 for (const site of both) {
   const to = `${OUT}/${site}/`, lost = put(text('src/404.html'), about(site)); out(site, '404.html', lost); out(site, 'deals.bin', planes); if (site === 'rent') { const v = read('data/visitors.json'); out(site, 'visitors.json', JSON.stringify({ ...v, list: v.list.map(o => ({ ...o, note: undefined })) })) } // 說明只有名單那一頁用
   cpSync(at('data/risk/'), at(to + 'risk/'), { recursive: true })
+  mkdirSync(at(to + 'base/')); out(site, 'base/far.json', JSON.stringify(under.far)); for (const [k, { small, ...t }] of under.tiles) { out(site, `base/${k}.json`, JSON.stringify(t)); out(site, `base/${k}s.json`, JSON.stringify({ small })) }
   // 每一區的檔加上走路幾分鐘；登記的民宿、外國客景點只有安盈收租用得到
   const kb = {}, sums = {}, name = t => `${t.s[0].replace('/', '-')}.json`; mkdirSync(at(to + 'blocks/')); mkdirSync(at(to + 'walk/')); for (const f of readdirSync(at('data/walk/'))) {
     if (f.endsWith('.bin')) { if (site === 'rent' || !/-(inn|seen\d+)\.bin$/.test(f)) cpSync(at('data/walk/' + f), at(`${to}walk/${f}`)); continue }

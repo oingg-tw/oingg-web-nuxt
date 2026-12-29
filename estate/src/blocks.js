@@ -87,6 +87,8 @@ export function prepare(d) {
   d.paths = Object.fromEntries(['ring', 'water', 'park', 'rail'].map((k) => [k, new Path2D(d[k])])); d.lines = Object.fromEntries(Object.entries(d.road).map(([k, v]) => [k, new Path2D(v)]))
   return d
 }
+// 底圖的一格（build.mjs 的 base/）：沒讀進來的區只畫街道、河、公園
+export const patch = (d) => { const p = (l) => Object.fromEntries(l.filter((k) => d[k]).map((k) => [k, new Path2D(d[k])])); return { lines: p(['big', 'mid', 'small']), paths: p(['water', 'park', 'rail']) } }
 // 好幾區畫在同一張圖上：第一個是正在看的那一區，其他是看得到的隔壁。兩邊的檔都收到對方邊上一公里，重複的只留一個
 export function join(parts) {
   const poi = {}, names = new Map
@@ -154,33 +156,42 @@ function stain(w, most) {
   const [, , a, b] = w.box, c = w.pic ??= document.createElement('canvas'); c.width = a; c.height = b
   const ink = c.getContext('2d'), img = ink.createImageData(a, b); w.bytes.forEach((v, i) => { if (v && v <= most + 1) img.data[i * 4 + 3] = 255 }); ink.putImageData(img, 0, 0); w.most = most; return c
 }
+const WET = ['#d3e0e6', '#1b2a33'], GREEN = ['#eaefe0', '#2f3a30'], isDark = () => +matchMedia('(prefers-color-scheme: dark)').matches
+const pens = (k, dark) => { const mid = 1 + 3 * Math.min(1.6, Math.min(1, .1 / k) * (.1 / Math.max(k, .02)) / 1.6); return { mid, big: mid * 1.5, lane: Math.max(.6, Math.min(5, .12 / k)), road: dark ? '#565656' : '#fff', edge: dark ? '#262626' : '#d8d0c1', small: dark ? '#474747' : '#e4dccd', main: dark ? '#6b6353' : '#fbe9bf', rail: dark ? '#8a8a8a' : '#a79c8a' } }
+// 沒讀進來的那幾區：畫簡單一點（不描邊、轉角不修圓），整張壓暗（使用者 2026-12-29：「街道變暗可以，完全消失全黑我認為有問題」）。空地壓完就是 site.css 的 --faint。海跟河同一個顏色
+export function dim({ c, x, y, k, w, h }, r, coast, sheets) {
+  c.width = w * r; c.height = h * r; const ink = c.getContext('2d'), dark = isDark(), p = pens(k, dark), s = r / k, veil = () => { ink.setTransform(1, 0, 0, 1, 0, 0); ink.fillRect(0, 0, c.width, c.height) }
+  ink.fillStyle = WET[dark]; veil(); ink.setTransform(s, 0, 0, s, -x * s, -y * s); ink.fillStyle = css('--land'); ink.fill(coast)
+  for (const [n, color] of [['park', GREEN[dark]], ['water', WET[dark]]]) { ink.fillStyle = color; for (const { paths } of sheets) if (paths[n]) ink.fill(paths[n]) }
+  ink.lineJoin = 'bevel'; for (const [of, color, px] of [[(o) => k < .11 && o.lines.small, p.small, p.lane], [(o) => k < 1.2 && o.lines.mid, dark ? p.road : p.edge, p.mid], [(o) => o.lines.big, p.main, p.big], [(o) => o.paths.rail, p.rail, 1.2]]) { ink.strokeStyle = color; ink.lineWidth = px * k; for (const o of sheets) if (of(o)) ink.stroke(of(o)) }
+  ink.fillStyle = css('--sea'); ink.globalAlpha = .42; veil()
+}
 let last = '' // 街道上一次是照什麼畫的；拉條件時街道不變，舊手機才跟得上
-export function streets(top, d, view, w, h, r, { shown, set, risk }) {
+export function streets(top, d, view, w, h, r, { shown, set, risk, back }) {
   let ink = ground.getContext('2d')
   const k = view.k, s = r / k, unit = (px) => px * k, world = (c) => c.setTransform(s, 0, 0, s, -view.x * s, -view.y * s)
-  const dark = matchMedia('(prefers-color-scheme: dark)').matches
-  const parts = d.parts.filter((p) => p.box[0] < view.x + w * k + 12 && p.box[1] < view.y + h * k + 12 && p.box[2] > view.x - 12 && p.box[3] > view.y - 12), same = JSON.stringify([d.id, // 看不到的區不畫；路會多收到隔壁一公里
+  const dark = isDark(), parts = d.parts.filter((p) => p.box[0] < view.x + w * k + 12 && p.box[1] < view.y + h * k + 12 && p.box[2] > view.x - 12 && p.box[3] > view.y - 12), same = JSON.stringify([d.id, // 看不到的區不畫；路會多收到隔壁一公里
      view, w, h, r, dark, shown.includes('spot'), shown.includes('tomb'), shown.includes('seen') && state.block.land, risk, parts.map((p) => !!p.hazard?.at)]), old = same === last; last = same
   if (!old) {
     if (ground.width !== top.canvas.width || ground.height !== top.canvas.height) { ground.width = top.canvas.width; ground.height = top.canvas.height }
-    ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = 1; ink.fillStyle = css('--land'); ink.fillRect(0, 0, w * r, h * r); world(ink)
+    ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = 1; ink.fillStyle = css('--land'); ink.fillRect(0, 0, w * r, h * r); world(ink); const wash = (k, color) => { ink.fillStyle = color; for (const p of parts) ink.fill(p.paths[k]) }
     if (shown.includes('spot')) { const l = shades(d); for (const [x, y, v] of d.spots) { ink.fillStyle = l.find(([t]) => v < t)[dark ? 2 : 1]; ink.fillRect(x * 5, y * 5, 5, 5) } }
-    else { ink.fillStyle = dark ? '#2f3a30' : '#eaefe0'; for (const p of parts) ink.fill(p.paths.park) }
-    ink.fillStyle = dark ? '#1b2a33' : '#d3e0e6'; for (const p of parts) ink.fill(p.paths.water)
+    else wash('park', GREEN[dark])
+    wash('water', WET[dark])
     if (shown.includes('tomb')) { ink.fillStyle = dark ? '#5b4351' : '#c9b5c0'; for (const [, , , ring] of d.poi.tomb) if (ring) ink.fill(ringOf(ring)) }
     if (risk && risk !== 'wet') for (const p of parts) if (p.hazard?.at && p.risk.includes(risk)) hazard(ink, p.hazard, risk, dark, k)
-    const line = (p, color, width) => { ink.strokeStyle = color; ink.lineWidth = unit(width); ink.stroke(p) }, every = (of, color, width) => { for (const p of parts) line(of(p), color, width) }, z = Math.min(1, .1 / k), road = dark ? '#565656' : '#fff', edge = dark ? '#262626' : '#d8d0c1'
+    const line = (p, color, width) => { ink.strokeStyle = color; ink.lineWidth = unit(width); ink.stroke(p) }, every = (of, color, width) => { for (const p of parts) line(of(p), color, width) }, { mid, big, lane, road, edge, small, main, rail } = pens(k, dark)
     // 拉遠到整個城市，次要的路不描邊、轉角不修圓，再遠就不畫：看不出差別，舊手機畫二十幾區的路才不會停住
     const far = k > .3; ink.lineJoin = far ? 'bevel' : 'round'; ink.lineCap = far ? 'butt' : 'round'
-    if (k < .11) every((p) => p.lines.small, dark ? '#474747' : '#e4dccd', Math.max(.6, Math.min(5, .12 / k)))
-    const mid = 1 + 3 * Math.min(1.6, z * (.1 / Math.max(k, .02)) / 1.6), big = mid * 1.5
-    if (!far) every((p) => p.lines.mid, edge, mid + 1.4); every((p) => p.lines.big, edge, big + 1.4); if (k < 1.2) every((p) => p.lines.mid, road, mid); every((p) => p.lines.big, dark ? '#6b6353' : '#fbe9bf', big)
-    every((p) => p.paths.rail, dark ? '#8a8a8a' : '#a79c8a', 1.2)
+    if (k < .11) every((p) => p.lines.small, small, lane)
+    if (!far) every((p) => p.lines.mid, edge, mid + 1.4); every((p) => p.lines.big, edge, big + 1.4); if (k < 1.2) every((p) => p.lines.mid, road, mid); every((p) => p.lines.big, main, big)
+    every((p) => p.paths.rail, rail, 1.2)
+    // 只留讀進來的這幾區，外面透出底圖。景點的範圍跨出去也照畫
+    const rings = new Path2D(); for (const p of parts) rings.addPath(p.paths.ring); ink.globalCompositeOperation = 'destination-in'; ink.fill(rings, 'evenodd'); ink.globalCompositeOperation = 'source-over'
     if (shown.includes('seen')) for (const o of d.seen) if (o.g) { ink.fillStyle = ink.strokeStyle = SEEN[+dark]; if (o.k === 'area') { ink.globalAlpha = .28; ink.fill(path(o)); ink.globalAlpha = 1; line(path(o), SEEN[+dark], 1.6) } else { ink.globalAlpha = .55; ink.lineWidth = Math.max(unit(5), .3); ink.stroke(path(o)); ink.globalAlpha = 1 } }
-    // 沒有載入的區壓淡（空地壓完就是 site.css 的 --faint，街道那一層的底色）
-    const out = new Path2D(); out.rect(view.x - 9, view.y - 9, w * k + 18, h * k + 18); for (const p of parts) out.addPath(p.paths.ring); ink.fillStyle = css('--sea'); ink.globalAlpha = .72; ink.fill(out, 'evenodd'); ink.globalAlpha = 1; every((p) => p.paths.ring, css('--county'), 1.6)
+    every((p) => p.paths.ring, css('--county'), 1.6)
   }
-  ink = top; ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = 1; ink.drawImage(ground, 0, 0)
+  ink = top; ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = 1; ink.fillStyle = css('--faint'); ink.fillRect(0, 0, w * r, h * r); if (back?.c) { const z = back.k / k * r; ink.drawImage(back.c, (back.x - view.x) * s, (back.y - view.y) * s, back.w * z, back.h * z) } ink.drawImage(ground, 0, 0)
   // 設了距離的範圍疊在底圖上，一區一區畫，只畫那一區裡面：附近的疊在一起，每一種都走得到的地方才留著顏色，還沒讀完就先不塗；離嫌惡設施太近的塗暗，公墓照它的範圍往外量
   const close = set.filter((l) => !FAR.has(l)).sort((a, b) => (b === 'seen') - (a === 'seen')), away = set.filter((l) => FAR.has(l)), m = (l) => state.on.blocks[l] * WALK / 100
   const lay = (part, draw, color, alpha) => {
