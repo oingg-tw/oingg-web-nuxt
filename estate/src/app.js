@@ -12,19 +12,21 @@ try { const old = JSON.parse(sessionStorage.getItem(BOX)); if (old) for (const k
 for (const n of ['visibilitychange', 'pagehide']) addEventListener(n, () => { try { sessionStorage.setItem(BOX, JSON.stringify(Object.fromEntries(KEEP.map((k) => [k, state[k]])))) } catch { /* 同上 */ } })
 const W = () => WAYS[state.way], on = () => state.on[state.way], day = () => state.way.endsWith('day'), buy = () => state.way.startsWith('buy'), sub = () => state.way.startsWith('rent')
 let towns = [], county = [], dots = [], hits = [], place = null, sides = [], scene = null, glow = [] // place：正在看哪一區的社區；sides：看得到的隔壁，也讀進來了；scene：合成一張圖；glow：亮起來的社區，不管哪一區（hits 只有正在看的那一區）
+let city = null // 下載了整個城市的，正在看的那個城市：parts 是每一區
+const zone = () => city ? scene : place // 條件和清單比的是哪些社區
 const inside = () => state.way === 'blocks', from = () => inside() ? state.from : state.way, own = () => state.way === 'home', deals = () => own() || buy(), inns = () => /day|any/.test(from()) // from：正在比哪一種，走進一區也不變；deals：選區時數得出每一區有幾筆成交符合（要買的）；inns：有沒有在看日租，要畫登記的民宿
 const areas = () => Object.keys(on()).filter((k) => used(k) && !(deals() && DEAL.includes(k))) // 正在篩的條件，選區時不含房子的
 const picky = () => (deals() || inside()) && (DEAL.some(used) || !!state.block.type || !!state.block.org || (state.block.crowd && inside() && !moot('crowd')) || state.block.beds > 0 || state.block.span !== 3) // 房子的條件有沒有動過
 const big = (n) => n >= 1e4 ? `${fmt(n / 1e4)}萬` : int(n)
-const keyOf = (t) => t.key ?? t.c + t.t, sel = () => (inside() ? place.list : towns).find((t) => keyOf(t) === state.sel), called = (t) => t.key ? title(t) : t.c + t.t
+const keyOf = (t) => t.key ?? t.c + t.t, sel = () => (inside() ? zone().list : towns).find((t) => keyOf(t) === state.sel), called = (t) => t.key ? title(t) : t.c + t.t
 const wide = matchMedia('(min-width: 900px) and (min-height: 480px)'), phone = () => !wide.matches, still = matchMedia('(prefers-reduced-motion: reduce)'), dark = matchMedia('(prefers-color-scheme: dark)') // 跟 site.css 的斷點一樣
 if (!phone()) state.tile = state.block.group = '' // 電腦打開的條件是浮在地圖上的，重新整理就收起來
 const focus = (s) => (typeof s === 'string' ? $(s) : s)?.focus({ preventScroll: true })
 
 /* ---------- 地圖 ---------- */
 const land = $('.land'), names = $('.names'), canvas = $('.map > canvas'), ink = canvas.getContext('2d'), sheets = all('.streets canvas').map((c) => ({ c, ink: c.getContext('2d'), v: null })) // sheets：街道的底圖，兩張輪流，第一張是最新的、蓋在上面
-let view = { x: 0, y: 0, k: 1 }, isHome = true, base = 1, groups = [], flight = 0 // 左上角的座標、一像素是幾單位；是不是正在看整個台灣、那時的一像素；縣市（新竹縣市、嘉義縣市各合成一塊）；flight：正在飛過去
-const TAIWAN = [20, 60, 2790, 3930], full = () => inside() ? place.box : TAIWAN, SPOT = { 馬祖: [900, 60], 金門: [330, 700], 台北: [2270, 330], 新北: [2560, 620], 基隆: [2560, 250], 新竹: [1800, 760], 桃園: [1840, 520] } // 名字擺哪裡，沒有列的擺正中間
+let view = { x: 0, y: 0, k: 1 }, isHome = true, afar = false, base = 1, groups = [], flight = 0 // 左上角的座標、一像素是幾單位；是不是正在看整個台灣（走進一區是整區，afar 是整個城市）、看整個台灣時的一像素；縣市（新竹縣市、嘉義縣市各合成一塊）；flight：正在飛過去
+const TAIWAN = [20, 60, 2790, 3930], extent = () => city ? city.box : place.box, full = () => inside() ? afar ? extent() : place.box : TAIWAN, SPOT = { 馬祖: [900, 60], 金門: [330, 700], 台北: [2270, 330], 新北: [2560, 620], 基隆: [2560, 250], 新竹: [1800, 760], 桃園: [1840, 520] } // 名字擺哪裡，沒有列的擺正中間
 const svg = (n, a = {}) => { const e = document.createElementNS('http://www.w3.org/2000/svg', n); for (const k in a) e.setAttribute(k, a[k]); return e }
 const short = (c) => c === '連江縣' ? '馬祖' : c.replace(/[縣市]$/, '')
 function draw() {
@@ -42,11 +44,11 @@ function cover() { if (!phone()) return 0; const e = $(state.sel ? '.spot' : '.t
 const FADE = 200, ratio = () => Math.min(devicePixelRatio || 1, 2), appear = (e) => { if (!still.matches) e.animate({ opacity: [0, 1] }, FADE) }, vanish = (e, then) => { const gone = () => { e.remove(); then() }; if (still.matches) gone(); else e.animate({ opacity: 0 }, { duration: FADE, fill: 'forwards' }).onfinish = gone }
 let field = { w: 0, h: 0 }, settle = 0, roomy = false // roomy：在一區裡，縮小到旁邊幾區都看得到了
 function show(moving) {
-  const { clientWidth: w, clientHeight: h } = land; if (!w || held) return; const low = h - cover(); roomy = inside() && !isle(place.town) && view.k > fit(place.town) * 1.05 // 先量完再改畫面，不然瀏覽器要重排好幾次
+  const { clientWidth: w, clientHeight: h } = land; if (!w || held) return; const low = h - cover(); roomy = inside() && !isle(place.town) && view.k > fit(city ?? place.town) * 1.05 // 先量完再改畫面，不然瀏覽器要重排好幾次
   cancelAnimationFrame(waiting); waiting = 0; dirty = false; clearTimeout(settle); if (moving && !flight) settle = setTimeout(show, 90); field = { w, h }
   land.setAttribute('viewBox', `${view.x} ${view.y} ${w * view.k} ${h * view.k}`)
   $('#hatch').setAttribute('patternTransform', `scale(${view.k}) rotate(45)`); $('.all').hidden = isHome || inside()
-  if (inside() && !moving) flank()
+  if (inside() && !moving) { flank(); if (city && sift()) count() }
   if (inside() && (!moving || (!flight && bare()))) pave()
   for (const { c, v } of sheets) if (v) c.style.transform = `translate(${(v.x - view.x) / view.k}px, ${(v.y - view.y) / view.k}px) scale(${v.k / view.k})`
   if (!moving || (!flight && stale())) choose(low)
@@ -55,17 +57,18 @@ function show(moving) {
 // 一格最多畫一次，兩指放大時一格會來好幾個事件；dirty 是位置變了，沒有變的只是有東西還在淡入淡出
 let waiting = 0, dirty = false, held = false // held：位置還沒擺好，先不畫，不然大的一區要白畫一次
 const tick = () => { waiting = 0; if (dirty) show(true); else stamp() }, redraw = () => { dirty = true; waiting ||= requestAnimationFrame(tick) }
-const layers = () => Object.keys(W().conds).filter((k) => W().conds[k].layer && inPlace(place, k)), shownLayers = () => layers().filter((k) => k in on())
+const layers = () => Object.keys(W().conds).filter((k) => W().conds[k].layer && inPlace(zone(), k)), shownLayers = () => layers().filter((k) => k in on())
 // 正在看哪一種災害範圍：手機是打開的那一格，電腦是開關打開的那一個
-const risk = () => { const k = phone() ? state.block.group === 'risk' && state.tile : state.block.risk; return place.risk.includes(k) ? k : '' }
+const risk = () => { const k = phone() ? state.block.group === 'risk' && state.tile : state.block.risk; return zone().risk.includes(k) ? k : '' }
+const FAINT = .16, inSight = (p, v = view) => p.box[0] < v.x + field.w * v.k && p.box[1] < v.y + field.h * v.k && p.box[2] > v.x && p.box[3] > v.y // FAINT：整個城市都在圖上時，比這個遠就只畫圈圈，走得到的範圍不塗
 // 街道：換了位置就畫在另一張上，蓋著舊的淡入；位置沒變（調條件）就畫在同一張
 const fits = (c, w, h) => { const a = Math.round(w * ratio()), b = Math.round(h * ratio()); if (c.width !== a || c.height !== b) { c.width = a; c.height = b } }
 const wipe = () => { for (const s of sheets) { s.v = s.key = null; s.c.width = 0 } } // 走進另一個地方，上次的不能透出來
 const bare = () => { const v = sheets[0].v, { w, h } = field; if (!v) return true; const x = (v.x - view.x) / view.k, y = (v.y - view.y) / view.k, f = v.k / view.k; return Math.max(x, y, w - x - w * f, h - y - h * f) >= 110 } // 邊上空出太多，不等停下來就補一次
 function pave(v = view) {
-  const { clientWidth: w, clientHeight: h } = land, old = sheets[0], turn = old.v && (old.v.k !== v.k || old.v.x !== v.x || old.v.y !== v.y || old.p !== scene), s = turn ? sheets[1] : old, shown = shownLayers(), set = shown.filter((k) => k in LAYERS && used(k)), p = scene
+  const { clientWidth: w, clientHeight: h } = land, old = sheets[0], turn = old.v && (old.v.k !== v.k || old.v.x !== v.x || old.v.y !== v.y || old.p !== scene), s = turn ? sheets[1] : old, shown = shownLayers(), set = city && v.k > FAINT ? [] : shown.filter((k) => k in LAYERS && used(k)), p = scene
   // 走得到的範圍，設了條件才讀；讀不到就不塗，亮起來的社區還是對的
-  for (const q of p.parts) for (const k of set) if (!FAR.has(k)) for (const [f, o] of reach(q, k)) if (!o.asked) { o.asked = true; raw(`/walk/${q.town.s[0].replace('/', '-')}-${f}.bin`).then((b) => { o.bytes = b; if (inside() && scene.parts.includes(q)) show() }, () => {}) }
+  for (const q of p.parts) if (inSight(q, v)) for (const k of set) if (!FAR.has(k)) for (const [f, o] of reach(q, k)) if (!o.asked) { o.asked = true; raw(`/walk/${q.town.s[0].replace('/', '-')}-${f}.bin`).then((b) => { if (b.length !== o.box[2] * o.box[3]) return /* 下載的城市是舊的一期，格子對不上 */; o.bytes = b; if (inside() && scene.parts.includes(q)) show() }, () => {}) }
   // 跟畫好的一樣（拉總價、點了一個社區）就不重畫
   const key = JSON.stringify([v, w, h, ratio(), dark.matches, shown, set.map((k) => [on()[k], !FAR.has(k) && p.parts.map((q) => reach(q, k).filter(([, o]) => o.bytes).length)]), risk(), p.parts.map((q) => !!q.hazard?.at), state.block.land]); if (!turn && s.key === key) return
   fits(s.c, w, h); streets(s.ink, p, v, w, h, ratio(), { shown, set, risk: risk() }); s.v = { ...v }; s.p = p; s.key = key
@@ -76,7 +79,7 @@ let marks = [], picked = null, covered = new Set()
 const stale = () => { const p = picked; return !p || p.near !== near() || (performance.now() - p.t > 100 && (view.k > p.k * 1.12 || view.k < p.k / 1.25 || Math.hypot(view.x - p.x, view.y - p.y) / view.k > 80)) }
 function choose(low) {
   const { w, h } = field, now = performance.now(), p = inside() && scene, same = still.matches || (picked && picked.p === p && picked.k === view.k && picked.x === view.x && picked.y === view.y); covered = new Set(); let list
-  if (p) { const o = pins(ink, p, view, w, h, { shown: shownLayers(), sel: state.sel, hits: glow, risk: risk(), taken: phone() ? [[52, 34, 54, 30], [w / 2, low + 20, w / 2, 32]] : [[w - 34, h - 78, 30, 74]] }); list = o.list; $('.legend').classList.toggle('many', o.many) } else list = points(low)
+  if (p) { const o = pins(ink, p, view, w, h, { shown: shownLayers(), sel: state.sel, hits: glow, risk: risk(), whole: !!city, taken: [...city ? towns.map((t) => [(t.x[0] - view.x) / view.k, (t.x[1] - view.y) / view.k, t.t.length * 6.5 + 2, 8]) : [] /* 路名、站名讓開區名 */, ...phone() ? [[52, 34, 54, 30], [w / 2, low + 20, w / 2, 32]] : [[w - 34, h - 78, 30, 74]]] }); list = o.list; $('.legend').classList.toggle('many', o.many); if (city) for (const t of towns) { const [x, y] = [(t.x[0] - view.x) / view.k, (t.x[1] - view.y) / view.k]; if (bunches.some((b) => Math.hypot(Math.max(0, Math.abs((b.x - view.x) / view.k - x) - 20), Math.max(0, Math.abs((b.z - view.y) / view.k - y) - 8)) < b.r + 1)) covered.add(t) } } else list = points(low)
   const old = new Map(marks.filter((m) => !m.gone).map((m) => [m.key, m])); for (const m of list) { m.born = old.get(m.key)?.born ?? (same ? 0 : now); old.delete(m.key) }
   marks = [...marks.filter((m) => m.gone), ...same ? [] : [...old.values()].map((m) => { m.gone = now; return m }), ...list]; picked = { ...view, p, near: near(), t: now }
 }
@@ -94,7 +97,7 @@ function plan(kind) {
   const size = kind === 'far' ? 12 : 13, wide = (s) => [...s].reduce((n, c) => n + (c > '\u2000' ? 1 : .58), 0) * size / 2, low = size * .7, two = size * 1.15, says = kind === 'in' && roomy && beside()
   const zones = (f, cls) => [...groups].sort((a, b) => (b.n ?? 0) - (a.n ?? 0)).map((o) => { const { s, x, n } = o, t = seeing() || !n ? null : deals() ? `${big(n)}筆` : phone() ? int(n) : null, w = Math.max(wide(s), wide(t ?? '')) * f; return { o, s, x, n: t, w, u: w, h: (t ? two : low) * f, cls: `${cls}${n === 0 && !seeing() ? ' zero' : ''}` } })
   const list = kind === 'far' ? zones(1, '') : kind === 'mid' ? [...zones(1.15, 'zone'), ...[...towns].sort((a, b) => b.hit - a.hit || b.n - a.n).map((t) => ({ o: t, s: t.t, x: t.x, w: wide(t.t), h: low, cls: t.hit && !t.tone ? 'hit' : 'dim' }))]
-    : kind === 'in' ? towns.map((t, i) => { const n = says?.[i], w = wide(t.t); return { o: t, s: t.t, x: t.x, n, w, h: low, cls: '', off: t === place.town, u: Math.max(w, wide(n ?? '')), most: n ? Infinity : 0 } })
+    : kind === 'in' ? towns.map((t, i) => { const n = t.c === city?.c ? null : says?.[i], w = wide(t.t); return { o: t, s: t.t, x: t.x, n, w, h: low, cls: '', off: !city && t === place.town, u: Math.max(w, wide(n ?? '')), most: n ? Infinity : 0 } })
       : [...towns].sort((a, b) => b.hit - a.hit || b.n - a.n).map((t) => { const n = seeing() ? null : tells(t), w = wide(t.t), u = n ? wide(n) : 0; return { o: t, s: t.t, x: t.x, n, w, h: low, cls: t.hit && !t.tone ? 'hit' : '', u: Math.max(w, u), most: n ? Math.min(t.bb.width * .47 / u, t.bb.height / size / 2.5) : 0 } })
   // 比例比 clash 大，兩塊字就疊到；u 是連底下那一行一起算的寬
   const clash = (a, b, w, h) => Math.max(Math.abs(a.x[0] - b.x[0]) / w, Math.abs(a.x[1] - b.x[1]) / h)
@@ -131,7 +134,7 @@ function beside() {
 let visitors = null, missed = false, asking = false, come = new URLSearchParams(location.search).get('from') // come：從名單那一頁點過來的，是在看哪一種旅客
 if (come !== null) { state.block.seen = true; if (phone()) state.tile = 'seen' }
 const seeing = () => !!visitors && !inside() && inns() && state.block.seen
-const joinSeen = () => { relook(); place.lands = visitors.lands; if (!state.block.seen || !place.poi.seen) return; state.on.blocks.seen ??= loose(WAYS.blocks.conds.seen); if (come !== null && phone()) { state.tile = 'seen'; state.block.group = 'near' } }
+const joinSeen = () => { relook(); if (!state.block.seen || !zone().poi.seen) return; state.on.blocks.seen ??= loose(WAYS.blocks.conds.seen); if (come !== null && phone()) { state.tile = 'seen'; state.block.group = 'near' } }
 function wantSeen() {
   if (visitors || asking || missed) return // 沒讀到的要再按一次才再讀
   asking = true; get('/visitors.json').then((v) => { visitors = v; if (come !== null) state.block.land = v.lands.findIndex(([n]) => n === come) + 1; if (inside()) joinSeen(); if (inside() || !direct) come = null }, () => { missed = true }).then(() => { asking = false; redo() })
@@ -185,8 +188,8 @@ function home(now) { if (!land.clientHeight) return; const to = frame(full()); i
 // 沒有給位置（按鈕）就以畫面中間為準；給了的（滾輪、兩指），放大後就看那裡是哪一區
 function zoom(f, cx, cy) {
   isHome = false; cancelAnimationFrame(flight); flight = 0; eye = cx === undefined ? null : [cx, cy]; const [x, y] = eye ?? [land.clientWidth / 2, land.clientHeight / 2]
-  const k = Math.min(inside() && isle(place.town) ? frame(place.box).k * 1.3 : Math.max(9, base), Math.max(inside() ? .012 : .02, view.k / f)); view = { k, x: view.x + x * (view.k - k), y: view.y + y * (view.k - k) }
-  if (inside() && f < 1 && live() && !isle(place.town) && k > fit(place.town) * 1.75) return leavePlace(true, true)
+  const k = Math.min(inside() && isle(place.town) ? frame(extent()).k * 1.3 : Math.max(9, base), Math.max(inside() ? .012 : .02, view.k / f)); view = { k, x: view.x + x * (view.k - k), y: view.y + y * (view.k - k) }
+  if (inside() && f < 1 && live() && !isle(place.town) && k > fit(city ?? place.town) * 1.75) return leavePlace(true, true)
   redraw(); if (f > 1) { soon(); approach() }
 }
 // 滾輪、按鈕一下是一大步，分成好幾格走完；還沒走完又來一下，就接著往前
@@ -208,21 +211,21 @@ function unpack(d, t) {
   if (inns()) { const l = dots[d.i], [f, x, y, u, v] = islands(t), p = d.poi.inn = []; for (let i = 0; i < l.length; i += 2) p.push(['登記的民宿', (l[i] - u) / f + x, (l[i + 1] - v) / f + y]); if (!p.length) delete d.poi.inn }
   return Object.assign(prepare(d), { town: t })
 }
-const compose = (l) => { sides = l; scene = join([place, ...l]) }, relook = () => { for (const p of [place, ...sides]) look(p, visitors); compose(sides) }
+const compose = (l) => { sides = l; scene = join([place, ...l]) }, relook = () => { for (const p of [place, ...sides]) { look(p, visitors); p.lands = visitors.lands } compose(sides) }
 const judge = (p) => { const keys = Object.keys(on()).filter(used), barred = reg() && !p.town.b[0]; for (const g of p.list) { match(g, keys); if (barred) g.hit = false } return p.list.filter((g) => g.hit) }
-const most = (l) => l.sort((a, b) => b.now.length - a.now.length), light = () => { glow = sides.length ? most([...hits, ...sides.flatMap(judge)]) : hits }
+const most = (l) => l.sort((a, b) => b.now.length - a.now.length), light = () => { glow = city ? most([place, ...sides].flatMap(judge)) : sides.length ? most([...hits, ...sides.flatMap(judge)]) : hits }
 function flank() {
   const key = [place.i, view.k, view.x, view.y].join(); if (key === looked) return; looked = key
-  const [w, h] = open(), n = new Map, t1 = place.town
-  if (!place.list.length || isle(t1) || roomy || (phone() && !street())) { if (sides.length) { compose([]); light() } return }
-  const l = towns.filter((t) => t !== t1 && t.s[1] && !isle(t) && t.bb.x < view.x + w * view.k && t.bb.y < view.y + h * view.k && t.bb.x + t.bb.width > view.x && t.bb.y + t.bb.height > view.y)
+  const [w, h] = open(), n = new Map, t1 = place.town, mine = city ? city.parts.filter((p) => p !== place) : [] // 下載了整個城市的，同一個城市的都在，這裡只找別的城市的
+  if (!place.list.length || isle(t1) || roomy || ((phone() || city) && !street())) { if (sides.length > mine.length) { compose(mine); light() } return }
+  const l = towns.filter((t) => t !== t1 && t.c !== city?.c && t.s[1] && !isle(t) && t.bb.x < view.x + w * view.k && t.bb.y < view.y + h * view.k && t.bb.x + t.bb.width > view.x && t.bb.y + t.bb.height > view.y)
   for (let i = .5; i < 8; i++) for (let j = .5; j < 8; j++) { const t = l.find((t) => under(w * i / 8, h * j / 8, t)); if (t) n.set(t, (n.get(t) ?? 0) + 1) }
   const want = [...n.keys()].sort((a, b) => n.get(b) - n.get(a)).slice(0, phone() ? 2 : 4); if (want.every((t) => sides.some((p) => p.town === t))) return // 滑出畫面的先留著，不用重畫
   for (const t of want) if (!packs.has(t)) packs.set(t, file(t).then((d) => unpack(d, t)))
   Promise.allSettled(want.map((t) => packs.get(t))).then((l) => {
     l.forEach((r, i) => { if (!r.value) packs.delete(want[i]) }) // 讀不到的照舊壓淡，下次移動再試
     if (looked !== key || !inside()) return; for (const t of packs.keys()) if (!want.includes(t)) packs.delete(t)
-    compose(l.map((r) => r.value).filter(Boolean)); if (visitors && inns()) relook(); light(); for (const p of sides) member?.mark(p); openRisk(); show()
+    compose([...mine, ...l.map((r) => r.value).filter(Boolean)]); if (visitors && inns()) relook(); light(); for (const p of sides) member?.mark(p); openRisk(); show()
   })
 }
 
@@ -234,7 +237,7 @@ const under = (x, y, t) => pen.isPointInPath(t.shape ??= new Path2D(t.d), view.x
 const open = () => [land.clientWidth, land.clientHeight - cover()] // 沒有被底下那張蓋住的
 const fit = (t) => Math.max(t.bb.width / (Math.max(320, land.clientWidth) - 24), t.bb.height / (land.clientHeight - cover() - 76)) // 那一區剛好放得進去的比例
 const facing = () => { const [w, h] = open(), [x, y] = eye ?? [w / 2, h / 2], a = view.x + x * view.k, b = view.y + y * view.k; return towns.find((t) => a >= t.bb.x && b >= t.bb.y && a <= t.bb.x + t.bb.width && b <= t.bb.y + t.bb.height && !isle(t) && under(x, y, t)) }
-const soon = () => { clearTimeout(resting); resting = setTimeout(level, 160) }, gate = (t) => Math.min(.35, fit(t) * 1.6), file = (t) => get(`/blocks/${t.s[0].replace('/', '-')}.json`)
+const soon = () => { clearTimeout(resting); resting = setTimeout(level, 160) }, gate = (t) => Math.min(.35, fit(t) * 1.6)
 // 還在放大就先把對著的那一區讀好，夠近了馬上換，不等手停下來
 let ready = null
 const live = () => where === 'map' || (where === 'list' && !tall) // 地圖看得到、摸得到
@@ -243,7 +246,7 @@ function approach() {
   if (view.k < gate(t)) level(); else if (view.k < gate(t) * 2 && ready?.t !== t) { ready = { t, got: file(t) }; ready.got.catch(() => {}) }
 }
 function level() {
-  const t = live() && facing(); if (!t) return
+  const t = live() && facing(); if (!t) return; if (city?.c === t.c) return follow(t)
   const has = mapped(t) && !t.lost
   if (!inside()) { if (has && view.k < gate(t)) enterPlace(t, false, true); return }
   // 還看得到選起來的那個社區，或原來那一區還佔著三成，就先不換
@@ -252,18 +255,79 @@ function level() {
   if (!eye && [.1, .3, .5, .7, .9].flatMap((a) => [.1, .3, .5, .7, .9].map((b) => under(w * a, h * b, place.town))).filter(Boolean).length > 8) return
   if (has && view.k < fit(t) * 2.2) enterPlace(t, false, true); else leavePlace(true, true)
 }
+// 整個城市都在圖上：滑到別區只換網址，畫面和清單都不用重來
+function follow(t) {
+  const p = t !== place.town && sides.find((p) => p.town === t); if (!p) return
+  sides = [place, ...sides.filter((q) => q !== p)]; place = p; state.block.at = t.s[0]; WAYS.blocks.at(t); document.title = W().title; history.replaceState(history.state, '', W().path)
+}
+
+/* 下載整個城市：一區一個檔存進瀏覽器的 Cache，有存就用、沒有就跟網站拿。沒下載完的再按一次，接著下載還沒有的；有新的一期要按了才換，換好之前舊的照用 */
+const SHELF = 'estate-cities', shelf = (async () => caches.open(SHELF))().catch(() => null) // 不給存的瀏覽器就沒有這個按鈕
+let storable = false, kept = null // kept：讀過的那個城市，退回選區再進來不用重讀
+const have = new Map, loads = new Map // 照網址裡的縣市（taipei）記。have：下載好的是哪一版；loads：正在下載、或沒下載完的 { kb, stop, why }
+const area = (t) => t.s[0].split('/')[0], code = (c) => area(towns.find((t) => t.c === c)), filed = (t) => `/blocks/${t.s[0].replace('/', '-')}.json`, mates = (c) => towns.filter((t) => t.c === c && mapped(t)), mb = (kb) => (kb / 1000).toFixed(1), heft = (c) => mates(c).reduce((n, t) => n + t.s[4], 0)
+const stocked = shelf.then(async (box) => { for (const { url } of await box?.keys() ?? []) { const { pathname: p, search } = new URL(url); if (p.startsWith('/city/')) have.set(p.slice(6), search.slice(1)) } storable = !!box }).catch(() => {})
+const file = async (t) => { const v = have.get(area(t)), r = v && await (await shelf).match(`${filed(t)}?${v}`); return r ? r.json() : get(filed(t)) }
+async function whole(c, had = []) {
+  const v = have.get(code(c)), day = inns(); if (kept?.c === c && kept.v === v && kept.day === day) return kept
+  const parts = []; for (const t of mates(c)) parts.push(had.find((p) => p.town === t) ?? unpack(await file(t), t))
+  const [a, b, x, y] = [0, 1, 2, 3].map((i) => Math[i < 2 ? 'min' : 'max'](...parts.filter((p) => p.list.length).map((p) => p.box[i]))) // 沒有社區的離島不算，不然本島只剩一點點
+  return kept = { c, v, day, parts, box: [a, b, x, y], bb: { width: x - a, height: y - b } }
+}
+// 收拾：過期的、欄位跟現在不一樣的，和 gone 那個縣市的，都丟掉
+async function sweep(gone) {
+  const now = new Map(county.filter((c) => c.v).map((c) => [code(c.c), c.v])), form = (v) => v?.split('.')[0]; for (const [a, v] of have) if (form(v) !== form(now.get(a))) have.delete(a)
+  const whose = new Map(towns.flatMap((t) => [[filed(t), area(t)], [`/city/${area(t)}`, area(t)]])), box = await shelf
+  for (const r of await box?.keys() ?? []) { const { pathname: p, search } = new URL(r.url), a = whose.get(p), v = search.slice(1); if (a === gone || (v !== have.get(a) && (v !== now.get(a) || p.startsWith('/city/')))) await box.delete(r) }
+}
+async function take(c) {
+  const a = code(c), { v } = county.find((x) => x.c === c), old = have.get(a), box = await shelf, left = mates(c), was = view, stop = new AbortController, job = { kb: 0, stop }; loads.set(a, job); offer(); focus('.fetch .x')
+  try {
+    await Promise.all(Array.from({ length: 4 }, async () => { for (let t; !stop.signal.aborted && (t = left.shift());) { const key = `${filed(t)}?${v}`; if (!await box.match(key)) await box.put(key, await load(filed(t), { signal: stop.signal, cache: 'no-cache' })); job.kb += t.s[4]; offer() } }))
+    if (stop.signal.aborted) throw null
+    await box.put(`/city/${a}?${v}`, new Response('')); have.set(a, v); loads.delete(a); sweep().catch(() => {})
+  } catch (e) { // 自己按停的不用說
+    if (loads.get(a) !== job) return; stop.abort(); job.stop = null; job.why = !e || e.name === 'AbortError' ? '' : e.name === 'QuotaExceededError' ? '這台裝置的空間不夠' : '沒有下載完'
+    const held = $('.fetch').contains(document.activeElement); offer(); if (held) focus('.fetch .take'); if (job.why) $('[role=status]').textContent = `${c}${job.why}，可以再按一次接著下載`; return
+  }
+  $('[role=status]').textContent = `${c}下載好了`; const held = $('.fetch').contains(document.activeElement); shelved(); await adopt(c, old, was); offer(); if (held && $('.fetch').hidden) focus(phone() ? '.go' : '.head h2')
+}
+// 下載好的時候還在那個城市：換成整個城市；沒有動過地圖的，拉遠到看得到全部
+async function adopt(c, old, was) {
+  if (!inside() || place.town.c !== c) return
+  const w = await whole(c, old ? [] : [place, ...sides]).catch(() => null); await new Promise((r) => setTimeout(r)) // 讓畫面喘一口氣再換
+  if (!w || !inside() || place.town.c !== c) return
+  if (old) state.sel = ''; city = w; place = w.parts.find((p) => p.town === place.town); compose(w.parts.filter((p) => p !== place)); if (visitors && inns()) relook(); w.parts.forEach((p) => member?.mark(p))
+  const wide = !state.sel && (isHome || view === was); looked = ''; plans = {}; held = wide; change('blocks', true); held = false; if (wide) { afar = true; home() }
+}
+async function drop(c) {
+  const a = code(c); loads.get(a)?.stop?.abort(); loads.delete(a); have.delete(a); if (kept?.c === c) kept = null; shelved(); focus('.panel h2'); await sweep(a).catch(() => {})
+  if (city?.c !== c) return offer(); city = null; afar = false; looked = ''; plans = {}; compose([]); if (!sel()) state.sel = ''; change('blocks', true)
+}
+// 清單最上面那一條：下載好就不見了，有新的一期才再出現
+function offer() {
+  const e = $('.fetch'), c = storable && inside() && county.find((x) => x.c === place.town.c), a = c && code(c.c), job = loads.get(a), on = !!job?.stop, all = c && heft(c.c); e.hidden = !c?.v || (have.get(a) === c.v && !job); if (e.hidden) return
+  e.style.setProperty('--p', `${job ? job.kb / all * 100 : 0}%`); $('.take', e).disabled = on; $('.x', e).hidden = !on
+  $('span', e).textContent = on ? `正在下載${c.c}` : job ? job.why ? `${job.why}，再按一次` : `繼續下載${c.c}` : have.has(a) ? `${c.c}有新資料，更新` : `下載整個${c.c}`; $('small', e).textContent = job ? `${mb(job.kb)}／${mb(all)} MB` : `${mb(all)} MB`
+}
+$('.fetch .take').onclick = () => take(place.town.c); $('.fetch .x').onclick = () => loads.get(area(place.town))?.stop?.abort()
+// 說明那一頁最上面：下載了哪些、占多少、刪除
+function shelved() {
+  const l = [...have.keys()].map((a) => towns.find((t) => area(t) === a).c); $('.kept').hidden = !l.length
+  $('.kept ul').replaceChildren(...l.map((c) => { const e = document.createElement('li'), b = document.createElement('button'); e.innerHTML = `<b>${c}</b><span>${mb(heft(c))} MB</span>`; Object.assign(b, { type: 'button', textContent: '刪除', onclick: () => drop(c) }); b.setAttribute('aria-label', `刪除${c}`); e.append(b); return e }))
+}
 let wasWide = 0
 new ResizeObserver(() => {
   if (!phone() && wasWide !== land.clientWidth) tune(); wasWide = land.clientWidth // 一排條件放得下幾個
   if (!towns.length || tall) return; if (!isHome) return show(); const soft = performance.now() - slid < 300; if (soft) show(true); home(!soft)
 }).observe(land)
-$('.zoom').onclick = (e) => { const z = e.target.dataset.z; if (z === '0') home(); else if (z) glide(+z) }
+$('.zoom').onclick = (e) => { const z = e.target.dataset.z; if (z === '0') { afar = !!city; home() } else if (z) glide(+z) }
 $('.all').onclick = () => home()
 land.addEventListener('wheel', (e) => { e.preventDefault(); if (towns.length) glide(Math.exp(-Math.max(-200, Math.min(200, e.deltaY * (e.deltaMode ? 33 : 1) * (e.ctrlKey ? 6 : 1))) * .0018), e.offsetX, e.offsetY) }, { passive: false })
 const fingers = new Map(); let moved = 0, tapped = null
 // 滑動：中心不離開台灣，才不會滑到一片海
 function drag(dx, dy) {
-  const [x1, y1, x2, y2] = inside() && isle(place.town) ? place.box : TAIWAN, w = land.clientWidth * view.k / 2, h = (land.clientHeight - cover()) * view.k / 2, stay = (v, half, a, b) => Math.min(b, Math.max(a, v + half)) - half
+  const [x1, y1, x2, y2] = inside() && isle(place.town) ? extent() : TAIWAN, w = land.clientWidth * view.k / 2, h = (land.clientHeight - cover()) * view.k / 2, stay = (v, half, a, b) => Math.min(b, Math.max(a, v + half)) - half
   isHome = false; eye = null; aim = null; cancelAnimationFrame(flight); flight = 0; view = { k: view.k, x: stay(view.x - dx * view.k, w, x1, x2), y: stay(view.y - dy * view.k, h, y1, y2) }
 }
 land.onpointerdown = (e) => { fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 1) moved = 0 }
@@ -286,10 +350,11 @@ land.onclick = (e) => {
   if (moved >= 6 || !towns.length) return
   const two = tapped && e.timeStamp - tapped.t < 350 && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 30 && tapped, tap = tapped = two ? null : { t: e.timeStamp, x: e.clientX, y: e.clientY }; if (two) return two.more?.()
   if (inside()) { const m = land.getBoundingClientRect(), b = bunches.find((b) => Math.hypot((b.x - view.x) / view.k - e.clientX + m.x, (b.z - view.y) / view.k - e.clientY + m.y) < b.r + 4); if (b) { isHome = false; return fly(frame(b.box, 40, .03, view.k / 2)) }
-    const far = (g) => Math.hypot((g.x - view.x) / view.k - e.clientX + m.x, (g.z - view.y) / view.k - e.clientY + m.y) + (g.hit ? 0 : 12), l = scene.list.filter((g) => !g.off || g.saved), g = l.reduce((a, b) => a && far(a) <= far(b) ? a : b, null); state.within = ''; const x = view.x + (e.clientX - m.x) * view.k, y = view.y + (e.clientY - m.y) * view.k, other = isle(place.town) ? [] : towns.filter((t) => t !== place.town && !isle(t)), named = (t) => boards.at(-1).on.has(t) && Math.abs((t.x[0] - view.x) / view.k - e.clientX + m.x) < 26 && Math.abs((t.x[1] - view.y) / view.k - e.clientY + m.y) < 16, name = other.find(named), t = name ?? other.find((t) => under(e.clientX - m.x, e.clientY - m.y, t)), on = g && far(g) < 16, next = on ? g.of.town : t
-    // 點到隔壁區，或它的名字（頭城有龜山島，名字落在海上）。已經亮著的隔壁，點到社區、或放大了在看街道，就在原地換成那一區
-    if (next && next !== place.town) { if (!sides.some((p) => p.town === next) || !(on || (street() && !name))) return beyond(next); enterPlace(next, false, true) }
-    tap.more = () => { isHome = false; fly(frame([x, y, x, y], 0, Math.max(.012, view.k / 2))) }; return pick(g && far(g) < 28 && g.of === place ? g : null) }
+    const far = (g) => Math.hypot((g.x - view.x) / view.k - e.clientX + m.x, (g.z - view.y) / view.k - e.clientY + m.y) + (g.hit ? 0 : 12), l = scene.list.filter((g) => !g.off || g.saved), g = l.reduce((a, b) => a && far(a) <= far(b) ? a : b, null); state.within = ''; const x = view.x + (e.clientX - m.x) * view.k, y = view.y + (e.clientY - m.y) * view.k, other = isle(place.town) ? [] : towns.filter((t) => (city || t !== place.town) && !isle(t)), named = (t) => boards.at(-1).on.has(t) && Math.abs((t.x[0] - view.x) / view.k - e.clientX + m.x) < 26 && Math.abs((t.x[1] - view.y) / view.k - e.clientY + m.y) < 16, name = other.find(named), t = name ?? other.find((t) => under(e.clientX - m.x, e.clientY - m.y, t)), on = g && far(g) < 16 && !(name && view.k > .16), next = on ? g.of.town : t
+    if (city && name === place.town && !on) { const { x, y, width, height } = name.bb; isHome = false; return fly(frame([x, y, x + width, y + height], 24)) }
+    // 拉遠了每個點都擠在一起，點到區名算區名。點到隔壁區，或它的名字（頭城有龜山島，名字落在海上）。已經亮著的隔壁，點到社區、或放大了在看街道，就在原地換成那一區
+    if (next && next !== place.town && !(city && next.c === city.c && (on || !name))) { if (!sides.some((p) => p.town === next) || !(on || (street() && !name))) return beyond(next); enterPlace(next, false, true) }
+    tap.more = () => { isHome = false; fly(frame([x, y, x, y], 0, Math.max(.012, view.k / 2))) }; return pick(g && far(g) < 28 && (city || g.of === place) ? g : null) }
   if (phone() && !near()) { const g = countyAt(e); if (g) { isHome = false; fly(frame(g.b, 20, .7)) } return }
   const t = e.target.t; if (t) tap.more = () => deep(t); state.within = t?.c ?? ''; pick(t ?? null)
 }
@@ -301,10 +366,10 @@ function countyAt(e) {
 dark.addEventListener('change', () => show())
 
 /* ---------- 條件與結果 ---------- */
-const used = (k) => k in on() && on()[k] !== loose(W().conds[k]) && !(inside() && (moot(k) || (W().conds[k].layer && !inPlace(place, k)))), says = (k) => used(k) ? W().conds[k].text(on()[k]) : '不限'
+const used = (k) => k in on() && on()[k] !== loose(W().conds[k]) && !(inside() && (moot(k) || (W().conds[k].layer && !inPlace(zone(), k)))), says = (k) => used(k) ? W().conds[k].text(on()[k]) : '不限'
 const passes = (k, v) => W().conds[k].max ? v <= on()[k] : v >= on()[k]
 // 清單列三個數字、手機選到的地方列四個：正在篩的先，不夠再補
-const cols = (n = 3) => { if (inside()) { const near = layers().find(used); return n === 3 ? ['unit', 'total', near ?? 'age'] : ['total', 'unit', 'age', near ?? (place.spots ? 'spot' : 'size')] } const skip = (k) => !(deals() && DEAL.includes(k)), a = Object.keys(on()).filter(skip); return [...new Set([...deals() ? ['cnt'] : [], ...a.filter(used), ...a, ...Object.keys(W().conds).filter(skip)])].slice(0, n) }
+const cols = (n = 3) => { if (inside()) { const near = layers().find(used); return n === 3 ? ['unit', 'total', near ?? 'age'] : ['total', 'unit', 'age', near ?? (zone().spots ? 'spot' : 'size')] } const skip = (k) => !(deals() && DEAL.includes(k)), a = Object.keys(on()).filter(skip); return [...new Set([...deals() ? ['cnt'] : [], ...a.filter(used), ...a, ...Object.keys(W().conds).filter(skip)])].slice(0, n) }
 const redo = () => { tune(); update(); card() }
 let speak
 function update() {
@@ -372,29 +437,45 @@ const free = () => !Object.keys(on()).some(used) && !picky() && !reg()
 // 房子的條件，選區和走進一區是同一套；自己買的三頁也共用
 function share() { const a = state.way, l = from() === 'home' ? ['home', 'blocks'] : from().startsWith('buy') ? ['buy-any', 'buy-day', 'buy-month', 'blocks'] : []; for (const b of l) if (b !== a) for (const k of DEAL) if (k in state.on[a]) state.on[b][k] = state.on[a][k]; else delete state.on[b][k] }
 function updateBlocks() {
-  plans = {}; share(); const barred = reg() && !place.town.b[0]; hits = most(judge(place)); light(); const sum = hits.reduce((n, g) => n + g.now.length, 0)
-  clearTimeout(speak); speak = setTimeout(() => { $('[role=status]').textContent = `${place.town.t}，${hits.length} 個社區${free() ? '' : '符合'}，${int(sum)} 筆成交` }, 400)
-  usual = null; rows = arrange(hits); tell(!free(), sum); $('.note').textContent = !place.list.length ? '成交太少，或沒有門牌位置' : barred ? `${place.town.t}還沒有登記的民宿` : ''
-  $('.legend').innerHTML = `${!place.list.length ? '' : phone() ? '<li class="unit">數字是每坪（萬元）</li>' : `<li><i></i>${free() ? '' : '符合的'}社區<span class="unit">，數字是每坪（萬元）</span></li>`}${credit(true)}`; legend()
-  if (!phone() || where === 'list') table()
+  plans = {}; share(); if (!city) hits = most(judge(place)); light(); if (city) sift()
+  $('.legend').innerHTML = `${!zone().list.length ? '' : phone() ? '<li class="unit">數字是每坪（萬元）</li>' : `<li><i></i>${free() ? '' : '符合的'}社區<span class="unit">，數字是每坪（萬元）</span></li>`}${credit(true)}`; count()
   member?.changed(); show()
+}
+// 份數和清單
+function count() {
+  const sum = hits.reduce((n, g) => n + g.now.length, 0), bare = !zone().list.length
+  clearTimeout(speak); speak = setTimeout(() => { $('[role=status]').textContent = `${whereAt()}，${hits.length} 個社區${free() ? '' : '符合'}，${int(sum)} 筆成交` }, 400)
+  usual = null; rows = arrange(hits); tell(!free(), sum); $('.note').textContent = bare ? '成交太少，或沒有門牌位置' : reg() && !city && !place.town.b[0] ? `${place.town.t}還沒有登記的民宿` : ''; legend()
+  if (!phone() || where === 'list') table()
+}
+// 下載了整個城市的，只算畫面上看得到的，看得到全部就是整個城市。選著一個社區的時候先不換，上一個、下一個才翻得下去；手機打開清單、條件會蓋住地圖，照沒打開的時候算
+let lens = null, glass = null, sifted = []
+const whereAt = () => !city ? place.town.t : lens.all ? city.c : '畫面上'
+function sift() {
+  if (!lens || lens.c !== city.c || !state.sel) {
+    if (!glass || !phone() || (where === 'map' && !state.tile) || glass[0] !== land.clientWidth) glass = open()
+    const [a, b, x, y] = city.box, k = view.k, [w, h] = glass, m = 12 * k // 一打開就有選起來的（重新整理、剛下載完）：從整個城市算，它才排得進去
+    lens = { c: city.c, x: view.x, y: view.y, r: view.x + w * k, b: view.y + h * k, all: !!state.sel || view.x < a + m && view.y < b + m && view.x + w * k > x - m && view.y + h * k > y - m }
+  }
+  const key = JSON.stringify(lens); if (sifted[0] === glow && sifted[1] === key) return false
+  sifted = [glow, key]; hits = lens.all ? glow.filter((g) => g.of.town.c === city.c) : glow.filter((g) => g.x > lens.x && g.x < lens.r && g.z > lens.y && g.z < lens.b); return true
 }
 // 災害範圍的檔打開才讀，讀不到就再按一次
 function openRisk() {
-  const k = risk(); if (k) for (const p of scene.parts) if (!p.hazard && p.risk.includes(k)) loadRisk(p)
+  const k = risk(); if (k) for (const p of scene.parts) if (!p.hazard && p.risk.includes(k) && (!city || inSight(p))) loadRisk(p)
 }
 function loadRisk(p) {
-  p.hazard = {}; get(`/risk/${p.town.s[0].replace('/', '-')}.json`).then((h) => { p.hazard = prepareRisk(h); if (!inside() || !scene.parts.includes(p)) return; if (place === p) legend(); show() }, () => { p.hazard = null; if (place !== p) return; if (!phone()) { state.block.risk = ''; tune() } for (const e of all('.key')) e.textContent = '沒有載入，請再按一次' })
+  p.hazard = {}; get(`/risk/${p.town.s[0].replace('/', '-')}.json`).then((h) => { p.hazard = prepareRisk(h); if (!inside() || !scene.parts.includes(p)) return; if (city || place === p) legend(); show() }, () => { p.hazard = null; if (place !== p) return; if (!phone()) { state.block.risk = ''; tune() } for (const e of all('.key')) e.textContent = '沒有載入，請再按一次' })
 }
 // 打開車位價格、災害範圍時，圖例寫顏色的意思；災害範圍的，手機寫在底下那張
 function legend() {
   if (!inside()) return
-  const k = risk(), n = k && k !== 'sink' && k !== 'wet' && place.list.length ? `${int(hits.filter((g) => inRisk(g, k)).length)} 個社區` : ''; $('.legend .key')?.remove()
-  if (phone()) { if (k && $('.edit .key')) { $('.edit .key').innerHTML = riskKey(k, place); $('.say b').textContent = n ? `${n}在範圍裡` : k === 'sink' ? '一年幾公分' : k === 'wet' ? `${place.wet} 處` : '' } }
-  else if (k) { const e = document.createElement('li'); e.className = 'key'; e.innerHTML = `${riskKey(k, place)}${n && `<br>${n}在範圍裡`}`; $('.legend').prepend(e) }
+  const k = risk(), all = city && scene.parts.flatMap((p) => p.hazard?.fault ?? []), z = city ? { hazard: { fault: all.length ? [...new Map(all)] : null, year: scene.parts.find((p) => p.hazard?.year)?.hazard.year } } : place, n = k && k !== 'sink' && k !== 'wet' && zone().list.length ? `${int(hits.filter((g) => inRisk(g, k)).length)} 個社區` : ''; $('.legend .key')?.remove()
+  if (phone()) { if (k && $('.edit .key')) { $('.edit .key').innerHTML = riskKey(k, z); $('.say b').textContent = n ? `${n}在範圍裡` : k === 'sink' ? '一年幾公分' : k === 'wet' ? `${zone().wet} 處` : '' } }
+  else if (k) { const e = document.createElement('li'); e.className = 'key'; e.innerHTML = `${riskKey(k, z)}${n && `<br>${n}在範圍裡`}`; $('.legend').prepend(e) }
   openRisk(); parking(); legendSeen()
 }
-function parking() { const l = $('.legend'), on = inside() && shownLayers().includes('spot'); $('.scale', l)?.remove(); l.classList.toggle('scaled', on); if (on) { const e = document.createElement('li'); e.className = 'scale'; e.innerHTML = `車位幾萬${shades(place).map(([, a, b, t]) => `<i style="--a:${a};--b:${b}"></i>${t}`).join('')}`; l.prepend(e) } }
+function parking() { const l = $('.legend'), on = inside() && shownLayers().includes('spot'); $('.scale', l)?.remove(); l.classList.toggle('scaled', on); if (on) { const e = document.createElement('li'); e.className = 'scale'; e.innerHTML = `車位幾萬${shades(zone()).map(([, a, b, t]) => `<i style="--a:${a};--b:${b}"></i>${t}`).join('')}`; l.prepend(e) } }
 // 清單照哪一欄排：平常照正在比的那一個（usual），點欄名就照那一欄，再點反過來，第三下回到平常的
 let by = null, usual = null, rows = [] // rows：排好的，上一個、下一個也照這個；hits 的順序還是給地圖用（先掛哪些牌子）
 const sorted = () => by?.at === state.way + from() && cols().includes(by.k) ? by : null
@@ -404,15 +485,16 @@ function arrange(list) {
   return list.sort((a, b) => v(a) === v(b) ? 0 : (v(a) < v(b)) === s.up ? -1 : 1) // 沒有數字的都在最後面
 }
 function table() {
+  offer()
   const c = W().conds, l = cols(), s = sorted() ?? usual
-  $('.head h2').innerHTML = inside() && !place.list.length ? '只看得到週邊' : `<b>${int(hits.length)}</b> ${inside() ? '個社區' : '區'}${free() ? '' : '符合'}`; $('.note').hidden = !$('.note').textContent
+  $('.head h2').innerHTML = inside() && !zone().list.length ? '只看得到週邊' : `<b>${int(hits.length)}</b> ${inside() ? '個社區' : '區'}${free() ? '' : '符合'}`; $('.note').hidden = !$('.note').textContent
   $('.hits thead').innerHTML = hits.length ? `<tr><th scope="col">${inside() ? '社區' : '鄉鎮市區'}</th>${l.map((k) => `<th scope="col"${s?.k === k ? ` aria-sort="${s.up ? 'ascending' : 'descending'}"` : ''}><button type="button" data-k="${k}">${c[k].col()}</button></th>`).join('')}</tr>` : ''
   for (const b of all('.hits thead button')) b.onclick = () => {
     const { k } = b.dataset, first = !!c[k].max; by = s?.k !== k ? { at: state.way + from(), k, up: first } : s === usual || s.up === first ? { at: state.way + from(), k, up: !s.up } : null
     update(); focus(`.hits [data-k="${k}"]`)
   }
   $('.hits tbody').replaceChildren(...rows.slice(0, 60).map((t) => {
-    const r = document.createElement('tr'); r.innerHTML = `<th scope="row"><button type="button">${t.key ? title(t) : t.t}<small>${t.key ? `${sole() ? t.nm ? `${t.a}・` : '' : `${TYPES[t.k]}・`}${t.now.length} 筆` : t.c}</small></button></th>${l.map((k) => { const v = c[k].get(t); return `<td>${v === null ? '－' : c[k].cell(v)}</td>` }).join('')}`
+    const r = document.createElement('tr'); r.innerHTML = `<th scope="row"><button type="button">${t.key ? title(t) : t.t}<small>${t.key ? `${city ? `${t.of.town.t}・` : ''}${sole() ? t.nm ? `${t.a}・` : '' : `${TYPES[t.k]}・`}${t.now.length} 筆` : t.c}</small></button></th>${l.map((k) => { const v = c[k].get(t); return `<td>${v === null ? '－' : c[k].cell(v)}</td>` }).join('')}`
     $('button', r).onclick = () => { state.within = ''; pick(t); go(t); focus(phone() ? '.spot h2' : '.card h2') }; return r
   }))
   $('.more').hidden = hits.length <= 60
@@ -430,9 +512,9 @@ let laid = [], amount = '' // laid：現在排出來的；amount：有幾筆（�
 function items() {
   const [get, mode] = state.way.split('-'), w = W(), c = w.conds, small = phone(), grouped = new Set(Object.values(GROUP).flatMap(([, l]) => l)), cond = (id) => ({ id, name: glyph(id) + (c[id].short ?? c[id].name()) })
   const ways = small && mode ? [{ id: 'own', name: '怎麼來', must: true, list: [['buy', '自己買'], ['rent', '當二房東']], now: get, set: (v) => change(`${v}-${mode}`) }, { id: 'mode', name: '怎麼租', must: true, list: [['any', '不限'], ['day', '日租'], ['month', '月租']], now: mode, set: (v) => change(`${get}-${v}`) }] : []
-  const house = inside() && !place.list.length ? [] : [...(w.pick?.() ?? []).filter((p) => small || p.id !== 'span').map((p) => ({ ...p, must: p.id === 'n' || p.id === 'as', set: (v) => { p.set(v); redo() } })), ...Object.keys(c).filter((k) => c[k].range && !c[k].layer && !grouped.has(k) && !(inside() && moot(k))).map(cond), ...inside() && !moot('lift') ? [{ id: 'floors', name: GROUP.floors[0], items: GROUP.floors[1].map(cond) }] : []]
+  const house = inside() && !zone().list.length ? [] : [...(w.pick?.() ?? []).filter((p) => small || p.id !== 'span').map((p) => ({ ...p, must: p.id === 'n' || p.id === 'as', set: (v) => { p.set(v); redo() } })), ...Object.keys(c).filter((k) => c[k].range && !c[k].layer && !grouped.has(k) && !(inside() && moot(k))).map(cond), ...inside() && !moot('lift') ? [{ id: 'floors', name: GROUP.floors[0], items: GROUP.floors[1].map(cond) }] : []]
   const near = (id, name) => ({ id, name, items: layers().filter((k) => groupOf(k) === id).map(cond) })
-  const groups = inside() ? [near('near', '附近'), near('far', '嫌惡設施'), { id: 'risk', name: '災害', items: place.risk.map((id) => ({ id, name: RISKS[id], risk: true })) }] : Object.entries(GROUP).map(([id, [name, l]]) => ({ id, name, items: l.filter((k) => k in c).map(cond) }))
+  const groups = inside() ? [near('near', '附近'), near('far', '嫌惡設施'), { id: 'risk', name: '災害', items: zone().risk.map((id) => ({ id, name: RISKS[id], risk: true })) }] : Object.entries(GROUP).map(([id, [name, l]]) => ({ id, name, items: l.filter((k) => k in c).map(cond) }))
   return [...[...ways, ...house].sort((a, b) => rank(a) - rank(b)), ...groups.filter((g) => g.items.length), ...inns() && !inside() ? [{ id: 'seen', name: `${glyph('seen')}外國客景點`, land: true }] : []]
 }
 const isSet = (x) => x.items ? x.items.some(isSet) : x.must || x.land || x.risk ? false : x.list ? x.id === 'span' ? x.now !== 3 : !!x.now : used(x.id)
@@ -450,7 +532,7 @@ const chip = (x) => { const b = document.createElement('button'); b.type = 'butt
 const seek = () => { const box = $('.tiles'), now = $(`#t-${state.tile}`), edge = $('.out', box) ? 68 : 16; if (now?.offsetWidth && (now.offsetLeft < box.scrollLeft + edge || now.offsetLeft + now.offsetWidth > box.scrollLeft + box.clientWidth - 20)) box.scrollLeft = now.offsetLeft - edge }
 function tune() {
   if (direct && !towns.length) return // 直接打開某一區的：那一區讀好才知道有哪些條件，先排會把剛才打開的那一組忘掉
-  const box = $('.tiles'), left = box.scrollLeft, small = phone(), all = items(), group = small && all.find((x) => x.items && x.id === state.block.group), span = $('.span'), years = small || (inside() && !place.list.length) ? null : W().pick?.().find((p) => p.id === 'span')
+  const box = $('.tiles'), left = box.scrollLeft, small = phone(), all = items(), group = small && all.find((x) => x.items && x.id === state.block.group), span = $('.span'), years = small || (inside() && !zone().list.length) ? null : W().pick?.().find((p) => p.id === 'span')
   span.hidden = !years; if (years) { span.innerHTML = years.list.map(([v, text]) => `<option value="${v}"${v === years.now ? ' selected' : ''}>${text}</option>`).join(''); span.onchange = () => { years.set(span.value); redo(); focus('.span') } }
   const lay = (l) => { laid = l; const rest = small ? 0 : l.findIndex((x) => rank(x) > 97); box.replaceChildren(...l.flatMap((x, i) => i && i === rest ? [document.createElement('hr'), chip(x)] : chip(x))) }
   if (!group) state.block.group = ''; lay(group ? group.items : all)
@@ -514,8 +596,8 @@ function edit() {
 const many = () => { const m = $('.sold'); if (m) { m.textContent = `${amount}${phone() ? hits.length ? ' ›' : '' : free() || !hits.length ? '' : '符合'}`; m.disabled = !hits.length } }
 // 有幾個地方、幾筆：手機底下那張的第一行，和打開條件時的右上角
 function tell(some, sold) {
-  const n = inside() ? `${int(hits.length)} 個社區` : `${hits.length} 區`, deal = sold === false ? '' : sold >= 1e4 ? `${fmt(sold / 1e4)} 萬筆` : `${int(sold)} 筆`, bare = inside() && !place.list.length; amount = bare ? '' : inside() ? n : deal || n
-  $('.sum p').innerHTML = bare ? `<b>${place.town.t}</b><span>只看得到週邊</span>` : `<b>${n}${some ? '符合' : ''}</b><span>${inside() && !some ? `${place.town.t}・` : ''}${deal}</span>`; $('.go').disabled = !hits.length && where !== 'list'; $('.wipe').hidden = free(); many()
+  const n = inside() ? `${int(hits.length)} 個社區` : `${hits.length} 區`, deal = sold === false ? '' : sold >= 1e4 ? `${fmt(sold / 1e4)} 萬筆` : `${int(sold)} 筆`, bare = inside() && !zone().list.length; amount = bare ? '' : inside() ? n : deal || n
+  $('.sum p').innerHTML = bare ? `<b>${place.town.t}</b><span>只看得到週邊</span>` : `<b>${n}${some ? '符合' : ''}</b><span>${city ? whereAt() : inside() && !some ? place.town.t : ''}${inside() && !some ? '・' : ''}${city && some ? '' : deal}</span>`; $('.go').disabled = !hits.length && where !== 'list'; $('.wipe').hidden = free(); many()
 }
 // 選項底下那一句；手機寫在資料來源那一頁
 const HINT = { reg: MAYBE, type: `離最近的門牌 ${APART} 公尺以上。用門牌的位置算的，不是保證。`, crowd: '拿掉登錄過同一層 3 戶以上的門號。沒看到的不代表戶數少。', org: '實價登錄寫的，有也不一定有警衛。' }, about = (id) => { enter('src'); $(`#${id}`).scrollIntoView() }
@@ -543,9 +625,9 @@ function whose(e) {
 const kinds = () => { const { type, beds } = state.block; return Array.from({ length: 15 }, (_, i) => (!type || type.includes('eph'[Math.floor(i / 5)])) && (!beds || i % 5 === beds)) }
 function spread(k) {
   const c = W().conds[k], [min, max, step] = c.range, n = Math.min(30, Math.round((max - min) / step)), out = Array(n).fill(0), { beds, span } = state.block, put = (v) => { out[Math.max(0, Math.min(n - 1, Math.floor((v - min + (c.max ? -.5 : .5) * step) / (max - min) * n)))]++ }
-  if (c.least) { for (const g of place.list) if (liftOf(g) === k && g.k !== 'h' && kin(g)) for (const s of g.s) if (storey(s[1]) < Infinity && s[0] >= 36 - span * 12) put(storey(s[1])); return out }
+  if (c.least) { for (const g of zone().list) if (liftOf(g) === k && g.k !== 'h' && kin(g)) for (const s of g.s) if (storey(s[1]) < Infinity && s[0] >= 36 - span * 12) put(storey(s[1])); return out }
   if (!DEAL.includes(k)) { for (const t of towns) { const v = c.get(t); if (v !== null) put(v) } return out }
-  if (inside()) { for (const g of place.list) if (kin(g)) for (const s of g.s) { const v = k === 'age' ? g.age : s[c.of]; if (v !== null && (v || k === 'age') && s[0] >= 36 - span * 12 && (!beds || (beds === 4 ? s[3] >= 4 : s[3] === beds))) put(v) } return out }
+  if (inside()) { for (const g of zone().list) if (kin(g)) for (const s of g.s) { const v = k === 'age' ? g.age : s[c.of]; if (v !== null && (v || k === 'age') && s[0] >= 36 - span * 12 && (!beds || (beds === 4 ? s[3] >= 4 : s[3] === beds))) put(v) } return out }
   if (!bin) { if (!reading) sums(); return null }
   const ok = kinds(), [shift, mask, none, one] = { total: [21, 63, 63, 100], age: [15, 63, 63, 1], size: [8, 127, 127, 1], unit: [0, 255, 0, 1] }[k]
   for (let i = 0; i < bin.length; i++) { const v = bin[i], x = v >>> shift & mask; if (x !== none && ok[v >>> 28] && meets(i) && (span === 3 || v >>> 27 & 1)) put(x * one) }
@@ -605,7 +687,9 @@ const again = () => { $('[role=status]').textContent = '社區沒有載入，請
 async function enterPlace(t, push = true, stay = false) {
   if (stay && coming === t) return false
   const now = ++turn, into = all('.into'), swap = inside(), old = swap && t !== place.town && place, known = old && sides.find((p) => p.town === t); coming = t; busy(true); for (const b of into) { b.disabled = true; $('b', b)?.replaceChildren('讀取中'); if (!$('b', b)) b.textContent = '讀取中' }
-  const early = ahead, got = ready?.t === t && ready.got.catch(() => file(t)); ahead = ready = null; let d = known; if (!d) try { d = await (early ?? (got || file(t))) } catch { /* 下面說 */ }
+  const early = ahead, got = ready?.t === t && ready.got.catch(() => file(t)); ahead = ready = null; let d = known, w = null
+  if (have.has(area(t))) try { w = await whole(t.c); d = w.parts.find((p) => p.town === t) } catch { /* 存的讀不到，照沒下載的走 */ }
+  if (!d) try { d = await early ?? await (got || file(t)) } catch { /* 下面說 */ }
   if (now !== turn) return false // 等的時候又走去別的地方
   coming = null; busy(false)
   if (!d) { t.lost = true; card(); again(); return false } // 沒讀到的，之後要用按的才再讀
@@ -614,13 +698,12 @@ async function enterPlace(t, push = true, stay = false) {
   if (!swap) state.from = state.way
   if (fresh) state.tile = state.block.group = ''
   const jump = early || isle(t) || (swap && (place.town === t || isle(place.town))); // 不用飛的：換做法、直接打開網址、位置跟選區不一樣的金門和馬祖
-  if (!swap || isle(t) || isle(place.town)) wipe(); t.lost = false; plans = {}; place = known || unpack(d, t); looked = ''; if (old) packs.set(old.town, Promise.resolve(old)); else packs.clear(); compose(old && (stay || known) ? [old, ...sides.filter((p) => p !== place)] : []); if (fresh && place.poi.inn) state.on.blocks.inn ??= loose(WAYS.blocks.conds.inn); if (inns()) { missed = false; if (visitors) { joinSeen(); come = null } else wantSeen() } WAYS.blocks.at(t); member?.mark(place); state.sel = ''
+  if (!swap || isle(t) || isle(place.town)) wipe(); t.lost = false; plans = {}; const had = city; afar = false; city = w; place = w ? d : known || unpack(d, t); looked = ''; if (old) packs.set(old.town, Promise.resolve(old)); else packs.clear(); compose(w ? w.parts.filter((p) => p !== place) : old && (stay || known) ? [old, ...had ? [] : sides.filter((p) => p !== place)] : []); if (fresh && place.poi.inn) state.on.blocks.inn ??= loose(WAYS.blocks.conds.inn); if (inns()) { missed = false; if (visitors) { joinSeen(); come = null } else wantSeen() } WAYS.blocks.at(t); for (const p of w?.parts ?? [place]) member?.mark(p); state.sel = ''
   if (push) history.pushState({ at: 'map', sel: '' }, '', WAYS.blocks.path); else if (stay) history.replaceState({ at: 'map', sel: '' }, '', WAYS.blocks.path)
-  $('.here').textContent = d.list.length ? `${t.t}有 ${int(t.s[2])} 筆成交畫在地圖上${t.s[3] ? `，另外 ${int(t.s[3])} 筆沒有門牌位置，不在裡面` : ''}。` : `${t.t}的成交太少，或沒有門牌位置，地圖上沒有社區，只看得到週邊。`; $('.here').hidden = false
   held = !stay; change('blocks'); screen(); held = false; if (stay) card(); else { if (jump || !swap || still.matches) { isHome = true; home(jump ? true : undefined) } else { isHome = false; show(); const v = view; setTimeout(() => { if (inside() && place.town === t && view === v) home() }, FADE) } /* 從隔壁來的：先在原地換成亮這一區，再飛過去 */ if (push) focus(phone() ? '.back' : '.up') } return true
 }
 function leavePlace(push = true, stay = false) {
-  turn++; coming = null; busy(false); const t = place.town, far = isle(t) // 金門、馬祖的位置跟選區的地圖不一樣，直接到
+  turn++; city = null; coming = null; busy(false); const t = place.town, far = isle(t) // 金門、馬祖的位置跟選區的地圖不一樣，直接到
   lift(state.tile); state.tile = state.block.group = ''; change(push ? state.from : Object.keys(WAYS).find((k) => siteOf(k) === siteOf(state.from) && WAYS[k].path === location.pathname) ?? state.from, !push); state.sel = stay || !phone() ? '' : keyOf(t)
   if (push) history.replaceState({ at: 'map', sel: state.sel }, '', W().path); else document.title = W().title
   $('.here').hidden = true; screen(); card(); isHome = false; if (stay) return show(); go(t, far || undefined); if (push) focus(phone() ? '.spot h2' : '.hits tbody button')
@@ -630,7 +713,9 @@ for (const s of ['.up', '.back']) $(s).onclick = () => leavePlace()
 function change(way, first) {
   state.way = way; const w = W(), l = from().split('-')
   for (const r of all('.ways input')) r.checked = l.includes(r.value)
-  $('.rule').innerHTML = lines(w.rule); $('.ask h1').textContent = w.h1; $('.up').hidden = !inside(); for (const s of ['.map', '.legend']) $(s).classList.toggle('in', inside()); $('.bar > span').textContent = inside() ? '成交：2023 年 12 月～2026 年 11 月' : '行情：2025 年 9 月～2026 年 8 月'
+  $('.rule').innerHTML = lines(city && from() === 'home' ? '成交過符合條件的房子，那個社區就亮起來。筆數和清單算的是畫面上看得到的，看得到整個城市就是整個城市。' : w.rule); $('.ask h1').textContent = city ? w.h1.replace(place.town.t, city.c) : w.h1
+  if (inside()) { const l = city ? city.parts.map((p) => p.town) : [place.town], sum = (i) => l.reduce((n, t) => n + (t.s[i] ?? 0), 0), name = city ? city.c : place.town.t; $('.here').textContent = zone().list.length ? `${name}有 ${int(sum(2))} 筆成交畫在地圖上${sum(3) ? `，另外 ${int(sum(3))} 筆沒有門牌位置，不在裡面` : ''}。` : `${name}的成交太少，或沒有門牌位置，地圖上沒有社區，只看得到週邊。`; $('.here').hidden = false }
+  $('.up').hidden = !inside(); for (const s of ['.map', '.legend']) $(s).classList.toggle('in', inside()); $('.bar > span').textContent = inside() ? '成交：2023 年 12 月～2026 年 11 月' : '行情：2025 年 9 月～2026 年 8 月'
   if ('law' in w) { const a = $('.rules a'); a.href = `/rules${w.law}`; a.textContent = w.law ? `${l[1] === 'day' ? '日租' : '月租'}${w.brief} ›` : '日租和月租怎麼分？有什麼規定？ ›' }
   redo(); $('.scroll').scrollTop = 0
   if (!first) { document.title = w.title; history.replaceState(history.state, '', w.path) }
@@ -725,7 +810,7 @@ const prices = (t) => (t.cnt === null ? '' : row(picky() ? '符合的成交' : '
 }).join('')
 const cap = (s) => `<h3 class="cap">${s}</h3>`, first = (t) => state.way === 'buy-any' ? '' : `${cap('買之前先看')}<dl>${prices(t)}</dl>`
 const AREA = {
-  blocks(t, p) { p.innerHTML = sheet(t, row, place) },
+  blocks(t, p) { p.innerHTML = sheet(t, row, t.of) },
   home(t, p) {
     const { years, pop, kid, old } = W().conds, n = pop.get(t), y = years.get(t)
     p.innerHTML = `<dl>${prices(t)}${y === null ? '' : row(years.name(), `${fmt(y)} 年`, sole() ? '' : `用${TYPES[liked(t)]}算${liked(t) === 'h' ? '' : '，30 坪'}`)}${
@@ -784,7 +869,7 @@ function bars(title, list, least = 2) {
 // 預設值：房價、房租、每晚收用這一區的數字，花費是假設的；使用者填過的，換一區也留著。both：四種做法共用同一格
 const FIELDS = {
   price: { name: '房價', unit: '萬元', of: (t) => day() ? price(t) : cost(t), hint: (t) => (day() ? price : cost)(t) === null ? '這一區的資料不夠' : day() || leased(t) === 'h' ? '這一區透天的中位數' : `這一區${TYPES[leased(t)]}，${int(ping(t))} 坪`, ph: '例如 1,000' },
-  down: { name: '自備款', unit: '%', of: () => 30, hint: () => '第二間房最多貸七成', ph: '例如 30', both: true },
+  down: { name: '自備款', unit: '%', of: () => 30, hint: () => '第三間房以上最多貸四成', ph: '例如 30', both: true },
   rate: { name: '房貸利率', unit: '%', of: () => 2.36, hint: () => '2026 年 11 月新房貸的平均', ph: '例如 2.4', both: true },
   years: { name: '貸幾年', unit: '年', of: () => 30, ph: '例如 30', both: true, need: true },
   pay: { name: '付給房東的月租', unit: '元', of: (t) => day() ? house(t) : floor(t), hint: (t) => day() ? '這一區整棟透天的中位數' : `這一區 ${layer(t)}的中位數`, ph: '例如 25,000' },
@@ -833,16 +918,16 @@ function clear(every) {
   if (every || deals() || inside() || reg()) Object.assign(state.block, { type: '', lone: false, org: '', crowd: false, beds: 0, span: 3, reg: false }); redo()
 }
 // 條件先畫出來，數字到了再畫地圖與清單；手機重新整理的時候，剛才打開的地方和那一頁還在
-const load = (f) => fetch(f).then((r) => r.ok ? r : Promise.reject(new Error(`${f} ${r.status}`))), get = (f) => load(f).then((r) => r.json()), raw = async (f) => new Uint8Array(await (await load(f)).arrayBuffer())
+const load = (f, o) => fetch(f, o).then((r) => r.ok ? r : Promise.reject(new Error(`${f} ${r.status}`))), get = (f) => load(f).then((r) => r.json()), raw = async (f) => new Uint8Array(await (await load(f)).arrayBuffer())
 // 直接打開某一區的網址：那一區的檔跟總表一起讀，到齊之前先不畫，才不會閃一下「選哪一區」
 const direct = /^[a-z-]+\/[a-z-]+$/.test(slug()) && location.pathname + location.search !== W().path, asked = $('.ask h1').textContent, arrived = () => document.body.classList.remove('arriving')
-if (direct) { document.body.classList.add('arriving'); ahead = get(`/blocks/${slug().replace('/', '-')}.json`); ahead.catch(() => {}) }
+if (direct) { document.body.classList.add('arriving'); ahead = stocked.then(() => have.has(slug().split('/')[0]) ? null : get(`/blocks/${slug().replace('/', '-')}.json`)); ahead.catch(() => {}) }
 let loaded; member?.start({ loaded: new Promise((r) => { loaded = r }), phone, free, clear, redo, sel, enter, enterPlace, get, towns: () => towns, place: () => inside() ? place : null, parts: () => inside() ? scene.parts : [], show: () => show(), screen: () => screen(), veil, open: (g, moved) => { state.within = ''; if (phone()) mark(moved ? 'replaceState' : 'pushState', 'map', g.key); else { state.sel = g.key; card(); show() } go(g); focus(phone() ? '.spot h2' : '.card h2') } })
 screen(); change(state.way, true); if (direct) $('.ask h1').textContent = asked
-Promise.all([get('/towns.json'), state.way === 'home' ? [] : get('/dots.json')]).then(async ([d, p]) => {
-  ({ towns, county } = d); dots = p; draw(); update(); home(true); loaded?.()
+Promise.all([get('/towns.json'), state.way === 'home' ? [] : get('/dots.json'), stocked]).then(async ([d, p]) => {
+  ({ towns, county } = d); dots = p; sweep().catch(() => {}); shelved(); draw(); update(); home(true); loaded?.()
   const { at: next, sel: key } = history.state ?? {}, t = here()
-  if (t) { state.sel = t.c + t.t; if (await enterPlace(t, false)) { if (phone() && key) { state.sel = key; if (!sel()) state.sel = ''; screen(back(next)); card(); if (state.sel) go(sel()) } return arrived() } arrived(); $('.ask h1').textContent = W().h1; document.title = W().title; history.replaceState(null, '', W().path); screen(); redo(); again(); return go(sel()) } // 那一區讀不到就停在選區
+  if (t) { state.sel = t.c + t.t; if (await enterPlace(t, false)) { if (phone() && (key || (next && next !== 'map'))) { state.sel = key ?? ''; if (!sel()) state.sel = ''; screen(back(next)); lens = null; redo(); if (state.sel) go(sel()) } return arrived() } arrived(); $('.ask h1').textContent = W().h1; document.title = W().title; history.replaceState(null, '', W().path); screen(); redo(); again(); return go(sel()) } // 那一區讀不到就停在選區
   arrived(); if (!phone()) return
   state.sel = key ?? ''; if (!sel()) state.sel = ''; screen(back(next)); card(); if (state.sel) go(sel())
 }, () => { arrived(); for (const s of ['.head h2', '.sum p']) $(s).textContent = '資料沒有載入，請重新整理這一頁' })

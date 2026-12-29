@@ -68,9 +68,11 @@
       <div class="head gut"><h2 tabindex="-1">資料載入中</h2><select class="span" aria-label="看幾年的成交" hidden></select><button type="button" class="x" aria-label="關閉">×</button></div>
       <p class="note gut" hidden></p>
       <div class="scroll gut">
+        <div class="fetch" hidden><button type="button" class="take"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg><span></span><small></small></button><button type="button" class="x" aria-label="停止下載" hidden>×</button></div>
         <table class="hits"><thead></thead><tbody></tbody></table>
         <p class="small more" hidden>清單只列前 60 個，其他的看地圖。</p>
         <section class="src" id="sources" tabindex="-1">
+          <div class="kept" hidden><h3>下載的城市</h3><ul></ul><p>存在這台裝置的瀏覽器裡，沒有送到別的地方。沒有下載的城市，看到哪一區才讀哪一區。iPhone 的 Safari 七天沒打開這個網站，可能會自己清掉，再按一次下載就好。</p></div>
           <h3><!--home-->怎麼用<!--/home--><!--rent-->規定<!--/rent--></h3>
           <p class="rule">{{rule}}</p>
 <!--home-->
@@ -145,7 +147,7 @@
           <h3>關於{{site}}</h3>
           <p>這裡只整理公開資料，不仲介買賣或租屋，也沒有刊登物件。數字是過去的統計，不代表某一間房子現在的價格<!--rent-->或收入。規定以主管機關的說明為準，動手前先問當地的縣市政府。本站與 Airbnb 沒有合作關係<!--/rent-->。</p>
 <!--guest-->
-          <p>不用登入，也沒有 Cookie；你調的條件<!--rent-->和填的數字<!--/rent-->只留在這個分頁，關掉就沒了。</p>
+          <p>不用登入，也沒有 Cookie；你調的條件<!--rent-->和填的數字<!--/rent-->只留在這個分頁，關掉就沒了。下載的城市會留在這台裝置裡，按刪除就清掉。</p>
 <!--/guest-->
 <!--login-->
           <p>不用登入也能用，你調的條件<!--rent-->和填的數字<!--/rent-->只留在這個分頁，關掉就沒了。登入之後，收藏的社區（門牌、名稱和位置）和你調的條件會存在你的帳號裡，條件也在這台裝置留一份，登出就清掉。</p>

@@ -1,6 +1,8 @@
 // 安盈選家（home.oingg.com）與安盈收租（rent.oingg.com）：src/ 與 data/ → dist/home/、dist/rent/。網址、標題、說明在 src/ways.js 的 WAYS，內文都在 src/page.html；安盈選家另外每個鄉鎮市區一頁（選社區）。用法：node estate/build.mjs
 // 登入版（公司登記後才開放，先測試用）：node estate/build.mjs login → dist-login/，多了 member.js、member.css、登入的程式與 LINE 回來的那一頁
 // data/blocks/ 不在版控裡，沒有就先跑 data/make-blocks.mjs
+import { createHash } from 'node:crypto'
+import { brotliCompressSync, constants } from 'node:zlib'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { APART, FAR, FLOOD_SIM, MAYBE, SITES, WALK, WAYS, YEAR, lines, siteOf } from './src/ways.js'
 const LOGIN = process.argv[2] === 'login', OUT = LOGIN ? 'dist-login' : 'dist'
@@ -73,15 +75,20 @@ const fars = d => Object.fromEntries(Object.entries(d.poi).filter(([k]) => FAR.h
   return [k, { m, i, n }]
 }))
 const far = {}
+// 下載整個城市：每一區壓縮後幾 KB（s 的第五個）、每個縣市的版本（county 的 v，內容有變就會變）。手機照版本知道有沒有新的
+const FORM = 1 // 社區檔的欄位改了、app.js 讀不懂以前下載的，就加一，舊的會當作沒有下載
+const weigh = t => Math.ceil(brotliCompressSync(t, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length / 1000)
 for (const site of both) {
-  const to = `${OUT}/${site}/`, lost = put(text('src/404.html'), about(site)); out(site, '404.html', lost); out(site, 'towns.json', JSON.stringify(all)); out(site, 'deals.bin', planes); if (site === 'rent') { const v = read('data/visitors.json'); out(site, 'visitors.json', JSON.stringify({ ...v, list: v.list.map(o => ({ ...o, note: undefined })) })) } // 說明只有名單那一頁用
+  const to = `${OUT}/${site}/`, lost = put(text('src/404.html'), about(site)); out(site, '404.html', lost); out(site, 'deals.bin', planes); if (site === 'rent') { const v = read('data/visitors.json'); out(site, 'visitors.json', JSON.stringify({ ...v, list: v.list.map(o => ({ ...o, note: undefined })) })) } // 說明只有名單那一頁用
   cpSync(at('data/risk/'), at(to + 'risk/'), { recursive: true })
   // 每一區的檔加上走路幾分鐘；登記的民宿、外國客景點只有安盈收租用得到
-  mkdirSync(at(to + 'blocks/')); mkdirSync(at(to + 'walk/')); for (const f of readdirSync(at('data/walk/'))) {
+  const kb = {}, sums = {}, name = t => `${t.s[0].replace('/', '-')}.json`; mkdirSync(at(to + 'blocks/')); mkdirSync(at(to + 'walk/')); for (const f of readdirSync(at('data/walk/'))) {
     if (f.endsWith('.bin')) { if (site === 'rent' || !/-(inn|seen\d+)\.bin$/.test(f)) cpSync(at('data/walk/' + f), at(`${to}walk/${f}`)); continue }
     const d = read('data/blocks/' + f), { inn, seen, ...walk } = read('data/walk/' + f); for (const k in walk) if (walk[k].m.length !== d.list.length) throw new Error(`${f} 的社區換過了，要重跑 make-walk.py`)
-    out(site, 'blocks/' + f, JSON.stringify({ ...d, far: far[f] ??= fars(d), walk: site === 'rent' ? { ...walk, inn, seen } : walk }))
+    const body = JSON.stringify({ ...d, far: far[f] ??= fars(d), walk: site === 'rent' ? { ...walk, inn, seen } : walk }); out(site, 'blocks/' + f, body); kb[f] = weigh(body); sums[f] = createHash('sha1').update(body).digest()
   }
+  // 沒有社區的縣市（基隆、宜蘭、連江）不用下載
+  out(site, 'towns.json', JSON.stringify({ ...all, county: all.county.map(c => { const l = all.towns.filter(t => t.c === c.c), sum = createHash('sha1'); for (const t of l) sum.update(sums[name(t)]); return l.some(t => t.s[1]) ? { ...c, v: `${FORM}.${sum.digest('hex').slice(0, 8)}` } : c }), towns: all.towns.map(t => ({ ...t, s: [...t.s, kb[name(t)]] })) }))
   for (const f of ['src/app.js', 'src/ways.js', 'src/blocks.js', 'src/site.css', 'src/licenses.txt', 'src/_headers', '../public/favicon.ico', ...site === 'rent' ? ['data/dots.json', 'src/attractions.js'] : [], ...LOGIN ? ['src/member.js', 'src/member.css', '../public/images/google-icon.svg', '../public/images/line-icon.svg'] : []]) cpSync(at(f), at(to + f.split('/').at(-1)))
   if (!LOGIN) continue
   out(site, 'app.js', swap(text('src/app.js'), /const member = null.*/, "import * as member from './member.js'"))

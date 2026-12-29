@@ -92,7 +92,7 @@ export function join(parts) {
   const poi = {}, names = new Map
   for (const k of new Set(parts.flatMap((d) => Object.keys(d.poi)))) poi[k] = [...new Map(parts.flatMap((d) => d.poi[k] ?? []).map((o) => [`${o[1]},${o[2]},${o[0]}`, o])).values()]
   for (const [n, big, l] of parts.flatMap((d) => d.names)) { const o = names.get(n); if (o) { o[1] ||= big; o[2] = [...o[2], ...l] } else names.set(n, [n, big, l]) }
-  return { parts, poi, id: parts.map((d) => d.i).join(), list: parts.flatMap((d) => d.list), names: [...names.values()], seen: [...new Set(parts.flatMap((d) => d.seen ?? []))], spots: parts.flatMap((d) => d.spots ?? []), step: parts[0].step }
+  return { parts, poi, risk: [...new Set(parts.flatMap((d) => d.risk))], wet: parts.reduce((n, d) => n + (d.wet ?? 0), 0), id: parts.map((d) => d.i).join(), list: parts.flatMap((d) => d.list), names: [...names.values()], seen: [...new Set(parts.flatMap((d) => d.seen ?? []))], spots: parts.some((d) => d.spots) ? parts.flatMap((d) => d.spots ?? []) : null, step: parts.find((d) => d.step)?.step }
 }
 export const prepareRisk = (h) => ({ ...h, flood: h.flood?.map((p) => new Path2D(p)), fault: h.fault?.map(([n, p]) => [n, new Path2D(p)]), slide: new Path2D(h.slide ?? ''), sink: h.sink?.map(([v, p, ...at]) => [v, new Path2D(p), ...at]) })
 // 畫在路的底下。檔裡的單位是公尺，從那一區的左上角算起
@@ -136,12 +136,12 @@ const area = document.createElement('canvas'), ground = document.createElement('
 // 拉遠時社區太多：一帶合成一圈，寫成交幾筆。成交多的社區當中心，圈和圈隔 70 像素以上（84 ÷ 1.2）；比例每差 1.4 倍才重分一次，移動、放大一點點都不會重分
 export let bunches = []
 let bunchOf = []
-function gather(hits, k) {
+function gather(hits, k, gap) {
   k = 2 ** (Math.round(Math.log2(k) * 2) / 2); if (bunchOf[0] === hits && bunchOf[1] === k) return
-  bunchOf = [hits, k]; bunches = []
+  bunchOf = [hits, k]; bunches = []; const r = gap * k, grid = new Map // 分格子找，整個城市一兩萬個社區也快
   for (const g of hits) {
-    let b, m = (84 * k) ** 2; for (const c of bunches) { const d = (c.x - g.x) ** 2 + (c.z - g.z) ** 2; if (d < m) { m = d; b = c } }
-    if (!b) bunches.push(b = { key: g.key, x: g.x, z: g.z, n: 0, box: [g.x, g.z, g.x, g.z] })
+    let b, m = r ** 2; const u = Math.floor(g.x / r), v = Math.floor(g.z / r); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const c of grid.get((u + i) * 4096 + v + j) ?? []) { const d = (c.x - g.x) ** 2 + (c.z - g.z) ** 2; if (d < m) { m = d; b = c } }
+    if (!b) { bunches.push(b = { key: g.key, x: g.x, z: g.z, n: 0, box: [g.x, g.z, g.x, g.z] }); const at = u * 4096 + v; if (grid.has(at)) grid.get(at).push(b); else grid.set(at, [b]) }
     b.n += g.now.length; b.box = [Math.min(b.box[0], g.x), Math.min(b.box[1], g.z), Math.max(b.box[2], g.x), Math.max(b.box[3], g.z)]
   }
 }
@@ -159,7 +159,8 @@ export function streets(top, d, view, w, h, r, { shown, set, risk }) {
   let ink = ground.getContext('2d')
   const k = view.k, s = r / k, unit = (px) => px * k, world = (c) => c.setTransform(s, 0, 0, s, -view.x * s, -view.y * s)
   const dark = matchMedia('(prefers-color-scheme: dark)').matches
-  const parts = d.parts, same = JSON.stringify([d.id, view, w, h, r, dark, shown.includes('spot'), shown.includes('tomb'), shown.includes('seen') && state.block.land, risk, parts.map((p) => !!p.hazard?.at)]), old = same === last; last = same
+  const parts = d.parts.filter((p) => p.box[0] < view.x + w * k + 12 && p.box[1] < view.y + h * k + 12 && p.box[2] > view.x - 12 && p.box[3] > view.y - 12), same = JSON.stringify([d.id, // 看不到的區不畫；路會多收到隔壁一公里
+     view, w, h, r, dark, shown.includes('spot'), shown.includes('tomb'), shown.includes('seen') && state.block.land, risk, parts.map((p) => !!p.hazard?.at)]), old = same === last; last = same
   if (!old) {
     if (ground.width !== top.canvas.width || ground.height !== top.canvas.height) { ground.width = top.canvas.width; ground.height = top.canvas.height }
     ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = 1; ink.fillStyle = css('--land'); ink.fillRect(0, 0, w * r, h * r); world(ink)
@@ -169,10 +170,11 @@ export function streets(top, d, view, w, h, r, { shown, set, risk }) {
     if (shown.includes('tomb')) { ink.fillStyle = dark ? '#5b4351' : '#c9b5c0'; for (const [, , , ring] of d.poi.tomb) if (ring) ink.fill(ringOf(ring)) }
     if (risk && risk !== 'wet') for (const p of parts) if (p.hazard?.at && p.risk.includes(risk)) hazard(ink, p.hazard, risk, dark, k)
     const line = (p, color, width) => { ink.strokeStyle = color; ink.lineWidth = unit(width); ink.stroke(p) }, every = (of, color, width) => { for (const p of parts) line(of(p), color, width) }, z = Math.min(1, .1 / k), road = dark ? '#565656' : '#fff', edge = dark ? '#262626' : '#d8d0c1'
-    ink.lineJoin = ink.lineCap = 'round'
+    // 拉遠到整個城市，次要的路不描邊、轉角不修圓，再遠就不畫：看不出差別，舊手機畫二十幾區的路才不會停住
+    const far = k > .3; ink.lineJoin = far ? 'bevel' : 'round'; ink.lineCap = far ? 'butt' : 'round'
     if (k < .11) every((p) => p.lines.small, dark ? '#474747' : '#e4dccd', Math.max(.6, Math.min(5, .12 / k)))
     const mid = 1 + 3 * Math.min(1.6, z * (.1 / Math.max(k, .02)) / 1.6), big = mid * 1.5
-    every((p) => p.lines.mid, edge, mid + 1.4); every((p) => p.lines.big, edge, big + 1.4); every((p) => p.lines.mid, road, mid); every((p) => p.lines.big, dark ? '#6b6353' : '#fbe9bf', big)
+    if (!far) every((p) => p.lines.mid, edge, mid + 1.4); every((p) => p.lines.big, edge, big + 1.4); if (k < 1.2) every((p) => p.lines.mid, road, mid); every((p) => p.lines.big, dark ? '#6b6353' : '#fbe9bf', big)
     every((p) => p.paths.rail, dark ? '#8a8a8a' : '#a79c8a', 1.2)
     if (shown.includes('seen')) for (const o of d.seen) if (o.g) { ink.fillStyle = ink.strokeStyle = SEEN[+dark]; if (o.k === 'area') { ink.globalAlpha = .28; ink.fill(path(o)); ink.globalAlpha = 1; line(path(o), SEEN[+dark], 1.6) } else { ink.globalAlpha = .55; ink.lineWidth = Math.max(unit(5), .3); ink.stroke(path(o)); ink.globalAlpha = 1 } }
     // 沒有載入的區壓淡（空地壓完就是 site.css 的 --faint，街道那一層的底色）
@@ -189,9 +191,9 @@ export function streets(top, d, view, w, h, r, { shown, set, risk }) {
   if (away.length) for (const part of parts) lay(part, (a) => { for (const l of away) { const p = new Path2D(); for (const [, x, z, ring] of part.poi[l] ?? []) if (!ring) { p.moveTo(x + m(l), z); p.arc(x, z, m(l), 0, 7) } a.fill(p); a.lineWidth = m(l) * 2; for (const [, , , ring] of part.poi[l] ?? []) if (ring) { const p = ringOf(ring); a.stroke(p); a.fill(p) } } }, dark ? '#c98aa8' : '#5a3247', dark ? .3 : .22)
 }
 const grow = (k, far, close, a, b) => a + (b - a) * Math.min(1, Math.max(0, (far - k) / (far - close))) // 從 far 放大到 close，大小從 a 慢慢變成 b，不會跳
-const square = (l, k) => grow(k, .1, .075, TINY.has(l) ? 4 : 7, 10)
+const square = (l, k) => k > .1 ? grow(k, .36, .2, 2.5, TINY.has(l) ? 4 : 7) : grow(k, .1, .075, TINY.has(l) ? 4 : 7, 10)
 // 地圖上的點、牌子、字，照畫的順序：{ key 同一個東西下一次還在就不用淡入, draw(筆, 座標換成畫面位置, 畫面, 透明度) }。ink 在這裡只用來量字多寬
-export function pins(ink, d, view, w, h, { shown, sel, hits, taken, risk }) {
+export function pins(ink, d, view, w, h, { shown, sel, hits, taken, risk, whole }) {
   const k = view.k, near = k < .075, px = (x, z) => [(x - view.x) / k, (z - view.y) / k], dark = matchMedia('(prefers-color-scheme: dark)').matches, list = [], add = (key, draw) => list.push({ key, draw })
   const [card, accent, onAccent, fg, fg3, soil] = ['--card', '--accent', '--on-accent', '--fg', '--fg3', '--land'].map(css), font = getComputedStyle(document.body).fontFamily
   const inView = (x, y, m = 90) => x > -m && y > -m && x < w + m && y < h + m, seenBy = (v, x, y) => x > -20 && y > -20 && x < v.w + 20 && y < v.h + 20 // 挑的時候多挑一圈，滑一下、縮一點邊上才不會空空的
@@ -200,10 +202,10 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, taken, risk }) {
   const top5 = shown.includes('seen') ? tags(ink, d.seen.map((o) => [o, o.x, o.z]).filter(([, x, z]) => inView(...px(x, z))).sort((a, b) => pct(b[0]) - pct(a[0])), px, boxes, free, font, dark) : []
   for (const l of shown) { if (l === 'spot' || l === 'seen') continue
     const [, letter, color] = LAYERS[l], q = square(l, k)
-    for (const [n, a, b] of d.poi[l]) { const [x, y] = px(a, b); if (!inView(x, y)) continue; boxes.push(near ? [x, y, q, q] : [x, y, 1, 1]); if ((near && l !== 'tower' && l !== 'inn') || l === 'mrt') signs.push([n, a, b, color, l]) }
+    for (const [n, a, b] of d.poi[l]) { const [x, y] = px(a, b); if (!inView(x, y)) continue; boxes.push(near ? [x, y, q, q] : [x, y, 1, 1]); if ((near && l !== 'tower' && l !== 'inn') || (l === 'mrt' && k < .3)) signs.push([n, a, b, color, l]) }
     add(l, (ink, at, v) => { const q = square(l, v.k); ink.lineWidth = 1; ink.strokeStyle = card; ink.font = `700 ${Math.round(Math.max(10, q * 1.3))}px ${font}`
       for (const [, a, b] of d.poi[l]) { const [x, y] = at(a, b); if (!seenBy(v, x, y)) continue; ink.beginPath(); ink.roundRect(x - q, y - q, q * 2, q * 2, q * .4); ink.fillStyle = dark && q < 6 ? '#b98aa2' : color; ink.fill(); ink.stroke(); if (q > 6) { ink.fillStyle = '#fff'; ink.fillText(letter, x, y + .5) } } }) }
-  const many = !near && !shown.length && !risk && hits.length > 40; if (many) gather(hits, k); else bunches = bunchOf = []
+  const many = !near && (!shown.length || (whole && k > .16)) && !risk && hits.length > 40; if (many) gather(hits, k, whole && k > .3 ? 64 : 84); else bunches = bunchOf = [] // 整個城市的，縮小了打開捷運也合成圈
   for (const b of bunches) {
     const [x, y] = px(b.x, b.z), text = `${int(b.n)}筆`; b.r = Math.max(wide(text, '700 13px') + 5, 14 + Math.min(12, Math.sqrt(b.n) / 2)); if (!inView(x, y)) continue; boxes.push([x, y, b.r, b.r])
     add(`bunch ${b.key} ${text}`, (ink, at, v, a) => { const [x, y] = at(b.x, b.z); ink.beginPath(); ink.arc(x, y, b.r, 0, 7); ink.fillStyle = accent; ink.globalAlpha = a * .9; ink.fill(); ink.globalAlpha = a; ink.lineWidth = 1.5; ink.strokeStyle = card; ink.stroke(); ink.fillStyle = onAccent; ink.font = `700 13px ${font}`; ink.fillText(text, x, y + 1) })
