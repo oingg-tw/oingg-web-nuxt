@@ -21,7 +21,7 @@ export interface PeriodNote {
   // accounting_standard_changed：換了哪一個會計準則（ifrs_17）
   standard?: string
   // trailing_quarters_before_restatement（近四季）：還是重編前數字的那幾季，與公司從哪一期起重編。prior_year_quarter_not_restated 也用 quarters：
-  // 拿來比、還是原本申報數字的那幾季
+  // 單季是拿來比、還是原本申報數字的第四季；近四季是從重編後的全年扣掉的第一～三季
   quarters?: { fiscalYear: number; fiscalQuarter: number }[]
   restatedFrom?: { fiscalYear: number; fiscalQuarter: number }
 }

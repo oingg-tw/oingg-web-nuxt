@@ -224,6 +224,7 @@ const MIXED_RESTATEMENT = 'trailing_quarters_before_restatement'
 const STANDARD_CHANGED = 'accounting_standard_changed'
 const NEW_STANDARDS: Record<string, string> = { ifrs_17: '2026 年起保險合約改用新的會計準則（IFRS\u00A017）' }
 const PRIOR_AS_FILED = 'prior_year_quarter_not_restated'
+const PRIOR_YEAR_WINDOW = '拿來比的前一年近四季'
 const RESTATED_FOR: Record<string, string> = {
   reclassification: '科目改分類',
   discontinued_operation: '部分業務改列停業單位',
@@ -261,8 +262,11 @@ export function periodNoteText(note: PeriodNote, periods?: string): string | nul
   if (note.code === PRIOR_AS_FILED) {
     const quarters = note.quarters?.map(quarterText).join('、')
     if (!quarters || periods) return null
-    const reason = RESTATED_FOR[note.reason ?? '']
-    return `拿來比的 ${quarters} 是原本申報的數字；公司後來重編過${reason ? `（${reason}）` : ''}，沒有公布重編後的 ${quarters}。`
+    const reason = RESTATED_FOR[note.reason ?? ''] ? `（${RESTATED_FOR[note.reason ?? '']}）` : ''
+    // 近四季（2026-12-30）：quarters 不是拿來比的季，是算前一年近四季時從重編後的全年扣掉的第一～三季（2465 的 2026 Q2 是 2024 Q1、Q2），
+    // 列出來會讀成拿那幾季來比，所以不列；三列因此同一句，歷年表併成一則。單季拿來比的只會是第四季
+    if (note.quarters!.some(quarter => quarter.fiscalQuarter !== 4)) return `${PRIOR_YEAR_WINDOW}，有一部分還是原本申報的數字：公司後來重編了 ${note.quarters![0]!.fiscalYear} 年全年${reason}，沒有公布各季重編後的數字。`
+    return `拿來比的 ${quarters} 是原本申報的數字；公司後來重編過${reason}，沒有公布重編後的 ${quarters}。`
   }
   return null
 }
@@ -298,10 +302,11 @@ export function periodNotesText(points: NotedPoint[], unsplit = false): string {
   return periodNoteList(points, unsplit).join('')
 }
 
-// 歷年表（由新到舊）每一列底下的說明。跨過換會計準則、近四季混到重編前後的那一句，連著好幾期一字不差（2881 本益比三列，手機上各四、五行，
+// 歷年表（由新到舊）每一列底下的說明。跨過換會計準則、近四季（或前一年的近四季）混到重編前後的那一句，連著好幾期一字不差（2881 本益比三列，手機上各四、五行，
 // 2026-12-28）：只寫在最新的那一列，主詞換成「2026 Q1～2026 Q3」。其他的句子說的是那一期自己的事，照舊一列一句
 const spanText = (text: string, span: string) => {
   const period = `${span}${/\d$/.test(span) ? ' ' : ''}`
+  if (text.startsWith(PRIOR_YEAR_WINDOW)) return `${period}${text}`
   if (text.includes('這個數字用到')) return text.replace('這個數字用到', `${period}的數字用到`)
   return text.startsWith('近四季裡的 ') ? text.replace('近四季裡的 ', `${period}的近四季裡，`) : null
 }

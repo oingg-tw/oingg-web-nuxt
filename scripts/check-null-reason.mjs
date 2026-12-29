@@ -151,6 +151,16 @@ assert.equal(periodNoteText(priorAsFiled), '拿來比的 2024 Q4 是原本申報
 assert.equal(periodNoteText({ ...priorAsFiled, reason: null }), '拿來比的 2024 Q4 是原本申報的數字；公司後來重編過，沒有公布重編後的 2024 Q4。')
 assert.equal(periodNoteText({ ...priorAsFiled, reason: 'amended_accounting_standard' }), '拿來比的 2024 Q4 是原本申報的數字；公司後來重編過（採用修訂後的會計準則），沒有公布重編後的 2024 Q4。')
 assert.equal(periodNoteText({ ...priorAsFiled, quarters: undefined }), null)
+// 近四季（2465 麗臺 2026 Q1～Q3，數據中台 2026-12-30）：quarters 是從重編後的全年扣掉的那幾季，不寫成「拿來比的」；三列併成一則
+{
+  const trailing = (...quarters) => ({ code: 'prior_year_quarter_not_restated', reason: 'discontinued_operation', quarters: quarters.map(fiscalQuarter => ({ fiscalYear: 2024, fiscalQuarter })) })
+  const WINDOW = '拿來比的前一年近四季，有一部分還是原本申報的數字：公司後來重編了 2024 年全年（部分業務改列停業單位），沒有公布各季重編後的數字。'
+  assert.equal(periodNoteText(trailing(1)), WINDOW)
+  assert.equal(periodNoteText({ ...trailing(1, 2), reason: null }), WINDOW.replace('（部分業務改列停業單位）', ''))
+  const row = (label, ...notes) => ({ label, texts: periodNoteList([{ value: 1, notes }]) })
+  assert.deepEqual(tableRemarks([row('2026 Q3', trailing(1, 2, 3)), row('2026 Q2', trailing(1, 2)), row('2026 Q1', trailing(1)), row('2025 Q4', priorAsFiled)]),
+    [`2026 Q1～2026 Q3 ${WINDOW}`, '', '', periodNoteText(priorAsFiled)])
+}
 assert.deepEqual([yearAgoNoteText([newStandard]), yearAgoNoteText([priorAsFiled]), yearAgoNoteText([corrected]), yearAgoNoteText(undefined)], ['（去年用舊會計準則）', '（去年是重編前的數字）', '', ''])
 // 月營收的列只有 notes
 assert.equal(periodNotesText([{ notes: [{ code: 'monthly_revenue_corrected', announcementDate: '2026-11-20' }] }]), '這個月的營收在 2026-11-20 更正過，數字是更正後的。')
