@@ -158,7 +158,7 @@ export function match(g, all) {
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n)
 const ringOf = (l) => { const p = new Path2D(); for (let i = 0; i < l.length; i += 2) p.lineTo(l[i], l[i + 1]); p.closePath(); return p }
 const area = document.createElement('canvas'), ground = document.createElement('canvas')
-// 拉遠時社區太多：一帶合成一圈，寫成交幾筆。成交多的社區當中心，圈和圈隔 70 像素以上（84 ÷ 1.2）；比例每差 1.4 倍才重分一次，移動、放大一點點都不會重分
+// 拉遠時社區太多：一帶合成一圈，寫成交幾筆。成交多的社區當中心，圈和圈隔 80 像素以上（96 ÷ 1.2），再密就寫不下區名；比例每差 1.4 倍才重分一次，移動、放大一點點都不會重分
 export let bunches = []
 let bunchOf = []
 function gather(hits, k, gap) {
@@ -243,7 +243,7 @@ function dots(ink, { list, hits, v, a, fresh, color }) {
   ink.globalAlpha = a; ink.drawImage(plot, -left - m, -top - m, (w + EDGE * 2) / zoom, (h + EDGE * 2) / zoom)
 }
 // 地圖上的點、牌子、字，照畫的順序：{ key 同一個東西下一次還在就不用淡入, draw(筆, 座標換成畫面位置, 畫面, 透明度) }。ink 在這裡只用來量字多寬
-export function pins(ink, d, view, w, h, { shown, sel, hits, taken, names, risk, whole }) {
+export function pins(ink, d, view, w, h, { shown, sel, hits, taken, names, risk }) {
   const k = view.k, near = k < .075, px = (x, z) => [(x - view.x) / k, (z - view.y) / k], dark = matchMedia('(prefers-color-scheme: dark)').matches, list = [], add = (key, draw) => list.push({ key, draw })
   const [card, accent, onAccent, fg, fg3, soil] = ['--card', '--accent', '--on-accent', '--fg', '--fg3', '--land'].map(css), font = getComputedStyle(document.body).fontFamily
   const inView = (x, y, m = 90) => x > -m && y > -m && x < w + m && y < h + m, seenBy = (v, x, y) => x > -20 && y > -20 && x < v.w + 20 && y < v.h + 20 // 挑的時候多挑一圈，滑一下、縮一點邊上才不會空空的
@@ -256,7 +256,7 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, taken, names, risk,
     add(l, (ink, at, v) => { const q = square(l, v.k); ink.lineWidth = 1; ink.strokeStyle = card; ink.font = `700 ${Math.round(Math.max(10, q * 1.3))}px ${font}`
       for (const [, a, b] of d.poi[l]) { const [x, y] = at(a, b); if (!seenBy(v, x, y)) continue; ink.beginPath(); ink.roundRect(x - q, y - q, q * 2, q * 2, q * .4); ink.fillStyle = dark && q < 6 ? '#b98aa2' : color; ink.fill(); ink.stroke(); if (q > 6) { ink.fillStyle = '#fff'; ink.fillText(letter, x, y + .5) } } }) }
   // 租金地圖：拉遠了、一個畫面超過 40 個門牌，就合成圈，寫那一帶的月租
-  const lets = leasing(), many = lets ? crowded(hits, view, w, h) : !near && (!shown.length || (whole && k > .16)) && !risk.length && hits.length > 40; if (many) gather(hits, k, lets || (whole && k > .3) ? 64 : 84); else bunches = bunchOf = [] // 整個城市的，縮小了打開捷運也合成圈
+  const lets = leasing(), many = lets ? crowded(hits, view, w, h) : !near && (!(shown.length || risk.length) || k > .16) && hits.length > 40; if (many) gather(hits, k, lets ? 64 : 96); else bunches = bunchOf = [] // 縮小到好幾區都看得到，打開捷運、災害也合成圈
   for (const b of bunches) {
     const [x, y] = px(b.x, b.z), text = !lets ? `${int(b.n)}筆` : b.rent ? tenK(b.rent) : ''; b.r = lets && !text ? 4 : Math.max(wide(text, '700 13px') + 5, lets ? 13 + Math.min(9, Math.sqrt(b.n) / 3) : 14 + Math.min(12, Math.sqrt(b.n) / 2)); if (!inView(x, y)) continue; boxes.push([x, y, b.r, b.r])
     add(`bunch ${b.key} ${text}`, (ink, at, v, a) => { const [x, y] = at(b.x, b.z); ink.beginPath(); ink.arc(x, y, b.r, 0, 7); ink.fillStyle = accent; ink.globalAlpha = a * .9; ink.fill(); ink.globalAlpha = a; ink.lineWidth = 1.5; ink.strokeStyle = card; ink.stroke(); ink.fillStyle = onAccent; ink.font = `700 13px ${font}`; ink.fillText(text, x, y + 1) })
