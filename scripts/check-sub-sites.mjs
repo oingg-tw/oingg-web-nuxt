@@ -1,7 +1,7 @@
 // 子網站（shared/utils/sub-sites.ts）：站內路徑與子網域路徑互換、連到別的網站的網址；安盈總經的側欄列了每一頁、首頁那張表取的期別。
 // Run: node scripts/check-sub-sites.mjs（在 selfcheck 裡）
-// 網址真的分開時的樣子要用瀏覽器看：NUXT_PUBLIC_MAIN_URL=http://localhost:3000 起網站，再
-//   MAIN_URL=http://localhost:3000 node scripts/check-sub-sites.mjs
+// 網址真的分開時的樣子要用瀏覽器看：NUXT_PUBLIC_MAIN_URL=http://stock.localhost:3000 起網站，再
+//   MAIN_URL=http://stock.localhost:3000 node scripts/check-sub-sites.mjs
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import http from 'node:http'
@@ -25,21 +25,21 @@ for (const path of ['/', '/macros', '/loans', '/stock/2330', '/api/macro', '/?a=
   assert.equal(insidePath(path, mainSite), path)
 }
 
-const MAIN = 'https://oingg.com'
+const MAIN = 'https://stock.oingg.com'
 assert.equal(siteOfHost('loan.oingg.com', MAIN).name, '安盈選貸')
-assert.equal(siteOfHost('www.oingg.com', MAIN).name, '安盈選股')
+assert.equal(siteOfHost('stock.oingg.com', MAIN).name, '安盈選股')
 assert.equal(siteOfHost('macro.oingg.com', '').name, '安盈選股', '沒有分開')
-assert.equal(otherSiteUrl('/macro/inflation', 'oingg.com', MAIN), 'https://macro.oingg.com/inflation')
-assert.equal(otherSiteUrl('/stock/2330', 'macro.oingg.com', MAIN), 'https://oingg.com/stock/2330')
+assert.equal(otherSiteUrl('/macro/inflation', 'stock.oingg.com', MAIN), 'https://macro.oingg.com/inflation')
+assert.equal(otherSiteUrl('/stock/2330', 'macro.oingg.com', MAIN), 'https://stock.oingg.com/stock/2330')
 assert.equal(otherSiteUrl('/loan', 'macro.oingg.com', MAIN), 'https://loan.oingg.com/')
-assert.equal(otherSiteUrl('/stock/2330', 'oingg.com', MAIN), null)
+assert.equal(otherSiteUrl('/stock/2330', 'stock.oingg.com', MAIN), null)
 assert.equal(otherSiteUrl('/macro', 'macro.oingg.com', MAIN), null)
-assert.equal(otherSiteUrl('/macro', 'oingg.com', ''), null, '沒有分開')
+assert.equal(otherSiteUrl('/macro', 'stock.oingg.com', ''), null, '沒有分開')
 assert.equal(publicUrl('/macro/inflation', 'https://dev.example', MAIN), 'https://macro.oingg.com/inflation')
 assert.equal(publicUrl('/macro/inflation', 'https://dev.example', ''), 'https://dev.example/macro/inflation')
-assert.equal(publicUrl('/rank', MAIN, MAIN), 'https://oingg.com/rank')
+assert.equal(publicUrl('/rank', MAIN, MAIN), 'https://stock.oingg.com/rank')
 assert.equal(sharedCookieDomain(MAIN), 'oingg.com')
-assert.equal(sharedCookieDomain('http://localhost:3000'), undefined)
+assert.equal(sharedCookieDomain('http://stock.localhost:3000'), undefined)
 assert.equal(sharedCookieDomain(''), undefined)
 
 // 側欄：MACRO_PAGES 的每一頁都在，不重複

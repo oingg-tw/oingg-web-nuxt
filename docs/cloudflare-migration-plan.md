@@ -261,18 +261,19 @@
   - LINE Developers 的 callback URL：`https://<新網域>/auth/line`，並確認業務中台有沒有白名單 `redirectUri`
   - LINE Login 另外建一個正式環境用的頻道，並改成「Published」（已發布）；現在這個「安盈選股Dev」是開發用的，留在「Developing」（2026-12-16，使用者）。新頻道要建在同一個 provider 底下：同一個人的 LINE userId 只有在同一個 provider 裡才相同，頻道建好後也不能搬（LINE 官方文件）。新頻道一開始是「Developing」，只有頻道管理員與測試人員的 LINE 帳號登得進去，別人被擋在 LINE 那一端、網站收不到回呼（2026-12-13，有用戶在 LINE 裡掃 QR 碼登入失敗；發布後不能改回）。改完先跑 `BASE=https://<新網域> node scripts/check-line-inapp.mjs`（網站這一端與回呼網址），再用一個不是管理員或測試人員的 LINE 帳號，在 LINE 裡掃個股頁的 QR 碼登入一次：頻道狀態只有這樣驗得到
   - GA4 資料串流
+- **安盈選股在 `stock.oingg.com`，`oingg.com` 本身是公司官網（2026-12-29，使用者：「安盈選股也會有自己的子網域。oingg.com母網域我打算直接當成公司官網了。」「安盈選股stock.oingg.com」）：** 上面「新網域要加進的地方」填的都是 `stock.oingg.com`，業務中台寄的信裡的連結也是。官網還沒做，做的時候跟安盈選家一樣是獨立的一個網站，不在這個專案裡；同樣等公司登記後才公開
 - **子網站：安盈總經 `macro.oingg.com`、安盈選貸 `loan.oingg.com`（2026-12-26 定案，同一個 Worker、各自的網址；程式做好了，設定是空的，清單在 `shared/utils/sub-sites.ts`）：** 跟安盈選股同一天接上，公司登記前不公開
-  - `wrangler.jsonc` 的正式環境每個網址加一條 `{ "pattern": "macro.oingg.com", "custom_domain": true }`，部署時 Cloudflare 自己建 DNS 紀錄與憑證
-  - 正式環境設 `NUXT_PUBLIC_MAIN_URL=https://oingg.com`（安盈選股的網址，結尾不加斜線）。設了之後安盈選股的 `/macro/…`、`/loan/…` 全部 301 過去
+  - `wrangler.jsonc` 的正式環境每個網址（`stock`、`macro`、`loan`）加一條 `{ "pattern": "macro.oingg.com", "custom_domain": true }`，部署時 Cloudflare 自己建 DNS 紀錄與憑證
+  - 正式環境設 `NUXT_PUBLIC_MAIN_URL=https://stock.oingg.com`（安盈選股的網址，結尾不加斜線；一定要帶子網域，別的站是把第一段換掉算出來的）。設了之後安盈選股的 `/macro/…`、`/loan/…` 全部 301 過去
   - 這兩個網站不用登入，Firebase 的 Browser key、Authorized domains 與 LINE 的回呼都不用加（統計 2026-12-28 起直接載 gtag.js，不經過 Firebase）
   - Search Console 用「網域」資源驗證 `oingg.com` 一次（DNS 紀錄），子網域都涵蓋；sitemap 只有一份，在安盈選股，裡面有子網站的網址，有驗證過才收
   - 網址在公開那天就定下來：公開後才搬，排名會有幾週的起伏，舊網址的 301 至少留一年（Google 的網站搬家說明）
   - Cookie 同意在每個網址各問一次；外觀設定共用（cookie 設在 `.oingg.com`）
   - 三份法律文件寫的「本網站」要不要寫明包含子網域，先問使用者
-  - 接好後跑 `MAIN_URL=https://oingg.com node scripts/check-sub-sites.mjs`
-- **安盈選家 `home.oingg.com`、安盈收租 `rent.oingg.com`（2026-12-28 由安盈選房分成兩站，使用者：「好 按照建議，投資站叫安盈收租」「安盈選家 home.oingg.com」；安盈選房 12-27 上線，先後用過 `estate.oingg.com`、`house.oingg.com`，兩個舊網址由 Worker `oingg-estate-old` 301 過去，/airbnb 開頭的到安盈收租）：** 兩個獨立的靜態網站，Worker 是 `oingg-estate` 和 `oingg-rent`，程式同一份在 `estate/`，跟安盈選股分開上線。oingg.com 公開那天要做：拿掉 `estate/src/_headers` 的 noindex、把內容寫進 HTML、加 sitemap、頁尾連回安盈選股
+  - 接好後跑 `MAIN_URL=https://stock.oingg.com node scripts/check-sub-sites.mjs`
+- **安盈選家 `home.oingg.com`、安盈收租 `rent.oingg.com`（2026-12-28 由安盈選房分成兩站，使用者：「好 按照建議，投資站叫安盈收租」「安盈選家 home.oingg.com」；安盈選房 12-27 上線，先後用過 `estate.oingg.com`、`house.oingg.com`，兩個舊網址由 Worker `oingg-estate-old` 301 過去，/airbnb 開頭的到安盈收租）：** 兩個獨立的靜態網站，Worker 是 `oingg-estate` 和 `oingg-rent`，程式同一份在 `estate/`，跟安盈選股分開上線。安盈選股公開那天要做：拿掉 `estate/src/_headers` 的 noindex、把內容寫進 HTML、加 sitemap、頁尾連回安盈選股
 - **Cloudflare 後台兩個開關（管整個 oingg.com）：使用者 2026-12-28 都改好了，當天從外面驗過。** 「Always Use HTTPS」（SSL/TLS → Edge Certificates）打開，http 一律 301 到 https；Web Analytics 關掉（Manage site → Disable），house（當時叫 estate）、lab、oingg.com、www 都不再被塞統計程式，因為隱私權政策只寫了同意後才用的 Google Analytics。新接一個子網域時各看一次。別用 `Cache-Control: public, no-transform` 去擋統計程式，那會連壓縮一起關掉
-- **canonical、og:url：** 這些都用 `useRequestURL().origin`（`useHubPageSeo.ts` 等）。`*.workers.dev` 的網址要關掉、`www.oingg.com` 要 301 到 `oingg.com`，不然會產生自己指向自己的重複頁面。
+- **canonical、og:url：** 這些都用 `useRequestURL().origin`（`useHubPageSeo.ts` 等）。`*.workers.dev` 的網址要關掉，不然會產生自己指向自己的重複頁面；`www.oingg.com` 301 到 `oingg.com`（公司官網）。
 - **使用者影響：**
   - 登入狀態、同意 cookie 都綁在舊網域，搬完大家要重新登入、重新同意。
   - 已經分享出去的 `hosted.app` 連結要靠舊站 301 轉址。

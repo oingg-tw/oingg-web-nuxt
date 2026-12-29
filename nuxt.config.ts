@@ -7,10 +7,10 @@ export default defineNuxtConfig({
   buildId: process.env.WORKERS_CI_COMMIT_SHA,
   // 部落格文章 2026-11-20 起在業務中台（管理站寫、人按發布），經 /api/cached 讀；@nuxt/content、content/blog 與 D1 都拿掉了
   modules: ['@element-plus/nuxt', '@nuxtjs/robots', '@nuxtjs/sitemap'],
-  // 正式網域。現在還是 Squarespace 的「Coming Soon」，網站只有 DEV（見 CLAUDE.md 的 Facts the code doesn't show）。@nuxtjs/robots 與
+  // 正式網址（2026-12-29，使用者：「安盈選股stock.oingg.com」；oingg.com 留給公司官網），還沒接上，網站只有 DEV（見 CLAUDE.md 的 Facts the code doesn't show）。@nuxtjs/robots 與
   // @nuxtjs/sitemap 靠它寫絕對網址（sitemap 的 <loc>、robots.txt 的 Sitemap: 那一行）
   site: {
-    url: 'https://oingg.com'
+    url: 'https://stock.oingg.com'
   },
   // @nuxtjs/robots ships "disable non-production environments from being indexed" as a
   // built-in default (confirmed in its own README) — this is what actually satisfies "確保站在
@@ -239,7 +239,7 @@ export default defineNuxtConfig({
     // 停站開關（NUXT_MAINTENANCE）：有值就全站回維護頁，見 server/middleware/00.maintenance.ts
     maintenance: '',
     public: {
-      // 安盈選股的網址（NUXT_PUBLIC_MAIN_URL，例如 https://oingg.com，結尾不加斜線）：填了，子網站就分到各自的子網域；空的＝就在
+      // 安盈選股的網址（NUXT_PUBLIC_MAIN_URL，例如 https://stock.oingg.com，結尾不加斜線）：填了，子網站就分到各自的子網域；空的＝就在
       // /macro、/loan 底下。見 shared/utils/sub-sites.ts
       mainUrl: '',
       firebase: {
