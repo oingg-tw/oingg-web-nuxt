@@ -243,9 +243,15 @@ for (const { path, status, location } of STATUS_CASES) {
 
 const browser = await chromium.launch()
 // 這兩段排在 ROUTES 之前：真的查業務中台，跑過幾十條路由之後同一台機器上的查詢會慢好幾倍（2026-10-02 量過）。check-stock-pages 也別接在前面跑
-// 官方範本帶著數字（2026-12-28）：?template 與挑選畫面打開就查、列出符合的公司，條件上看得到範圍；網址換成篩選本身（?f=…）。
-// 第一列等到出現為止（業務中台忙的時候要好幾秒），逾時就 FAIL
+// 官方範本帶著數字（2026-12-28），按了「列出符合的公司」才查（2026-12-29）：?template 與挑選畫面打開時條件上看得到範圍、沒有查也沒有名單、網址不變；
+// 按了才列出來，網址換成篩選本身（?f=…）。第一列等到出現為止（業務中台忙的時候要好幾秒），逾時就 FAIL
 async function openedTemplate(name, page, calls) {
+  const list = page.getByRole('button', { name: '列出符合的公司' })
+  await list.waitFor({ state: 'visible', timeout: 60000 }).catch(() => {})
+  await page.waitForTimeout(1500)
+  expect(name, 'nothing is listed before the press', calls.length === 0 && await page.locator('.el-table__body tbody tr:visible, .smt-card:visible').count() === 0, screenerCallText(calls))
+  expect(name, 'the URL does not carry the screen yet', !new URL(page.url()).search.includes('f='), new URL(page.url()).search)
+  await list.click()
   const start = Date.now()
   const appeared = await page.locator('.el-table__body tbody tr:visible, .smt-card:visible').first().waitFor({ state: 'visible', timeout: 60000 }).then(() => true).catch(() => false)
   expect(name, 'result rows', appeared, `${Date.now() - start}ms ${screenerCallText(calls)}`)

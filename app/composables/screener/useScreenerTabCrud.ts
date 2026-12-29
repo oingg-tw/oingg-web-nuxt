@@ -112,11 +112,12 @@ export function useScreenerTabCrud(ctx: {
 
   // 訪客挑好範本、或登入的人從 ?template 進來：打開一組未儲存的，不替他建。
   // 網址帶來的（?f=…&c=…&sort=…，2026-10-22）：欄位照網址（ownColumns，不換成登入者自己的預設欄位組合）、排序照網址
-  async function addLocalTab(filters: FilterCriterion[], fieldKeys: string[], name: string, options: { ownColumns?: boolean, sort?: { field: string, order: 'asc' | 'desc' } | null } = {}) {
+  async function addLocalTab(filters: FilterCriterion[], fieldKeys: string[], name: string, options: { ownColumns?: boolean, sort?: { field: string, order: 'asc' | 'desc' } | null, awaiting?: boolean } = {}) {
     // 跟哪一組欄位組合一樣就是那一組：未儲存的這組選了欄位組合再重新整理，選單才還是它
     const tab = buildLocalTab(ctx.buildSlots(filters), fieldKeys, name, options.ownColumns ? ctx.columnPresetWithFields(fieldKeys) : undefined)
     // 排序的欄位要在這一組的欄位裡（或代號），不然 業務中台 回 400。看這一組真正的欄位，同 ETF／特別股：網址沒帶欄位時是預設那一組
     //（訪客的總覽、登入者自己的預設組合），只比網址的欄位會把 ?f=…&sort=… 的排序丟掉
+    tab.awaiting = options.awaiting
     const sort = options.sort
     if (sort && (sort.field === 'symbol' || tab.columns.some(column => column.field === sort.field))) {
       tab.sortField = sort.field
@@ -188,6 +189,7 @@ export function useScreenerTabCrud(ctx: {
     const updated = await update(created.id, { name, ...scopeFor(tab), ...sortPatchOf(tab) })
     const copy = registerTab(ctx.presetToTab(updated ?? created))
     copy.columnPresetId = tab.columnPresetId ?? copy.columnPresetId
+    copy.awaiting = tab.awaiting
     await ctx.runSearch(copy)
     return copy
   }
@@ -271,7 +273,7 @@ export function useScreenerTabCrud(ctx: {
   // 選範本：打開一組未儲存的，讀者覺得要留再按「存成我的篩選」（2026-12-22；原本 POST /screener/templates/{id}/apply 直接存進帳號、吃一組額度）
   async function addTemplateTab(templateId: string) {
     const template = templates.value.find(item => item.id === templateId)
-    if (template) await addLocalTab(template.filters, COMMON_BASIC_FIELDS, template.name)
+    if (template) await addLocalTab(template.filters, COMMON_BASIC_FIELDS, template.name, { awaiting: true })
   }
 
   async function renameTab(tab: ScreenerTab, name: string) {

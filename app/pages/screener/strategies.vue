@@ -27,7 +27,7 @@ const items = computed(() => templates.value.filter(item => item.status === 'AVA
     intro: strategyIntro(item.description)
   }
 }))
-const lead = computed(() => (items.value.length ? `${items.value.length} 組條件，只看上市櫃公司。點「套用」到普通股篩選，直接列出符合的公司，數字都可以再改。` : null))
+const lead = computed(() => (items.value.length ? `${items.value.length} 組條件，只看上市櫃公司。點「套用」把條件帶到普通股篩選，數字可以先改，再列出公司。` : null))
 
 // 舊的條件說明頁轉過來帶 #代稱：那一組展開。伺服器畫的是收起來的，掛上之後才打開；打開只往下長，不推動上面
 const openSlug = ref<string | null>(null)
@@ -42,7 +42,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', syncHash))
 
 const { breadcrumbs } = useHubPageSeo({
   title: '選股策略：每一組的指標與範圍',
-  description: () => clampDescription(`${items.value.map(item => item.name).join('、')}：每一組寫指標與範圍，套用之後列出符合的上市櫃公司，數字都可以自己改。`),
+  description: () => clampDescription(`${items.value.map(item => item.name).join('、')}：每一組寫指標與範圍，套用後數字都可以自己改，再列出符合的上市櫃公司。`),
   path: STRATEGIES_PATH,
   breadcrumbs: [
     { label: '首頁', to: '/' },

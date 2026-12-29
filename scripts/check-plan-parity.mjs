@@ -92,6 +92,8 @@ try {
       reading.push(response.text().then(text => data.set(key, sha(text)), () => {}))
     })
     await page.goto(base + path, { waitUntil: 'load', timeout: 120_000 })
+    // 官方範本按了才列（2026-12-29）
+    if (path.includes('?template=')) await page.getByRole('button', { name: '列出符合的公司' }).click({ timeout: 60_000 })
     // 捲到底：快到畫面上才畫的圖、點開才讀的段落都讀完
     await page.evaluate(async () => {
       for (let y = 0; y < document.body.scrollHeight; y += 400) {

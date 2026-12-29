@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase/app'
 import { getAuth, onIdTokenChanged, type User } from 'firebase/auth'
 
-export default defineNuxtPlugin(() => {
+export default defineNuxtPlugin((nuxtApp) => {
   const { firebase: firebaseConfig } = useRuntimeConfig().public
 
   const app = initializeApp(firebaseConfig)
@@ -15,7 +15,10 @@ export default defineNuxtPlugin(() => {
   // 撤回（拒絕，或頁尾「Cookie 設定」清掉選擇）時已經載入的 GA 要停（ga-disable-<ID>，gtag.js 每次送之前都看）：只清 cookie 的話，
   // 同一個分頁裡 GA 下一次送出又會放回去（2026-11-09）
   // 網址本身就是鑰匙的頁一律不送（2026-12-22，管理站台校閱隱私權政策時發現，DEV 上量到 page_view 帶著）：分享連結的代碼、信件標頭退訂的 ?t=、
-  // LINE 回呼的 code。GA 記的是整個網址；離開這幾頁之後才載或恢復。新的這種頁要加進 SECRET_URL
+  // LINE 回呼的 code。離開這幾頁之後才載或恢復。新的這種頁要加進 SECRET_URL
+  // 2026-12-29 起每換一頁都送一次 page_view（使用者：「要 這樣才可以追用戶輪廓」；原本只有每次造訪的第一頁，gtag.js 不知道站內換頁）。
+  // 網址只留路徑與廣告來源（utm_、gclid）：清單、帳戶的代號與篩選條件都在參數裡，隱私權政策寫了不傳帳號與持股資料。
+  // GA 後台「加強型評估」的「瀏覽器記錄事件」要維持關著，開了會重複算
   const SECRET_URL = /^\/(share|newsletter|auth)\//
   const { consent, asks } = useAnalyticsConsent()
   if (asks) {
@@ -24,17 +27,27 @@ export default defineNuxtPlugin(() => {
     const page = window as unknown as Record<string, unknown> & { dataLayer?: unknown[] }
     let path = ''
     let loaded = false
+    let allowed = false
+    const queue = page.dataLayer ??= []
+    // gtag.js 只認 arguments 物件，換成陣列它不會執行
+    // eslint-disable-next-line prefer-rest-params
+    function gtag(..._args: unknown[]) { queue.push(arguments) }
+    const pageView = () => {
+      if (!allowed) return
+      const url = new URL(location.href)
+      url.search = new URLSearchParams([...url.searchParams].filter(([key]) => /^(utm_|gclid$)/.test(key))).toString()
+      url.hash = ''
+      // set：同一頁之後的事件也用這個網址
+      gtag('set', { page_location: url.href, page_title: document.title })
+      gtag('event', 'page_view')
+    }
     const follow = () => {
-      const allowed = consent.value === 'granted' && !SECRET_URL.test(path)
+      allowed = consent.value === 'granted' && !SECRET_URL.test(path)
       page[`ga-disable-${measurementId}`] = !allowed
       if (!allowed || loaded) return
       loaded = true
-      const queue = page.dataLayer ??= []
-      // gtag.js 只認 arguments 物件，換成陣列它不會執行
-      // eslint-disable-next-line prefer-rest-params
-      function gtag(..._args: unknown[]) { queue.push(arguments) }
       gtag('js', new Date())
-      gtag('config', measurementId)
+      gtag('config', measurementId, { send_page_view: false })
       const script = document.createElement('script')
       script.async = true
       script.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`
@@ -42,9 +55,11 @@ export default defineNuxtPlugin(() => {
     }
     onNuxtReady(() => {
       path = router.currentRoute.value.path
-      watch(consent, follow, { immediate: true })
+      watch(consent, () => { follow(); pageView() }, { immediate: true })
       // 在網址換掉之前就先停
       router.beforeResolve((to) => { path = to.path; follow() })
+      // 新的一頁畫好、標題也換了才送
+      nuxtApp.hook('page:finish', () => { setTimeout(pageView, 100) })
     })
   }
 

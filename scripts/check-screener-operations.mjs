@@ -107,7 +107,7 @@ page.on('response', response => {
 // 2026-10-15 起兩排分頁換成「我的篩選」「顯示欄位」兩組選單（ScreenerPresetSelect，三組篩選共用）
 const savedGroup = page.getByRole('group', { name: '我的篩選' })
 const columnGroup = page.getByRole('group', { name: '顯示欄位' })
-const loginDialog = page.locator('[aria-label="登入"]')
+const loginDialog = page.locator('.login-dialog')
 const selectedName = group => group.locator('.el-select__selected-item:not(.is-hidden)').first().textContent().then(text => text?.trim() ?? '')
 
 async function closeLogin() {

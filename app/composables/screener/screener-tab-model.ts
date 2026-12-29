@@ -77,6 +77,8 @@ export interface WorkspaceTab extends ConditionTab {
   sortOrder: 'asc' | 'desc' | null
   loading: boolean
   loadingMore: boolean
+  // 範本打開的，還沒按「列出符合的公司」（2026-12-29，使用者：「按了才列」）：數字先填好、可以先改，按了才查
+  awaiting?: boolean
 }
 
 // 新增篩選對話框列出的範本：普通股來自 GET /screener/templates，特別股與 ETF 是本地的幾組起點
@@ -153,6 +155,8 @@ export interface ScreenerWorkspace {
   closePanel(): void
 
   // 結果表
+  // 「列出符合的公司」：只有普通股的官方範本要按了才列
+  listResults?(tab: WorkspaceTab): void
   loadMoreResults(tab: WorkspaceTab): void
   changeSort(tab: WorkspaceTab, field: string | null, order: 'asc' | 'desc' | null): void
   handleReorderColumns(tab: WorkspaceTab, fields: string[]): void

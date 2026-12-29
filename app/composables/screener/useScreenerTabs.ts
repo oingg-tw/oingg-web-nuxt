@@ -379,7 +379,8 @@ export function useScreenerTabs(sectors: Readonly<Ref<ScreenerSector[]>>) {
   }
 
   async function handleSearch(tab: ScreenerTab, page?: number, append = false) {
-    if (goneSlot(tab.slots)) return
+    // awaiting：範本打開、還沒按「列出符合的公司」，改條件也不查
+    if (tab.awaiting || goneSlot(tab.slots)) return
     const filters = filtersOfTab(tab)
 
     // 業務中台 要至少一個條件：數字條件、類股或已經持有的範圍都算（2026-10-19 起只有類股也能查，業務中台 5c3f36b；使用者要「只看某產業」）。
@@ -540,6 +541,11 @@ export function useScreenerTabs(sectors: Readonly<Ref<ScreenerSector[]>>) {
       }
       if (import.meta.dev) console.timeEnd(debugLabel)
     }
+  }
+
+  function listResults(tab: ScreenerTab) {
+    tab.awaiting = false
+    return handleSearch(tab)
   }
 
   // 無限捲動的「載入下一批」——結果表的哨兵列進入視窗時觸發（SharedMetricTable）。同一分頁已有請求在飛、或已載完所有頁時 no-op。
@@ -781,6 +787,7 @@ export function useScreenerTabs(sectors: Readonly<Ref<ScreenerSector[]>>) {
       if (activeTab.value) saveOwnColumns(activeTab.value)
     },
     ...conditionEditor,
+    listResults,
     loadMoreResults,
     changeSort,
     handleReorderColumns,

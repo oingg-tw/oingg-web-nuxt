@@ -1,6 +1,7 @@
 // Google Analytics 的同意與撤回（2026-11-09，業務中台轉來的個資保護文件 §7）：按「接受」才送；按「拒絕」，或在頁尾「Cookie 設定」撤回之後，
 // 同一個分頁裡的 GA 要停下來，_ga cookie 也要清掉。DEV 的 workers.dev 是公共後綴，GA 的 cookie 會放在 .oingg-web-nuxt.workers.dev。
 // 網址本身就是鑰匙的頁（分享連結、電子報退訂與驗證、LINE 登入回呼；2026-12-22）按過接受也不送，離開之後才恢復。
+// 2026-12-29 起換一頁送一次 page_view，網址只留路徑與廣告來源（utm_、gclid），清單、帳戶的代號不送。
 // 本機開發不問 Cookie（useAnalyticsConsent），所以預設對 DEV 跑。GA 的 collect 一律在瀏覽器裡擋下，不會算進 DEV 的流量。
 // Run: node scripts/check-analytics-consent.mjs（BASE= 換成別的部署建置）
 import { chromium } from 'playwright'
@@ -15,11 +16,19 @@ const check = (ok, label) => {
 const browser = await chromium.launch()
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
 const hits = []
+const views = []
 let sentText = ''
 await context.route(url => url.pathname === '/g/collect', (route) => {
-  hits.push(new URL(route.request().url()).searchParams.get('en'))
-  sentText += route.request().url() + (route.request().postData() ?? '')
-  return route.abort()
+  const url = new URL(route.request().url())
+  const body = route.request().postData() ?? ''
+  // 一次送好幾個事件時，事件在內文、一行一個，共用的參數（dl、dt）在網址
+  const events = url.searchParams.get('en') ? [url.searchParams] : body.split(/\r?\n/).filter(Boolean).map(line => new URLSearchParams(line))
+  for (const event of events) {
+    hits.push(event.get('en'))
+    if (event.get('en') === 'page_view') views.push({ location: event.get('dl') ?? url.searchParams.get('dl'), title: event.get('dt') ?? url.searchParams.get('dt') })
+  }
+  sentText += url + body
+  return route.fulfill({ status: 204 })
 })
 const gaCookies = async () => (await context.cookies()).filter(cookie => cookie.name === '_ga' || cookie.name.startsWith('_ga_')).map(cookie => `${cookie.name}@${cookie.domain}`)
 const page = await context.newPage()
@@ -30,6 +39,16 @@ await page.waitForFunction(() => document.cookie.includes('_ga='), null, { timeo
 await page.waitForTimeout(3000)
 check(hits.length > 0, `接受之後 GA 有送（${hits.join(',') || '沒有'}）`)
 check((await gaCookies()).length > 0, `接受之後有 _ga cookie（${(await gaCookies()).join(', ') || '沒有'}）`)
+
+// 換頁也算，一頁一次；自己的清單、帳戶代號不送
+views.length = 0
+for (const to of ['/rank?utm_source=letter&zz=1', '/watchlist?list=LISTIDLISTID', '/stock/2330/roe#guide']) {
+  await page.evaluate(path => window.useNuxtApp().$router.push(path), to)
+  await page.waitForTimeout(8000)
+}
+check(JSON.stringify(views.map(view => view.location.replace(base, ''))) === JSON.stringify(['/rank?utm_source=letter', '/watchlist', '/stock/2330/roe']), `換三頁送三次，網址只留路徑與來源（${views.map(view => view.location.replace(base, '')).join('、')}）`)
+check(new Set(views.map(view => view.title)).size === 3 && /ROE/.test(views[2]?.title ?? ''), `標題是新的那一頁（${views.map(view => view.title).join('、')}）`)
+check(!sentText.includes('LISTIDLISTID'), '清單的代號沒有送出去')
 
 await page.locator('.shared-footer__nav-button', { hasText: 'Cookie 設定' }).click()
 await page.locator('.consent-banner button', { hasText: '拒絕' }).click()

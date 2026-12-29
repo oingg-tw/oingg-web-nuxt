@@ -18,6 +18,8 @@ export interface GuestSelection {
   filters: ScreenerTemplate['filters']
   fieldKeys: string[]
   name: string
+  // 交給 addLocalTab。範本一律 awaiting：按了才列（2026-12-29）
+  options?: { ownColumns?: boolean, sort?: { field: string, order: 'asc' | 'desc' } | null, awaiting?: boolean }
 }
 
 // 照業務中台的順序，沒有哪一組特別排前面（2026-12-22，投顧法檢查）
@@ -54,7 +56,7 @@ export function useGuestScreener() {
 
   async function selectionOf(template: ScreenerTemplate): Promise<GuestSelection> {
     const fieldKeys = await resolveOverviewFieldKeys()
-    return { filters: template.filters, fieldKeys, name: template.name }
+    return { filters: template.filters, fieldKeys, name: template.name, options: { awaiting: true } }
   }
 
   // 條件頁的 ?template：登入的人也用（打開一組未儲存的），所以不改訪客的狀態

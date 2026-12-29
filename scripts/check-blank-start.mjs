@@ -75,13 +75,20 @@ const newRuns = log.runs.filter(run => run.id === 'c-new')
 check(newRuns.length > 0 && newRuns.every(run => `${run.search} ${run.body}`.includes('liveMarketCap.EOD') && `${run.search} ${run.body}`.includes('desc')), '查詢照即時市值由大到小', newRuns.map(run => `${run.search} ${run.body}`.slice(0, 160)).join(' ／ '))
 check(log.blocked.length === 0, '沒有其他寫入', log.blocked.join('、'))
 
-// 新增篩選選官方範本：打開一組未儲存的，數字帶好、直接查（2026-12-28），不建進帳號；要留再按「存成我的篩選」
+// 新增篩選選官方範本：打開一組未儲存的，數字帶好，按了「列出符合的公司」才查（2026-12-29，使用者：「按了才列」），不建進帳號；要留再按「存成我的篩選」
 Object.assign(log, { created: [], patches: [], runs: [], blocked: [] })
 await savedGroup.getByRole('button', { name: '新增篩選' }).click()
 await page.locator('.app-tile:visible').first().click()
-await savedGroup.getByRole('button', { name: '存成我的篩選' }).waitFor({ timeout: 15000 })
+const listButton = page.getByRole('button', { name: '列出符合的公司' })
+await listButton.waitFor({ timeout: 15000 })
+// 還沒按：改條件也不查
+await page.locator('.screener-shell__conditions-inline .condition-pill__remove').last().click()
+await page.waitForTimeout(2000)
+check(!log.blocked.length && !log.created.length && await page.locator('.el-table__body tbody tr:visible').count() === 0, '選範本：還沒按之前沒有查，拿掉一個條件也沒有查', JSON.stringify(log))
+if (process.env.DIR) await page.screenshot({ path: `${process.env.DIR}/template.png` })
+await listButton.click()
 for (const start = Date.now(); Date.now() - start < 15000 && !log.blocked.length; await page.waitForTimeout(200));
-check(!log.created.length && log.blocked.length === 1 && log.blocked[0] === 'POST /api/core/screener', '選範本：直接查（這裡擋下），沒有建進帳號', JSON.stringify(log))
+check(!log.created.length && log.blocked.length === 1 && log.blocked[0] === 'POST /api/core/screener', '按了「列出符合的公司」才查（這裡擋下），沒有建進帳號', JSON.stringify(log))
 await savedGroup.getByRole('button', { name: '存成我的篩選' }).click()
 await page.locator('.el-message-box').getByRole('button', { name: '儲存' }).click()
 for (const start = Date.now(); Date.now() - start < 10000 && !log.created.length; await page.waitForTimeout(200));

@@ -59,8 +59,7 @@ const sectorQuery = computed(() => (typeof route.query.sector === 'string' && li
 // 只在進到這一頁時讀一次：之後的網址是畫面寫的
 const urlState = decodeScreenerQuery(route.query)
 
-type DeepLinkSelection = GuestSelection & { options?: { ownColumns: boolean, sort: { field: string, order: 'asc' | 'desc' } | null } }
-async function urlSelection(): Promise<DeepLinkSelection | null> {
+async function urlSelection(): Promise<GuestSelection | null> {
   // 業務中台要至少一個條件：只有欄位或排序的網址不另外開一組
   const filters = urlState ? filtersFromUrl(urlState.filters, screener.categories) : []
   if (!urlState || !filters.length) return null
@@ -76,7 +75,7 @@ async function urlSelection(): Promise<DeepLinkSelection | null> {
   return { ...selection, fieldKeys: columns.length ? columns : selection.fieldKeys, options: { ownColumns: columns.length > 0, sort } }
 }
 
-const deepLinkSelection = (): Promise<DeepLinkSelection | null> => (templateQuery.value ? guest.templateBySlug(templateQuery.value) : urlSelection())
+const deepLinkSelection = (): Promise<GuestSelection | null> => (templateQuery.value ? guest.templateBySlug(templateQuery.value) : urlSelection())
 
 // ?template 還在解析時外殼維持骨架（2026-10-16）：不然選範本會先出現約 0.8 秒（「載入中…」→ 範本格子），再被結果整塊換掉，手機 CLS 0.112。
 // 範本代號不存在或讀失敗（templateMissing）才退回選範本。宣告在下面的 watcher 之前：站內切頁進來時它的 immediate 會在 setup 當下就跑
@@ -128,7 +127,8 @@ watch(
 
 useScreenerUrlSync(() => {
   const tab = screener.activeTab
-  if (!urlSyncReady.value || !tab) return null
+  // 範本還沒按「列出符合的公司」時網址不動：換成 ?f=… 的話，重新整理就直接列出來了
+  if (!urlSyncReady.value || !tab || tab.awaiting) return null
   return { filters: urlFiltersOf(tab.slots), columns: tab.columns.map(column => column.field), sort: tab.sortField && tab.sortOrder ? { field: tab.sortField, order: tab.sortOrder } : null }
 })
 
@@ -155,7 +155,10 @@ async function startBlank() {
 
 async function openTemplate(template: ScreenerTemplate) {
   const selection = await guest.selectionOf(template)
-  await screener.addLocalTab(selection.filters, selection.fieldKeys, selection.name)
+  await screener.addLocalTab(selection.filters, selection.fieldKeys, selection.name, selection.options)
+  // 按下的那一格不見了：焦點移到結果標題，下一個就是「列出符合的公司」
+  await nextTick()
+  document.querySelector<HTMLElement>('.screener-shell__results-title')?.focus({ preventScroll: true })
 }
 </script>
 

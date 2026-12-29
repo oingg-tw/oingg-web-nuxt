@@ -102,7 +102,7 @@ for (const target of PAGES) {
 
   // ── 2. 訪客的登入閘門
   await page.getByRole('button', { name: '新增篩選' }).click()
-  const login = await visible(page.locator('[aria-label="登入"]'), 10000)
+  const login = await visible(page.locator('.login-dialog'), 10000)
   expect(target.name, '訪客按「＋新增」開登入', login.ok, `${login.ms}ms`)
   await page.keyboard.press('Escape')
   await page.waitForTimeout(800)

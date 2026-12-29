@@ -64,6 +64,10 @@ const lastSlotId = computed(() => tab.value?.slots.at(-1)?.id ?? null)
 
 // 空狀態的按鈕查完就跟著消失：焦點先移到結果標題，鍵盤使用者才不會被丟回頁首
 const resultsHeading = ref<HTMLElement>()
+function listResults() {
+  resultsHeading.value?.focus()
+  props.screener.listResults?.(tab.value!)
+}
 function removeFromEmpty(slotId: number) {
   resultsHeading.value?.focus()
   props.screener.removeSlot(tab.value!, slotId)
@@ -124,13 +128,13 @@ function fromElOrder(order: 'ascending' | 'descending' | null): 'asc' | 'desc' |
     <!-- 伺服器與瀏覽器第一次渲染時登入狀態一定是「還不知道」，兩邊都照 auth-hint 決定，才畫得一樣（contentReady） -->
     <template v-if="contentReady">
       <template v-if="tab">
-        <section ref="setupRef" class="screener-shell__setup" :aria-labelledby="`${uid}-setup`">
+        <section ref="setupRef" class="screener-shell__setup" :class="{ 'screener-shell__setup--awaiting': tab.awaiting }" :aria-labelledby="`${uid}-setup`">
           <h2 :id="`${uid}-setup`" class="visually-hidden">篩選條件</h2>
           <ScreenerPresetSelect
             label="我的篩選"
             compact-label="篩選"
             add-label="新增篩選"
-            save-label="存成我的篩選"
+            :save-label="tab.awaiting ? undefined : '存成我的篩選'"
             :items="screener.presetItems"
             :active-id="screener.activeTabId"
             @update:active-id="screener.selectTab"
@@ -164,7 +168,7 @@ function fromElOrder(order: 'ascending' | 'descending' | null): 'asc' | 'desc' |
             <p v-if="countParts?.note" class="screener-shell__count-note" aria-hidden="true">{{ countParts.note }}</p>
             <p v-if="screener.dataDate" class="screener-shell__date">最新收盤 {{ screener.dataDate }}</p>
             <!-- 普通股的期別（TTM、單季…）與每格各自的資料日期；ETF 是基金月報的月份（2026-12-22 比照普通股） -->
-            <div v-if="screener.periodToggle" class="screener-shell__result-meta">
+            <div v-if="screener.periodToggle && !tab.awaiting" class="screener-shell__result-meta">
               <label class="screener-shell__period-toggle">
                 <el-switch v-model="showPeriod" />
                 <!-- 手機上只畫「期別」（操作區方案 A，跟檔數擠同一行），名稱照樣是「顯示期別」。2026-11-16 從「資料時間」改名（詞彙檢核 D3）：開關管的是欄名的期別與每格的期別（26Q2、年度、月份），沒有期別的才寫交易日，同速覽表的「期別」欄 -->
@@ -183,6 +187,11 @@ function fromElOrder(order: 'ascending' | 'descending' | null): 'asc' | 'desc' |
               <p class="screener-shell__empty-text">沒有符合上述條件的{{ zone.subject }}。可以放寬或移除條件。</p>
               <el-button v-if="lastSlotId !== null" class="screener-shell__empty-button" @click="removeFromEmpty(lastSlotId)">移除最後一個條件</el-button>
             </template>
+          </div>
+          <!-- 官方範本：數字先填好，按了才列（2026-12-29，使用者：「按了才列」） -->
+          <div v-else-if="tab.awaiting" class="app-card screener-shell__empty">
+            <p class="screener-shell__empty-text">{{ hasConditions ? '數字先填好了，可以改過再列出公司。' : '先新增一個篩選條件，才能列出公司。' }}</p>
+            <el-button type="primary" class="screener-shell__empty-button" :disabled="!hasConditions" @click="listResults">列出符合的公司</el-button>
           </div>
           <SharedMetricTable
             v-else
@@ -331,6 +340,15 @@ function fromElOrder(order: 'ascending' | 'descending' | null): 'asc' | 'desc' |
   margin: 0;
 }
 
+/* 範本打開、還沒列出公司：手機也把條件攤開，按之前就看得到帶入的數字 */
+.screener-shell__setup--awaiting .screener-shell__conditions-inline {
+  display: block;
+}
+
+.screener-shell__setup--awaiting .screener-shell__conditions-open {
+  display: none;
+}
+
 .screener-shell__conditions-open :deep(> span) {
   display: flex;
   flex: 1;
@@ -396,8 +414,10 @@ function fromElOrder(order: 'ascending' | 'descending' | null): 'asc' | 'desc' |
     padding-inline: 16px;
   }
 
+  /* 外面已經是卡片，裡面不再畫一個框 */
   .screener-shell__results-card > .screener-shell__empty {
-    margin: 0 16px 16px;
+    padding: 0 16px 16px;
+    border: 0;
   }
 }
 
