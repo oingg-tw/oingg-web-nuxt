@@ -110,3 +110,5 @@ for (const site of both) {
   out(site, '_headers', [['script-src \'self\'', "script-src 'self' https://apis.google.com"], ["connect-src 'self'", `connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src https://${google}`], ['Referrer-Policy: no-referrer', 'Referrer-Policy: strict-origin-when-cross-origin']].reduce((t, [a, z]) => swap(t, a, z), text('src/_headers')))
 }
 for (const s of both) console.log(`${OUT}/${s}：`, [...Object.entries(WAYS).filter(([way]) => siteOf(way) === s).map(([, w]) => w.path), ...s === 'rent' ? PAPERS.map(([p]) => p) : []].join(' '), ...s === 'home' ? ['，選社區', all.towns.filter(t => t.s[1]).length, '頁'] : [])
+// 來源登錯時，地址裡夾過身分證字號和手機號碼（2026-12-29，長照站和殯葬設施共 4 筆）。寫好的檔裡有就停，只說哪個檔
+for (const f of readdirSync(at(OUT), { recursive: true })) if (/\.(json|html|js)$/.test(f) && /(?<![\dA-Za-z])[A-Za-z]\d{9}(?!\d)|(?<![\d.])09\d{2}-?\d{3}-?\d{3}(?!\d)/.test(readFileSync(at(`${OUT}/${f}`), 'utf8'))) throw new Error(`${OUT}/${f} 裡有像身分證字號或手機號碼的，不能上線`)

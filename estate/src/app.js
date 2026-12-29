@@ -512,7 +512,7 @@ function loadRisk(p) {
 function legend() {
   if (!inside()) return
   const k = risk(), all = city && scene.parts.flatMap((p) => p.hazard?.fault ?? []), z = city ? { hazard: { fault: all.length ? [...new Map(all)] : null, year: scene.parts.find((p) => p.hazard?.year)?.hazard.year } } : place, n = k && k !== 'sink' && !SPOTS.has(k) && zone().list.length && !leasing() ? `${int(hits.filter((g) => inRisk(g, k)).length)} 個社區` : ''; $('.legend .key')?.remove()
-  if (phone()) { if (k && $('.edit .key')) { $('.edit .key').innerHTML = riskKey(k, z); $('.say b').textContent = n ? `${n}在範圍裡` : k === 'sink' ? '一年幾公分' : SPOTS.has(k) ? `${zone()[k]} ${k === 'wet' ? '處' : '案'}` : '' } }
+  if (phone()) { if (k && $('.edit .key')) { $('.edit .key').innerHTML = riskKey(k, z); $('.say b').textContent = n ? `${n}在範圍裡` : k === 'sink' ? '一年幾公分' : SPOTS.has(k) && !leasing() ? `${zone()[k]} ${k === 'wet' ? '處' : '案'}` : '' } }
   else if (k) { const e = document.createElement('li'); e.className = 'key'; e.innerHTML = `${riskKey(k, z)}${n && `<br>${n}在範圍裡`}`; $('.legend').prepend(e) }
   openRisk(); parking(); legendSeen()
 }
