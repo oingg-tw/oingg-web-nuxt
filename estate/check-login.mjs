@@ -61,7 +61,7 @@ async function visitor(o, me, path = PATH, before) {
 const ready = p => p.waitForFunction(() => !document.body.classList.contains('arriving') && !document.querySelector('.go').disabled)
 const until = async (f, what) => { for (let i = 0; i < 100; i++) { if (await f()) return; await new Promise(s => setTimeout(s, 50)) } assert.fail('等不到：' + what) }
 const count = p => p.locator('.mine').textContent(), wrote = (me, way) => me.log.filter(([w]) => w.startsWith(way))
-const pick = async (p, i) => { if (await p.locator('.go').isVisible()) await p.locator('.go').click(); await p.locator('.panel tbody button').nth(i).click(); await p.waitForTimeout(500) }
+const pick = async (p, i) => { if (await p.locator('.card .list-back').isVisible()) await p.locator('.card .list-back').click(); const go = p.locator('.go:visible, button.sold:visible').first(); if (await go.count()) await go.click(); await p.locator('.panel tbody button').nth(i).click(); await p.waitForTimeout(500) }
 const fav = p => p.locator(p.viewportSize().width < 900 ? '.spot .fav' : '.card .fav'), named = p => p.locator(p.viewportSize().width < 900 ? '.spot h2' : '.card h2').innerText()
 const shot = async (p, name) => { if (SHOTS) { await p.waitForTimeout(300); await p.screenshot({ path: `${SHOTS}/${name}.png` }) } }
 const axe = async (p, name) => { await p.waitForTimeout(300); const r = await new AxeBuilder({ page: p }).analyze(); assert.deepEqual(r.violations.map(v => `${v.id} ${v.nodes[0].target} ${v.nodes[0].failureSummary.slice(0, 200)}`), [], name); assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight), name + ' 整頁不用捲') }
@@ -79,7 +79,7 @@ for (const [size, o] of Object.entries({ 手機: PHONE, 電腦: DESK })) {
   assert.deepEqual(Object.keys(wrote(me, 'POST users')[0][1]).sort(), ['apartmentCommunityName', 'buildingGroup', 'completionYearMonth', 'latitude', 'longitude', 'representativeDoorPlate', 'townshipCode']); assert.equal(me.entries[0].townshipCode, '65000010'); assert.equal(me.entries[0].apartmentCommunityName ?? me.entries[0].representativeDoorPlate, name)
   assert(!await p.locator('.login').isVisible()); assert.equal(await fav(p).getAttribute('aria-label'), '取消收藏'); await shot(p, size + '3-收藏了')
   // 5. 收藏清單：數字是那個社區三年全部成交的中位數，跟條件無關
-  await pick(p, 4).catch(() => {}); if (phone) { await p.locator('.spot .x').click(); await pick(p, 4) } if (await fav(p).getAttribute('aria-label') === '收藏') await fav(p).click(); await until(() => me.entries.length === 2, '收藏第二個')
+  if (phone) await p.locator('.spot .x').click(); await pick(p, 4); if (await fav(p).getAttribute('aria-label') === '收藏') await fav(p).click(); await until(() => me.entries.length === 2, '收藏第二個')
   await p.locator('.mine').click(); await p.waitForFunction(() => document.querySelectorAll('.saved tbody tr').length === 2 && !document.querySelector('.saved tbody').textContent.includes('…')); assert.equal(await p.locator('.saved h2').innerText(), '2 個收藏的社區')
   for (const [i, s] of me.entries.entries()) { const g = list.find(g => g.a === s.representativeDoorPlate && (g.y ?? null) === s.completionYearMonth), row = p.locator('.saved tbody tr').nth(i), unit = med(g.s.map(d => d[5])), total = med(g.s.map(d => d[4])); assert.deepEqual(await row.locator('td').allInnerTexts(), [unit === null ? '－' : String(Math.round(unit * 10) / 10), Math.round(total).toLocaleString('en-US'), g.y ? String(2026 - +g.y.slice(0, 4)) : '－'], s.representativeDoorPlate) }
   await axe(p, size + ' 收藏清單'); await shot(p, size + '4-清單')
@@ -89,7 +89,7 @@ for (const [size, o] of Object.entries({ 手機: PHONE, 電腦: DESK })) {
   await p.locator('.saved tbody button:not(.fav)').nth(1).click(); await p.waitForTimeout(600); assert.equal(await named(p), name); if (phone) { assert(!await p.locator('.saved').isVisible()); await p.goBack(); await p.waitForTimeout(300); assert(await p.locator('.saved').isVisible(), '返回鍵回到清單'); await p.goBack(); await p.waitForTimeout(300); assert(!await p.locator('.saved').isVisible()) } else await p.locator('.saved .x').click()
   assert(!await p.locator('.saved').isVisible())
   // 6. 條件自動記住：停手才存、只存一次；換一台裝置打開就是那一份
-  if (phone) { if (await p.locator('.spot').isVisible()) await p.locator('.spot .x').click(); await p.locator('#t-age').click(); for (const v of ['30', '25', '20']) await p.locator('.edit input[type=range]').fill(v) } else for (const v of ['30', '25', '20']) await p.locator('.conds input[type=range]').nth(1).fill(v)
+  if (await p.locator('.spot').isVisible()) await p.locator('.spot .x').click(); await p.locator('#t-age').click(); for (const v of ['30', '25', '20']) await p.locator('.edit input[type=range]').fill(v); if (phone) await p.locator('#t-age').click()
   await until(async () => await p.locator('.wipe:visible').count() === 1, '有條件就有「清掉」'); await until(() => me.criteria, '條件存起來'); assert.equal(wrote(me, 'PUT').length, 1); assert.equal(me.criteria.on.blocks.age, 20); await shot(p, size + '5-條件')
   const other = await visitor(o, me, PATH); await other.locator('.mine').click(); await other.locator('[data-by=google]').click(); await until(async () => /2 個/.test(await count(other)), '另一台登入'); await other.waitForTimeout(200)
   assert.equal(await other.evaluate(async () => (await import('/ways.js')).state.on.blocks.age), 20, '另一台的條件'); assert(await other.locator('.wipe:visible').count() === 1)
@@ -98,7 +98,7 @@ for (const [size, o] of Object.entries({ 手機: PHONE, 電腦: DESK })) {
   // 清掉：全部回到不限，帳號裡也清掉
   await p.locator('.wipe:visible').click(); assert.equal(await p.locator('.wipe:visible').count(), 0); await until(() => me.criteria === null, '帳號裡的條件清掉')
   // 7. 登入前調好的條件，不會被帳號裡舊的那一份蓋掉
-  me.criteria = { version: 1, on: { blocks: { age: 5 } } }; const third = await visitor(o, me); if (phone) { await third.locator('#t-age').click(); await third.locator('.edit input[type=range]').fill('15') } else await third.locator('.conds input[type=range]').nth(1).fill('15')
+  me.criteria = { version: 1, on: { blocks: { age: 5 } } }; const third = await visitor(o, me); await third.locator('#t-age').click(); await third.locator('.edit input[type=range]').fill('15')
   await third.locator('.mine').click(); await third.locator('[data-by=google]').click(); await until(() => me.criteria?.on.blocks.age === 15, '照現在的存回去')
   // 8. 滿了、後端沒回應：變回來，說一聲
   await pick(third, 6); me.full = true; await fav(third).click(); await until(async () => /最多收藏 100 個/.test(await third.locator('.toast').innerText().catch(() => '')), '滿了'); assert.equal(await fav(third).getAttribute('aria-label'), '收藏'); await shot(third, size + '6-滿了'); me.full = false; me.down = true; await fav(third).click(); await until(async () => /沒有收藏成功/.test(await third.locator('.toast').innerText()), '沒存到'); assert.equal(await count(third), '收藏 2 個社區'); me.down = false

@@ -101,14 +101,10 @@ async function store() {
   clearTimeout(wait); wait = 0; const now = pack(), was = keep.get(MINE); if (!user || !ready || now === was) return
   keep.set(MINE, now); try { await (some() ? api('PUT', 'users/me/home-search-preferences', { criteria: JSON.parse(now) }) : api('DELETE', 'users/me/home-search-preferences')) } catch { if (keep.get(MINE) === now) keep.set(MINE, was) } // 沒存到，下次改的時候再存
 }
-// 條件每變一次就叫一次：停手兩秒才存；「清掉」只在有條件的時候出現
+// 條件每變一次就叫一次：停手兩秒才存
 export function changed() {
-  const none = app?.free() ?? true
-  for (const b of all('.wipe')) { if (b.hidden === none) continue; const w = b.offsetWidth; b.hidden = none; if (b.classList.contains('tile')) b.parentElement.scrollLeft += (b.offsetWidth || -w) + (none ? -6 : 6) } // 手機那排前面多一格，其他格不能跟著跳
   if (ready && pack() !== keep.get(MINE)) { clearTimeout(wait); wait = setTimeout(store, 2000) }
 }
-const wipe = (cls, html) => { const b = document.createElement('button'); Object.assign(b, { type: 'button', className: `${cls} wipe`, innerHTML: html, hidden: app?.free() ?? true, onclick: () => app.clear() }); return b }
-export const tile = (row) => row.prepend(wipe('tile', '<span>條件</span><b>清掉</b>'))
 
 /* ---------- 收藏的社區 ---------- */
 // 收藏記的是門牌、完工年月、房屋類型和經緯度。社區檔每月重做，門牌和中心點會小幅變動，用這幾樣對回來
@@ -131,11 +127,10 @@ function count() {
   for (const f of all('.fav[data-star]')) paint(f, !!app.sel()?.saved)
 }
 function paint(b, on) { b.innerHTML = STAR(on); b.setAttribute('aria-label', on ? '取消收藏' : '收藏') }
-// 手機底下那條放在名稱左邊，細節那張放在關閉的左邊
+// 手機底下那張放在名稱左邊，細節那張放在關閉的左邊；電腦放在最右邊
 export function star(header, t) {
   const b = document.createElement('button'); Object.assign(b, { type: 'button', className: 'fav', onclick: () => toggle(t) }); b.dataset.star = ''; paint(b, !!t.saved)
-  if (!header.parentElement.classList.contains('spot')) return $('.x', header).before(b)
-  const who = document.createElement('div'); who.className = 'who'; who.append($('h2', header), $('small', header)); header.prepend(b, who)
+  if (header.parentElement.classList.contains('spot')) header.prepend(b); else if (app.phone()) $('.x', header).before(b); else header.append(b)
 }
 async function toggle(t) {
   const s = pin(t, app.place().town); if (!user) { keep.set(TODO, { s, at: Date.now() }); return login() }
@@ -194,8 +189,9 @@ function close() { if (app.phone()) history.back(); else { state.mine = false; a
 export function screen(where) {
   const open = app && (app.phone() ? where === 'saved' : !!state.mine); if (!app) return
   if (open && !page.classList.contains('open')) draw(); page.classList.toggle('open', open); $('.mine').toggleAttribute('aria-current', open)
-  if (!app.phone()) for (const s of ['.ask', '.panel']) $(s).inert = open
+  if (!app.phone()) app.veil(open || !$('.card').hidden)
 }
+export const over = () => !!state.mine
 async function read() {
   const who = user, [a, b] = await Promise.all(['saved-home-clusters', 'home-search-preferences'].map((p) => api('GET', `users/me/${p}`))); if (who !== user) return
   list = a.entries; const c = b.homeSearchPreferences.criteria, mine = pack(), last = keep.get(MINE)
@@ -217,7 +213,7 @@ function watch() {
   })).catch(() => { watching = false; if (keep.get(IN)) say('登入服務沒有載入，請重新整理這一頁') })
 }
 export function start(o) {
-  app = o; $('.body').append(page); $('.head').append(wipe('', '清掉條件'))
+  app = o; $('.body').append(page)
   $('.mine').onclick = () => { if (!user) return keep.get(IN) ? say('還在登入，請等一下再按') : login(); if (app.phone()) app.enter('saved'); else { state.mine = !state.mine; app.screen(); if (state.mine) $('h2', page).focus() } }
   document.addEventListener('visibilitychange', () => { if (document.hidden && wait) store() })
   app.loaded.then(() => { if (keep.get(IN)) watch() }) // 地圖先畫好再載登入的程式

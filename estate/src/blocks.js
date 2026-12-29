@@ -20,7 +20,7 @@ export const riskKey = (k, d) => ({
   slide: () => `${swatch(RED, 'area')}山崩與地滑地質敏感區`,
   sink: () => `${swatch(RED, 'line')}線上是一年下陷幾公分${d.hazard?.year ? `（${d.hazard.year} 年量的）` : ''}`
 })[k]()
-export const groupOf = (k) => FAR.has(k) ? 'far' : k in LAYERS || k === 'spot' ? 'near' : 'house', GROUPS = { near: '附近有什麼', far: '嫌惡設施' }
+export const groupOf = (k) => FAR.has(k) ? 'far' : k in LAYERS || k === 'spot' ? 'near' : 'house'
 const MONTHS = 36
 export const med = (a) => { const s = a.filter((v) => v).sort((x, y) => x - y), n = s.length; return n ? n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2 : null }
 const one = (v) => v === null ? null : Math.round(v * 10) / 10, whole = (v) => v === null ? null : Math.round(v)
@@ -224,10 +224,8 @@ export const shades = (d) => { const l = [...new Set(d.step)]; return [...l, Inf
 export const ym = (m) => `${2023 + Math.floor((m + 11) / 12)}/${(m + 11) % 12 + 1}` // 0 是 2023/12
 export function sheet(g, row, d) {
   const price = WAYS.blocks.conds.unit.get(g), l = g.s, some = g.hit && g.now.length < l.length, hit = new Set(g.hit ? g.now : []), u = l.filter((s) => s[5]), least = (k) => WAYS.blocks.conds[k].get(g), list = (group, v) => Object.keys(LAYERS).filter((k) => k !== 'seen' && groupOf(k) === group && g.near[k] && least(k) <= v)
-  const facts = [g.hit && row('總價', `${int(med(g.now.map((s) => s[4])))} 萬元`, `${some ? '符合條件的' : '近三年'} ${g.now.length} 筆，中位數`),
-    row('每坪', price ? `${fmt(price)} 萬元` : '－', price ? g.hit ? '同樣這幾筆' : '沒有符合的，這是全部成交的中位數' : '車位的價錢沒有分開寫，算不出來'),
-    row('屋齡', g.age === null ? '－' : `${g.age} 年`, g.y ? `${g.y.slice(0, 4)} 年 ${+g.y.slice(5)} 月完工${g.n ? `・${g.n} 層樓` : ''}` : ''),
-    g.spot && row('附近的車位', `${int(g.spot)} 萬元`, '一個車位，近三年的中位數')]
+  const facts = [['總價', int(least('total')), '萬'], ['每坪', price ? fmt(price) : '－', price ? '萬' : ''], ['屋齡', g.age ?? '－', g.age === null ? '' : '年'], ...g.spot ? [['附近車位', int(g.spot), '萬']] : []]
+  const about = [`${g.hit ? some ? '符合條件的 ' : '' : '沒有符合的，這是全部 '}${g.now.length} 筆成交的中位數`, price ? '' : '每坪算不出來，車位的價錢沒有分開寫', g.y && `${g.y.slice(0, 4)} 年 ${+g.y.slice(5)} 月完工`, g.n && `${g.n} 層樓`].filter(Boolean).join('・')
   // 買到以後可以怎麼租：能不能登記民宿只是說明，不替人篩掉
   const town = d.town, k = town[g.k], use = !state.from.startsWith('buy') ? '' : `<h3 class="cap">買到以後可以怎麼租</h3><dl>${row('租給長住的人', k[3] >= FEW ? `一個月 ${int(k[5])} 元` : '－', k[3] >= FEW ? `${town.t}的${TYPES[g.k]}整間，中位數` : `${town.t}的${TYPES[g.k]}租約太少`)}${g.k === 'h' ? row('日租', '要先登記民宿', `${town.b[0] ? `${town.t}有 ${int(town.b[0])} 家登記的` : `${town.t}還沒有登記的民宿`}；土地、執照都符合才行`) : row('日租', '不能登記民宿', '公寓大廈的一戶不行，整棟一起申請才可以')}</dl>`
   const around = (l) => `<ul class="nearby">${l.map((k) => `<li><i style="background:${LAYERS[k][2]}">${LAYERS[k][1]}</i><span>${g.near[k][1]}</span><b>${mins(least(k))}</b></li>`).join('')}</ul>`, good = list('near', 30), bad = list('far', 15).sort((a, b) => g.near[a][0] - g.near[b][0])
@@ -240,7 +238,7 @@ export function sheet(g, row, d) {
   // 完工前簽的約（預售），交屋後才登錄，日期和價錢都是簽約那時候的
   const done = g.y ? (g.y.slice(0, 4) - 2023) * 12 + +g.y.slice(5, 7) - 12 : -1, early = l.filter((s) => s[0] < done)
   const deals = l.slice(0, 40).map((s) => `<tr${some && hit.has(s) ? ' class="hit"' : ''}><th scope="row">${ym(s[0])}${s[0] < done ? '<small>預售</small>' : ''}</th><td>${g.k === 'h' ? '整棟' : s[1]}</td><td>${fmt(s[2])}</td><td>${int(s[4])}${s[6] ? `<small>含車位${s[6] > 0 ? ` ${int(s[6])}` : ''}</small>` : ''}</td><td>${s[5] ? fmt(s[5]) : '－'}</td></tr>`)
-  return `<p class="small top">${TYPES[g.k]}${g.nm || g.o > 1 ? `・${many(g)}` : ''}</p><dl>${facts.filter(Boolean).join('')}</dl>${use}
+  return `<p class="sub">${TYPES[g.k]}${g.nm || g.o > 1 ? `・${many(g)}` : ''}</p><div class="facts">${facts.map(([k, v, u]) => `<p><span>${k}</span><b>${v}${u && `<small>${u}</small>`}</b></p>`).join('')}</div><p class="sub">${about}</p>${use}
     ${g.spots?.length ? `<h3 class="cap">外國客去過的景點（走路 30 分鐘內）</h3><ul class="nearby">${[...g.spots].sort((a, b) => pct(b[0]) - pct(a[0])).slice(0, 5).map(([o, m]) => `<li><i style="background:${LAYERS.seen[2]}">景</i><span>${o.n}</span><small>${m ? `${!o.g ? '走到中心點' : o.to ? `走到${o.to}` : '走路'} ${m} 分鐘` : '在裡面'}</small><b>${pct(o)}%</b></li>`).join('')}</ul><p class="small">% 是受訪的${state.block.land ? `${d.lands[state.block.land - 1][0]}` : ''}旅客裡去過的比例，2025 年。</p>` : ''}
     ${good.length ? `<h3 class="cap">附近（走路時間）</h3>${around(good)}` : ''}
     <h3 class="cap">嫌惡設施（走路 15 分鐘內）</h3>${bad.length ? around(bad) : ''}<p class="small">${bad.length ? '' : '圖上查不到。'}沒列出來的不代表沒有，看房子的時候要在附近走一圈。</p>${risk}${chart(u, hit)}

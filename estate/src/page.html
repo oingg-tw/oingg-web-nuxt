@@ -36,6 +36,7 @@
   </header>
   <main class="body">
     <section class="ask gut">
+      <button type="button" class="up" hidden>全台</button>
       <h1>{{h1}}</h1>
 <!--rent-->
       <div class="ways">
@@ -44,8 +45,8 @@
         <fieldset class="seg"><legend class="vh">怎麼租出去？</legend>
           <label><input type="radio" name="mode" value="any"{{any}}>不限</label><label><input type="radio" name="mode" value="day"{{day}}>日租</label><label><input type="radio" name="mode" value="month"{{month}}>月租</label></fieldset>
       </div>
+      <p class="rules"><a href="/rules">日租和月租怎麼分？有什麼規定？ ›</a></p>
 <!--/rent-->
-      <p class="rule">{{rule}}</p>
     </section>
     <div class="map">
       <svg class="land" role="img" aria-label="台灣鄉鎮市區地圖，符合條件的地方會亮起來；同樣的結果在清單裡"><defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="6" height="6"><rect class="hatch-back" width="6" height="6"/><rect class="hatch-line" width="1.6" height="6"/></pattern></defs><path class="sel"/></svg>
@@ -54,24 +55,24 @@
       <svg class="names" aria-hidden="true"></svg>
       <noscript><p>這一頁的地圖和清單要開啟 JavaScript 才看得到。</p></noscript>
       <div class="zoom"><button type="button" data-z="1.6" aria-label="放大">＋</button><button type="button" data-z="0.625" aria-label="縮小">−</button><button type="button" data-z="0" aria-label="看全台">⤢</button></div>
-      <button type="button" class="all" hidden>看全台</button>
+      <button type="button" class="all" hidden>看全台</button><button type="button" class="back">全台</button>
     </div>
     <ul class="legend gut"><li><a href="#sources">資料來源</a></li></ul>
-    <section class="tune" aria-label="條件"><div class="tiles"></div><button type="button" class="tile go" disabled><span>符合</span><b>－</b></button><div class="edit"></div></section>
+    <section class="tune" aria-label="條件">
+      <div class="sum"><p><b>資料載入中</b></p><button type="button" class="wipe" hidden>清掉</button><button type="button" class="go" aria-expanded="false" disabled>清單</button></div>
+      <div class="tiles"></div>
+      <div class="drop" role="group" hidden><div class="say"></div><div class="edit"></div></div>
+    </section>
     <section class="spot" aria-label="選到的地方" hidden></section>
-    <section class="panel" aria-label="條件與結果">
-      <div class="head gut"><h2 tabindex="-1">資料載入中</h2><button type="button" class="x" aria-label="關閉">×</button></div>
+    <section class="panel" aria-label="清單">
+      <div class="head gut"><h2 tabindex="-1">資料載入中</h2><select class="span" aria-label="看幾年的成交" hidden></select><button type="button" class="x" aria-label="關閉">×</button></div>
       <p class="note gut" hidden></p>
       <div class="scroll gut">
-<!--rent-->
-        <p class="rules"><a href="/rules">日租和月租怎麼分？有什麼規定？</a></p>
-<!--/rent-->
-        <div class="pick" hidden></div>
-        <div class="conds"></div>
-        <div class="add" hidden><p>加條件</p><div class="chips"></div></div>
         <table class="hits"><thead></thead><tbody></tbody></table>
         <p class="small more" hidden>清單只列前 60 個，其他的看地圖。</p>
         <section class="src" id="sources" tabindex="-1">
+          <h3><!--home-->怎麼用<!--/home--><!--rent-->規定<!--/rent--></h3>
+          <p class="rule">{{rule}}</p>
 <!--home-->
           <h3>數字怎麼算的</h3>
           <p>一打開還沒有篩選：地圖的顏色照「幾年所得」分四階，每一階的地方差不多多，數字越大顏色越深。拉了總價、坪數、屋齡這些房子的條件，就改照符合的成交有幾筆來分，同一筆要全部符合才算。拉到最寬的那一頭就是不限。沒有上色、畫斜線的地方是資料不夠，點下去會寫原因。</p>

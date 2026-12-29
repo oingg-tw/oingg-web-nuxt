@@ -19,7 +19,7 @@ const compare = (a, b, u, v, box) => lab.evaluate(async ({ a, b, u, v, box }) =>
 }, { a, b, u, v, box })
 async function film(name, site, url, size, act, wait = 200) {
   const phone = size[0] < 500, c = await browser.newContext({ viewport: { width: size[0], height: size[1] }, isMobile: phone, hasTouch: phone }), p = await c.newPage(), cdp = await c.newCDPSession(p), held = []; let now = 0; p.on('pageerror', e => { throw e })
-  await p.clock.install(); await p.goto(on[site] + url); await p.waitForFunction(() => document.querySelectorAll('.t').length > 300 && /\d/.test(document.querySelector('.go b').textContent) && !document.body.classList.contains('arriving') && !document.querySelector('.map').classList.contains('busy')); await p.waitForTimeout(900)
+  await p.clock.install(); await p.goto(on[site] + url); await p.waitForFunction(() => document.querySelectorAll('.t').length > 300 && /\d/.test(document.querySelector('.sum p').textContent) && !document.body.classList.contains('arriving') && !document.querySelector('.map').classList.contains('busy')); await p.waitForTimeout(900)
   await p.clock.pauseAt(Date.now() + 5000); await p.route(/\/(blocks|walk|risk)\//, r => held.push([now + wait, r])) // 一區的檔當作要 200 毫秒才到
   const look = () => p.evaluate(() => { const m = document.querySelector('.map').getBoundingClientRect(), v = document.querySelector('.land').getAttribute('viewBox').split(' ').map(Number), low = document.querySelector('.tune').getBoundingClientRect(); return { x: v[0], y: v[1], k: v[2] / m.width, left: m.left, top: m.top, w: m.width, h: low.width && low.top > m.top + 9 && low.left < m.right - 1 ? low.top - m.top : m.height, in: document.querySelector('.map').classList.contains('in'), names: [...document.querySelectorAll('.names text')].map(e => e.firstChild.data) } })
   const shots = [], o = { p, cdp, look, size, async tick(n = 1, note = '') { for (; n--;) {
@@ -28,7 +28,7 @@ async function film(name, site, url, size, act, wait = 200) {
     let fresh = await hold(FRAME); while (fresh) { await p.screenshot(); fresh = await hold(0) } // 剛開始的動畫要拍過一次才真的停下來，再退回開頭；慢一拍才開始的也要停住，不然會照真的時間跑
     const v = await look(), png = (await p.screenshot({ clip: { x: v.left, y: v.top, width: v.w, height: v.h } })).toString('base64'); shots.push({ v, png, note }) } } }
   await o.tick(1); await act(o); await o.tick(40, '停手')
-  const out = []; for (let i = 1; i < shots.length; i++) { const { v, png, note } = shots[i], u = shots[i - 1]; out.push({ i, ms: i * FRAME, k: v.k, grow: Math.max(u.v.k / v.k, v.k / u.v.k), in: v.in, note, swap: v.names.filter(s => !u.v.names.includes(s)).length + u.v.names.filter(s => !v.names.includes(s)).length, off: await compare(u.png, png, u.v, v, [phone ? 0 : 76, phone ? 64 : 76, phone ? Math.floor(v.w) : Math.floor(v.w) - 420, Math.floor(v.h) - 44]) }) }
+  const out = []; for (let i = 1; i < shots.length; i++) { const { v, png, note } = shots[i], u = shots[i - 1]; out.push({ i, ms: i * FRAME, k: v.k, grow: Math.max(u.v.k / v.k, v.k / u.v.k), in: v.in, note, swap: v.names.filter(s => !u.v.names.includes(s)).length + u.v.names.filter(s => !v.names.includes(s)).length, off: await compare(u.png, png, u.v, v, [0, phone ? 64 : 0, Math.floor(v.w) - (phone ? 0 : 64), Math.floor(v.h) - (phone ? 44 : 56)]) }) }
   out.forEach((s, i) => { const near = [-2, -1, 1, 2].map(j => out[i + j]?.off ?? 0).sort((a, b) => a - b); s.jump = Math.max(0, s.off - (near[1] + near[2]) / 2) }) // 字和牌子固定大小，放大時每一格本來就差一點；比前後四格的中間值多出來的才是跳（連著兩格一起跳也抓得到）
   if (process.env.SHOTS) { const d = `${process.env.SHOTS}/${name}`; mkdirSync(d, { recursive: true }); shots.forEach((s, i) => writeFileSync(`${d}/${String(i).padStart(3, '0')}.png`, Buffer.from(s.png, 'base64'))) }
   const flat = out.filter(s => !s.in && s.k < .35).length * FRAME, worst = [...out].sort((a, b) => b.off - a.off).slice(0, 8).sort((a, b) => a.i - b.i), sum = out.filter(s => s.off > 6).length
@@ -47,7 +47,7 @@ const runs = {
   '手機兩指放大，西屯': () => film('手機兩指放大，西屯', 'home', '/', PHONE, async o => pinch(o, await spot(o, '台中市西屯區'), 5)),
   '手機兩指縮小，西屯': () => film('手機兩指縮小，西屯', 'home', '/taichung/xitun', PHONE, async o => pinch(o, [195, 260], 4, true)),
   '電腦滾輪放大，板橋': () => film('電腦滾輪放大，板橋', 'home', '/', PC, async o => { await wheel(o, await spot(o, '新北市板橋區'), 26) }),
-  '電腦滾輪縮小，板橋': () => film('電腦滾輪縮小，板橋', 'home', '/new-taipei/banqiao', PC, async o => { await wheel(o, [600, 450], 20, true) }),
+  '電腦滾輪縮小，板橋': () => film('電腦滾輪縮小，板橋', 'home', '/new-taipei/banqiao', PC, async o => { await wheel(o, [920, 480], 20, true) }),
   '手機按鈕，收租': () => film('手機按鈕，收租', 'rent', '/', PHONE, async o => { await button(o, 1.6, 7) })
 }
 const all = []; for (const [name, run] of Object.entries(runs)) if (!only || name.includes(only)) all.push(await run())
