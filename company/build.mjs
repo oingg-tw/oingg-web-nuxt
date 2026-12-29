@@ -76,8 +76,8 @@ function rent() {
 
 /* ---- 內文 ---- */
 const both = (draw, w, h, mw, mh) => draw('wide', w, h, true) + draw('narrow', mw, mh, false)
-// null 是還沒有；公司登記前不公開，登記下來就填（check.mjs 的 LIVE=1 會擋沒填的）
-const FACTS = [['公司名稱', '蔓馥金融科技<wbr>股份有限公司'], ['統一編號', null], ['地址', null], ['電子郵件', null]]
+// 名稱與統一編號跟 app/composables/useCompanyInfo.ts 同一份，改要一起改
+const FACTS = [['公司名稱', '蔓馥金融科技<wbr>股份有限公司'], ['統一編號', '62008576'], ['地址', '10491 臺北市中山區<wbr>民權東路二段 46 號 2 樓'], ['電子郵件', '<a href="mailto:ian.chu@oingg.com">ian.chu@oingg.com</a>']]
 const [cpiYear, cpiMonth] = inflation.period.split('-').map(Number), peak = dividends.counts.indexOf(Math.max(...dividends.counts)) + 1
 const SITES = [
   ['安盈選股', 'stock', '上市櫃公司的財報、股利和股價，也能照你的條件篩選。', '公司財報、股利和股價', both(bars, 585, 260, 155, 76), `${dividends.year} 年每個月有幾檔股票和 ETF 除權息，${peak} 月最多`],
@@ -110,8 +110,7 @@ const home = page('蔓馥金融科技｜安盈系列', `<section class="band"><d
 <section class="wrap" id="series" aria-label="安盈系列"><ul class="cards">
 ${SITES.map(([name, sub, long, brief, pic, cap]) => `<li class="card"><div><h2><a href="https://${sub}.oingg.com">${name}</a></h2><p class="wide">${long}</p><p class="brief narrow">${brief}</p></div><div class="pic">${pic}</div><p class="cap wide">${cap}</p><p class="host wide">${sub}.oingg.com</p></li>`).join('\n')}
 </ul></section>
-<div class="wrap end"><section><h2>五個網站都這樣做</h2><ul class="how"><li><b>數字都有出處</b><span>每個網站都列出資料來源。</span></li><li><b>不報買賣</b><span>不推薦買哪一檔股票，也不預測價格。</span></li><li><b>不代辦、不仲介</b><span>不代辦貸款，不賣房子，也不收介紹費。</span></li></ul></section>
-<section id="company"><h2>公司資料</h2><dl class="card">${many(FACTS, ([k, v]) => `<div><dt>${k}</dt><dd${v ? '' : ' class="later"'}>${v ?? '公司登記後補上'}</dd></div>`)}</dl></section></div>`,
+<section class="wrap end" id="company"><h2>公司資料</h2><dl class="card">${many(FACTS, ([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl></section>`,
 `<meta name="description" content="${DESC}">
 <link rel="canonical" href="https://oingg.com/">
 <meta property="og:type" content="website">

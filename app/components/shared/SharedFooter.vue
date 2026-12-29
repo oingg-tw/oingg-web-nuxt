@@ -8,13 +8,6 @@ import { Message } from '@element-plus/icons-vue'
 // 看起來很窄」）——`matchContainerWidth` 拿掉那個上限，讓頁尾貼齊父容器。
 const props = defineProps<{ matchContainerWidth?: boolean }>()
 //
-// One thing the source doc calls mandatory is deliberately NOT implemented here, per this
-// app's own "never fabricate" principle extended to legal/regulatory information
-//（使用條款 /terms、隱私權政策 /privacy、免責聲明 /disclaimer 2026-12-22 起有頁面，在 ABOUT_SITE_LINKS）:
-// - 統一編號：see useCompanyInfo.ts's own comment — the company hasn't been incorporated yet,
-//   so no real tax ID exists to disclose. Confirmed directly with the user 2026-09-07, not
-//   guessed.
-//
 // GDPR／CCPA／Impressum 入口不做（來源文件自己的地域觸發）；無障礙聲明 2026-10-08 起有真的頁面（/accessibility）所以列進導覽。
 // 標章只在 NUXT_PUBLIC_A11Y_MARK_URL／IMG 有值時渲染（無障礙網路空間服務網核發後貼官方值），沒核發前不放假圖。
 const companyInfo = useCompanyInfo()
@@ -80,8 +73,7 @@ async function reopenConsent() {
 
       <div class="shared-footer__legal">
         <p class="shared-footer__copyright">© {{ currentYear }} {{ companyInfo.legalName }}</p>
-        <!-- 統一編號 intentionally omitted — see useCompanyInfo.ts's own comment. -->
-        <p v-if="companyInfo.taxId" class="shared-footer__tax-id">統一編號：{{ companyInfo.taxId }}</p>
+        <p class="shared-footer__tax-id">統一編號：{{ companyInfo.taxId }}</p>
         <a v-if="a11yMark.url" :href="a11yMark.url" target="_blank" rel="noopener" class="shared-footer__a11y-mark">
           <img :src="a11yMark.img" alt="通過 AA 無障礙網頁檢測（另開新視窗）" width="88" height="31">
         </a>

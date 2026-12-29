@@ -1,5 +1,5 @@
 // 公司官網的檢查：手機第一個畫面看得到五張圖卡、沒有左右捲、整張卡片按得到、無障礙。用法：node company/build.mjs && node company/check.mjs
-// 看部署好的：LIVE=<網址> node company/check.mjs；LIVE=https://oingg.com 另外查公開前要填的都填了
+// 看部署好的：LIVE=<網址> node company/check.mjs；LIVE=https://oingg.com 另外查 noindex 拿掉了
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -46,7 +46,6 @@ for (const [width, height] of [[320, 568], [375, 664], [390, 664], [430, 740], [
 }
 await browser.close()
 const lost = await fetch(base + '/no-such-page'); assert.equal(lost.status, 404); assert((await lost.text()).includes('找不到這一頁'))
-const home = await fetch(base)
-if (new URL(base).hostname === 'oingg.com') { assert(!(await home.text()).includes('公司登記後補上'), '公司資料還沒填完'); assert.equal(home.headers.get('x-robots-tag'), null, '還擋著搜尋引擎') } else assert.equal(home.headers.get('x-robots-tag'), 'noindex')
+assert.equal((await fetch(base)).headers.get('x-robots-tag'), new URL(base).hostname === 'oingg.com' ? null : 'noindex')
 server?.close()
 console.log('PASS 公司官網')

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // 條文頁（使用條款、隱私權政策、免責聲明）：標題、第一行（公司、文件全名與最後更新日期）、一節一節的段落與條列、最後的公司資訊與聯絡方式。
-// 條列開頭「：」前面那幾個字是小標，畫成粗體（labelled）。段落間距是 main.css 的 .app-document。信箱是頁尾那一個；統一編號要公司設立後
-// 才有，taxId 是 null 就不寫（同頁尾）
+// 條列開頭「：」前面那幾個字是小標，畫成粗體（labelled）。段落間距是 main.css 的 .app-document。信箱是頁尾那一個
 type Block = string | { items: string[], labelled?: boolean }
 defineProps<{
   title: string
@@ -46,7 +45,7 @@ Linked.props = ['text']
         <li>{{ contact.company }}：{{ legalName }}</li>
         <li>服務名稱：安盈選股</li>
         <li>{{ contact.email }}：<a :href="`mailto:${CONTACT_EMAIL}`" class="hub-inline-link">{{ CONTACT_EMAIL }}</a></li>
-        <li v-if="taxId">統一編號：{{ taxId }}</li>
+        <li>統一編號：{{ taxId }}</li>
       </ul>
     </section>
   </div>
