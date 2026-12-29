@@ -118,6 +118,8 @@ a { color: var(--accent) }
 .tiles :focus-visible { outline-offset: -4px }
 .tiles .on:focus-visible { outline-color: var(--on-accent) }
 .tile .glyph { margin: 0 5px 0 -4px }
+.tile > span > i:not(.glyph) { margin: 0 6px 0 -2px }
+.tile[aria-pressed=true] { border-color: var(--accent); background: var(--card); color: var(--accent); font-weight: 600 }
 /* 回到全部的條件：條件往左滑，它留在原地 */
 .tile.out { position: sticky; left: -16px; z-index: 1; justify-content: center; width: 60px; margin-left: -16px; padding: 0 0 0 16px; border: 0; border-radius: 0; background: var(--card) }
 .tile.out::before { content: ""; position: absolute; inset: 0 0 0 16px; z-index: -1; border-radius: 50%; background: var(--tonal) }
@@ -127,6 +129,7 @@ a { color: var(--accent) }
 .drop .say { display: flex; align-items: baseline; gap: 8px; padding: 0; white-space: nowrap; font-variant-numeric: tabular-nums }
 .say span { color: var(--fg2); font-size: .9375rem }
 .say small { margin-left: 8px; font-size: .8125rem }
+@media not all and (min-width: 375px) { .say .hint { display: none } }
 .say b { font-size: 1.25rem; line-height: 1.4 }
 .say .sold { position: relative; margin-left: auto; padding: 0; border: 0; background: none; color: var(--fg2); font-size: .875rem }
 .say button.sold::after { content: ""; position: absolute; inset: -8px -16px -10px } /* 手指按得到的大小 */
@@ -426,15 +429,20 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 @keyframes run { to { left: 70% } }
 .legend.many :is(.unit, .doors), .legend:not(.many) .cells { display: none }
 /* 災害範圍的圖例：電腦在地圖角落，手機在底下那張 */
-.key { margin: 0; font-size: .8125rem; line-height: 1.7; color: var(--fg2) }
-.key span { margin-right: 6px; white-space: nowrap }
-.key i { display: inline-block; width: 14px; height: 14px; --c: var(--a); margin: 0 4px 0 0; border-radius: 3px; background: var(--c); vertical-align: -2px }
-.key .area { border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 30%, transparent) }
-.key .dia { width: 9px; height: 9px; margin: 0 6px 0 3px; border-radius: 0; transform: rotate(45deg); vertical-align: 0 }
+.key { margin: 0; font-size: .8125rem; line-height: 1.6; color: var(--fg2) }
+.key span { margin-right: 2px; white-space: nowrap }
+:is(.key, .tile, .lay) i:where(:not(.glyph)) { display: inline-block; width: 14px; height: 14px; --c: var(--a); margin: 0 4px 0 0; border-radius: 3px; background: var(--c); vertical-align: -2px }
+:is(.key, .tile, .lay) .area { border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 30%, transparent) }
+:is(.key, .tile, .lay) .pt { width: 11px; height: 11px; margin: 0 5px 0 2px; border-radius: 50%; vertical-align: -1px }
+.key .pt.n { width: 16px; height: 16px; margin: 0 4px 0 0; color: var(--card); font-size: .6875rem; font-style: normal; font-weight: 700; line-height: 16px; text-align: center; vertical-align: 0 }
+.key .past { border: 1px solid var(--c); background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--c) 12%, transparent) 0 3px, color-mix(in srgb, var(--c) 50%, transparent) 3px 4px) }
+.key .hz, :is(.tile, .lay) .hz { border: 1px solid var(--c); background: repeating-linear-gradient(135deg, var(--c) 0 1.3px, transparent 1.3px 4.5px) }
+.key .fade, :is(.tile, .lay) .fade { background: color-mix(in srgb, var(--c) var(--o), transparent) }
+:is(.key, .tile, .lay) .dia { width: 9px; height: 9px; margin: 0 6px 0 3px; border-radius: 0; transform: rotate(45deg); vertical-align: 0 }
 .fold summary { padding: 11px 0; color: var(--accent); cursor: pointer }
 .fold p { margin: 0 0 8px; color: var(--fg2); font-size: .875rem; line-height: 1.6; overflow-wrap: anywhere }
 .key .line { height: 3px; border-radius: 0; vertical-align: 4px }
-@media (prefers-color-scheme: dark) { .key i { --c: var(--b) } }
+@media (prefers-color-scheme: dark) { :is(.key, .tile, .lay) i:where(:not(.glyph)) { --c: var(--b) } }
 .glyph { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-right: 4px; border-radius: 4px; color: #fff; font-size: .6875rem; font-style: normal; font-weight: 700; line-height: 1; vertical-align: 1px }
 .glyph.price { background: linear-gradient(135deg, #d9c0d8, #9a6b9e); vertical-align: -3px }
 .cap { margin: 20px 0 0; font-size: .9375rem }
