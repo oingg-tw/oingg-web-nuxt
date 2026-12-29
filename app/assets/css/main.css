@@ -211,6 +211,15 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* 瀏覽器給按鈕與輸入框自己的字型，不跟著頁面：Windows 上全站按鈕與搜尋框的英文數字都是 Arial（2026-12-29 量到） */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-variant-numeric: inherit;
+}
+
 /* 連按按鈕不會觸發雙擊放大（2026-11-07）；雙指放大不受影響（WCAG 1.4.4） */
 a,
 button,
