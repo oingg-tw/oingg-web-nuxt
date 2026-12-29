@@ -21,7 +21,7 @@ export async function registry(file) {
   for await (const r of rows(file)) {
     if (!('名稱空白的原因' in r)) throw new Error('要用政府資料後台 2026-12-29 之後給的名冊，之前的沒有清過人名')
     regs++; const t = n(r.縣市 + r.鄉鎮市區), name = n(r.社區名稱).trim(); if (!name || !r.鄉鎮市區) continue
-    if (PERSON.test(name.replace(/[(（].*$/, '').replace(/(大樓|大廈|住宅|公寓|華廈)$/, ''))) { people++; continue }
+    if (PERSON.test(name.replace(/[(（].*$|第?[\d一二三四五六七八九十]+[期區]$/, '').replace(/(大樓|大廈|住宅|公寓|華廈)$/, ''))) { people++; continue }
     if (name.length < 2 || /公司|使字|號$|[?%\p{Co}\uFFFD]/u.test(name)) continue // 公司行號和門牌不是社區的名字；問號、造字是來源缺字
     ;(all.get(t) ?? all.set(t, new Set).get(t)).add(name)
     const [c, d] = [n(r.縣市), n(r.鄉鎮市區)], here = new RegExp(`^(${c}|台北縣|台南縣|桃園縣)?(${d}|${d.slice(0, -1)}[區市鎮鄉])?`)
