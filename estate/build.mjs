@@ -37,8 +37,14 @@ const packed = all.towns.flatMap((t, i) => (!t.s[1] ? rest[i] ?? [] : read(`data
   (('eph'.indexOf(k) * 5 + Math.min(4, beds)) * 2 + (m >= 24)) * 2 ** 27 + (total ? Math.min(61, Math.ceil(total / 100)) : 63) * 2 ** 21 + (y ? Math.min(56, Math.max(0, YEAR - y)) : 63) * 2 ** 15 + Math.min(71, Math.floor(size)) * 2 ** 8 + Math.min(151, Math.ceil(unit))).sort((a, b) => a - b))
 if (packed.length !== all.towns.reduce((n, t) => n + t.s[2], 0)) throw new Error('成交的筆數跟總表不一樣')
 const planes = Buffer.alloc(packed.length * 4); packed.forEach((v, i) => { for (let b = 0; b < 4; b++) planes[b * packed.length + i] = v >>> (24 - b * 8) & 255 }) // 同一種位元組放一起，壓縮後小三成
-// 地政機關的造字沒有通用的碼位，畫面上是空框；來源沒換成正字就不出檔
-for (const f of readdirSync(at('data/blocks/'))) { const w = readFileSync(at('data/blocks/' + f), 'utf8').match(/.{0,12}[\p{Co}\uFFFD].{0,12}/u); if (w) throw new Error(`data/blocks/${f} 有顯示不出來的字：${w[0]}`) }
+// 有不對的就不出檔：地政機關的造字（沒有通用的碼位，畫面上是空框）、名稱裡有人名、少了欄位的成交、沒有名稱或位置的設施
+const PERSON = /負責人|先生|女士|[<>?%]|等[\d一二三四五六七八九十]+[人戶名位]/
+for (const f of readdirSync(at('data/blocks/'))) {
+  const raw = readFileSync(at('data/blocks/' + f), 'utf8'), w = raw.match(/.{0,12}[\p{Co}\uFFFD].{0,12}/u); if (w) throw new Error(`data/blocks/${f} 有顯示不出來的字：${w[0]}`)
+  if (/^(index|rest)\./.test(f)) continue
+  const d = JSON.parse(raw), bad = d.list.find(g => !g.a || PERSON.test(g.a + (g.nm ?? '')) || !Number.isFinite(g.x + g.z) || !g.s.length || g.s.some(s => s.length !== 7 || s.includes(null) || s[4] < 0)) ?? Object.values(d.poi).flat().find(([a, x, z, l]) => !a || /[<>&]/.test(a) || !Number.isFinite(x + z) || (l && (l.length < 6 || l.length % 2 || !l.every(Number.isFinite))))
+  if (bad || !d.ring) throw new Error(`data/blocks/${f} 的內容不對：${JSON.stringify(bad ?? '沒有範圍').slice(0, 160)}`)
+}
 // 安盈收租的文字頁：規定、外國客去過的景點
 function paper(path, title, desc, body, fill, script = '') {
   const all = { ...about('rent', path), path, title: `${title}｜${SITES.rent.name}`, desc, ...fill }, head = text('src/page.html').match(/<title>[\s\S]*?(?=<link rel="icon")/)[0]
