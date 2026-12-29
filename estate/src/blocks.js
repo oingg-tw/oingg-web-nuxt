@@ -105,10 +105,9 @@ export function prepare(d) {
 export const patch = (d) => { const p = (l) => Object.fromEntries(l.filter((k) => d[k]).map((k) => [k, new Path2D(d[k])])); return { lines: p(['big', 'mid', 'small']), paths: p(['water', 'park', 'rail']) } }
 // 好幾區畫在同一張圖上：第一個是正在看的那一區，其他是看得到的隔壁。兩邊的檔都收到對方邊上一公里，重複的只留一個
 export function join(parts) {
-  const poi = {}, names = new Map
+  const poi = {}
   for (const k of new Set(parts.flatMap((d) => Object.keys(d.poi)))) poi[k] = [...new Map(parts.flatMap((d) => d.poi[k] ?? []).map((o) => [`${o[1]},${o[2]},${o[0]}`, o])).values()]
-  for (const [n, big, l, i] of parts.flatMap((d) => d.names.map((o, i) => [...o, i]))) { const o = names.get(n); if (o) { o[1] ||= big; o[2] = [...o[2], ...l]; o[3] = Math.min(o[3], i) } else names.set(n, [n, big, l, i]) }
-  return { parts, poi, risk: [...new Set(parts.flatMap((d) => d.risk))], wet: parts.reduce((n, d) => n + (d.wet ?? 0), 0), salt: parts.reduce((n, d) => n + (d.salt ?? 0), 0), id: parts.map((d) => d.i).join(), list: parts.flatMap((d) => d.list), names: [...names.values()].sort((a, b) => a[3] - b[3] || (a[0] < b[0] ? -1 : 1)) /* 照在自己那一區排第幾，不照哪一區先讀進來 */, seen: [...new Set(parts.flatMap((d) => d.seen ?? []))], spots: parts.some((d) => d.spots) ? parts.flatMap((d) => d.spots ?? []) : null, step: parts.find((d) => d.step)?.step }
+  return { parts, poi, risk: [...new Set(parts.flatMap((d) => d.risk))], wet: parts.reduce((n, d) => n + (d.wet ?? 0), 0), salt: parts.reduce((n, d) => n + (d.salt ?? 0), 0), id: parts.map((d) => d.i).join(), list: parts.flatMap((d) => d.list), names: parts.flatMap((d) => d.names.map((o, i) => [...o, i])).sort((a, b) => a[3] - b[3] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)) /* 一條路在每一區各算各的，照在自己那一區排第幾：讀進來了、但不在畫面上的區，才不會改變畫面上寫哪幾條 */, seen: [...new Set(parts.flatMap((d) => d.seen ?? []))], spots: parts.some((d) => d.spots) ? parts.flatMap((d) => d.spots ?? []) : null, step: parts.find((d) => d.step)?.step }
 }
 export const prepareRisk = (h) => ({ ...h, flood: h.flood?.map((p) => new Path2D(p)), been: h.been?.map(([p, ...at]) => [new Path2D(p), ...at]), fault: h.fault?.map(([n, p]) => [n, new Path2D(p)]), slide: h.slide && new Path2D(h.slide), sink: h.sink?.map((p) => new Path2D(p)) })
 const probe = document.createElement('canvas').getContext('2d') // 只拿來問一個點在不在範圍裡
@@ -275,7 +274,7 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, held, names, risk, 
     add(l, (ink, at, v) => { const q = square(l, v.k); ink.lineWidth = 1; ink.strokeStyle = card; ink.font = `700 ${Math.round(Math.max(10, q * 1.3))}px ${font}`
       for (const [, a, b] of d.poi[l]) { const [x, y] = at(a, b); if (!seenBy(v, x, y)) continue; ink.beginPath(); ink.roundRect(x - q, y - q, q * 2, q * 2, q * .4); ink.fillStyle = dark && q < 6 ? '#b98aa2' : color; ink.fill(); ink.stroke(); if (q > 6) { ink.fillStyle = '#fff'; ink.fillText(letter, x, y + .5) } } }) }
   boxes.push(...names()) // 圈分好，區名讓開以後的位置
-  const lit = many ? [] : hits.map((g) => [g, ...px(g.x, g.z)]).filter(([, x, y]) => inView(x, y)).sort((a, b) => !!b[0].saved - !!a[0].saved) // 收藏的先掛牌子（只有登入版有）
+  const lit = many ? [] : hits.map((g) => [g, ...px(g.x, g.z)]).filter(([, x, y]) => inView(x, y)), onScreen = ([, x, y]) => x > 0 && y > 0 && x < w && y < h
   if (!many && !quiet) {
     let fresh = true; add('dots', (ink, at, v, a) => { dots(ink, { list: d.list, hits, v, a, fresh, color: [fg3, accent, card] }); fresh = false })
   }
@@ -307,10 +306,13 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, held, names, risk, 
   // 收藏了、但不符合現在條件的，也看得到在哪裡
   if (!quiet) for (const g of d.list) { if (!g.saved || g.hit || g.key === sel) continue; const [x, y] = px(g.x, g.z); if (!inView(x, y)) continue; boxes.push([x, y, 9, 9]); add(`star ${g.key}`, (ink, at) => { const [x, y] = at(g.x, g.z); ink.font = `700 18px ${font}`; ink.lineWidth = 4; ink.strokeStyle = card; ink.strokeText('★', x, y); ink.fillStyle = accent; ink.fillText('★', x, y) }) }
   // 成交多的先掛價錢牌，擠不下的留著點，放大就掛得上
-  { let n = 0; const most = k > .14 ? 16 : (w + 180) * (h + 180) / 5200; for (const [g, x, y] of lit) { if (n >= most) break; const house = !lets && g.k === 'h' && !sole(); if (g.key === sel || (!g.saved && !free(x, y, house ? 42 : lets ? 32 : 17, 12)) || !WAYS.blocks.conds[lets ? 'rent' : house ? 'total' : 'unit'].get(g)) continue; tag(g); n++ } }
+  // 畫面上的先挑，邊上多挑的那一圈等路名也排好了再挑：邊上那幾區讀進來了沒有，才不會改變畫面上寫什麼。收藏的最先（只有登入版有）
+  const hang = (l, most) => { let n = 0; for (const [g, x, y] of l.sort((a, b) => !!b[0].saved - !!a[0].saved)) { if (n >= (k > .14 ? 16 : most)) break; const house = !lets && g.k === 'h' && !sole(); if (g.key === sel || (!g.saved && !free(x, y, house ? 42 : lets ? 32 : 17, 12)) || !WAYS.blocks.conds[lets ? 'rent' : house ? 'total' : 'unit'].get(g)) continue; tag(g); n++ } }
+  hang(lit.filter(onScreen), w * h / 5200)
   for (const [n, a, b, color, l] of signs) { const tw = wide(n, '600 12px'), [x, y] = px(a, b), low = square(l, k) + 9; if (tw > 80 || !free(x, y + low, tw, 6)) continue; boxes.push([x, y + low, tw, 6]); word(`sign ${n} ${a},${b}`, n, a, b, '600 12px', dark ? fg : color, 3, (k) => square(l, k) + 9) }
   // 路名
-  for (const [n, big, l] of d.names) { if (/專用道|公路|線$|高架|匝道|隧道|橋$/.test(n)) continue; if (!big && k > .06) continue; const tw = wide(n, '500 12px'); for (const [a, b] of l) { const [x, y] = px(a, b); if (x < tw || y < 50 || x > w - tw || y > h - 10 || !free(x, y, tw + 6, 10)) continue; boxes.push([x, y, tw + 24, 24]); word(`road ${n} ${a},${b}`, n, a, b, '500 12px', fg3, 3); break } }
+  const told = new Set; for (const [n, big, l] of d.names) { if (told.has(n) || /專用道|公路|線$|高架|匝道|隧道|橋$/.test(n)) continue; if (!big && k > .06) continue; const tw = wide(n, '500 12px'); for (const [a, b] of l) { const [x, y] = px(a, b); if (x < tw || y < 50 || x > w - tw || y > h - 10 || !free(x, y, tw + 6, 10)) continue; boxes.push([x, y, tw + 24, 24]); word(`road ${n} ${a},${b}`, n, a, b, '500 12px', fg3, 3); told.add(n); break } }
+  hang(lit.filter((o) => !onScreen(o)), (w + h + 180) * 180 / 5200)
   list.push(...counts, ...top5); if (chosen) tag(chosen, true)
   return { list, many }
 }

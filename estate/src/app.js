@@ -254,6 +254,7 @@ const packs = new Map, street = () => view.k < fit(place.town) * .85
 // 一區的檔整理成可以畫、可以篩的樣子；有在看日租的，登記的民宿也是一層
 function unpack(d, t) {
   if (inns()) { const l = dots[d.i], [f, x, y, u, v] = islands(t), p = d.poi.inn = []; for (let i = 0; i < l.length; i += 2) p.push(['登記的民宿', (l[i] - u) / f + x, (l[i + 1] - v) / f + y]); if (!p.length) delete d.poi.inn }
+  if (!isle(t)) d.names = d.names.map(([n, big, l]) => [n, big, l.filter(([x, y]) => { const o = lies(x, y); return !o || o === t || !mapped(o) })]) // 檔裡多收了邊上一公里：隔壁區的地方由隔壁自己寫路名
   return Object.assign(prepare(d), { town: t })
 }
 // 照區的順序排，不照讀進來的先後：同一個地方，路名、圈圈才會每次都一樣
@@ -283,7 +284,8 @@ const isle = (t) => /金門|連江/.test(t.c), pen = document.createElement('can
 const shape = (t) => t.shape ??= new Path2D(t.d), under = (x, y, t) => pen.isPointInPath(shape(t), view.x + x * view.k, view.y + y * view.k, 'evenodd')
 const open = () => [land.clientWidth, land.clientHeight - cover()] // 沒有被底下那張蓋住的
 const fit = (t) => Math.max(t.bb.width / (Math.max(320, land.clientWidth) - 24), t.bb.height / (land.clientHeight - cover() - 76)) // 那一區剛好放得進去的比例
-const facing = (at = eye) => { const [w, h] = open(), [x, y] = at ?? [w / 2, h / 2], a = view.x + x * view.k, b = view.y + y * view.k; return towns.find((t) => a >= t.bb.x && b >= t.bb.y && a <= t.bb.x + t.bb.width && b <= t.bb.y + t.bb.height && !isle(t) && under(x, y, t)) }
+const lies = (a, b) => towns.find((t) => a >= t.bb.x && b >= t.bb.y && a <= t.bb.x + t.bb.width && b <= t.bb.y + t.bb.height && !isle(t) && pen.isPointInPath(shape(t), a, b, 'evenodd')) // 地圖上的一點在哪一區
+const facing = (at = eye) => { const [w, h] = open(), [x, y] = at ?? [w / 2, h / 2]; return lies(view.x + x * view.k, view.y + y * view.k) }
 const soon = () => { clearTimeout(resting); resting = setTimeout(level, 160) }
 // 街道和鄉鎮市區在多大的時候換：只看比例和正中間是哪一區，放大、縮小在同一個地方換（使用者 2026-12-30：「明明是同樣焦距，只是因為方向不同，看到的就不同？」）。
 // 一個畫面最多三十區左右：租金地圖的檔小，可以比較早換；買賣的檔大，手機一次讀太多會卡。整區放進來還是比較大的（和平、恆春），看得到整區、再縮小一點都算（從士林縮小一下，要點得到大同）；下載了整個城市的，看得到整個城市都算
