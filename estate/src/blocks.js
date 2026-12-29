@@ -230,6 +230,18 @@ const tenK = (v) => fmt(Math.round(v / 1e3) / 10) // 寫幾萬
 export const crowded = (l, { x, y, k }, w, h) => k > CELLS && l.reduce((n, g) => n + (g.x > x && g.z > y && g.x < x + w * k && g.z < y + h * k), 0) > 40
 const grow = (k, far, close, a, b) => a + (b - a) * Math.min(1, Math.max(0, (far - k) / (far - close))) // 從 far 放大到 close，大小從 a 慢慢變成 b，不會跳
 const square = (l, k) => k > .1 ? grow(k, .36, .2, 2.5, TINY.has(l) ? 4 : 7) : grow(k, .1, .075, TINY.has(l) ? 4 : 7, 10)
+// 社區的點：一區兩千個，每一格都畫舊手機要一秒。先畫成比畫面大一圈的一張，拖動時只移那一張，滑出那一圈、換大小（fresh）或條件變了才重畫
+const plot = document.createElement('canvas'), EDGE = 120; let drawn = null // drawn：那一張是照什麼畫的
+function dots(ink, { list, hits, v, a, fresh, color }) {
+  const s = ink.getTransform().a, { x, y, k, w, h } = v, o = drawn, left = (x - o?.x) / k, top = (y - o?.y) / k, m = EDGE * o?.k / k, zoom = k / o?.k, key = [s, w, h, ...color].join()
+  if (!o || o.hits !== hits || o.list !== list || o.key !== key || (fresh ? zoom !== 1 : zoom > 1.12 || zoom < .8) || Math.max(-left, left + w - w / zoom) > m || Math.max(-top, top + h - h / zoom) > m) {
+    plot.width = (w + EDGE * 2) * s; plot.height = (h + EDGE * 2) * s; const i = plot.getContext('2d'), all = (l, r, put) => { for (const g of l) { const u = (g.x - x) / k, z = (g.z - y) / k; if (u > -EDGE - r && z > -EDGE - r && u < w + EDGE + r && z < h + EDGE + r) put(u, z) } }
+    i.setTransform(s, 0, 0, s, EDGE * s, EDGE * s); i.fillStyle = color[0]; i.globalAlpha = .5; i.beginPath(); const small = grow(k, .11, .075, 1.3, 2.6), r = grow(k, .2, .075, 2.6, 5.5); all(list.filter((g) => !g.off && !g.hit), small, (u, z) => { i.moveTo(u + small, z); i.arc(u, z, small, 0, 7) }); i.fill()
+    i.globalAlpha = 1; i.fillStyle = color[1]; i.strokeStyle = color[2]; i.lineWidth = grow(k, .2, .075, .8, 1.5); all(hits, r, (u, z) => { i.beginPath(); i.arc(u, z, r, 0, 7); i.fill(); i.stroke() }); drawn = { x, y, k, hits, list, key }
+    ink.globalAlpha = a; return ink.drawImage(plot, -EDGE, -EDGE, w + EDGE * 2, h + EDGE * 2)
+  }
+  ink.globalAlpha = a; ink.drawImage(plot, -left - m, -top - m, (w + EDGE * 2) / zoom, (h + EDGE * 2) / zoom)
+}
 // 地圖上的點、牌子、字，照畫的順序：{ key 同一個東西下一次還在就不用淡入, draw(筆, 座標換成畫面位置, 畫面, 透明度) }。ink 在這裡只用來量字多寬
 export function pins(ink, d, view, w, h, { shown, sel, hits, taken, names, risk, whole }) {
   const k = view.k, near = k < .075, px = (x, z) => [(x - view.x) / k, (z - view.y) / k], dark = matchMedia('(prefers-color-scheme: dark)').matches, list = [], add = (key, draw) => list.push({ key, draw })
@@ -252,8 +264,7 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, taken, names, risk,
   boxes.push(...names()) // 圈分好，區名讓開以後的位置
   const lit = many ? [] : hits.map((g) => [g, ...px(g.x, g.z)]).filter(([, x, y]) => inView(x, y)).sort((a, b) => !!b[0].saved - !!a[0].saved) // 收藏的先掛牌子（只有登入版有）
   if (!many) {
-    add('others', (ink, at, v, a) => { const r = grow(v.k, .11, .075, 1.3, 2.6); ink.fillStyle = fg3; ink.globalAlpha = a * .5; ink.beginPath(); for (const g of d.list) { if (g.off || g.hit) continue; const x = (g.x - v.x) / v.k, y = (g.z - v.y) / v.k; if (!seenBy(v, x, y)) continue; ink.moveTo(x + r, y); ink.arc(x, y, r, 0, 7) } ink.fill() })
-    add('hits', (ink, at, v) => { const r = grow(v.k, .2, .075, 2.6, 5.5); ink.fillStyle = accent; ink.strokeStyle = card; ink.lineWidth = grow(v.k, .2, .075, .8, 1.5); for (const g of hits) { const x = (g.x - v.x) / v.k, y = (g.z - v.y) / v.k; if (!seenBy(v, x, y)) continue; ink.beginPath(); ink.arc(x, y, r, 0, 7); ink.fill(); ink.stroke() } })
+    let fresh = true; add('dots', (ink, at, v, a) => { dots(ink, { list: d.list, hits, v, a, fresh, color: [fg3, accent, card] }); fresh = false })
   }
   // 淹水紀錄、海砂屋也是點，畫在社區上面，不然市區的全被蓋住
   if (risk.includes('salt')) for (const { i, hazard } of d.parts) if (hazard?.salt) { const [u, z] = hazard.at; for (const [a, b] of hazard.salt) { const [x, y] = px(u + a / 100, z + b / 100); if (inView(x, y)) boxes.push([x, y, 1, 1]) }
