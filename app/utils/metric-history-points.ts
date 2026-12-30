@@ -78,6 +78,15 @@ export function historyTableRows<T extends { fiscalYear: number; fiscalQuarter: 
   return (indexes ? ascending.slice(calendarWindowStart(indexes, '近5年', 4)) : ascending.slice(-HISTORY_TABLE_PERIODS)).reverse()
 }
 
+// 每月一列的歷史表（月營收、月營收年增率、REIT 的淨值與成交量）：一樣是最近 5 年，新的在上，圖照舊用全部的月份。原本全列，月營收 132 列、
+// 手機上七個螢幕高，REIT 淨值 249 列（2026-12-30，使用者：「月營收年增率歷年變化如何 這邊筆數會不會太多?」）。monthOf 回 YYYY-MM
+export function monthlyTableRows<T>(ascending: T[], monthOf: (row: T) => string): T[] {
+  const last = ascending.at(-1)
+  if (!last) return []
+  const since = `${Number(monthOf(last).slice(0, 4)) - 5}${monthOf(last).slice(4)}`
+  return ascending.filter(row => monthOf(row) > since).reverse()
+}
+
 // 個股頁每一張「一列一期」的歷史表共用的問句、答句與表名（2026-10-13，使用者：「每個表格的標題文字內容都不太一樣」，選了
 // 問句統一「X的Y歷年變化如何？」、caption 一律藏起來）。label 同時是 <caption>（visually-hidden）與 SharedTable 的 label，
 // check-stock-pages 斷言兩者相同。答句交代表格涵蓋多久，讀者不必數列數；頁面有其他帶數字的話接在這一句後面，不取代它。

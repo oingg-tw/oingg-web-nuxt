@@ -5,7 +5,7 @@
 const reitData = await useReit()
 const { code, data, shortName } = reitData
 
-const months = computed(() => [...(data.value?.liquidity ?? [])].reverse())
+const months = computed(() => monthlyTableRows(data.value?.liquidity ?? [], row => row.month))
 const answer = computed(() => {
   const latest = months.value[0]
   if (!latest) return null

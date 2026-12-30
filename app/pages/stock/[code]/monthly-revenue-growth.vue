@@ -69,7 +69,7 @@ const footerLinks = computed(() => [
   ...profileAxisLink.value
 ])
 
-const tableText = computed(() => historyTableText({ shortName: stockShortName.value, code: code.value, topic: '月營收年增率', count: ascending.value.length, countUnit: '個月', from: ascending.value[0]?.yearMonth ?? '', to: latest.value?.yearMonth ?? '' }))
+const tableText = computed(() => historyTableText({ shortName: stockShortName.value, code: code.value, topic: '月營收年增率', count: descending.value.length, countUnit: '個月', from: descending.value.at(-1)?.yearMonth ?? '', to: latest.value?.yearMonth ?? '' }))
 
 const answer = computed(() => {
   const entry = latest.value
@@ -141,7 +141,7 @@ const { breadcrumbs } = useStockPageSeo({
       </el-card>
     </StockQuestionSection>
 
-    <!-- 排在歷史表前面：表有 132 列，放後面手機要捲八千多 px 才看得到 -->
+    <!-- 排在歷史表前面：表有 60 列，放後面手機要多捲三個螢幕才看得到 -->
     <StockQuestionSection v-for="factor in factors" :id="factor.id" :key="factor.id" :question="`${stockShortName}（${code}）${factor.question}`" :answer="factor.answer">
       <StockFactorHistoryChart :entries="factor.entries" :code="factor.metric" :name="factor.topic" :unit="factor.unit" fence-cap />
     </StockQuestionSection>

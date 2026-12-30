@@ -21,7 +21,7 @@ const footerLinks = computed(() => [
 ])
 
 const amount = (thousands: number | null) => monthlyRevenueAmountText(monthlyRevenueHundredMillion(thousands))
-const tableText = computed(() => historyTableText({ shortName: stockShortName.value, code: code.value, topic: '月營收', count: ascending.value.length, countUnit: '個月', from: ascending.value[0]?.yearMonth ?? '', to: latest.value?.yearMonth ?? '' }))
+const tableText = computed(() => historyTableText({ shortName: stockShortName.value, code: code.value, topic: '月營收', count: descending.value.length, countUnit: '個月', from: descending.value.at(-1)?.yearMonth ?? '', to: latest.value?.yearMonth ?? '' }))
 
 // 最近一個月賣多少、當年到這個月累計多少（不寫「今年」：1 月初最新的是去年 12 月，已經下市的公司是好幾年前）；年增率在另一頁
 const answer = computed(() => {

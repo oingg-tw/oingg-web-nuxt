@@ -19,8 +19,9 @@ export async function useMonthlyRevenuePage(code: Ref<string>) {
 
   // 由舊到新。沒有資料與讀不到是兩回事，頁面說法不同——興櫃與剛上市的公司本來就沒有（上櫃有，2026-10-11 實測）
   const ascending = computed(() => data.value?.entries ?? [])
-  const descending = computed(() => [...ascending.value].reverse())
-  const latest = computed(() => descending.value[0] ?? null)
+  const latest = computed(() => ascending.value.at(-1) ?? null)
+  // 歷史表列的
+  const descending = computed(() => monthlyTableRows(ascending.value, entry => entry.yearMonth))
   const hasData = computed(() => ascending.value.length > 0)
   // 伺服器層說讀不到（entries null），或整支請求失敗（瀏覽器裡換頁時；2026-12-15 前沒算，頁面寫「目前沒有月營收申報資料」、也沒有跳提示）
   const readFailed = computed(() => page.status.value !== 'pending' && (!!page.error.value || data.value?.entries === null))

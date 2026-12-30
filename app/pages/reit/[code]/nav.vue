@@ -4,7 +4,7 @@
 const reitData = await useReit()
 const { code, data, reit, shortName } = reitData
 
-const months = computed(() => [...(data.value?.navMonths ?? [])].reverse())
+const months = computed(() => monthlyTableRows(data.value?.navMonths ?? [], row => row.month))
 
 const answer = computed(() => {
   const item = reit.value

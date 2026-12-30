@@ -56,6 +56,9 @@ async function reopenConsent() {
   --foot-name: var(--el-text-color-primary);
   --foot-line: var(--app-divider);
   --foot-width: 1080px;
+
+  /* 範本預設 0.875rem；這裡跟內文一樣大（使用者 2026-12-30：「安盈選股的要求就是A11y與別的站不同」） */
+  --foot-size: 1rem;
 }
 
 /* 手機兩側的安全距離 body 已經讓開（main.css），範本的那一份不用再加 */

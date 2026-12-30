@@ -3,8 +3,17 @@
 // Run: node scripts/check-null-reason.mjs
 import assert from 'node:assert/strict'
 import { NULL_REASON_LABELS, mergedPeriodNotesText, nonPositiveBaseAnswer, nullReasonBrief, nullReasonShortText, nullReasonTitle, nullValueAnswer, periodNoteList, periodNotesText, periodNoteText, semiannualWindowNote, screenerNullText, tableRemarks, yearAgoNoteText } from '../app/utils/metric-null-reason.ts'
-import { historyTableText, metricCellText, trimEmptyEnds, undisclosedQuarter } from '../app/utils/metric-history-points.ts'
+import { historyTableText, metricCellText, monthlyTableRows, trimEmptyEnds, undisclosedQuarter } from '../app/utils/metric-history-points.ts'
 import { withPeriodFacts } from '../shared/utils/metrics-history.ts'
+
+// 每月一列的歷史表：最近 5 年、新的在上；跨年、中間少一個月、不滿 5 年、沒有資料
+{
+  const months = Array.from({ length: 132 }, (_, i) => `${2016 + Math.floor((i + 11) / 12)}-${String((i + 11) % 12 + 1).padStart(2, '0')}`)
+  const rows = monthlyTableRows(months, month => month)
+  assert.deepEqual([months.at(-1), rows.length, rows[0], rows.at(-1)], ['2027-11', 60, '2027-11', '2022-12'])
+  assert.equal(monthlyTableRows(months.filter(month => month !== '2025-03'), month => month).length, 59)
+  assert.deepEqual([monthlyTableRows(months.slice(-3), month => month).length, monthlyTableRows([], month => month)], [3, []])
+}
 
 // 只在半年報揭露的資本適足率：Q1、Q3 沒有值整期拿掉，有值照留；其他指標的空季照舊是缺口
 const car = (quarter, value) => ({ fiscalQuarter: quarter, values: { bankCarRatio: { value, nullReason: value === null ? 'missing_input' : null } } })
