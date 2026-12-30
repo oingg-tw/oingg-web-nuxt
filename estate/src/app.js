@@ -1,7 +1,7 @@
 // 畫面：地圖、條件與結果、選到的地方、試算。每一頁比什麼、規定怎麼寫都在 ways.js；數字是 make/make.mjs 算好的兩個 json。
 // 電腦：左邊一欄是清單，點了換成那個地方，條件排在地圖上面。手機：地圖佔滿，底下一張寫有幾筆、排條件；調條件、選到地方、清單都在那一張裡，來源和細節才整頁打開
 import { APART, FEW, LANDS, MAYBE, ROOMS, STOPS, TYPES, WAYS, cost, floor, fmt, house, inn, int, islands, layer, leased, liked, lines, loose, newer, notch, ping, price, reg, rent, room, siteOf, sole, state, sublet, times, wanted, quarters } from './ways.js'
-import { CUT, DEAL, dim, FAR, LAYERS, RISKS, SPOTS, setMetro, setRings, bunches, CELLS, crowded, groupOf, inPlace, inRisk, join, kin, leasing, liftOf, look, match, metro, moot, patch, pct, pins, prepare, prepareRisk, reach, riskKey, riskMark, roomed, sheet, shades, storey, streets, summed, tags, title } from './blocks.js'
+import { CUT, DEAL, dim, FAR, LAYERS, RISKS, SLOTS, SPOTS, setJams, setMetro, setRings, bunches, CELLS, crowded, groupOf, inPlace, inRisk, jamAt, jamRoad, jamSpot, jams, join, kin, leasing, liftOf, look, match, metro, moot, patch, pct, pins, prepare, prepareRisk, reach, riskKey, riskMark, roomed, sheet, shades, storey, streets, summed, tags, title } from './blocks.js'
 const $ = (s, root = document) => root.querySelector(s), all = (s, root = document) => [...root.querySelectorAll(s)]
 state.way = document.body.dataset.way
 const member = null // 登入版出檔時，build.mjs 把這一行換成 import
@@ -63,6 +63,17 @@ const tick = () => { waiting = 0; if (dirty) show(true); else stamp() }, redraw 
 const layers = () => Object.keys(W().conds).filter((k) => W().conds[k].layer && inPlace(zone(), k)), shownLayers = () => layers().filter((k) => k in on())
 // 正在看哪幾種災害範圍，可以一起開
 const risks = () => Object.keys(RISKS).filter((k) => zone().risk.includes(k) && state.block.risk?.includes(k)), hazy = (k) => { const l = risks(); state.block.risk = l.includes(k) ? l.filter((x) => x !== k) : [...l, k] }
+// 國道塞車：這一帶有哪幾個時段（build.mjs 寫在 towns.json 的 j），打開時從有的那個開始；road 是點開的那一段
+const jammed = () => inside() ? (city ? scene.parts : [place]).reduce((m, p) => m | (p.town.j ?? 0), 0) : 0, jam = () => jammed() ? state.block.jam ?? '' : '', flow = (on) => { state.block.jam = on ? SLOTS.find((_, i) => jammed() >> i & 1)[0] : ''; road = null }
+let road = null
+function openJams() { if (!jam() || jams.asked) return; jams.asked = true; get('/freeway.json').then((o) => { setJams(o); jams.lost = false }, () => { jams.asked = false; jams.lost = true }).then(() => { tune(); show() }) }
+const forecast = () => { const [y, m] = jams.month.split('-'); return jams.lost ? '沒有載入，請再按一次' : !jams.list ? '讀取中' : `${y} 年 ${+m} 月預測` }
+// 點開一段；手機換掉底下那張，電腦在「附近」底下。null 是收起來
+function ride(o) {
+  if (o && phone() && state.sel) pick(null)
+  if (o) { if (phone()) { state.block.group = 'near'; state.tile = 'jam' } else state.tile = 'near' }
+  road = o; slide(tune); show(); focus(o ? '.road b' : '[name=e-jam]:checked')
+}
 const FAINT = .16, inSight = (p, v = view) => p.box[0] < v.x + field.w * v.k && p.box[1] < v.y + field.h * v.k && p.box[2] > v.x && p.box[3] > v.y // FAINT：整個城市都在圖上時，比這個遠就只畫圈圈，走得到的範圍不塗
 // 街道：換了位置就畫在另一張上，蓋著舊的淡入；位置沒變（調條件）就畫在同一張
 const fits = (c, w, h) => { const a = Math.round(w * ratio()), b = Math.round(h * ratio()); if (c.width !== a || c.height !== b) { c.width = a; c.height = b } }
@@ -112,7 +123,7 @@ const stale = () => { const p = picked; return !p || p.near !== near() || (perfo
 function choose(low) {
   const { w, h } = field, now = performance.now(), p = inside() && scene, same = still.matches || (picked && picked.p === p && picked.k === view.k && picked.x === view.x && picked.y === view.y); covered = new Set(); let list
   const words = () => planned('in').filter((a) => view.k <= a.k && seat(a)).map((a) => { const [x, y] = seat(a); return [(x - view.x) / view.k, (y - view.y) / view.k, a.w + 2, 8] }).filter(([x, y]) => x > -40 && y > -20 && x < w + 40 && y < h + 20)
-  if (p) { const o = pins(ink, p, view, w, h, { shown: shownLayers(), sel: state.sel, hits: glow, risk: risks(), names: words, quiet: quiet(), held: [...words() /* 路名、站名讓開區名 */, ...phone() ? [[52, 34, 54, 30], [w / 2, low + 20, w / 2, 32]] : [[w - 34, h - 78, 30, 74]]] }); list = o.list; $('.legend').classList.toggle('many', o.many); $('.legend').classList.toggle('hush', quiet()); } else list = points(low)
+  if (p) { const o = pins(ink, p, view, w, h, { shown: shownLayers(), sel: state.sel, hits: glow, risk: risks(), names: words, quiet: quiet(), jam: jam(), low, held: [...words() /* 路名、站名讓開區名 */, ...phone() ? [[52, 34, 54, 30], [w / 2, low + 20, w / 2, 32]] : [[w - 34, h - 78, 30, 74]]] }); list = o.list; $('.legend').classList.toggle('many', o.many); $('.legend').classList.toggle('hush', quiet()); } else list = points(low)
   const old = new Map(marks.filter((m) => !m.gone).map((m) => [m.key, m])); for (const m of list) { m.born = old.get(m.key)?.born ?? (same ? 0 : now); old.delete(m.key) }
   marks = [...marks.filter((m) => m.gone), ...same ? [] : [...old.values()].map((m) => { m.gone = now; return m }), ...list]; picked = { ...view, p, near: near(), t: now }
 }
@@ -411,8 +422,10 @@ async function beyond(t) { t.lost = false; if (mapped(t) && (await enterPlace(t)
 land.onclick = (e) => {
   if (moved >= 6 || !towns.length) return
   const two = tapped && e.timeStamp - tapped.t < 350 && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 30 && tapped, tap = tapped = two ? null : { t: e.timeStamp, x: e.clientX, y: e.clientY }; if (two) return two.more?.()
+  const box = land.getBoundingClientRect(), way = jam() && jamAt(jam(), e.clientX - box.x, e.clientY - box.y, (x, z) => [(x - view.x) / view.k, (z - view.y) / view.k], view.k); if (way && way[1] < 0) return ride(way[0])
   if (inside()) { const lets = leasing(), m = land.getBoundingClientRect(), b = bunches.find((b) => Math.hypot((b.x - view.x) / view.k - e.clientX + m.x, (b.z - view.y) / view.k - e.clientY + m.y) < Math.max(b.r, lets ? 14 : 0) + 4); if (b) { isHome = false; return fly(frame(b.box, 40, .03, view.k / 2)) }
     const far = (g) => Math.hypot((g.x - view.x) / view.k - e.clientX + m.x, (g.z - view.y) / view.k - e.clientY + m.y) + (g.hit ? 0 : 12), l = scene.list.filter((g) => !g.off || g.saved), g = quiet() || (lets && bunches.length) ? null : l.reduce((a, b) => a && far(a) <= far(b) ? a : b, null); state.within = ''; const x = view.x + (e.clientX - m.x) * view.k, y = view.y + (e.clientY - m.y) * view.k, other = isle(place.town) ? [] : towns.filter((t) => (city || t !== place.town) && !isle(t)), named = (t) => { const at = boards.at(-1).on.get(t)?.x; return at && Math.abs((at[0] - view.x) / view.k - e.clientX + m.x) < 26 && Math.abs((at[1] - view.y) / view.k - e.clientY + m.y) < 16 }, name = other.find(named), t = name ?? other.find((t) => under(e.clientX - m.x, e.clientY - m.y, t)), on = g && far(g) < 16 && !(name && view.k > .16), next = on ? g.of.town : t
+    if (way && way[1] < 14 && !(on && far(g) <= way[1])) return ride(way[0])
     if (city && !on && name && (lets || name === place.town)) return cross(name)
     // 拉遠了每個點都擠在一起，點到區名算區名。點到隔壁區，或它的名字（頭城有龜山島，名字落在海上）。已經亮著的隔壁，點到社區、或放大了在看街道，就在原地換成那一區
     if (!lets && next && next !== place.town && !(city && next.c === city.c && (on || !name))) { if (!sides.some((p) => p.town === next) || !(on || (street() && !name))) return beyond(next); enterPlace(next, false, true) }
@@ -538,7 +551,7 @@ function legend() {
   // 手機先寫要看深淺、看數字才懂的，不到三行才寫其他的，它們的顏色就在按鈕上；矮的手機，地圖不到六成五就從最後一行拿掉
   if (phone()) { const e = $('.edit .key'); if (e) { const w = []; for (const k of ['flood', 'wet', 'sink', 'salt', 'fault', 'slide']) if (l.includes(k) && (['flood', 'wet', 'sink'].includes(k) || w.length < 3)) w.push(...riskKey(k, z).split('<br>')); e.innerHTML = w.join('<br>') || '點一種，就畫在地圖上'; $('.say b').textContent = some && area.length ? `${n(area)} 個在範圍裡` : ''; while (w.length > 1 && $('.map').getBoundingClientRect().top + $('.tune').offsetHeight > innerHeight * .35) { w.pop(); e.innerHTML = w.join('<br>') } } }
   else $('.legend').prepend(...l.map((k) => { const e = document.createElement('li'); e.className = 'key'; e.innerHTML = `${riskKey(k, z)}${some && area.includes(k) ? `・${n([k])} 個社區在範圍裡` : ''}`; return e }))
-  openRisk(); parking(); legendSeen()
+  openRisk(); openJams(); parking(); legendSeen()
 }
 function parking() { const l = $('.legend'), on = inside() && shownLayers().includes('spot'); $('.scale', l)?.remove(); l.classList.toggle('scaled', on); if (on) { const e = document.createElement('li'); e.className = 'scale'; e.innerHTML = `車位幾萬${shades(zone()).map(([, a, b, t]) => `<i style="--a:${a};--b:${b}"></i>${t}`).join('')}`; l.prepend(e) } }
 // 清單照哪一欄排：平常照正在比的那一個（usual），點欄名就照那一欄，再點反過來，第三下回到平常的
@@ -572,22 +585,23 @@ const GROUP = { people: ['住的人', ['pop', 'kid', 'mid', 'old', 'income']], l
 const ORDER = ['own', 'mode', 'kind', 'rent', 'reg', 'type', 'n', 'as', 'floors', 'crowd', 'total', 'age', 'beds', 'size', 'unit', 'org', 'more', 'span'], ALONE = new Set(['own', 'mode', 'kind', 'type', 'crowd', 'beds', 'span', 'n']) // ALONE：答案自己就看得懂，不寫名字
 const FOLD = ['org', 'unit', 'size', 'beds', 'as', 'n', 'age', 'room', 'floor', 'pay', 'years', 'times', 'crowd', 'type', 'total'] // 電腦排不下的時候，照這個順序收進「更多」
 const rank = ({ id }) => (ORDER.indexOf(id) + 99) % 99, plain = (x) => x.name.replace(/<i.*?<\/i>/, '')
-const glyph = (k) => LAYERS[k] ? `<i class="glyph" style="background:${LAYERS[k][2]}" aria-hidden="true">${LAYERS[k][1]}</i>` : k === 'spot' ? '<i class="glyph price"></i>' : ''
+const glyph = (k) => LAYERS[k] ? `<i class="glyph" style="background:${LAYERS[k][2]}" aria-hidden="true">${LAYERS[k][1]}</i>` : k === 'spot' ? '<i class="glyph price"></i>' : k === 'jam' ? '<i class="glyph" style="background:#c2410c" aria-hidden="true">塞</i>' : ''
 let laid = [], amount = '' // laid：現在排出來的；amount：有幾筆（只比租金的是幾區，一區裡是幾個社區）
 function items() {
   const [get, mode] = state.way.split('-'), w = W(), c = w.conds, small = phone(), grouped = new Set(inside() ? GROUP.floors[1] : Object.values(GROUP).flatMap(([, l]) => l)), cond = (id) => ({ id, name: glyph(id) + (c[id].short ?? c[id].name()) })
   const ways = small && mode ? [{ id: 'own', name: '怎麼來', must: true, list: [['buy', '自己買'], ['rent', '當二房東']], now: get, set: (v) => change(`${v}-${mode}`) }, { id: 'mode', name: '怎麼租', must: true, list: [['any', '不限'], ['day', '日租'], ['month', '月租']], now: mode, set: (v) => change(`${get}-${v}`) }] : []
   const house = inside() && !zone().list.length ? [] : [...(w.pick?.() ?? []).filter((p) => small || p.id !== 'span').map((p) => ({ ...p, must: ['n', 'as', 'kind'].includes(p.id), set: (v) => { p.set(v); redo() } })), ...Object.keys(c).filter((k) => c[k].range && !c[k].layer && !grouped.has(k) && !(inside() && moot(k))).map(cond), ...inside() && !moot('lift') ? [{ id: 'floors', name: GROUP.floors[0], items: GROUP.floors[1].map(cond) }] : []]
-  const price = zone()?.list.length ? [{ id: 'price', name: `<i class="glyph" style="background:var(--accent);color:var(--on-accent)" aria-hidden="true">${leasing() ? '租' : '價'}</i>${leasing() ? '租金' : '房價'}`, price: true }] : [], over = (g) => ({ ...g, items: g.items.length ? [...price, ...g.items] : [] }), near = (id, name) => over({ id, name, items: layers().filter((k) => groupOf(k) === id).map(cond) })
-  const groups = inside() ? [near('near', '附近'), near('far', '嫌惡設施'), over({ id: 'risk', name: '災害', items: zone().risk.map((id) => ({ id, name: riskMark(id) + RISKS[id], risk: true })) })] : Object.entries(GROUP).map(([id, [name, l]]) => ({ id, name, items: l.filter((k) => k in c).map(cond) }))
+  const price = zone()?.list.length ? [{ id: 'price', name: `<i class="glyph" style="background:var(--accent);color:var(--on-accent)" aria-hidden="true">${leasing() ? '租' : '價'}</i>${leasing() ? '租金' : '房價'}`, price: true }] : [], over = (g) => ({ ...g, items: g.items.length ? [...price, ...g.items] : [] }), near = (id, name) => over({ id, name, items: layers().filter((k) => groupOf(k) === id).map(cond) }), nearby = near('near', '附近')
+  if (jammed()) nearby.items.splice(nearby.items.findLastIndex((x) => ['price', 'seen', 'inn', 'mrt', 'rail'].includes(x.id)) + 1, 0, { id: 'jam', name: `${glyph('jam')}國道塞車`, jam: true, list: SLOTS, now: state.block.jam, set: (v) => { state.block.jam = v; road = null; openJams(); tune(); show() } })
+  const groups = inside() ? [nearby, near('far', '嫌惡設施'), over({ id: 'risk', name: '災害', items: zone().risk.map((id) => ({ id, name: riskMark(id) + RISKS[id], risk: true })) })] : Object.entries(GROUP).map(([id, [name, l]]) => ({ id, name, items: l.filter((k) => k in c).map(cond) }))
   return [...[...ways, ...house].sort((a, b) => rank(a) - rank(b)), ...groups.filter((g) => g.items.length), ...abroad() && !inside() ? [{ id: 'seen', name: `${glyph('seen')}外國客景點`, land: true }] : []]
 }
-const isSet = (x) => x.items ? x.items.some(isSet) : x.must || x.land || x.risk || x.price ? false : x.list ? x.id === 'span' ? x.now !== 3 : !!x.now : used(x.id)
+const isSet = (x) => x.items ? x.items.some(isSet) : x.must || x.land || x.risk || x.price || x.jam ? false : x.list ? x.id === 'span' ? x.now !== 3 : !!x.now : used(x.id)
 // 只是畫在地圖上，沒有拿來篩
-const isLit = (x) => x.price ? !quiet() : x.risk ? risks().includes(x.id) : x.id === 'risk' ? !!risks().length : x.items ? x.items.some((i) => !i.price && isLit(i)) : x.land ? seeing() : !!W().conds[x.id]?.layer && x.id in on()
+const isLit = (x) => x.price ? !quiet() : x.jam ? !!jam() : x.risk ? risks().includes(x.id) : x.id === 'risk' ? !!risks().length : x.items ? x.items.some((i) => !i.price && isLit(i)) : x.land ? seeing() : !!W().conds[x.id]?.layer && x.id in on()
 function face(x) {
   if (x.items) { const l = x.items.filter(isSet); if (l.length === 1) return face(l[0]); const more = l.length ? `${l.length} 項` : x.id === 'risk' && risks().length ? risks().length > 1 ? `${risks().length} 種` : RISKS[risks()[0]] : ''; return `<span>${x.name}</span>${more && ` <b>${more}</b>`}` }
-  if (x.land || x.risk || x.price) return `<span>${x.name}</span>`
+  if (x.land || x.risk || x.price || x.jam) return `<span>${x.name}</span>`
   const v = !x.list ? says(x.id).replace('走路 ', '') : x.id === 'beds' && x.now ? `${[...x.now].join('、')} 房${x.now.includes('4') ? '以上' : ''}` : x.multi && x.now.length > 1 ? `${x.now.length} 種` : x.list.find(([k]) => String(k) === String(x.now))[1]
   return v === '不限' ? `<span>${x.name}</span><b class="vh">不限</b>` : `<span${ALONE.has(x.id) && !(x.id === 'type' && x.now.length > 1) ? ' class="vh"' : ''}>${x.name}</span> <b>${v}</b>`
 }
@@ -622,11 +636,11 @@ function press(x) {
   if (state.tile && !phone()) return focus($('.edit :checked') ?? $('.edit :is(input, select)') ?? now)
   focus(now); if (phone() && now) { const box = $('.tiles'); box.scrollTo({ left: now.offsetLeft - (box.clientWidth - now.offsetWidth) / 2, behavior: still.matches ? 'auto' : 'smooth' }) } // 不用 scrollIntoView：那張還在往上滑，會把整頁一起捲走
 }
-const shut = () => press(laid.find((x) => x.id === state.tile))
+const shut = () => road && phone() ? ride(null) : press(laid.find((x) => x.id === state.tile))
 // 手機打開一層就先畫在地圖上；沒有拉條件的，換別的、收起來就拿掉
-const lift = (k) => { if (phone() && W().conds[k]?.layer && !used(k)) delete on()[k] }
+const lift = (k) => { if (phone() && k === 'jam') flow(false); if (phone() && W().conds[k]?.layer && !used(k)) delete on()[k] }
 function turned(was) {
-  const k = state.tile, c = W().conds[k]; if (was !== k) lift(was); if (phone()) { if (c?.layer) on()[k] ??= loose(c); if (!inside()) state.block.seen = k === 'seen' }
+  const k = state.tile, c = W().conds[k]; if (was !== k) lift(was); road = null; if (phone()) { if (c?.layer) on()[k] ??= loose(c); if (k === 'jam' && !jam()) flow(true); if (!inside()) state.block.seen = k === 'seen' }
   slide(tune); if (inside()) { legend(); show() } else if (was === 'seen' || k === 'seen') update()
 }
 // 底下那張的高度變了：從原來的位置滑過去，不要一格就換掉；地圖跟著挪，看著的地方不會被蓋住
@@ -650,11 +664,12 @@ function range(k, after) {
 }
 // 打開的那一個：名字、數字、有幾筆，底下是拉桿或選項
 function edit() {
-  const x = laid.find((i) => i.id === state.tile), box = $('.drop'), top = box.scrollTop, say = $('.say'), e = $('.edit'), small = phone(); $('.tune').classList.toggle('open', !!x); box.hidden = !x; e.className = `edit${x?.list || x?.risk ? ' line' : x?.id === 'seen' && inside() ? ' both' : ''}`; e.replaceChildren(); if (!x) return
-  const c = W().conds[x.id], b = $(`#t-${x.id}`); box.setAttribute('aria-label', plain(x)); say.hidden = !!x.items || (x.land && !small)
-  say.innerHTML = `<span>${x.risk ? '災害<small class="hint">可多選</small>' : !small && c ? c.name() : c?.layer && x.id !== 'spot' ? '走路' : plain(x)}${x.multi ? '<small>可多選</small>' : ''}</span><b${c ? ' aria-hidden="true"' : ''}></b>${small ? '<button type="button" class="sold"></button>' : '<span class="sold"></span>'}`; many(); if (small) $('.sold').onclick = () => enter('list')
-  if (x.items) { e.append(...x.items.map((m) => item(m, x))); if (x.id === 'risk') e.insertAdjacentHTML('beforeend', '<a class="brief" href="#risk">範圍怎麼看 ›</a>'); if (x.id === 'floors') e.insertAdjacentHTML('beforeend', '<p class="small">透天是整棟，算在沒電梯，不看樓層。</p>') }
-  else if (x.list) options(x, e)
+  const x = laid.find((i) => i.id === state.tile), box = $('.drop'), top = box.scrollTop, say = $('.say'), e = $('.edit'), small = phone(); if (!x || !jam()) road = null; jams.sel = road; $('.tune').classList.toggle('open', !!x); $('.tune').classList.toggle('riding', !!road); box.hidden = !x; e.className = `edit${road ? '' : x?.list || x?.risk ? ' line' : x?.id === 'seen' && inside() ? ' both' : ''}`; e.replaceChildren(); if (!x) return
+  const c = W().conds[x.id], b = $(`#t-${x.id}`); box.setAttribute('aria-label', plain(x)); say.hidden = !!road || !!x.items || (x.land && !small)
+  say.innerHTML = `<span>${x.jam ? jams.list && !(jammed() >> SLOTS.findIndex(([k]) => k === x.now) & 1) ? '這一帶沒有列' : forecast() : x.risk ? '災害<small class="hint">可多選</small>' : !small && c ? c.name() : c?.layer && x.id !== 'spot' ? '走路' : plain(x)}${x.multi ? '<small>可多選</small>' : ''}</span><b${c ? ' aria-hidden="true"' : ''}></b>${small ? '<button type="button" class="sold"></button>' : '<span class="sold"></span>'}`; many(); if (small) $('.sold').onclick = () => enter('list')
+  if (road) ticket(e)
+  else if (x.items) { e.append(...x.items.map((m) => item(m, x))); if (x.id === 'risk') e.insertAdjacentHTML('beforeend', '<a class="brief" href="#risk">範圍怎麼看 ›</a>'); if (x.id === 'floors') e.insertAdjacentHTML('beforeend', '<p class="small">透天是整棟，算在沒電梯，不看樓層。</p>') }
+  else if (x.list) { options(x, e); if (x.jam) aloud(e) }
   else if (x.land) whose(e)
   else if (x.risk) { e.innerHTML = '<p class="key"></p><button type="button" class="brief">怎麼看 ›</button>'; $('.brief').onclick = () => about('risk') }
   else {
@@ -671,20 +686,30 @@ function tell(some, sold) {
   const n = inside() ? `${int(hits.length)} 個社區` : `${hits.length} 區`, deal = sold === false ? '' : sold >= 1e4 ? `${fmt(sold / 1e4)} 萬筆` : `${int(sold)} 筆`, bare = inside() && !zone().list.length; amount = bare ? '' : inside() ? n : deal || n
   $('.sum p').innerHTML = bare ? `<b>${place.town.t}</b><span>只看得到週邊</span>` : `<b>${n}${some ? '符合' : ''}</b><span>${city ? whereAt() : inside() && !some ? place.town.t : ''}${inside() && !some ? '・' : ''}${city && some ? '' : deal}</span>`; $('.go').disabled = !hits.length && where !== 'list'; $('.wipe').hidden = free(); many()
 }
-// 選項底下那一句；手機寫在資料來源那一頁
+// 選項底下那一句，選了才寫；手機寫在資料來源那一頁
 const HINT = { reg: MAYBE, type: `離最近的門牌 ${APART} 公尺以上。用門牌的位置算的，不是保證。`, crowd: '拿掉登錄過同一層 3 戶以上的門號。沒看到的不代表戶數少。', org: '實價登錄寫的，有也不一定有警衛。' }, about = (id) => { enter('src'); $(`#${id}`).scrollIntoView() }
 function options(x, e) {
   const s = document.createElement('div'); s.className = 'seg'; s.setAttribute('role', x.multi ? 'group' : 'radiogroup'); s.setAttribute('aria-label', plain(x)); s.innerHTML = x.list.map(([v, text]) => `<label><input type="${x.multi ? 'checkbox' : 'radio'}" name="e-${x.id}" value="${v}"${(x.multi && v ? x.now.includes(v) : String(v) === String(x.now)) ? ' checked' : ''}>${text}</label>`).join('')
   for (const r of all('input', s)) r.onchange = () => { x.set(r.value); focus(`[name=e-${x.id}][value="${r.value}"]`) }
-  e.append(s); e.insertAdjacentHTML('beforeend', x.id === 'mode' ? `<a class="brief" href="/rules${W().law}">${W().brief} ›</a>` : x.id === 'type' && !x.now.includes('d') || !HINT[x.id] ? '' : !phone() ? `<p class="small">${HINT[x.id]}</p>` : x.id === 'reg' ? '<a class="brief" href="/rules#reg">不是保證 ›</a>' : `<button type="button" class="brief">${x.id === 'type' ? '不是<wbr>保證' : '怎麼看'} ›</button>`)
+  e.append(s); e.insertAdjacentHTML('beforeend', x.id === 'mode' ? `<a class="brief" href="/rules${W().law}">${W().brief} ›</a>` : !HINT[x.id] || (x.id === 'type' ? !x.now.includes('d') : !phone() && !x.now) ? '' : !phone() ? `<p class="small">${HINT[x.id]}</p>` : x.id === 'reg' ? '<a class="brief" href="/rules#reg">不是保證 ›</a>' : `<button type="button" class="brief">${x.id === 'type' ? '不是<wbr>保證' : '怎麼看'} ›</button>`)
   const b = $('button.brief', e); if (b) b.onclick = () => about(x.id)
+}
+// 點開的一段國道：平日、週六、週日各幾點塞
+function ticket(e) {
+  const { r, h, w, a, b, q, m, t } = road, d = document.createElement('div'); d.className = 'road'
+  d.innerHTML = `<header><p><b tabindex="-1">國道${r}號${h ? '高架' : ''}${w}，${m ? jamSpot(road) : `${a}到${b}`}</b><span>${q ? '出口回堵・' : ''}${forecast()}</span></p><button type="button" class="x" aria-label="關閉">×</button></header><dl>${[['平日', t.am, t.pm], ['週六', t.sat], ['週日', t.sun]].map(([n, ...l]) => `<div><dt>${n}</dt><dd>${l.filter(Boolean).join('、').replaceAll('、', '<br>') || '<i>沒列</i>'}</dd></div>`).join('')}</dl>`
+  $('.x', d).onclick = shut; e.append(d)
+}
+// 地圖上點得到的那幾段，給讀屏器念
+function aloud(e) {
+  const [x, y, u, v] = place.box, l = (jams.list ?? []).filter((o) => o.t[jam()] && o.box[0] < u + 10 && o.box[1] < v + 10 && o.box[2] > x - 10 && o.box[3] > y - 10); if (l.length) e.insertAdjacentHTML('beforeend', `<ul class="vh">${l.map((o) => `<li>${jamRoad(o)}${o.w}，${o.m ? jamSpot(o) : `${o.a}到${o.b}`}，${o.t[jam()]}</li>`).join('')}</ul>`)
 }
 // 一組裡的一個。圖層有開關：打開就看得到位置，拉桿決定要多近、多遠；災害可以一起開
 function item(x, g) {
-  const c = W().conds[x.id], o = on(), lit = x.risk || x.price ? isLit(x) : x.id in o, switched = x.risk || x.price || c?.layer, d = document.createElement('div'), top = document.createElement(switched ? 'label' : 'div'), slider = !x.risk && !x.price && !x.list && (lit || !switched); d.className = 'lay'
+  const c = W().conds[x.id], o = on(), lit = x.risk || x.price || x.jam ? isLit(x) : x.id in o, switched = x.risk || x.price || x.jam || c?.layer, d = document.createElement('div'), top = document.createElement(switched ? 'label' : 'div'), slider = !x.risk && !x.price && !x.list && (lit || !switched); d.className = 'lay'
   top.innerHTML = `<span>${x.name}</span>${slider ? '<b aria-hidden="true"></b>' : ''}`; d.append(top)
-  if (switched) top.append(toggle(x.id, lit, () => { if (x.price) hush(); else if (x.risk) hazy(x.id); else if (lit) delete o[x.id]; else o[x.id] = loose(c); if (x.id === 'seen') state.block.seen = !lit }))
-  if (x.list) options(x, d); if (slider) { d.append(range(x.id, () => { const b = $('b', top); b.textContent = says(x.id); b.className = used(x.id) ? '' : 'none'; dress($(`#t-${g.id}`), g) })); if (x.id === 'seen') d.append(landPick()) }
+  if (switched) top.append(toggle(x.id, lit, () => { if (x.price) hush(); else if (x.risk) hazy(x.id); else if (x.jam) flow(!lit); else if (lit) delete o[x.id]; else o[x.id] = loose(c); if (x.id === 'seen') state.block.seen = !lit }))
+  if (x.jam && lit) { options(x, d); d.insertAdjacentHTML('beforeend', `<p class="small">${forecast()}</p>`); aloud(d) } else if (x.list && !x.jam) options(x, d); if (slider) { d.append(range(x.id, () => { const b = $('b', top); b.textContent = says(x.id); b.className = used(x.id) ? '' : 'none'; dress($(`#t-${g.id}`), g) })); if (x.id === 'seen') d.append(landPick()) }
   return d
 }
 function toggle(id, now, act) { const i = document.createElement('input'); Object.assign(i, { type: 'checkbox', id: `a-${id}`, checked: now, onchange: () => { act(); redo(); focus(`#a-${id}`) } }); i.setAttribute('role', 'switch'); return i }
@@ -993,7 +1018,7 @@ const back = (next) => next === 'saved' || (next === 'area' && !state.sel) ? 'ma
 function clear(every) {
   state.tile = state.block.group = ''
   for (const way of every ? Object.keys(FIRST) : [state.way]) state.on[way] = Object.fromEntries(FIRST[way].map((k) => [k, loose(WAYS[way].conds[k])]))
-  if (every || deals() || inside() || reg()) Object.assign(state.block, { type: '', lone: false, org: '', crowd: false, beds: '', span: 3, reg: false }); redo()
+  if (every || deals() || inside() || reg()) Object.assign(state.block, { type: '', lone: false, org: '', crowd: false, beds: '', span: 3, reg: false, jam: '' }); redo()
 }
 // 條件先畫出來，數字到了再畫地圖與清單；手機重新整理的時候，剛才打開的地方和那一頁還在
 const load = (f, o) => fetch(f, o).then((r) => r.ok ? r : Promise.reject(new Error(`${f} ${r.status}`))), get = (f) => load(f).then((r) => r.json()), raw = async (f) => new Uint8Array(await (await load(f)).arrayBuffer())

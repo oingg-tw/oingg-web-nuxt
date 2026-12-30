@@ -176,6 +176,42 @@ const SEEN = ['#1c4e80', '#7fb2e5']
 // 捷運、輕軌的線（make/make-lines.mjs），圖層打開才讀。整條都畫，那一區讀了沒有都一樣，才看得出通到哪裡；線讀不到的時候，車站照別的設施那樣畫方塊
 export const metro = { lines: null, stops: [] }
 export const setMetro = ({ lines, stops }) => { for (const l of lines) { l.path = new Path2D; for (const d of l.d) for (let i = 0, x = 0, z = 0; i < d.length; i += 2) { x += d[i]; z += d[i + 1]; l.path[i ? 'lineTo' : 'moveTo'](x / 100, z / 100) } } Object.assign(metro, { lines, stops }) }
+// 國道常塞的路段（make/make-jams.mjs），圖層打開才讀。sel 是點開的那一段，plates 是名牌掛在哪裡，點得到
+export const SLOTS = [['am', '平日上午'], ['pm', '平日下午'], ['sat', '週六'], ['sun', '週日']], jams = { list: null, month: '', sel: null, plates: [] }, JAM = ['#c2410c', '#f0803c']
+export const setJams = ({ month, list }) => {
+  for (const o of list) {
+    const l = o.l = []; for (let i = 0, x = 0, z = 0; i < o.d.length; i += 2) l.push([(x += o.d[i]) / 100, (z += o.d[i + 1]) / 100])
+    const [xs, zs] = [0, 1].map((i) => l.map((p) => p[i])); o.box = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]
+    // 可以掛名牌的地方，每 400 公尺一個，從中間往兩頭找；只有出口的掛在那個出口。後面兩個數字是開車的右手邊
+    const at = [], put = (a, b, t) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; at.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (a[1] - b[1]) / d, (b[0] - a[0]) / d]) }
+    if (o.m) put(l.at(-2), l.at(-1), 1); else for (let i = 1, run = 2; i < l.length; i++) { const d = Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); for (; run <= d; run += 4) put(l[i - 1], l[i], run / d); run -= d }
+    const mid = (at.length - 1) / 2; o.at = at.length ? at.map((p, i) => [p, Math.abs(i - mid)]).sort((a, b) => a[1] - b[1]).map(([p]) => p) : (put(l[0], l.at(-1), .5), at)
+  }
+  Object.assign(jams, { month, list })
+}
+// 線畫在開車的那一邊，兩個方向才分得開；高架再往外，才不會蓋住平面的那一條。畫面上太近的點不要，平移以後才不會打結
+const jamWide = (k) => grow(k, .6, .1, 4.5, 7), jamSide = (o, k) => jamWide(k) * .75 + (o.h ? jamWide(k) + 3 : 0)
+function trace(o, at, k) {
+  const l = []; o.l.forEach((q, i) => { const p = at(...q), z = l.at(-1), close = z && Math.hypot(p[0] - z[0], p[1] - z[1]) < 7; if (!close) l.push(p); else if (i === o.l.length - 1 && l.length > 1) l[l.length - 1] = p })
+  const to = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d] }, off = jamSide(o, k); if (l.length < 2) return []
+  return l.map((p, i) => { const a = i ? to(l[i - 1], p) : [0, 0], b = i < l.length - 1 ? to(p, l[i + 1]) : [0, 0], [u, v] = to([0, 0], [a[0] + b[0], a[1] + b[1]]); return [p[0] - v * off, p[1] + u * off] })
+}
+const jamSeen = (o, v) => o.box[2] > v.x && o.box[3] > v.y && o.box[0] < v.x + v.w * v.k && o.box[1] < v.y + v.h * v.k
+export const jamRoad = (o) => `國${o.r}${o.h ? '高架' : ''}`, jamSpot = (o) => `${o.b}${o.q ? '出口' : ''}`
+function drawJams(ink, at, v, slot, hot, card, fg) {
+  const w = jamWide(v.k), l = jams.list.filter((o) => o.t[slot] && jamSeen(o, v)).map((o) => [o, o.m ? [] : trace(o, at, v.k)]), run = (p) => { ink.beginPath(); p.forEach(([x, y], i) => ink[i ? 'lineTo' : 'moveTo'](x, y)); ink.stroke() }; ink.lineJoin = ink.lineCap = 'round'
+  for (const [o, p] of l) if (p.length) { ink.strokeStyle = o === jams.sel ? fg : card; ink.lineWidth = w + 4; run(p) }
+  ink.strokeStyle = hot; ink.lineWidth = w; for (const [, p] of l) if (p.length) run(p)
+  // 箭頭：開車的方向
+  ink.strokeStyle = card; ink.lineWidth = w * .23; const s = w / 7; for (const [, p] of l) for (let i = 1, next = 18; i < p.length; i++) { const [[x, y], [a, b]] = [p[i - 1], p[i]], d = Math.hypot(a - x, b - y), u = (a - x) / d, q = (b - y) / d; for (; next < d; next += 34) { const m = x + u * next, n = y + q * next; if (m < -9 || n < -9 || m > v.w + 9 || n > v.h + 9) continue; ink.beginPath(); ink.moveTo(m - (u * 2 + q * 2.6) * s, n - (q * 2 - u * 2.6) * s); ink.lineTo(m + u * 1.6 * s, n + q * 1.6 * s); ink.lineTo(m - (u * 2 - q * 2.6) * s, n - (q * 2 + u * 2.6) * s); ink.stroke() } next -= d }
+  for (const [o] of l) if (o.m) { const [a, b, u, q] = o.at[0], [x, y] = at(a, b), f = jamSide(o, v.k), r = w * .93; ink.beginPath(); ink.arc(x + u * f, y + q * f, r + 2, 0, 7); ink.fillStyle = o === jams.sel ? fg : card; ink.fill(); ink.beginPath(); ink.arc(x + u * f, y + q * f, r - w * .28, 0, 7); ink.strokeStyle = hot; ink.lineWidth = w * .57; ink.stroke() }
+}
+// 點到哪一段：[那一段, 離多遠]，點到名牌的是 -1
+export function jamAt(slot, x, y, at, k) {
+  const tag = jams.plates.find((p) => { const [u, v] = at(p.a, p.b); return Math.abs(u + p.dx - x) < p.w + 3 && Math.abs(v + p.dy - y) < 20 }); if (tag) return [tag.o, -1]
+  const by = (p) => p.length === 1 ? Math.hypot(p[0][0] - x, p[0][1] - y) : p.reduce((m, [c, d], i) => { if (!i) return m; const [a, b] = p[i - 1], u = c - a, v = d - b, t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1))); return Math.min(m, Math.hypot(x - a - t * u, y - b - t * v)) }, Infinity)
+  return (jams.list ?? []).filter((o) => o.t[slot]).map((o) => { if (!o.m) return [o, by(trace(o, at, k))]; const [a, b, u, v] = o.at[0], [p, q] = at(a, b), f = jamSide(o, k); return [o, by([[p + u * f, q + v * f]])] }).reduce((a, b) => b[1] < a[1] ? b : a, [null, Infinity])
+}
 // 走得到的地方：50 公尺一格，一格一個位元組（0 是走不到，其他是分鐘數加 1），打開條件才讀。[檔名, 那一層]，外國客景點是一個景點一個檔
 export const reach = (d, k) => (k === 'seen' ? (d.walk.seen ?? []).map((w, i) => [`seen${i}`, w]).filter(([, w]) => pct(w.o) >= CUT) : [[k, d.walk[k]]]).filter(([, w]) => w?.box)
 // 夠近的格子畫成一張小圖，疊上去再放大
@@ -256,7 +292,7 @@ export function taken(l) {
   return { push, free: (x, y, a, b) => !some([x, y, a, b], (c) => cells.get(c)?.some(([p, q, c, e]) => Math.abs(p - x) < a + c && Math.abs(q - y) < b + e)) }
 }
 // 地圖上的點、牌子、字，照畫的順序：{ key 同一個東西下一次還在就不用淡入, draw(筆, 座標換成畫面位置, 畫面, 透明度) }。ink 在這裡只用來量字多寬
-export function pins(ink, d, view, w, h, { shown, sel, hits, held, names, risk, quiet }) {
+export function pins(ink, d, view, w, h, { shown, sel, hits, held, names, risk, quiet, jam, low }) {
   if (quiet) hits = []
   const k = view.k, near = k < .075, px = (x, z) => [(x - view.x) / k, (z - view.y) / k], dark = matchMedia('(prefers-color-scheme: dark)').matches, list = [], add = (key, draw) => list.push({ key, draw })
   const [card, accent, onAccent, fg, fg3, soil] = ['--card', '--accent', '--on-accent', '--fg', '--fg3', '--land'].map(css), font = getComputedStyle(document.body).fontFamily
@@ -264,6 +300,7 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, held, names, risk, 
   const boxes = taken(held), { free } = boxes, signs = [], wide = (s, f) => { ink.font = `${f} ${font}`; return ink.measureText(s).width / 2 }
   const word = (key, text, a, b, f, color, edge, dy = () => 0) => add(key, (ink, at, v) => { const [x, y] = at(a, b), t = y + dy(v.k); ink.font = `${f} ${font}`; ink.lineWidth = edge; ink.strokeStyle = soil; ink.strokeText(text, x, t); ink.fillStyle = color; ink.fillText(text, x, t) })
   const top5 = shown.includes('seen') ? tags(ink, d.seen.map((o) => [o, o.x, o.z]).filter(([, x, z]) => inView(...px(x, z))).sort((a, b) => pct(b[0]) - pct(a[0])), px, boxes, free, font, dark) : []
+  if (jam && jams.list) add(`jam ${jam}`, (ink, at, v) => drawJams(ink, at, v, jam, JAM[+dark], card, fg))
   // 租金地圖：拉遠了、一個畫面超過 40 個門牌，就合成圈，寫那一帶的月租
   const lets = leasing(), many = lets ? crowded(hits, view, w, h) : !near && hits.length > 40; if (many) gather(hits, k); else bunches = bunchOf = [] // 打開捷運、災害也一樣照遠近合成圈，不然幾千個點把範圍蓋住了（使用者 2026-12-29）
   const counts = [] // 圈裡的數字最後才寫，淹水紀錄、設施的點才不會蓋住它
@@ -272,7 +309,7 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, held, names, risk, 
     add(`bunch ${b.key} ${text}`, (ink, at, v, a) => { const [x, y] = at(b.x, b.z); ink.beginPath(); ink.arc(x, y, b.r, 0, 7); ink.fillStyle = accent; ink.globalAlpha = a * .9; ink.fill(); ink.globalAlpha = a; ink.lineWidth = 1.5; ink.strokeStyle = card; ink.stroke() })
     if (text) counts.push({ key: `count ${b.key} ${text}`, draw: (ink, at) => { const [x, y] = at(b.x, b.z); ink.font = `700 13px ${font}`; ink.lineWidth = 3; ink.strokeStyle = accent; ink.strokeText(text, x, y + 1); ink.fillStyle = onAccent; ink.fillText(text, x, y + 1) } })
   }
-  const above = [] // 捷運站和線的名牌畫在社區的點上面
+  const above = [], hidden = (x, y, tw) => y > low - 16 || (y > low - 44 && (low < h ? x + tw > w - 190 : x - tw < 330)) // above：捷運站和線的名牌畫在社區的點上面；hidden：會被底下那張、資料來源那一格蓋住
   for (const l of shown) { if (l === 'spot' || l === 'seen') continue
     const [, letter, color] = LAYERS[l], q = square(l, k), rail = l === 'mrt' && metro.lines, all = rail ? metro.stops : d.poi[l]
     for (const [n, a, b] of all) { const [x, y] = px(a, b); if (!inView(x, y)) continue; boxes.push(near ? [x, y, q, q] : [x, y, 1, 1]); if ((near && l !== 'tower' && l !== 'inn') || (l === 'mrt' && k < .3)) signs.push([n, a, b, color, l]) }
@@ -282,8 +319,17 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, held, names, risk, 
         ink.roundRect(x - q, y - q, q * 2, q * 2, q * .4); ink.fillStyle = dark && q < 6 ? '#b98aa2' : color; ink.fill(); ink.stroke(); if (q > 6) { ink.fillStyle = '#fff'; ink.fillText(letter, x, y + .5) } } } }) }
   boxes.push(...names()) // 圈分好，區名讓開以後的位置
   // 捷運線的名牌：一條線一個，掛在兩站中間
-  if (shown.includes('mrt')) for (const { n, c, at: l } of metro.lines ?? []) { const tw = wide(n, '600 12px') + 7; for (let i = 0; i < l.length; i += 2) { const a = l[i] / 100, b = l[i + 1] / 100, [x, y] = px(a, b); if (x < tw || y < 50 || x > w - tw || y > h - 60 || !free(x, y, tw, 10)) continue
+  if (shown.includes('mrt')) for (const { n, c, at: l } of metro.lines ?? []) { const tw = wide(n, '600 12px') + 7; for (let i = 0; i < l.length; i += 2) { const a = l[i] / 100, b = l[i + 1] / 100, [x, y] = px(a, b); if (x < tw || y < 50 || x > w - tw || hidden(x, y, tw) || !free(x, y, tw, 10)) continue
     boxes.push([x, y, tw + 2, 12]); above.push({ key: `line ${n} ${i}`, draw: (ink, at) => { const [x, y] = at(a, b); ink.beginPath(); ink.roundRect(x - tw, y - 10, tw * 2, 20, 10); ink.fillStyle = c[0]; ink.fill(); ink.lineWidth = 1.5; ink.strokeStyle = '#fff'; ink.stroke(); ink.fillStyle = c[3]; ink.font = `600 12px ${font}`; ink.fillText(n, x, y + .5) } }); break } }
+  // 國道的名牌：哪一條、往哪邊、幾點到幾點，掛在線的旁邊
+  jams.plates = []; if (jam && jams.list) { const all = jams.list.filter((o) => o.t[jam] && jamSeen(o, { ...view, w, h })).sort((a, b) => !!b.m - !!a.m)
+    // 線先佔好位置，名牌、路名、價錢牌都不壓在上面
+    for (const o of all) if (o.m) { const [a, b, u, v] = o.at[0], [x, y] = px(a, b), f = jamSide(o, k); boxes.push([x + u * f, y + v * f, 8, 8]) } else trace(o, px, k).forEach(([x, y], i, l) => { if (!i) return; const [a, b] = l[i - 1], n = Math.ceil(Math.hypot(x - a, y - b) / 12); for (let j = 0; j < n; j++) { const p = a + (x - a) * j / n, q = b + (y - b) * j / n; if (inView(p, q)) boxes.push([p, q, 5, 5]) } })
+    for (const o of all) { const text = `${jamRoad(o)}${o.m ? jamSpot(o) : o.w} ${o.t[jam]}`, tw = wide(text, '600 12px') + 8, f = jamSide(o, k), [a0, b0, u0, v0] = o.at[0], at = o.m ? [[a0, b0, u0, v0], [a0, b0, 0, -1], [a0, b0, -1, 0]] : o.at; let put = null
+      // 先試開車的那一邊，沒位子再換對面、再遠一點；出口的那個圈，上下左右都可以
+      for (const [g, more] of [[1, 0], [-1, 0], [1, 14], [-1, 14]]) { for (const [i, [a, b, u, v]] of at.entries()) { const [x, y] = px(a, b); if (x < 0 || y < 0 || x > w || y > low) continue; const out = 11 + more + Math.abs(u) * tw + Math.abs(v) * 10, from = o.m || g > 0 ? f : -2, dx = (o.m ? u0 : u) * from + u * out * g, dy = (o.m ? v0 : v) * from + v * out * g; if (x + dx < tw + 4 || x + dx > w - tw - 4 || y + dy < 14 || hidden(x + dx, y + dy, tw) || !free(x + dx, y + dy, tw + 2, 12)) continue; put = { o, a, b, dx, dy, w: tw, key: `jamtag ${jam} ${text} ${i} ${g} ${more}` }; break } if (put) break }
+      if (!put) continue; const { a, b, dx, dy } = put; boxes.push([...px(a, b).map((n, i) => n + [dx, dy][i]), tw + 2, 12]); jams.plates.push(put)
+      above.push({ key: put.key, draw: (ink, at) => { const [p, q] = at(a, b), x = p + dx, y = q + dy; ink.beginPath(); ink.roundRect(x - tw, y - 10, tw * 2, 20, 10); ink.fillStyle = JAM[+dark]; ink.fill(); ink.lineWidth = 1.5; ink.strokeStyle = o === jams.sel ? fg : card; ink.stroke(); ink.fillStyle = dark ? '#1d1d1d' : '#fff'; ink.font = `600 12px ${font}`; ink.fillText(text, x, y + .5) } }) } }
   const lit = many ? [] : hits.map((g) => [g, ...px(g.x, g.z)]).filter(([, x, y]) => inView(x, y)), onScreen = ([, x, y]) => x > 0 && y > 0 && x < w && y < h
   if (!many && !quiet) {
     let fresh = true; add('dots', (ink, at, v, a) => { dots(ink, { list: d.list, hits, v, a, fresh, color: [fg3, accent, card] }); fresh = false })
