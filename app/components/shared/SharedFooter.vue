@@ -1,8 +1,10 @@
 <script setup lang="ts">
-// 每一頁的頁尾：安盈選股、安盈總經、安盈選貸。長相與三塊的順序（公司 → 連結 → 聲明）是公司每個網站共用的範本（shared/utils/site-footer.ts，
-// 2026-12-30），這裡只放這幾個網站自己的連結與聲明，顏色讀主題。
+// 每一頁的頁尾：安盈選股、安盈總經、安盈選貸。用公司每個網站共用的那一支元件（shared/utils/site-footer.ts，2026-12-30），
+// 這裡只給這幾個網站自己的連結、聲明、字級與顏色，不寫標籤。
+import { NuxtLink } from '#components'
+
 // matchContainerWidth：layouts/default.vue 的外框已經決定了寬度，頁尾貼齊它；landing.vue 沒有，頁尾跟那一頁的閱讀欄一樣寬（1080px）
-defineProps<{ matchContainerWidth?: boolean }>()
+const props = defineProps<{ matchContainerWidth?: boolean }>()
 // 標章只在 NUXT_PUBLIC_A11Y_MARK_URL／IMG 有值時渲染（無障礙網路空間服務網核發後貼官方值），沒核發前不放假圖。
 const a11yMark = useRuntimeConfig().public.a11yMark
 // 子網站（shared/utils/sub-sites.ts）不用登入、也不在網站導覽裡，那兩個不列；首頁是它自己的
@@ -23,30 +25,27 @@ async function reopenConsent() {
   await nextTick()
   document.querySelector<HTMLElement>('.consent-banner button')?.focus()
 }
+// 連結只放本站相關（2026-10-22，使用者：「footer 只放 本站相關」「學習 塞進去 網站導覽」）：app-features.ts 的 ABOUT_SITE_LINKS，也是網站導覽頁的
+//「本站」那一組；全站的其他區塊從這裡的「網站導覽」進去。外觀設定一定要在頁尾（2026-09-17：低視力使用者放大後頁首可能被擠掉，很多人習慣在頁尾找無障礙設定）
+// id 與 tabindex="-1"：「跳至頁尾」（Alt+Z，AppShell.vue 的快速跳轉）跳到這裡，焦點才落得上來
+const Footer = () => siteFooter({
+  id: 'app-footer',
+  tabindex: '-1',
+  class: props.matchContainerWidth ? 'site-foot--fill' : undefined,
+  // 跟內文一樣大（使用者 2026-12-30：「安盈選股的要求就是A11y與別的站不同」）
+  size: '1rem',
+  links: [
+    ...links.value.map(link => h(NuxtLink, { to: link.to }, () => link.label)),
+    ...(consentAsks ? [h('button', { type: 'button', onClick: reopenConsent }, 'Cookie 設定')] : []),
+    h('a', { href: 'https://github.com/oingg-tw', target: '_blank', rel: 'noopener noreferrer' }, ['GitHub', h('span', { class: 'visually-hidden' }, '（另開新視窗）')]),
+    ...(a11yMark.url ? [h('a', { href: a11yMark.url, target: '_blank', rel: 'noopener' }, [h('img', { src: a11yMark.img, alt: '通過 AA 無障礙網頁檢測（另開新視窗）', width: 88, height: 31 })])] : [])
+  ],
+  notes: notes.value
+}, (tag, attrs, kids) => h(tag, attrs, kids))
 </script>
 
 <template>
-  <!-- id 與 tabindex="-1"：「跳至頁尾」（Alt+Z，AppShell.vue 的快速跳轉）跳到這裡，焦點才落得上來 -->
-  <footer id="app-footer" tabindex="-1" class="site-foot" :class="{ 'site-foot--fill': matchContainerWidth }">
-    <div class="site-foot__in">
-      <p class="site-foot__co"><b>{{ COMPANY.legalName }}</b><span>統一編號 {{ COMPANY.taxId }}</span></p>
-      <!-- 只放本站相關（2026-10-22，使用者：「footer 只放 本站相關」「學習 塞進去 網站導覽」）：連結是 app-features.ts 的
-           ABOUT_SITE_LINKS，也是網站導覽頁的「本站」那一組；全站的其他區塊從這裡的「網站導覽」進去。外觀設定一定要在頁尾（2026-09-17：
-           低視力使用者放大後頁首可能被擠掉，很多人習慣在頁尾找無障礙設定） -->
-      <nav aria-label="本站">
-        <ul class="site-foot__links">
-          <li v-for="link in links" :key="link.to"><NuxtLink :to="link.to">{{ link.label }}</NuxtLink></li>
-          <li v-if="consentAsks"><button type="button" @click="reopenConsent">Cookie 設定</button></li>
-          <li><a href="https://github.com/oingg-tw" target="_blank" rel="noopener noreferrer">GitHub<span class="visually-hidden">（另開新視窗）</span></a></li>
-          <li v-if="a11yMark.url">
-            <a :href="a11yMark.url" target="_blank" rel="noopener"><img :src="a11yMark.img" alt="通過 AA 無障礙網頁檢測（另開新視窗）" width="88" height="31"></a>
-          </li>
-          <li><a :href="`mailto:${COMPANY.email}`">聯絡我們</a></li>
-        </ul>
-      </nav>
-      <div class="site-foot__notes"><p v-for="note in notes" :key="note">{{ note }}</p></div>
-    </div>
-  </footer>
+  <Footer />
 </template>
 
 <style src="~/assets/css/site-footer.css"></style>
@@ -56,13 +55,10 @@ async function reopenConsent() {
   --foot-name: var(--el-text-color-primary);
   --foot-line: var(--app-divider);
   --foot-width: 1080px;
-
-  /* 範本預設 0.875rem；這裡跟內文一樣大（使用者 2026-12-30：「安盈選股的要求就是A11y與別的站不同」） */
-  --foot-size: 1rem;
 }
 
-/* 手機兩側的安全距離 body 已經讓開（main.css），範本的那一份不用再加 */
-.site-foot__in {
+/* 手機兩側的安全距離 body 已經讓開（main.css），元件的那一份不用再加 */
+.site-foot :deep(.site-foot__in) {
   padding-inline: 16px;
 }
 
@@ -71,9 +67,9 @@ async function reopenConsent() {
 
   /* 跟主內容隔開；landing 的頁面自己留了間距 */
   margin-top: 32px;
+}
 
-  .site-foot__in {
-    padding-inline: 0;
-  }
+.site-foot--fill :deep(.site-foot__in) {
+  padding-inline: 0;
 }
 </style>
