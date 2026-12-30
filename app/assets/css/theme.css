@@ -396,39 +396,40 @@ html:not(.dark)[data-theme-color='TEAL'] {
   --el-color-primary-light-9: #e9f2f2;
 }
 
-/* 深色首頁的暖黑（2026-12-30，使用者選甲；設計 https://claude.ai/artifact/6x3BSzvKavHYZCdGScT3gL #home-dark）：頁首純黑、第一屏偏棕、卡片灰、「今天」那幾列橄欖綠，
-   四種底色不相干，統一成同一系的暖黑，由暗到亮是頁面 → 外殼 → 卡片 → 浮層，第一屏跟頁面同色。只有首頁（有 .landing-growth 的那一頁）；要整站都換，
-   把 :has(.landing-growth) 拿掉，表頭、分組列、長條底三個變數也要補暖色。對頁面／卡片／浮層：小字 6.58:1 以上、placeholder 5.27、控制項的框 3.60、七個主色 6.91、漲色 4.98。
-   主色的淡階跟卡片色混，每個主色共用一份公式；不支援 color-mix 的瀏覽器照用上面各主色的淡階 */
-html.dark:has(.landing-growth) {
-  --el-bg-color-page: #14110c;
-  --el-bg-color: #1b1711;
-  --el-bg-color-overlay: #2b251c;
-  --app-band-bg: var(--el-bg-color-page);
-  --app-card-bg: #211c15;
-  --app-divider: #352e23;
-  --app-surface-border: #3f3729;
-  --el-border-color: #857a68;
-  --el-border-color-lighter: #857a68;
-  --el-border-color-hover: #9e9280;
-  --el-text-color-primary: #f1ece2;
-  --el-text-color-regular: #d6cfc2;
-  --el-text-color-secondary: #b5ac9c;
-  --el-text-color-placeholder: #a3998a;
-  --el-fill-color-lighter: #1a1610;
-  --el-fill-color-light: #26201a;
-  --el-fill-color: #2b251c;
-  --app-tonal: rgba(255, 238, 205, 0.08);
-  --app-tonal-hover: rgba(255, 238, 205, 0.12);
-  --app-tonal-active: rgba(255, 238, 205, 0.16);
-  --app-tonal-disabled: rgba(255, 238, 205, 0.04);
+/* 深色首頁＝亮色首頁換一套顏色（2026-12-30，使用者：「暗色只是亮色主題的顏色改款」）：版面、內容完全一樣，每個面照亮色的關係換，第一屏最深、頁面換一個
+   底色、外殼與卡片一階一階更亮。亮色首頁量出來是暖白 62、深色第一屏加白卡片 31、金色與字 7；原本的深色卡片只比頁面亮 1.1 倍，九成看起來是同一塊黑，中間那三成
+   不見了。底色幾乎不帶彩度（亮色的暖白也是），金色混進黑會偏橄欖綠，所以月份長條與「今天」那幾列用帶一點主色的暖灰；連結是米白配主色底線，跟亮色的深棕連結
+   一樣退到後面。只有安盈選股的首頁（.landing-tasks 只在那一頁）：其他頁有漲跌色與圖表，對比都是對 #2a2a2a 的卡片量的，換上去要重挑 */
+html.dark:has(.landing-tasks) {
+  --app-band-bg: #14120f;
+  --el-bg-color-page: #262421;
+  --el-bg-color: #2e2c28;
+  --el-bg-color-overlay: #37342f;
+  --app-card-bg: #37342f;
+  --app-divider: #4f4b44;
+  --app-surface-border: #545049;
+  --el-border-color: #8f897e;
+  --el-border-color-lighter: #8f897e;
+  --el-border-color-hover: #a8a297;
+  --el-text-color-primary: #f5f0e6;
+  --el-text-color-regular: #dcd8d0;
+  --el-text-color-secondary: #bdb8ae;
+  --el-text-color-placeholder: #b3aea4;
+  --el-fill-color-lighter: #2e2c28;
+  --el-fill-color-light: #403d37;
+  --el-fill-color: #45413b;
 
   @supports (color: color-mix(in srgb, red, blue)) {
-    --el-color-primary-light-3: color-mix(in srgb, var(--el-color-primary) 70%, var(--app-card-bg));
-    --el-color-primary-light-5: color-mix(in srgb, var(--el-color-primary) 50%, var(--app-card-bg));
-    --el-color-primary-light-7: color-mix(in srgb, var(--el-color-primary) 30%, var(--app-card-bg));
-    --el-color-primary-light-8: color-mix(in srgb, var(--el-color-primary) 20%, var(--app-card-bg));
-    --el-color-primary-light-9: color-mix(in srgb, var(--el-color-primary) 7%, var(--app-card-bg));
+    --el-color-primary-light-5: color-mix(in srgb, var(--el-color-primary) 30%, #6a655d);
+    --el-color-primary-light-9: color-mix(in srgb, var(--el-color-primary) 5%, #403a35);
+
+    .landing-page {
+      --el-color-primary-dark-2: color-mix(in srgb, var(--el-color-primary) 25%, #f7f2e8);
+    }
+  }
+
+  .landing-page a {
+    text-decoration-color: var(--el-color-primary);
   }
 }
 
@@ -489,5 +490,4 @@ body {
 }
 
 /* 背景一律純色（2026-10-21，使用者：「背景不要 再有 樣式 改成純色就好」）：原本這裡是 app-shell 的環境光暈（左上、右下兩團主色的
-   radial-gradient），首頁另有五團，兩個頁首是半透明毛玻璃。三處都拿掉了，頁面底色就是 body 的 --el-bg-color-page。別再加回來。
-   唯一的例外是深色首頁第一屏的獲利長條（pages/index.vue 的 .landing-growth，2026-12-30 使用者選的） */
+   radial-gradient），首頁另有五團，兩個頁首是半透明毛玻璃。三處都拿掉了，頁面底色就是 body 的 --el-bg-color-page。別再加回來 */
