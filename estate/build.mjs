@@ -133,7 +133,7 @@ for (const site of both) {
     if (site === 'rent') { const l = leaseFile(d, { ...walk, inn, seen }, f.slice(0, -5)); signed[f] = l.list.reduce((n, g) => n + g.s.length, 0); rented.push(...l.list); out(site, 'lease/' + f, JSON.stringify({ ...l, far: fars(l) })) } // 二房東的租金地圖
     const body = JSON.stringify({ ...d, far: far[f] ??= fars(d), walk: site === 'rent' ? { ...walk, inn, seen } : walk }); out(site, 'blocks/' + f, body); kb[f] = weigh(body); sums[f] = createHash('sha1').update(body).digest()
   }
-  out(site, 'metro.json', text('data/metro.json')); out(site, 'freeway.json', JSON.stringify({ ...freeway, towns: undefined }))
+  for (const f of ['metro.json', 'rail.json', 'hsr.json']) out(site, f, text('data/' + f)); out(site, 'freeway.json', JSON.stringify({ ...freeway, towns: undefined }))
   out(site, 'rings.json', JSON.stringify({ sale: rings(sold, 96), ...site === 'rent' && { lease: rings(rented, 64) } }))
   // 沒有社區的縣市（基隆、宜蘭、連江）不用下載
   out(site, 'towns.json', JSON.stringify({ ...all, ...site === 'rent' && { lease: period }, county: all.county.map(c => { const l = all.towns.filter(t => t.c === c.c), sum = createHash('sha1'); for (const t of l) sum.update(sums[name(t)]); return l.some(t => t.s[1]) ? { ...c, v: `${FORM}.${sum.digest('hex').slice(0, 8)}` } : c }), towns: all.towns.map(t => ({ ...t, j: freeway.towns[t.code] /* 附近的國道哪幾個時段會塞 */, s: [...t.s, kb[name(t)], ...site === 'rent' ? [signed[name(t)]] : []] })) }))

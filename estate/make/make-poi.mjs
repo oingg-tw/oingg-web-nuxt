@@ -18,7 +18,7 @@ function table(f) {
   rows.at(-1).push(c); const [head, ...data] = rows.filter(r => r.length > 1); return data.map(r => { if (r.length !== head.length) throw new Error(`${f} 有一列欄數不對：${r.join().slice(0, 80)}`); return Object.fromEntries(head.map((k, i) => [k, r[i]])) })
 }
 
-const KIND = { 捷運站: 'mrt', 輕軌站: 'mrt', 火車站: 'rail', 高鐵站: 'rail', 醫院: 'hosp', 國小: 'el', 國中: 'jr', 高中: 'hi' }
+const KIND = { 捷運站: 'mrt', 輕軌站: 'mrt', 火車站: 'rail', 高鐵站: 'hsr', 醫院: 'hosp', 國小: 'el', 國中: 'jr', 高中: 'hi' }
 // 棄置場址不放：含已經清完的，標出來會冤枉那塊地。變電所只到路名，用開放街圖的
 const FAR = [['殯葬設施', 'tomb'], ['寺廟', 'shrine'], ['加油站', 'gas'], ['焚化廠', 'waste'], ['垃圾掩埋場', 'waste'], ['土壤及地下水污染場址', 'dirt'], ['液化石油氣分裝場', 'lpg'], ['污水處理廠', 'sewage']]
 const lots = table('gov-parking-lots.csv'), many = {}; for (const r of lots) many[n(r.county_name)] = (many[n(r.county_name)] ?? 0) + 1
@@ -52,7 +52,7 @@ for (const r of table('gov-facilities.csv')) {
   if (/漁船站|禮廳/.test(r.細類)) continue
   if (k === 'rail' && /興建中|現未停靠|^花蓮港/.test(r.名稱)) continue // 沒有車可以搭：還沒開、不停了，花蓮港只有貨車
   if (/公墓/.test(r.細類) && close(graves, x, z, 3)) continue // 開放街圖已經有範圍
-  const name = n(r.名稱); add(k, k === 'rail' && r.種類 === '高鐵站' ? `高鐵${name}` : k === 'gas' ? `中油${name.replace(/^(台灣)?中油/, '')}` : name, x, z); if (k === 'gas') known.push(poi.at(-1))
+  const name = n(r.名稱); add(k, k === 'hsr' ? `高鐵${name}` : k === 'gas' ? `中油${name.replace(/^(台灣)?中油/, '')}` : name, x, z); if (k === 'gas') known.push(poi.at(-1))
 }
 // 台中的名稱前面有「南屯區-民營-」、後面有代表停車場的 P
 for (const r of lots) if (r.longitude && r.car_space_count !== '0') add('lot', n(r.place_name).replace(/^.{1,3}區-[^-]+-/, '').replace(/P(?=$|\()/, ''), X(+r.longitude), Y(+r.latitude))

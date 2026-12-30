@@ -6,7 +6,7 @@ import { APART, FAR, FEW, FLOOD_SIM, KINDS, REG, SITES, STOPS, TYPE, TYPES, WALK
 export { FAR, YEAR }
 CanvasRenderingContext2D.prototype.roundRect ??= function (x, y, w, h) { this.rect(x, y, w, h) } // iOS 15 沒有圓角的方塊，畫直角的
 // 圖層：名稱、地圖上的字、顏色。前面是「離它多近」，FAR 那幾個是嫌惡設施，「離它多遠以外」
-export const LAYERS = { seen: ['外國客景點', '景', '#1c4e80'], inn: ['登記的民宿', '宿', '#8a4b1f'], mrt: ['捷運', '捷', '#2b6a99'], rail: ['火車站', '火', '#4a4a4a'], hosp: ['醫院', '醫', '#b0443a'], el: ['國小', '小', '#3b7a49'], jr: ['國中', '中', '#1f7774'], hi: ['高中', '高', '#6656a3'], care: ['日照中心', '日', '#a34d7c'], nurse: ['安養護理', '養', '#3a4699'], lot: ['停車場', 'P', '#4c6177'],
+export const LAYERS = { seen: ['外國客景點', '景', '#1c4e80'], inn: ['登記的民宿', '宿', '#8a4b1f'], mrt: ['捷運', '捷', '#2b6a99'], rail: ['火車站', '火', '#4a4a4a'], hsr: ['高鐵站', '鐵', '#a35200'], hosp: ['醫院', '醫', '#b0443a'], el: ['國小', '小', '#3b7a49'], jr: ['國中', '中', '#1f7774'], hi: ['高中', '高', '#6656a3'], care: ['日照中心', '日', '#a34d7c'], nurse: ['安養護理', '養', '#3a4699'], lot: ['停車場', 'P', '#4c6177'],
   tomb: ['殯葬設施', '殯', '#5a3247'], shrine: ['宮廟', '廟', '#5a3247'], gas: ['加油站', '油', '#5a3247'], sub: ['變電所', '變', '#5a3247'], tower: ['高壓電塔', '塔', '#5a3247'], waste: ['垃圾處理場', '垃', '#5a3247'], dirt: ['污染場址', '污', '#5a3247'], lpg: ['瓦斯分裝場', '瓦', '#5a3247'], sewage: ['污水處理廠', '水', '#5a3247'] }
 export const TINY = new Set(['lot', 'tower', 'shrine', 'inn']) // TINY：太多了，沒放大時只畫小方塊
 // 災害範圍：可以一起開，只畫出來，不當條件。範圍的檔打開才讀
@@ -174,8 +174,9 @@ function gather(hits, k) {
 }
 const SEEN = ['#1c4e80', '#7fb2e5']
 // 捷運、輕軌的線（make/make-lines.mjs），圖層打開才讀。整條都畫，那一區讀了沒有都一樣，才看得出通到哪裡；線讀不到的時候，車站照別的設施那樣畫方塊
-export const metro = { lines: null, stops: [] }
-export const setMetro = ({ lines, stops }) => { for (const l of lines) { l.path = new Path2D; for (const d of l.d) for (let i = 0, x = 0, z = 0; i < d.length; i += 2) { x += d[i]; z += d[i + 1]; l.path[i ? 'lineTo' : 'moveTo'](x / 100, z / 100) } } Object.assign(metro, { lines, stops }) }
+// 一種一個檔，打開那一層才讀。捷運一條線一個顏色（檔裡的 c）；台鐵、高鐵各一個顏色，畫成一段白一段黑的鐵路線，跟捷運分得開，不只靠顏色
+export const NETS = { mrt: '/metro.json', rail: '/rail.json', hsr: '/hsr.json' }, nets = {}, TRACK = { rail: '#c9c9c9', hsr: '#f0a050' } // TRACK：深色模式的線
+export const setNet = (k, { lines, stops }) => { for (const l of lines) { l.c ??= [LAYERS[k][2], LAYERS[k][2], TRACK[k], '#ffffff']; l.path = new Path2D; for (const d of l.d) for (let i = 0, x = 0, z = 0; i < d.length; i += 2) { x += d[i]; z += d[i + 1]; l.path[i ? 'lineTo' : 'moveTo'](x / 100, z / 100) } } nets[k] = { lines, stops } }
 // 國道常塞的路段（make/make-jams.mjs），圖層打開才讀。sel 是點開的那一段，plates 是名牌掛在哪裡，點得到
 export const SLOTS = [['am', '平日上午'], ['pm', '平日下午'], ['sat', '週六'], ['sun', '週日']], jams = { list: null, month: '', sel: null, plates: [] }, JAM = ['#c2410c', '#f0803c']
 export const setJams = ({ month, list }) => {
@@ -259,15 +260,17 @@ export function streets(top, d, view, w, h, r, { shown, set, risk, back, tiles, 
     if (tiles && k > ROUGH) line(coast, css('--county'), 1.6); else every((p) => p.paths.ring, css('--county'), 1.6, parts)
   }
   ink = top; ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = 1; ink.fillStyle = css('--faint'); ink.fillRect(0, 0, w * r, h * r); if (back?.c) { const z = back.k / k * r; ink.drawImage(back.c, (back.x - view.x) * s, (back.y - view.y) * s, back.w * z, back.h * z) } ink.drawImage(ground, 0, 0)
-  // 設了距離的範圍疊在底圖上，一區一區畫，只畫那一區裡面：附近的疊在一起，每一種都走得到的地方才留著顏色，還沒讀完就先不塗；離嫌惡設施太近的塗暗，公墓照它的範圍往外量
+  // 設了距離的範圍疊在底圖上，一區一區畫，只畫那一區裡面：附近的一種塗一層，疊到的地方就深一階，每一種都走得到的最深（使用者 2026-12-30），還沒讀完就先不塗；離嫌惡設施太近的塗暗，公墓照它的範圍往外量
   const close = set.filter((l) => !FAR.has(l)).sort((a, b) => (b === 'seen') - (a === 'seen')), away = set.filter((l) => FAR.has(l)), m = (l) => state.on.blocks[l] * WALK / 100
   const lay = (part, draw, color, alpha) => {
     area.width = w; area.height = h; const a = area.getContext('2d'); a.setTransform(1 / k, 0, 0, 1 / k, -view.x / k, -view.y / k); a.fillStyle = a.strokeStyle = color; a.lineJoin = 'round'; draw(a); a.globalCompositeOperation = 'source-in'; a.setTransform(1, 0, 0, 1, 0, 0); a.fillRect(0, 0, w, h) // 半透明的一片，不用畫到螢幕那麼細
     ink.save(); world(ink); ink.clip(part.paths.ring); ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = alpha; ink.drawImage(area, 0, 0, w * r, h * r); ink.restore()
   }
-  for (const part of parts) if (close.length && close.every((l) => reach(part, l).every(([, w]) => w.bytes))) lay(part, (a) => close.forEach((l, i) => { const p = reach(part, l); if (!p.length) a.clearRect(view.x, view.y, w * k, h * k); a.globalCompositeOperation = i ? 'destination-in' : 'source-over'; for (const [, o] of p) { const [x, y, c, e] = o.box; a.drawImage(stain(o, state.on.blocks[l]), x / 2, y / 2, c / 2, e / 2) } }), dark ? '#c99a2e' : '#e9b83a', dark ? .36 : .34)
+  const gold = close.length > 1 ? [dark ? '#e6ab35' : '#da941a', 1 - .34 ** (1 / close.length)] : dark ? ['#c99a2e', .36] : ['#e9b83a', .34] // 選了兩種以上：每一種都走得到的地方蓋掉三分之二，只有一種的淺
+  for (const part of parts) if (close.length && close.every((l) => reach(part, l).every(([, w]) => w.bytes))) for (const l of close) lay(part, (a) => { for (const [, o] of reach(part, l)) { const [x, y, c, e] = o.box; a.drawImage(stain(o, state.on.blocks[l]), x / 2, y / 2, c / 2, e / 2) } }, ...gold)
   if (away.length) for (const part of parts) lay(part, (a) => { for (const l of away) { const p = new Path2D(); for (const [, x, z, ring] of part.poi[l] ?? []) if (!ring) { p.moveTo(x + m(l), z); p.arc(x, z, m(l), 0, 7) } a.fill(p); a.lineWidth = m(l) * 2; for (const [, , , ring] of part.poi[l] ?? []) if (ring) { const p = ringOf(ring); a.stroke(p); a.fill(p) } } }, dark ? '#c98aa8' : '#5a3247', dark ? .3 : .22)
-  if (shown.includes('mrt') && metro.lines) { world(ink); ink.lineJoin = ink.lineCap = 'round'; const px = grow(k, .4, .06, 2.6, 5); for (const { path, c } of metro.lines) { ink.strokeStyle = c[1 + dark]; ink.lineWidth = unit(px + 1.8); ink.stroke(path); ink.strokeStyle = c[0]; ink.lineWidth = unit(px); ink.stroke(path) } }
+  for (const n of ['rail', 'hsr', 'mrt']) if (shown.includes(n) && nets[n]) { world(ink); ink.lineJoin = 'round'; ink.lineCap = n === 'mrt' ? 'round' : 'butt'; const px = grow(k, .4, .06, 2.6, 5) + (n === 'rail' && shown.includes('hsr') ? 3 : 0) /* 台北到板橋兩條走在一起，台鐵畫寬一點，才不會被高鐵整條蓋住 */, line = (path, color, width) => { ink.strokeStyle = color; ink.lineWidth = unit(width); ink.stroke(path) }
+    for (const { path, c } of nets[n].lines) if (n === 'mrt') { line(path, c[1 + dark], px + 1.8); line(path, c[0], px) } else { line(path, c[1 + dark], px + 1); ink.setLineDash([unit(px * 2), unit(px * 2)]); line(path, dark ? '#262626' : '#fff', px - 1); ink.setLineDash([]) } }
 }
 const tenK = (v) => fmt(Math.round(v / 1e3) / 10) // 寫幾萬
 export const crowded = (l, { x, y, k }, w, h) => k > CELLS && l.reduce((n, g) => n + (g.x > x && g.z > y && g.x < x + w * k && g.z < y + h * k), 0) > 40
@@ -309,17 +312,17 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, held, names, risk, 
     add(`bunch ${b.key} ${text}`, (ink, at, v, a) => { const [x, y] = at(b.x, b.z); ink.beginPath(); ink.arc(x, y, b.r, 0, 7); ink.fillStyle = accent; ink.globalAlpha = a * .9; ink.fill(); ink.globalAlpha = a; ink.lineWidth = 1.5; ink.strokeStyle = card; ink.stroke() })
     if (text) counts.push({ key: `count ${b.key} ${text}`, draw: (ink, at) => { const [x, y] = at(b.x, b.z); ink.font = `700 13px ${font}`; ink.lineWidth = 3; ink.strokeStyle = accent; ink.strokeText(text, x, y + 1); ink.fillStyle = onAccent; ink.fillText(text, x, y + 1) } })
   }
-  const above = [], hidden = (x, y, tw) => y > low - 16 || (y > low - 44 && (low < h ? x + tw > w - 190 : x - tw < 330)) // above：捷運站和線的名牌畫在社區的點上面；hidden：會被底下那張、資料來源那一格蓋住
+  const above = [], tracks = shown.filter((l) => nets[l]), hidden = (x, y, tw) => y > low - 16 || (y > low - 44 && (low < h ? x + tw > w - 190 : x - tw < 330)) // above：捷運、鐵路的車站和線的名牌畫在社區的點上面；hidden：會被底下那張、資料來源那一格蓋住
   for (const l of shown) { if (l === 'spot' || l === 'seen') continue
-    const [, letter, color] = LAYERS[l], q = square(l, k), rail = l === 'mrt' && metro.lines, all = rail ? metro.stops : d.poi[l]
-    for (const [n, a, b] of all) { const [x, y] = px(a, b); if (!inView(x, y)) continue; boxes.push(near ? [x, y, q, q] : [x, y, 1, 1]); if ((near && l !== 'tower' && l !== 'inn') || (l === 'mrt' && k < .3)) signs.push([n, a, b, color, l]) }
+    const [, letter, color] = LAYERS[l], q = square(l, k), rail = nets[l]?.lines, all = rail ? nets[l].stops : d.poi[l]
+    for (const [n, a, b] of all) { const [x, y] = px(a, b); if (!inView(x, y)) continue; boxes.push(near ? [x, y, q, q] : [x, y, 1, 1]); if ((near && l !== 'tower' && l !== 'inn') || (l in NETS && k < .3)) signs.push([n, a, b, color, l]) }
     (rail ? above : list).push({ key: l, draw: (ink, at, v) => { const q = square(l, v.k); ink.lineWidth = 1; ink.strokeStyle = card; ink.font = `700 ${Math.round(Math.max(10, q * 1.3))}px ${font}`
       for (const [, a, b, on] of all) { const [x, y] = at(a, b); if (!seenBy(v, x, y)) continue; ink.beginPath()
         if (rail) { const r = Math.max(2.4, q * .8); ink.arc(x, y, r, 0, 7); ink.fillStyle = '#fff'; ink.fill(); ink.lineWidth = r * .4; ink.strokeStyle = on.length > 1 ? '#222' : rail[on[0]].c[1]; ink.stroke(); continue } // 白底一圈線的顏色；黑圈是可以轉車的
         ink.roundRect(x - q, y - q, q * 2, q * 2, q * .4); ink.fillStyle = dark && q < 6 ? '#b98aa2' : color; ink.fill(); ink.stroke(); if (q > 6) { ink.fillStyle = '#fff'; ink.fillText(letter, x, y + .5) } } } }) }
   boxes.push(...names()) // 圈分好，區名讓開以後的位置
-  // 捷運線的名牌：一條線一個，掛在兩站中間
-  if (shown.includes('mrt')) for (const { n, c, at: l } of metro.lines ?? []) { const tw = wide(n, '600 12px') + 7; for (let i = 0; i < l.length; i += 2) { const a = l[i] / 100, b = l[i + 1] / 100, [x, y] = px(a, b); if (x < tw || y < 50 || x > w - tw || hidden(x, y, tw) || !free(x, y, tw, 10)) continue
+  // 捷運、鐵路的名牌：一條線一個，掛在兩站中間
+  for (const { n, c, at: l } of tracks.flatMap((k) => nets[k].lines)) { const tw = wide(n, '600 12px') + 7; for (let i = 0; i < l.length; i += 2) { const a = l[i] / 100, b = l[i + 1] / 100, [x, y] = px(a, b); if (x < tw || y < 50 || x > w - tw || hidden(x, y, tw) || !free(x, y, tw, 10)) continue
     boxes.push([x, y, tw + 2, 12]); above.push({ key: `line ${n} ${i}`, draw: (ink, at) => { const [x, y] = at(a, b); ink.beginPath(); ink.roundRect(x - tw, y - 10, tw * 2, 20, 10); ink.fillStyle = c[0]; ink.fill(); ink.lineWidth = 1.5; ink.strokeStyle = '#fff'; ink.stroke(); ink.fillStyle = c[3]; ink.font = `600 12px ${font}`; ink.fillText(n, x, y + .5) } }); break } }
   // 國道的名牌：哪一條、往哪邊、幾點到幾點，掛在線的旁邊
   jams.plates = []; if (jam && jams.list) { const all = jams.list.filter((o) => o.t[jam] && jamSeen(o, { ...view, w, h })).sort((a, b) => !!b.m - !!a.m)

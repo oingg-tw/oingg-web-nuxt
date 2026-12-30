@@ -1,7 +1,7 @@
 // 畫面：地圖、條件與結果、選到的地方、試算。每一頁比什麼、規定怎麼寫都在 ways.js；數字是 make/make.mjs 算好的兩個 json。
 // 電腦：左邊一欄是清單，點了換成那個地方，條件排在地圖上面。手機：地圖佔滿，底下一張寫有幾筆、排條件；調條件、選到地方、清單都在那一張裡，來源和細節才整頁打開
 import { APART, FEW, LANDS, MAYBE, ROOMS, STOPS, TYPES, WAYS, cost, floor, fmt, house, inn, int, islands, layer, leased, liked, lines, loose, newer, notch, ping, price, reg, rent, room, siteOf, sole, state, sublet, times, wanted, quarters } from './ways.js'
-import { CUT, DEAL, dim, FAR, LAYERS, RISKS, SLOTS, SPOTS, setJams, setMetro, setRings, bunches, CELLS, crowded, groupOf, inPlace, inRisk, jamAt, jamRoad, jamSpot, jams, join, kin, leasing, liftOf, look, match, metro, moot, patch, pct, pins, prepare, prepareRisk, reach, riskKey, riskMark, roomed, sheet, shades, storey, streets, summed, tags, title } from './blocks.js'
+import { CUT, DEAL, dim, FAR, LAYERS, NETS, RISKS, SLOTS, SPOTS, setJams, setNet, setRings, bunches, CELLS, crowded, groupOf, inPlace, inRisk, jamAt, jamRoad, jamSpot, jams, join, kin, leasing, liftOf, look, match, moot, nets, patch, pct, pins, prepare, prepareRisk, reach, riskKey, riskMark, roomed, sheet, shades, storey, streets, summed, tags, title } from './blocks.js'
 const $ = (s, root = document) => root.querySelector(s), all = (s, root = document) => [...root.querySelectorAll(s)]
 state.way = document.body.dataset.way
 const member = null // 登入版出檔時，build.mjs 把這一行換成 import
@@ -109,9 +109,9 @@ function pave(v = view) {
   if (turn && left > 0) { clearTimeout(later); later = setTimeout(() => fingers.size || flight ? redraw() : show(), left + 10); return }
   // 走得到的範圍，設了條件才讀；讀不到就不塗，亮起來的社區還是對的
   for (const q of p.parts) if (inSight(q, v)) for (const k of set) if (!FAR.has(k)) for (const [f, o] of reach(q, k)) if (!o.asked) { o.asked = true; raw(`/walk/${q.town.s[0].replace('/', '-')}-${f}.bin`).then((b) => { if (b.length !== o.box[2] * o.box[3]) return /* 下載的城市是舊的一期，格子對不上 */; o.bytes = b; if (inside() && scene.parts.includes(q)) show() }, () => {}) }
-  if (shown.includes('mrt') && !metro.asked) { metro.asked = true; get('/metro.json').then((o) => { setMetro(o); show() }, () => {}) }
+  for (const k of shown) if (k in NETS && !(k in nets)) { nets[k] = null; get(NETS[k]).then((o) => { setNet(k, o); show() }, () => {}) }
   // 跟畫好的一樣（拉總價、點了一個社區）就不重畫
-  const key = JSON.stringify([v, w, h, ratio(), dark.matches, shown, set.map((k) => [on()[k], !FAR.has(k) && p.parts.map((q) => reach(q, k).filter(([, o]) => o.bytes).length)]), risk, p.parts.map((q) => !!q.hazard?.at), state.block.land, haze.n, tiles.n, !!metro.lines]); if (!turn && s.key === key) return
+  const key = JSON.stringify([v, w, h, ratio(), dark.matches, shown, set.map((k) => [on()[k], !FAR.has(k) && p.parts.map((q) => reach(q, k).filter(([, o]) => o.bytes).length)]), risk, p.parts.map((q) => !!q.hazard?.at), state.block.land, haze.n, tiles.n, Object.keys(NETS).map((k) => !!nets[k])]); if (!turn && s.key === key) return
   s.c.style.width = `${w}px`; s.c.style.height = `${h}px`; fits(s.c, w, h); streets(s.ink, p, v, w, h, ratio(), { shown, set, risk, ...there && isle(place.town) ? {} : renting() ? { tiles, coast: coast() } : { back: haze } }); s.v = { ...v }; s.p = p; s.key = key
   if (turn) { sheets.reverse(); s.c.parentNode.append(s.c); if (old.v.k !== v.k || old.p !== p) { appear(s.c); fading = still.matches ? 0 : performance.now() + FADE } } // 只是滑動，重疊的地方一模一樣，直接換
 }
@@ -592,7 +592,7 @@ function items() {
   const ways = small && mode ? [{ id: 'own', name: '怎麼來', must: true, list: [['buy', '自己買'], ['rent', '當二房東']], now: get, set: (v) => change(`${v}-${mode}`) }, { id: 'mode', name: '怎麼租', must: true, list: [['any', '不限'], ['day', '日租'], ['month', '月租']], now: mode, set: (v) => change(`${get}-${v}`) }] : []
   const house = inside() && !zone().list.length ? [] : [...(w.pick?.() ?? []).filter((p) => small || p.id !== 'span').map((p) => ({ ...p, must: ['n', 'as', 'kind'].includes(p.id), set: (v) => { p.set(v); redo() } })), ...Object.keys(c).filter((k) => c[k].range && !c[k].layer && !grouped.has(k) && !(inside() && moot(k))).map(cond), ...inside() && !moot('lift') ? [{ id: 'floors', name: GROUP.floors[0], items: GROUP.floors[1].map(cond) }] : []]
   const price = zone()?.list.length ? [{ id: 'price', name: `<i class="glyph" style="background:var(--accent);color:var(--on-accent)" aria-hidden="true">${leasing() ? '租' : '價'}</i>${leasing() ? '租金' : '房價'}`, price: true }] : [], over = (g) => ({ ...g, items: g.items.length ? [...price, ...g.items] : [] }), near = (id, name) => over({ id, name, items: layers().filter((k) => groupOf(k) === id).map(cond) }), nearby = near('near', '附近')
-  if (jammed()) nearby.items.splice(nearby.items.findLastIndex((x) => ['price', 'seen', 'inn', 'mrt', 'rail'].includes(x.id)) + 1, 0, { id: 'jam', name: `${glyph('jam')}國道塞車`, jam: true, list: SLOTS, now: state.block.jam, set: (v) => { state.block.jam = v; road = null; openJams(); tune(); show() } })
+  if (jammed()) nearby.items.splice(nearby.items.findLastIndex((x) => ['price', 'seen', 'inn', 'mrt', 'rail', 'hsr'].includes(x.id)) + 1, 0, { id: 'jam', name: `${glyph('jam')}國道塞車`, jam: true, list: SLOTS, now: state.block.jam, set: (v) => { state.block.jam = v; road = null; openJams(); tune(); show() } })
   const groups = inside() ? [nearby, near('far', '嫌惡設施'), over({ id: 'risk', name: '災害', items: zone().risk.map((id) => ({ id, name: riskMark(id) + RISKS[id], risk: true })) })] : Object.entries(GROUP).map(([id, [name, l]]) => ({ id, name, items: l.filter((k) => k in c).map(cond) }))
   return [...[...ways, ...house].sort((a, b) => rank(a) - rank(b)), ...groups.filter((g) => g.items.length), ...abroad() && !inside() ? [{ id: 'seen', name: `${glyph('seen')}外國客景點`, land: true }] : []]
 }

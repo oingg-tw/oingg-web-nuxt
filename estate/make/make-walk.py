@@ -126,17 +126,17 @@ st = start['mrt']; d, i = cKDTree([s[1:] for s in st]).query(gates); exits = [(s
 start['mrt'] = exits + [s for s in st if s[0] not in has]; say('捷運站', len({s[0] for s in st}), '個，有出入口的', len(has))
 # 火車站、高鐵站也走到出入口。同一站有幾個出入口寫同一個地址的（台南站的後站也寫前站的地址），那個地址不能用，走到旁邊的路
 doors = {}
-for r in csv.DictReader((IN / 'gov-station-exits.csv').open(encoding='utf-8-sig', newline='')): doors.setdefault((r['layer'] == 'railway_exit', r['station_name']), []).append(r)
-rail = {(n.startswith('高鐵'), x, z): n for n, x, z in start['rail']}; start['rail'] = []; front = {}; have = 0
+for r in csv.DictReader((IN / 'gov-station-exits.csv').open(encoding='utf-8-sig', newline='')): doors.setdefault(('rail' if r['layer'] == 'railway_exit' else 'hsr', r['station_name']), []).append(r)
+rail = {(k, x, z): n for k in ('rail', 'hsr') for n, x, z in start[k]}; start['rail'], start['hsr'] = [], []; front = {}; have = 0
 for r in sheets['gov-facilities.csv']:
-    n = r['種類'] in ('火車站', '高鐵站') and rail.pop((r['種類'] == '高鐵站', *map(half, XY(r))), None)
+    k = {'火車站': 'rail', '高鐵站': 'hsr'}.get(r['種類']); n = k and rail.pop((k, *map(half, XY(r))), None)
     if not n: continue
-    l = doors.get((r['種類'] == '火車站', r['名稱']), []); have += len(l) > 0; same = Counter(e['address'] for e in l)
-    if not l: start['rail'].append((n, *map(half, XY(r))))
+    l = doors.get((k, r['名稱']), []); have += len(l) > 0; same = Counter(e['address'] for e in l)
+    if not l: start[k].append((n, *map(half, XY(r))))
     for e in l:
-        at = XY({'經度': e['longitude'], '緯度': e['latitude']}); start['rail'].append((n, *at))
+        at = XY({'經度': e['longitude'], '緯度': e['latitude']}); start[k].append((n, *at))
         front[tuple(map(half, at))] = e['address'] if same[e['address']] == 1 else ''
-assert not rail, rail; say('火車站', len({s[0] for s in start['rail']}), '個，有出入口的', have)
+assert not rail, rail; say('火車站', len({s[0] for s in start['rail']}), '個，高鐵站', len({s[0] for s in start['hsr']}), '個，有出入口的', have)
 # 登記的民宿：dots.json 是選區地圖上的位置，離島移過，搬回來
 moved = {m[0]: [float(v) for v in m[1].split(',')] for m in re.findall(r'(\S+): \[([\d., -]+)\]', re.search(r'const MOVED = \{(.*)\}', (HERE / '../src/ways.js').read_text('utf8'))[1])}; assert len(moved) == 5
 start['inn'] = []
@@ -164,7 +164,7 @@ for o in read('visitors.json')['list']:
 from_ = {k: np.array([s[1:] for s in v], float) for k, v in start.items()}; from_ |= {f'seen{i}': o['edge'] for i, o in enumerate(seen)}
 # 學校、醫院這些的地址寫的是大門那條路。make-poi.mjs 只留名稱和位置，拿位置對回去
 road = {tuple(map(half, XY(r))): street(r['地址'], num) for l in sheets.values() for r in l if r['種類'] != '捷運出入口'} | {k: street(v, num) for k, v in front.items()}
-q = np.vstack(list(from_.values())); names = [road.get(tuple(map(half, s)), '') if k in ('hosp', 'el', 'jr', 'hi', 'care', 'nurse', 'rail') else '' for k, v in from_.items() for s in v]; d, i, found = door(q, names); where = {}; at = N
+q = np.vstack(list(from_.values())); names = [road.get(tuple(map(half, s)), '') if k in ('hosp', 'el', 'jr', 'hi', 'care', 'nurse', 'rail', 'hsr') else '' for k, v in from_.items() for s in v]; d, i, found = door(q, names); where = {}; at = N
 say('設施有路名的', sum(map(bool, names)), '，走到那條路的', found.sum())
 # 不知道門口在哪條路的，旁邊 40 公尺內的路都算到得了：最近的常常是一座天橋，馬路其實就在旁邊
 free = np.flatnonzero(~found & np.concatenate([np.full(len(v), not k.startswith('seen')) for k, v in from_.items()])); ring = tree.query_ball_point(q[free], .4, workers=-1)
