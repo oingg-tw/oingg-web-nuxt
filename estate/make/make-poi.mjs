@@ -1,5 +1,5 @@
 // 選社區的設施點：放進 blocks/ 每一區的檔（poi）。換一批設施不用重算社區，跑這支，再跑 make-walk.py 重算走路幾分鐘
-// 用法：node estate/data/make-poi.mjs <原始檔資料夾>。資料夾裡有：
+// 用法：node estate/make/make-poi.mjs <原始檔資料夾>。資料夾裡有：
 //   gov-facilities.csv  捷運站、醫院、學校、宮廟…（政府資料後台整理，一筆一個點，沒有位置的留空）
 //   gov-parking-lots.csv 全國的路外停車場（同一個後台整理）
 //   gov-care.csv        全國的日照中心、安養與養護機構、護理之家、住宿式長照（同一個後台整理），還有其他五種長照，沒用
@@ -8,7 +8,7 @@
 //                       和 (wr[landuse=cemetery](area.t); wr[amenity=grave_yard](area.t);); out body geom qt;
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-const IN = process.argv[2], DIR = new URL('blocks/', import.meta.url), read = f => readFileSync(join(IN, f), 'utf8').replace(/^\uFEFF/, '')
+const IN = process.argv[2], DIR = new URL('../data/blocks/', import.meta.url), read = f => readFileSync(join(IN, f), 'utf8').replace(/^\uFEFF/, '')
 const K = 1113.2, COS = Math.cos(23.8 * Math.PI / 180), X = lon => (lon - 119.3) * K * COS, Y = lat => (25.4 - lat) * K, r2 = v => Math.round(v * 100) / 100 // 跟 make-blocks.mjs 同一個投影，一單位 100 公尺
 const n = s => s.replaceAll('臺', '台').replaceAll('𦰡', '那').replace(/[<>&]/g, '') // 𦰡拔林的𦰡，手機字型多半沒有
 // 一張表 → 一列一個物件。引號裡可以換行
@@ -58,7 +58,7 @@ for (const r of table('gov-facilities.csv')) {
 for (const r of lots) if (r.longitude && r.car_space_count !== '0') add('lot', n(r.place_name).replace(/^.{1,3}區-[^-]+-/, '').replace(/P(?=$|\()/, ''), X(+r.longitude), Y(+r.latitude))
 for (const [name, x, z] of oil) if (!close(known, x, z, .8)) add('gas', name, x, z)
 
-const towns = JSON.parse(readFileSync(new URL('towns.json', import.meta.url), 'utf8')).towns, blocks = new Map(readdirSync(DIR).filter(f => f.includes('-')).map(f => [f, JSON.parse(readFileSync(new URL(f, DIR), 'utf8'))]))
+const towns = JSON.parse(readFileSync(new URL('../data/towns.json', import.meta.url), 'utf8')).towns, blocks = new Map(readdirSync(DIR).filter(f => f.includes('-')).map(f => [f, JSON.parse(readFileSync(new URL(f, DIR), 'utf8'))]))
 // 只留機構自己的名字：前面的法人、縣市和「委託誰經營」，後面括號裡的類型都太長。拿掉以後只剩「護理之家」的，把附設它的醫院留著
 function own(s) {
   s = s.replace(/\s+/g, '').replace(/[（(][^（）()]*(型|委託[^（）()]*)[）)]$/, '').replace(/^.*委託.*(?:經營(?:管理)?|辦理)(?!附設)(?=.{4})/, '')

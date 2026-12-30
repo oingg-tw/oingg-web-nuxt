@@ -1,5 +1,5 @@
 // 登入版的 /api/：轉給業務中台（它不收瀏覽器直接打）。只收會員這幾支；內容、標頭都不記，也不快取。公開的那一份沒有這個程式
-import { GOOGLE_TOKEN_URL, idTokenNeedsRefresh, jwtExpiry, serviceAccountAssertion } from '../shared/utils/id-token.ts'
+import { GOOGLE_TOKEN_URL, idTokenNeedsRefresh, jwtExpiry, serviceAccountAssertion } from '../../../shared/utils/id-token.ts'
 const ALLOWED = [['POST', /^auth\/line$/], ['GET POST', /^users\/me\/saved-home-clusters$/], ['DELETE', /^users\/me\/saved-home-clusters\/[\w-]{1,64}$/], ['GET PUT DELETE', /^users\/me\/home-search-preferences$/]]
 const MOST = 10_240 // 業務中台一份條件最多 8 KB
 const answer = (status, body, more) => new Response(body, { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex', ...more } })

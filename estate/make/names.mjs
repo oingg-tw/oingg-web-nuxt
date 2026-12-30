@@ -1,5 +1,5 @@
 // 社區名稱：公寓大廈管理組織名冊（政府資料後台清好的，人名已經拿掉）裡的名稱，照門牌配到社區上
-// 用法：node estate/data/names.mjs <communities-YYYY-MM-DD.csv>。名冊有新的一份時，只換 blocks/ 裡的名稱；接著跑 make-leases.mjs（租金地圖的名稱從 blocks/ 拿）
+// 用法：node estate/make/names.mjs <communities-YYYY-MM-DD.csv>。名冊有新的一份時，只換 blocks/ 裡的名稱；接著跑 make-leases.mjs（租金地圖的名稱從 blocks/ 拿）
 import { createReadStream, readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
@@ -44,8 +44,8 @@ export async function registry(file) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const R = await registry(process.argv[2]), BLOCKS = new URL('blocks/', import.meta.url), DRY = process.argv[3] === '試算'
-  const towns = JSON.parse(readFileSync(new URL('towns.json', import.meta.url), 'utf8')).towns, bare = s => s.replace(/[(（].*$/, '').replace(/公寓大廈$|社區$/, '').replace(/\s/g, '').replaceAll('吉吉', '喆')
+  const R = await registry(process.argv[2]), BLOCKS = new URL('../data/blocks/', import.meta.url), DRY = process.argv[3] === '試算'
+  const towns = JSON.parse(readFileSync(new URL('../data/towns.json', import.meta.url), 'utf8')).towns, bare = s => s.replace(/[(（].*$/, '').replace(/公寓大廈$|社區$/, '').replace(/\s/g, '').replaceAll('吉吉', '喆')
   const sum = { 原來有: 0, 現在有: 0, 補上: 0, 換了寫法: 0, 換成別的: 0, 拿掉: 0 }, show = { 換成別的: [], 拿掉: [], 補上: [] }
   for (const [slug, count] of Object.values(JSON.parse(readFileSync(new URL('index.json', BLOCKS), 'utf8')).towns)) {
     if (!count) continue

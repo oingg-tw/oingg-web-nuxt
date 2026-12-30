@@ -1,14 +1,14 @@
 // 跟鄰居有關的三樣，寫回 blocks/ 每一區的檔和 rest.json：gap 透天離最近的門牌幾公尺、org 有沒有管理組織、一筆成交的第八格 1 是那個門號有一層 3 戶以上
-// 用法：node estate/data/make-doors.mjs <原始檔資料夾>。換過社區（make-blocks.mjs）要重跑。資料夾裡有：
+// 用法：node estate/make/make-doors.mjs <原始檔資料夾>。換過社區（make-blocks.mjs）要重跑。資料夾裡有：
 //   sales-5y.csv           政府資料後台給的，跟做社區用的那份同一批，多了 nearest_door_plate_distance_m
 //   multi-unit-floors.csv  數據核心中臺給的：買賣和租約的地址裡，同一層出現過 3 戶以上的門牌。沒列到的是沒有資料，不是戶數少
 // 來源的 one_unit_per_floor 不用：四成的公寓隔壁門號很可能共用樓梯，說不出一層一戶
 import { createReadStream, readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { join } from 'node:path'
-const DIR = new URL('blocks/', import.meta.url), read = f => JSON.parse(readFileSync(new URL(f, DIR), 'utf8')), save = (f, d) => writeFileSync(new URL(f, DIR), JSON.stringify(d))
+const DIR = new URL('../data/blocks/', import.meta.url), read = f => JSON.parse(readFileSync(new URL(f, DIR), 'utf8')), save = (f, d) => writeFileSync(new URL(f, DIR), JSON.stringify(d))
 const K = 1113.2, COS = Math.cos(23.8 * Math.PI / 180), X = lon => (lon - 119.3) * K * COS, Y = lat => (25.4 - lat) * K // 跟 make-blocks.mjs 同一個投影，一單位 100 公尺
-const TYPE = { apartment: 'p', mid_rise: 'e', high_rise: 'e', studio: 'e', townhouse: 'h' }, SINCE = '2023-12', towns = JSON.parse(readFileSync(new URL('towns.json', import.meta.url), 'utf8')).towns, index = read('index.json').towns, rest = read('rest.json')
+const TYPE = { apartment: 'p', mid_rise: 'e', high_rise: 'e', studio: 'e', townhouse: 'h' }, SINCE = '2023-12', towns = JSON.parse(readFileSync(new URL('../data/towns.json', import.meta.url), 'utf8')).towns, index = read('index.json').towns, rest = read('rest.json')
 const cells = l => { const o = []; let c = '', q = false; for (const h of l) if (h === '"') q = !q; else if (h === ',' && !q) { o.push(c); c = '' } else c += h; return [...o, c] }
 
 // 門牌的寫法兩邊不一樣（里鄰、全形、幾段），整理成同一種再比，到「號」為止

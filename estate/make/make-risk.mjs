@@ -1,5 +1,5 @@
 // 選社區的四種災害圖：每一區一個檔 risk/<縣市>-<鄉鎮>.json（打開圖層才讀），每個社區在不在範圍裡寫回 blocks/ 的 f 淹水模擬、q 斷層、l 山崩、w 最近的淹水紀錄 [離幾公尺, 那一處淹過的每一年（2021 寫 1）]、s2 一年下陷幾公分以上（1～3）、e 在實際淹過的範圍裡 [最深幾公分（0 是沒寫）, 哪幾年]，-1 是旁邊 50 公尺內有
-// 用法：node estate/data/make-risk.mjs <原始檔資料夾>。換過社區（make-blocks.mjs）要重跑。資料夾裡有政府資料後台匯出的七份，限制都寫在它附的 gov-hazard-readme.md：
+// 用法：node estate/make/make-risk.mjs <原始檔資料夾>。換過社區（make-blocks.mjs）要重跑。資料夾裡有政府資料後台匯出的七份，限制都寫在它附的 gov-hazard-readme.md：
 //   flood-potential.geojson 淹水潛勢（一天下 500 毫米的模擬，分五級深度）、flood-spots.csv 2021～2025 年的淹水紀錄、
 //   flood-extent-wra.geojson、flood-extent-taipei.geojson 淹水之後畫下來的範圍（水利署 2004～2016 年的大淹水、台北市 1991～2026 年；限制在 flood-extent-說明.md）、
 //   active-fault-zone.geojson 活動斷層地質敏感區、landslide-zone.geojson 山崩與地滑地質敏感區、subsidence-rate.geojson 地層下陷等值線
@@ -8,7 +8,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path'
 import { FLOOD_SIM } from '../src/ways.js'
 import { bands, dp } from './sink.mjs'
-const IN = process.argv[2], DIR = new URL('blocks/', import.meta.url), OUT = new URL('risk/', import.meta.url), read = f => readFileSync(join(IN, f), 'utf8').replace(/^\uFEFF/, '')
+const IN = process.argv[2], DIR = new URL('../data/blocks/', import.meta.url), OUT = new URL('../data/risk/', import.meta.url), read = f => readFileSync(join(IN, f), 'utf8').replace(/^\uFEFF/, '')
 const K = 1113.2, COS = Math.cos(23.8 * Math.PI / 180), P = ([lon, lat]) => [(lon - 119.3) * K * COS, (25.4 - lat) * K] // 跟 make-blocks.mjs 同一個投影，一單位 100 公尺
 const n = s => s.replaceAll('臺', '台')
 const boxOf = l => l.reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [1e9, 1e9, -1e9, -1e9]), meets = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1]
@@ -36,7 +36,7 @@ const spots = [...Map.groupBy(rows.filter(r => r[col('longitude')]), r => r[col(
   for (const s of [...spots].sort((a, b) => b.by.length - a.by.length)) { if (s.of) continue; const l = s.by.filter(o => !o.of), of = { at: [0, 1].map(i => l.reduce((n, o) => n + o.at[i], 0) / l.length), y: [...new Set(l.flatMap(o => o.y))].sort() }; for (const o of l) o.of = of; wets.push(of) } }
 console.log({ flood: [...flood.values()].flat().length, fault: fault.length, slide: slide.length, been: been.length, sink: sink.length, spots: rows.length, 處: wets.length, 兩年以上: wets.filter(s => s.y.length > 1).length })
 
-const towns = JSON.parse(readFileSync(new URL('towns.json', import.meta.url), 'utf8')).towns, rings = s => s.split('M').slice(1).map(s => { let [x, y] = [0, 0]; return s.replace(/z/g, '').split('l').map((p, i) => { const [a, b] = p.split(',').map(Number); [x, y] = i ? [x + a, y + b] : [a, b]; return [x, y] }) }), sunk = {}
+const towns = JSON.parse(readFileSync(new URL('../data/towns.json', import.meta.url), 'utf8')).towns, rings = s => s.split('M').slice(1).map(s => { let [x, y] = [0, 0]; return s.replace(/z/g, '').split('l').map((p, i) => { const [a, b] = p.split(',').map(Number); [x, y] = i ? [x + a, y + b] : [a, b]; return [x, y] }) }), sunk = {}
 for (const [c, l] of Map.groupBy(sink, l => n(l.c))) { if (!l.some(p => p.v <= -1)) { console.log(c, '一年都不到 1 公分'); continue } const b = bands(l.map(p => ({ v: p.v, l: p.rings[0] })), towns.filter(t => t.c === c).flatMap(t => rings(t.d))); sunk[c] = { ...b, rings: b.rings.map(l => l.map(r => ({ rings: [r], box: boxOf(r) }))) }; console.log(c, l[0].y, `線的兩邊對得上 ${b.good} ／ ${b.seen}`) }
 const count = { flood: 0, wet: 0, fault: 0, slide: 0, sink: 0 }, hit = { flood: 0, been: 0, fault: 0, slide: 0 }; let most = [0, ''], total = 0
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT)

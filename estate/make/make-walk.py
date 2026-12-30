@@ -1,7 +1,7 @@
 # 走路幾分鐘：照開放街圖的路，一分鐘走 80 公尺，從每一種設施一路走出去 → data/walk/（不在版控裡）
 #   <區>.json       每個社區走到最近的那一個要幾分鐘、是哪一個；外國客去過的景點是 30 分鐘內走得到的每一個
 #   <區>-<圖層>.bin  地圖塗色用：50 公尺一格，一格一個位元組，0 是走不到（超過 30 分鐘），其他是分鐘數加 1
-# 用法：python estate/data/make-walk.py <taiwan.osm.pbf> <make-poi.mjs 的原始檔資料夾>（要 osmium、numpy、scipy）。社區、設施、登記的民宿、景點換了就重跑，大約 5 分鐘
+# 用法：python estate/make/make-walk.py <taiwan.osm.pbf> <make-poi.mjs 的原始檔資料夾>（要 osmium、numpy、scipy）。社區、設施、登記的民宿、景點換了就重跑，大約 5 分鐘
 import csv, json, math, re, sys, time
 from array import array
 from collections import Counter
@@ -10,7 +10,7 @@ import numpy as np, osmium
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import connected_components, dijkstra
 from scipy.spatial import cKDTree
-HERE = Path(__file__).parent; OUT = HERE / 'walk'; K = 1113.2; COS = math.cos(23.8 * math.pi / 180)  # 跟 make-blocks.mjs 同一個投影，一單位 100 公尺
+HERE = Path(__file__).parent.parent / 'data'; OUT = HERE / 'walk'; K = 1113.2; COS = math.cos(23.8 * math.pi / 180)  # 跟 make-blocks.mjs 同一個投影，一單位 100 公尺
 SPEED, MOST, STEP, CELL = 80, 30, .2, .5  # 一分鐘幾公尺、最多算幾分鐘、路每 20 公尺切一點、一格 50 公尺
 FAR = {'tomb', 'shrine', 'gas', 'sub', 'tower', 'waste', 'dirt', 'lpg', 'sewage'}  # 嫌惡設施不照路算：味道、噪音不會繞路
 read = lambda f: json.loads((HERE / f).read_text('utf8'))

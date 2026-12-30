@@ -1,4 +1,4 @@
-// 舊網址 estate.oingg.com、house.oingg.com 轉到現在的兩個站（old.js）。上線：pnpm dlx wrangler@4 deploy --config estate/wrangler.old.jsonc
+// 舊網址 estate.oingg.com、house.oingg.com 轉到現在的兩個站（old.js）。上線：pnpm dlx wrangler@4 deploy --config estate/deploy/wrangler.old.jsonc
 {
   "name": "oingg-estate-old",
   "main": "./old.js",

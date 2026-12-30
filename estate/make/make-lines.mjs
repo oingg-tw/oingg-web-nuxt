@@ -1,4 +1,4 @@
-// 捷運、輕軌的路線，跑一次：node estate/data/make-lines.mjs <資料夾> 產生 data/metro.json
+// 捷運、輕軌的路線，跑一次：node estate/make/make-lines.mjs <資料夾> 產生 data/metro.json
 // 資料夾要有 gov-metro-lines.geojson（路線）、gov-metro-line-stations.csv（車站照順序），都是政府資料後台整理的：內政部國土測繪中心的線和站，顏色是交通部運輸資料流通服務平臺的
 // 產出一條線一筆 { n 名稱, c [路線色, 淺色模式的邊, 深色模式的邊, 名牌上的字], d [[x,z, 差, 差…]…], at 可以掛名牌的地方 [x,z,…] }，一站一筆 [站名, x, z, 哪幾條線]；坐標一單位 100 公尺，d 和 at 是公尺
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -29,4 +29,4 @@ const LAND = ['#fbfaf6', '#333333'] /* site.css 的 --land */, metres = l => { c
 const out = [...lines.values()].map(o => { const d = route({ ...o, runs: [...o.runs.values()] }).map(l => dp(l, .025)), at = []; for (const l of d) walk(l).forEach((p, i) => { if (i % 25 === 12 && o.stops.every(s => far(s, p) > 1.5) && at.every(q => far(p, q) > 1.5)) at.push(p) })
   return { n: o.n, c: [o.color.toLowerCase(), edge(o.color, LAND[0], '#000000'), edge(o.color, LAND[1], '#ffffff'), ratio(o.color, '#ffffff') >= 4.5 ? '#ffffff' : '#1b1b1b'], d: d.map(metres), at: at.flatMap(p => p.map(v => Math.round(v * 100))) } })
 for (const [i, o] of out.entries()) { const src = [...lines.values()][i], long = l => l.reduce((s, p, j) => j ? s + far(p, l[j - 1]) : 0, 0); let raw = 0; for (const l of src.parts) raw += long(l); let kept = 0; for (const l of o.d) { for (let j = 2; j < l.length; j += 2) kept += Math.hypot(l[j], l[j + 1]) } console.log(o.n, ...o.c, `${src.parts.length} 段變成 ${o.d.length} 條，${(raw / 10).toFixed(1)} → ${(kept / 1000).toFixed(1)} 公里，${src.stops.length} 站，名牌 ${o.at.length / 2} 處`) }
-const text = JSON.stringify({ lines: out, stops }); writeFileSync(new URL('metro.json', import.meta.url), text); console.log(`${stops.length} 站，${(text.length / 1024).toFixed(0)} KB`)
+const text = JSON.stringify({ lines: out, stops }); writeFileSync(new URL('../data/metro.json', import.meta.url), text); console.log(`${stops.length} 站，${(text.length / 1024).toFixed(0)} KB`)

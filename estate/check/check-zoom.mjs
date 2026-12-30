@@ -1,9 +1,9 @@
 // 從全台一路放大到社區、再縮回來，逐格量有沒有突然跳：把上一格照這一格的位置和大小搬過去，還是不一樣的地方佔地圖幾 %。先縮成四分之一再比，細線和字的邊差一點點不算。
-// 用法：node estate/check-zoom.mjs（先跑 build.mjs；SHOTS=資料夾 會把每一格存下來，FILM=1 印出每一格）。時間是假的，一格 16 毫秒，慢的電腦也量得到一樣的結果
+// 用法：node estate/check/check-zoom.mjs（先跑 build.mjs；SHOTS=資料夾 會把每一格存下來，FILM=1 印出每一格）。時間是假的，一格 16 毫秒，慢的電腦也量得到一樣的結果
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { chromium } from 'playwright'
-const D = process.env.DIST ?? new URL('dist/', import.meta.url), at = f => new URL(f, D), TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', bin: 'text/plain' }, on = {}, FRAME = 16
+const D = process.env.DIST ?? new URL('../dist/', import.meta.url), at = f => new URL(f, D), TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', bin: 'text/plain' }, on = {}, FRAME = 16
 for (const site of ['home', 'rent']) {
   const s = createServer((q, r) => { const p = q.url.split('?')[0], f = ['', '.html'].map(x => `${site}${p === '/' ? '/index' : p}${x}`).find(x => /\.\w+$/.test(x) && existsSync(at(x))) ?? `${site}/404.html`; r.setHeader('content-type', TYPE[f.split('.').at(-1)] ?? 'text/plain'); r.end(readFileSync(at(f))) })
   await new Promise(r => s.listen(0, '127.0.0.1', r)); on[site] = `http://127.0.0.1:${s.address().port}`; s.unref()

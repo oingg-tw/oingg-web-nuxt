@@ -1,15 +1,15 @@
-// 登入版的檢查：登入、收藏、記住條件整個走一遍。登入（Firebase）與業務中台都是假的，不連外面。用法：node estate/build.mjs && node estate/build.mjs login && node estate/check-login.mjs
+// 登入版的檢查：登入、收藏、記住條件整個走一遍。登入（Firebase）與業務中台都是假的，不連外面。用法：node estate/build.mjs && node estate/build.mjs login && node estate/check/check-login.mjs
 import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
-import worker from './worker.js'
-const at = f => new URL(f, import.meta.url), read = f => readFileSync(at(f), 'utf8'), SHOTS = process.env.SHOTS
+import worker from '../src/login/worker.js'
+const at = f => new URL('../' + f, import.meta.url), read = f => readFileSync(at(f), 'utf8'), SHOTS = process.env.SHOTS
 
 // 1. 公開的那一份沒有任何登入的東西
 for (const f of ['member.js', 'member.css', 'firebase-app.js', 'firebase-auth.js', 'auth/line.html']) assert(!existsSync(at('dist/home/' + f)) && !existsSync(at('dist/rent/' + f)), `公開版不該有 ${f}`)
-for (const f of ['home/index.html', 'rent/index.html', 'home/new-taipei/banqiao.html']) assert(!/member|登入之後|class="mine"/.test(read('dist/' + f)) && read('dist/' + f).includes('不用登入，也沒有 Cookie'), f)
+for (const f of ['home/index.html', 'rent/buy.html', 'home/new-taipei/banqiao.html']) assert(!/member|登入之後|class="mine"/.test(read('dist/' + f)) && read('dist/' + f).includes('不用登入，也沒有 Cookie'), f)
 assert(read('dist/home/app.js').includes('const member = null') && !read('dist/home/_headers').includes('google'))
 
 // 2. 轉接的程式：只收會員那幾支，太大的不收，標頭只帶該帶的，回應不快取

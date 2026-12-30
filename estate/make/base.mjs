@@ -9,7 +9,7 @@ const area = p => Math.abs(p.reduce((s, [x, y], i) => { const [a, b] = p[(i + 1)
 const cut = (p, [x1, y1, x2, y2]) => [[0, x1, 1], [0, x2, -1], [1, y1, 1], [1, y2, -1]].reduce((l, [i, v, s]) => l.flatMap((q, j) => { const o = l.at(j - 1), a = (q[i] - v) * s >= 0, b = (o[i] - v) * s >= 0, f = (v - o[i]) / (q[i] - o[i]), c = () => { const r = [o[0] + (q[0] - o[0]) * f, o[1] + (q[1] - o[1]) * f]; r[i] = v; return r }; return a ? b ? [q] : [c(), q] : b ? [c()] : [] }), p)
 
 export function baseMap() {
-  const dir = new URL('blocks/', import.meta.url), tiles = new Map, tile = (i, j) => tiles.get(`${i}-${j}`) ?? tiles.set(`${i}-${j}`, { big: '', mid: '', small: '', rail: '', water: '', park: '', from: [] }).get(`${i}-${j}`), seen = new Set, far = { big: '', water: '' }, main = []
+  const dir = new URL('../data/blocks/', import.meta.url), tiles = new Map, tile = (i, j) => tiles.get(`${i}-${j}`) ?? tiles.set(`${i}-${j}`, { big: '', mid: '', small: '', rail: '', water: '', park: '', from: [] }).get(`${i}-${j}`), seen = new Set, far = { big: '', water: '' }, main = []
   const over = ([a, b, c, d], put) => { for (let i = Math.floor(a / TILE); i <= Math.floor(c / TILE); i++) for (let j = Math.floor(b / TILE); j <= Math.floor(d / TILE); j++) if (i >= 0 && j >= 0) put(tile(i, j), [i * TILE, j * TILE, i * TILE + TILE, j * TILE + TILE]) }
   const all = readdirSync(dir).filter(f => !/^(index|rest)\./.test(f)).map(f => JSON.parse(readFileSync(new URL(f, dir), 'utf8')))
   for (const d of all) {

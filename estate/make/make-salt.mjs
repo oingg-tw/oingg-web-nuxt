@@ -1,5 +1,5 @@
 // 台北市列管的海砂屋（188 案）：畫圖的點寫進 risk/ 的 salt、每區幾案寫進 blocks/ 的 salt，每個社區寫 salt：[離最近一案幾公尺, 1 要拆除重建 0 可以補強, 名冊上的門牌, 1 是門牌就在名冊上]
-// 用法：node estate/data/make-salt.mjs <taipei-high-chloride-YYYY-MM-DD.csv>。make-risk.mjs 重跑過就要再跑這一支；換名冊時 page.html 的案數和日期要跟著改
+// 用法：node estate/make/make-salt.mjs <taipei-high-chloride-YYYY-MM-DD.csv>。make-risk.mjs 重跑過就要再跑這一支；換名冊時 page.html 的案數和日期要跟著改
 // 只有台北市，沒列的不代表不是。一案好幾個門牌寫在同一格，坐標只有第一個門牌的，所以先用門牌對，對不到才看離多遠
 import { readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -19,7 +19,7 @@ export function doors(text) {
   return out
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const [head, ...rows] = readFileSync(process.argv[2], 'utf8').replace(/^\uFEFF/, '').trim().split(/\r?\n/).map(cells), at = f => new URL(f, import.meta.url), json = f => JSON.parse(readFileSync(at(f), 'utf8')), save = (f, o) => writeFileSync(at(f), JSON.stringify(o))
+  const [head, ...rows] = readFileSync(process.argv[2], 'utf8').replace(/^\uFEFF/, '').trim().split(/\r?\n/).map(cells), at = f => new URL('../data/' + f, import.meta.url), json = f => JSON.parse(readFileSync(at(f), 'utf8')), save = (f, o) => writeFileSync(at(f), JSON.stringify(o))
   const list = rows.map(r => { if (r.length !== head.length) throw new Error('欄數不對：' + r); const o = Object.fromEntries(head.map((k, i) => [k, r[i]])), a = o.門牌.replace(/^..區/, ''); if (!/^(須拆除重建|可加勁補強)$/.test(o.列管結果)) throw new Error('沒看過的結果：' + o.列管結果); return { t: o.鄉鎮市區, at: o.經度 && P(+o.經度, +o.緯度), pull: +(o.列管結果 === '須拆除重建'), a, doors: doors(a), y: 1911 + parseInt(o.使用執照, 10) } }), dots = list.filter(s => s.at)
   const index = json('blocks/index.json').towns, count = { 案: list.length, 有位置: dots.length, 門牌在名冊上: 0, 一百公尺內: 0, 年份對不上: 0 }
   for (const [i, t] of json('towns.json').towns.entries()) if (t.c === '台北市') {

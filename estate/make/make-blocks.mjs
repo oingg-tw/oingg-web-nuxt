@@ -2,7 +2,7 @@
 // blocks/ 不進版控（全國幾十 MB），上線的電腦要有；build.mjs 會把它放進 dist/。
 // 做完接著跑 make-poi.mjs，把捷運站、醫院、嫌惡設施的位置放進每一區的檔；make-doors.mjs 放離最近的門牌幾公尺、管理組織、一層幾戶
 // 沒有社區的區也有檔，只有街道和週邊，給放 Airbnb 的頁面看
-// 用法：node estate/data/make-blocks.mjs <原始檔資料夾> [只做哪幾區，例如 板橋區]。資料夾裡有（沒有 sales.csv 的話，只補沒有社區的那幾區）：
+// 用法：node estate/make/make-blocks.mjs <原始檔資料夾> [只做哪幾區，例如 板橋區]。資料夾裡有（沒有 sales.csv 的話，只補沒有社區的那幾區）：
 //   sales.csv   實價登錄買賣（政府資料後台給的，一筆一列，有門牌坐標）
 //   rest.csv    只有沒有 sales.csv 時才看：沒有門牌坐標的縣市的買賣，欄位同名、不用地址。只數筆數（blocks/rest.json），後面加「只算筆數」就不重畫地圖
 //   communities.csv        公寓大廈管理組織名冊（政府資料後台整理）。只換名稱的話跑 names.mjs
@@ -12,7 +12,7 @@ import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, writeFil
 import { createInterface } from 'node:readline'
 import { join } from 'node:path'
 import { X, Y, half, n, push, registry, rows as read, street } from './names.mjs'
-const [IN, ...ONLY] = process.argv.slice(2), FULL = existsSync(join(IN, 'sales.csv')), OUT = new URL('blocks/', import.meta.url), SINCE = '2023-12', MONTHS = 36, LEAST = 10
+const [IN, ...ONLY] = process.argv.slice(2), FULL = existsSync(join(IN, 'sales.csv')), OUT = new URL('../data/blocks/', import.meta.url), SINCE = '2023-12', MONTHS = 36, LEAST = 10
 const r2 = v => Math.round(v * 100) / 100
 const med = a => { const s = [...a].sort((x, y) => x - y), l = s.length; return l ? l % 2 ? s[l >> 1] : (s[l / 2 - 1] + s[l / 2]) / 2 : null }
 const mode = a => { const m = new Map; for (const v of a) m.set(v, (m.get(v) ?? 0) + 1); return [...m].sort((p, q) => q[1] - p[1])[0][0] }
@@ -20,7 +20,7 @@ const mode = a => { const m = new Map; for (const v of a) m.set(v, (m.get(v) ?? 
 /* ---------- 讀檔 ---------- */
 const rows = f => existsSync(join(IN, f)) ? read(join(IN, f)) : []
 
-const towns = JSON.parse(readFileSync(new URL('towns.json', import.meta.url), 'utf8')).towns
+const towns = JSON.parse(readFileSync(new URL('../data/towns.json', import.meta.url), 'utf8')).towns
 const inRing = (r, x, y) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [a, b] = r[i], [p, q] = r[j]; if ((b > y) !== (q > y) && x < (p - a) * (y - b) / (q - b) + a) c = !c } return c }
 const inside = (t, x, y) => t.rings.reduce((c, r) => c !== inRing(r, x, y), false)
 const boxOf = l => l.reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [1e9, 1e9, -1e9, -1e9])
@@ -79,7 +79,7 @@ for await (const r of rows('gov-parking-deals.csv')) if (r.交易 === '買賣' &
 const cell = [...spots].filter(([, a]) => a.length >= 10).map(([k, a]) => [...k.split(',').map(Number), Math.round(med(a))])
 
 if (!ONLY.length && FULL) rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true })
-const index = FULL ? {} : JSON.parse(readFileSync(new URL('index.json', OUT), 'utf8')).towns, inns = JSON.parse(readFileSync(new URL('dots.json', import.meta.url), 'utf8')); let bytes = 0, most = [0, ''], flats = 0, got = 0, deals = 0, gotDeals = 0, twice = 0
+const index = FULL ? {} : JSON.parse(readFileSync(new URL('index.json', OUT), 'utf8')).towns, inns = JSON.parse(readFileSync(new URL('../data/dots.json', import.meta.url), 'utf8')); let bytes = 0, most = [0, ''], flats = 0, got = 0, deals = 0, gotDeals = 0, twice = 0
 for (const t of towns) {
   if ((ONLY.length && !ONLY.includes(t.t)) || (!FULL && index[t.i][1])) continue
   // 同一天完工、相距 120 公尺內連成一串的門牌算一個社區；透天一個門牌一個

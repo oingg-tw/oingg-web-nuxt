@@ -1,8 +1,8 @@
 // 二房東的租金地圖，每一區一個檔（build.mjs 寫成 lease/<縣市>-<鄉鎮>.json）：跟社區檔（blocks/）同一個樣子，少了街道（從 base/ 讀），list 換成有租約的門牌
 // 一個門牌 { a 門牌, nm 社區名稱, k 房子, y 完工年月, x、z 位置, org 有沒有管理組織, c 1 是那裡有一層 3 戶以上, s 租約 }，一份租約 [第幾個月（2023-12 是 0）, 樓層, 坪數, 房數, 月租（元）, 租什麼 0 整層 1 獨立套房 2 分租套房 3 分租雅房]
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-const at = f => new URL(f, import.meta.url), read = f => JSON.parse(readFileSync(at(f), 'utf8'))
-if (!existsSync(at('leases/'))) throw new Error('沒有 data/leases/，先跑 node estate/data/make-leases.mjs <租約的檔>')
+const at = f => new URL('../data/' + f, import.meta.url), read = f => JSON.parse(readFileSync(at(f), 'utf8'))
+if (!existsSync(at('leases/'))) throw new Error('沒有 data/leases/，先跑 node estate/make/make-leases.mjs <租約的檔>')
 const files = readdirSync(at('leases/')).map(f => read('leases/' + f)), doors = files.flatMap(d => d.doors), [{ day, first }] = files
 if (files.some(d => d.day !== day || d.first !== first)) throw new Error('data/leases/ 裡有兩期')
 export const period = [first, day.slice(0, 7)]

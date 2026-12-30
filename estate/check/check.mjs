@@ -1,15 +1,15 @@
-// 安盈選家、安盈收租的檢查：清單與試算另外重算一次，再走一遍操作、無障礙與窄螢幕。用法：node estate/build.mjs && node estate/check.mjs
-// 上線後看真的那兩份：LIVE=1 node estate/check.mjs。data/in/ 的原始檔不在版控裡，沒有的話清單跟 towns.json 比
+// 安盈選家、安盈收租的檢查：清單與試算另外重算一次，再走一遍操作、無障礙與窄螢幕。用法：node estate/build.mjs && node estate/check/check.mjs
+// 上線後看真的那兩份：LIVE=1 node estate/check/check.mjs。data/in/ 的原始檔不在版控裡，沒有的話清單跟 towns.json 比
 import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
-import { FAR, FLOOD_SIM, SITES, STOPS, WAYS, islands, siteOf } from './src/ways.js'
-import old from './old.js'
-import { doors } from './data/make-salt.mjs'
+import { FAR, FLOOD_SIM, SITES, STOPS, WAYS, islands, siteOf } from '../src/ways.js'
+import old from '../deploy/old.js'
+import { doors } from '../make/make-salt.mjs'
 
-const at = f => new URL(f, import.meta.url), read = f => readFileSync(at(f), 'utf8').replace(/^\uFEFF/, '')
+const at = f => new URL('../' + f, import.meta.url), read = f => readFileSync(at(f), 'utf8').replace(/^\uFEFF/, '')
 const n = s => s.replaceAll('臺', '台'), num = s => Number(String(s).replaceAll(',', '')), one = v => Math.round(v * 10) / 10, two = v => Math.round(v * 100) / 100
 const { towns } = JSON.parse(read('data/towns.json'))
 
@@ -57,7 +57,7 @@ if (existsSync(at('data/in/map.json'))) {
   const spots = csv('homestay-zones').filter(r => r[5]), none = Math.round(spots.reduce((s, r) => s + +r[9], 0) / spots.reduce((s, r) => s + +r[4], 0) * 100) // 沒有非都市土地圖的金門、連江不算
   for (const f of ['src/app.js', 'src/page.html']) assert(read(f).includes(`全台登記的民宿有 ${none}% `), `${f}：四種分區都不在的是 ${none}%`)
   // 房價與月租：數據核心中臺的兩份
-  const hm = JSON.parse(read('data/in/hm-2026-08.json')), [Y, M] = hm.yearMonth.split('-').map(Number), when = `${M === 12 ? Y : Y - 1} 年 ${M % 12 + 1} 月～${Y} 年 ${M} 月`; for (const f of ['src/app.js', 'src/page.html', 'src/start.html']) assert(read(f).includes('行情：' + when), f + ' 的期間')
+  const hm = JSON.parse(read('data/in/hm-2026-08.json')), [Y, M] = hm.yearMonth.split('-').map(Number), when = `${M === 12 ? Y : Y - 1} 年 ${M % 12 + 1} 月～${Y} 年 ${M} 月`; for (const f of ['src/app.js', 'src/page.html', 'src/rent/start.html']) assert(read(f).includes('行情：' + when), f + ' 的期間')
   const by = d => new Map(d.townships.filter(t => t.townshipName).map(t => [n(t.countyName + t.townshipName), t])), price = by(hm), lets = by(JSON.parse(read('data/in/rents-2026-08.json')))
   const NAME = { e: ['電梯大樓', 'elevator_building'], p: ['公寓', 'apartment'], h: ['透天', 'townhouse'], u: ['獨立套房', 'private_suite'], g: ['分租套房', 'shared_suite'], r: ['分租雅房', 'shared_room'] }, near = (a, b, d) => Math.abs(a - b) <= d
   const letOf = (k, a, bed = 'total') => { const x = lets.get(k).rents.find(x => (x.rentalType === NAME[a][1] || x.buildingGroup === NAME[a][1]) && x.bedroomGroup === bed); return x.medianMonthlyRentNtdNullReason === 'concentrated_samples' ? [-1, 0, 3] : x.medianMonthlyRentNtd === null ? [x.rentSampleCount, 0, 3] : [x.rentSampleCount, Math.round(x.medianMonthlyRentNtd), x.rentWindowMonths / 12] }
@@ -306,7 +306,7 @@ for (const f of ['app.js', 'ways.js', 'blocks.js', 'attractions.js']) assert.doe
     for (const g of d.list) { n++; assert.ok(Number.isFinite(g.x + g.z) && g.s.length && g.s.every(s => (s.length === 7 || s[7] === 1) && s[4] >= 0 && s.every(v => v !== null)) && typeof g.org === 'boolean' && (g.k === 'h') === Number.isInteger(g.gap) && g.a && !name.test(g.a + (g.nm ?? '')), t.t + JSON.stringify(g).slice(0, 200)) } } console.log(n, '個社區的檔案都對') }
 for (const name of ['花蓮縣花蓮市', '南投縣埔里鎮', '台北市大安區']) { const p = await open('/' + town(name).s[0]), out = await p.evaluate(async () => { const bad = []; let seen = 0; for (const type of ['e', 'p', 'h']) { if (!document.querySelector('[name=e-type]')) document.querySelector('#t-type').click(); for (const x of ['', type]) document.querySelector(`[name=e-type][value="${x}"]`).click(); await new Promise(r => setTimeout(r, 60))
     for (const b of [...document.querySelectorAll('.hits tbody button')].slice(0, 60)) { if (!b.isConnected) continue; b.click(); seen++; const t = document.querySelector('.card').innerText; if (/NaN|undefined|null|Infinity/.test(t)) bad.push(t.slice(0, 90)) } } return { bad, seen } }); assert.deepEqual(out.bad, [], name); assert.ok(out.seen > 30, `${name} 只點到 ${out.seen}`); await done(p) }
-// 走路幾分鐘（data/make-walk.py）：不會比直線短，也不會比直線最近的那一個還近；地圖塗的格子跟社區的分鐘數對得起來。嫌惡設施（build.mjs 先算好的）照直線重算一次
+// 走路幾分鐘（make/make-walk.py）：不會比直線短，也不會比直線最近的那一個還近；地圖塗的格子跟社區的分鐘數對得起來。嫌惡設施（build.mjs 先算好的）照直線重算一次
 { const line = (g, l) => Math.min(...l.map(([, x, z]) => Math.hypot(x - g.x, z - g.z) * 100)); let n = 0, differ = 0, harm = 0
   for (const [site, names] of [['home', ['新北市板橋區', '花蓮縣花蓮市']], ['rent', ['新北市瑞芳區', '宜蘭縣礁溪鄉']]]) for (const name of names) {
     const t = town(name), f = t.s[0].replace('/', '-'), d = await blocks(t, site), { seen = [], ...walk } = d.walk; assert.equal(seen.length > 0, site === 'rent'); assert.equal('inn' in walk, site === 'rent' && JSON.parse(read('data/dots.json'))[d.i].length > 0)
@@ -327,7 +327,7 @@ for (const name of ['台中市豐原區', '台南市永康區', '台北市北投
   assert.ok(await inPhone(p) >= .65, '打開好幾種，地圖還有六成五'); if (h.flood && open_.length > 1) { await p.locator('#t-flood').click(); assert.equal(await p.locator('#t-flood').getAttribute('aria-pressed'), 'false'); await p.locator('#t-flood').click() } const lit = await p.locator('.tile[aria-pressed=true]:not(#t-price)').count(); assert.equal(lit, open_.length); await p.locator('.out').click(); await p.waitForTimeout(250); if (lit > 1) assert.match(await text(p, '#t-risk'), new RegExp(`${lit} 種`)); assert.equal(await now(), before); await into(p, 'risk')
   await p.reload(); await ready(p); await p.waitForTimeout(300); assert.equal(await p.locator('.out').count(), 1, '還在災害那一組'); assert.equal(await p.locator('#t-wet').count(), 1); assert.equal(await p.locator('.tile[aria-pressed=true]:not(#t-price)').count(), lit, '重新整理還是開著那幾種'); assert.equal(await p.locator('#t-flood').count(), +FLOOD_SIM); assert.ok(FLOOD_SIM || !d.list.some(g => g.f), '淹水模擬還沒決定要放，檔裡也不能有')
   { // 淹水紀錄：每個社區寫的那一處，要跟原始檔最近的一筆一樣遠，年份也要有那一筆的；一處的年份不會重複
-    const raw = readFileSync(new URL('data/in/flood-spots.csv', import.meta.url), 'utf8').replace(/^\uFEFF/, '').trim().split(/\r?\n/).map(l => l.split(',')), [head, ...rows] = raw, [Y, X, Z] = ['event_year', 'longitude', 'latitude'].map(k => head.indexOf(k)), dots = rows.filter(r => r[X]).map(r => [(r[X] - 119.3) * 1113.2 * Math.cos(23.8 * Math.PI / 180), (25.4 - r[Z]) * 1113.2, r[Y] - 2020]).filter(([x, z]) => x > d.box[0] - 5 && x < d.box[2] + 5 && z > d.box[1] - 5 && z < d.box[3] + 5)
+    const raw = readFileSync(at('data/in/flood-spots.csv'), 'utf8').replace(/^\uFEFF/, '').trim().split(/\r?\n/).map(l => l.split(',')), [head, ...rows] = raw, [Y, X, Z] = ['event_year', 'longitude', 'latitude'].map(k => head.indexOf(k)), dots = rows.filter(r => r[X]).map(r => [(r[X] - 119.3) * 1113.2 * Math.cos(23.8 * Math.PI / 180), (25.4 - r[Z]) * 1113.2, r[Y] - 2020]).filter(([x, z]) => x > d.box[0] - 5 && x < d.box[2] + 5 && z > d.box[1] - 5 && z < d.box[3] + 5)
     for (const g of d.list) { const l = dots.map(([x, z, y]) => [Math.hypot(x - g.x, z - g.z) * 100, y]).sort((a, b) => a[0] - b[0]), m = l[0]?.[0] ?? 1e9; if (Math.abs(m - 300) < 1) continue; assert.equal(!!g.w, m < 300, `${name} ${g.a} 的淹水紀錄`); if (!g.w) continue; assert.ok(Math.abs(g.w[0] - m) <= 6, g.a); const years = g.w.slice(1); assert.equal(new Set(years).size, years.length); assert.ok(l.filter(o => o[0] < m + .1).some(o => years.includes(o[1])), g.a); assert.ok(years.every(y => l.some(o => o[1] === y && o[0] < m + 301)), g.a) } }
   await p.locator('.brief').click(); await p.waitForTimeout(300); assert.ok(await p.locator('#risk').evaluate(e => { const y = e.getBoundingClientRect().y; return y > 40 && y < 140 })); await p.goBack(); await done(p) }
 { const t = town('台中市豐原區'), d = await blocks(t), p = await open('/' + t.s[0]), g = [...d.list].sort((a, b) => b.s.length - a.s.length)[0], n = g.s.filter(s => `${2023 + Math.floor((s[0] + 11) / 12)}-${String((s[0] + 11) % 12 + 1).padStart(2, '0')}` < g.y.slice(0, 7)).length; assert.ok(n > 0 && n < g.s.length); await first(p); assert.match(await text(p, '.pane'), new RegExp(`其中 ${n} 筆是蓋好之前簽的預售約`)); await p.locator('.card .x').click(); await p.route('**/risk/*.json', r => r.abort()); await p.locator('#t-risk').click(); await p.locator('#a-fault').click(); await p.waitForFunction(() => /沒有載入/.test(document.querySelector('.legend .key').textContent)); await p.unroute('**/risk/*.json'); await p.locator('#a-slide').click(); await p.waitForTimeout(400); await p.locator('#a-fault').click(); assert.match((await p.locator('.legend .key').allInnerTexts()).join(), /三義斷層[\s\S]*個社區在範圍裡[\s\S]*山崩/); assert.equal(await p.locator('#a-slide').isChecked(), true); await p.locator('#a-fault').click(); await p.locator('#a-slide').click(); assert.equal(await p.locator('.legend .key').count(), 0); await p.context().close() }

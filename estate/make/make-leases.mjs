@@ -1,11 +1,11 @@
 // 二房東的租金地圖：每個縣市一個檔 → leases/<縣市>.json。一個門牌一列，下面是近一年在那裡簽的每一份租約。
 // leases/ 不進版控，上線的電腦要有。數據核心中臺每個月給一個新檔，換檔就重跑這一支、再跑 build.mjs
-// 用法：node estate/data/make-leases.mjs <rental-leases-YYYY-MM-DD.csv>（先跑過 make-blocks.mjs，社區名稱從那裡拿）
+// 用法：node estate/make/make-leases.mjs <rental-leases-YYYY-MM-DD.csv>（先跑過 make-blocks.mjs，社區名稱從那裡拿）
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename } from 'node:path'
 const [FILE] = process.argv.slice(2), day = basename(FILE).match(/\d{4}-\d{2}-\d{2}/)?.[0]; if (!day) throw new Error('檔名要有資料截止的日期')
 const K = 1113.2, COS = Math.cos(23.8 * Math.PI / 180), X = lon => (lon - 119.3) * K * COS, Y = lat => (25.4 - lat) * K // 跟 make.mjs 同一個投影，一單位 100 公尺
-const read = f => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8')), { towns } = read('towns.json'), index = read('blocks/index.json').towns
+const read = f => JSON.parse(readFileSync(new URL('../data/' + f, import.meta.url), 'utf8')), { towns } = read('towns.json'), index = read('blocks/index.json').towns
 const NUM = '零一二三四五六七八九', KIND = { whole_unit: 0, private_suite: 1, shared_suite: 2, shared_room: 3 }, HOUSE = { elevator_building: 'e', apartment: 'p', townhouse: 'h' }
 const r3 = v => Math.round(v * 1000) / 1000, mode = a => { const m = new Map; for (const v of a) m.set(v, (m.get(v) ?? 0) + 1); return [...m].sort((p, q) => q[1] - p[1])[0][0] }
 const plate = s => s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/\s/g, '').replace(/(\d)段/g, (_, d) => NUM[d] + '段')
@@ -25,7 +25,7 @@ for (const l of lines) {
   const key = `${r.longitude},${r.latitude},${r.building_group}`, d = doors.get(key) ?? doors.set(key, { x, z, t, k: HOUSE[r.building_group], a: [], y: [], org: [], l: [] }).get(key)
   d.a.push(plate(r.door_plate)); d.y.push(r.completion_year_month); d.org.push(r.has_management_organization); d.l.push([KIND[r.rental_type], monthNo(r.lease_year_month), +r.monthly_rent_ntd, Math.round(r.building_area_sqm * 3.025) / 10, floor(r.floor_label), r.rental_type === 'whole_unit' ? +r.bedroom_count : 0]) // 分租的寫的是整戶有幾房，不是租到幾房
 }
-const out = new URL('leases/', import.meta.url), files = new Map; rmSync(out, { recursive: true, force: true }); mkdirSync(out)
+const out = new URL('../data/leases/', import.meta.url), files = new Map; rmSync(out, { recursive: true, force: true }); mkdirSync(out)
 for (const d of doors.values()) {
   const nm = around(d.x, d.z, .12, g => g.k === d.k && g.nm)?.nm ?? 0, known = d.y.filter(Boolean), org = mode(d.org)
   const f = index[d.t][0].split('/')[0]; (files.get(f) ?? files.set(f, []).get(f)).push([d.x, d.z, d.t, d.k, mode(d.a), nm, known.length ? mode(known) : '', org === 'true' ? 1 : org === 'false' ? 0 : -1, d.l.sort((a, b) => b[1] - a[1])])

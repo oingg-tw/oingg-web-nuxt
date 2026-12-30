@@ -1,8 +1,8 @@
 // 外國客去過的景點：觀光署逐筆問卷算的比例（數據核心中臺）＋景點範圍（政府資料後台）→ data/visitors.json
-// 用法：node estate/data/make-visitors.mjs <2025.json> <2025-regions.json> <attraction-shapes.geojson>
+// 用法：node estate/make/make-visitors.mjs <2025.json> <2025-regions.json> <attraction-shapes.geojson>
 import { readFileSync, writeFileSync } from 'node:fs'
 const [all, by, geo] = process.argv.slice(2).map(f => JSON.parse(readFileSync(f, 'utf8')))
-const { towns } = JSON.parse(readFileSync(new URL('towns.json', import.meta.url), 'utf8'))
+const { towns } = JSON.parse(readFileSync(new URL('../data/towns.json', import.meta.url), 'utf8'))
 const K = 1113.2, COS = Math.cos(23.8 * Math.PI / 180), X = lon => (lon - 119.3) * K * COS, Y = lat => (25.4 - lat) * K, r2 = v => Math.round(v * 100) / 100 // 跟 make-blocks.mjs 同一個投影，一單位 100 公尺
 const n = s => s.replaceAll('臺', '台').replaceAll('(', '（').replaceAll(')', '）').replace(/[<>&]/g, '')
 const WIDE = new Set(['235', '339', '178', '188', '198']) // 阿里山、太平山、武陵、溪頭、杉林溪：範圍是整片山林，不拿來量房子離多遠
@@ -37,5 +37,5 @@ const list = all.attractions.filter(a => !/其他/.test(a.attractionName)).map(a
 }).sort((a, b) => b.p[0] - a.p[0])
 // 出處：位置和範圍用到的每一個資料集
 const src = [...new Map(geo.features.filter(f => f.geometry && all.attractions.some(a => a.surveyAttractionCode === f.properties.survey_attraction_code)).map(({ properties: p }) => [p.source_url, [p.source_agency, (p.data_date ?? p.updated_at).slice(0, 4), p.source_dataset_name, p.source_url, p.source_license]])).values()]
-writeFileSync(new URL('visitors.json', import.meta.url), JSON.stringify({ year: all.year, n: all.respondentCount, lands: lands.map(l => [n(l), by[l].n]), src, list }))
+writeFileSync(new URL('../data/visitors.json', import.meta.url), JSON.stringify({ year: all.year, n: all.respondentCount, lands: lands.map(l => [n(l), by[l].n]), src, list }))
 console.log(list.length, '個，有位置', list.filter(o => o.x !== undefined).length, '，有範圍', list.filter(o => o.g).length, '，有位置卻沒有鄉鎮', list.filter(o => o.x !== undefined && o.t === undefined).map(o => o.n), '不列', all.attractions.filter(a => /其他/.test(a.attractionName)).map(a => a.attractionName + a.visitedRespondentPct).join('、'))

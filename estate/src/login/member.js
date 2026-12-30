@@ -108,7 +108,7 @@ export function changed() {
 
 /* ---------- 收藏的社區 ---------- */
 // 收藏記的是門牌、完工年月、房屋類型和經緯度。社區檔每月重做，門牌和中心點會小幅變動，用這幾樣對回來
-const KIND = { e: 'elevator_building', p: 'apartment', h: 'townhouse' }, K = 1113.2, COS = Math.cos(23.8 * Math.PI / 180), FAR = 60 // 投影跟 data/make-blocks.mjs 同一個，一單位 100 公尺；FAR 是對回來最遠幾公尺
+const KIND = { e: 'elevator_building', p: 'apartment', h: 'townhouse' }, K = 1113.2, COS = Math.cos(23.8 * Math.PI / 180), FAR = 60 // 投影跟 make/make-blocks.mjs 同一個，一單位 100 公尺；FAR 是對回來最遠幾公尺
 const six = (v) => Math.round(v * 1e6) / 1e6
 const spot = (s) => ({ a: s.representativeDoorPlate, y: s.completionYearMonth, k: Object.keys(KIND).find((k) => KIND[k] === s.buildingGroup), x: (s.longitude - 119.3) * K * COS, z: (25.4 - s.latitude) * K })
 const pin = (g, t) => ({ townshipCode: t.code, representativeDoorPlate: g.a, apartmentCommunityName: g.nm ?? null, completionYearMonth: g.y ?? null, buildingGroup: KIND[g.k], longitude: six(g.x / (K * COS) + 119.3), latitude: six(25.4 - g.z / K) })

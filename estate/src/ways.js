@@ -7,14 +7,14 @@ export const FEW = 10 // 不到 10 家或 10 筆的當作沒有資料
 // 嫌惡設施不照路算：味道、噪音不會繞路，隔著河的焚化爐照路算反而像很遠。用直線乘 1.3，也就是一分鐘約直線 62 公尺
 export const FAR = new Set(['tomb', 'shrine', 'gas', 'sub', 'tower', 'waste', 'dirt', 'lpg', 'sewage']), WALK = 80 / 1.3
 // 淹水模擬圖（水利署的淹水潛勢圖）：水災潛勢資料公開辦法第 8 條寫「僅供防救災使用」，使用者 2026-12-28 同意放，頁面上那句限制要留著。
-// 要拿掉就改成 false，重跑 data/make-risk.mjs、build.mjs，圖、社區細節、說明和出處會一起消失
+// 要拿掉就改成 false，重跑 make/make-risk.mjs、build.mjs，圖、社區細節、說明和出處會一起消失
 export const FLOOD_SIM = true
 export const TYPES = { e: '電梯大樓', p: '公寓', h: '透天' }, ROOMS = { r: '雅房', g: '套房' }, KINDS = ['整層', '獨立套房', '分租套房', '分租雅房'], LANDS = ['非都市土地', '國家公園', '休閒農業區', '國家風景區', '其他']
 // block 是每一頁共用的：哪幾種房子（TYPES 的代號連著寫，空的是不限）、只留可能獨棟的、有沒有管理組織（y、n，空的是不限）、排除同一層 3 戶以上的、租什麼（KINDS 的第幾個；這兩個只有二房東的租金地圖有）、幾房、看幾年的成交、要不要只留有機會登記民宿的；sub 是二房東租幾房來、分租成什麼。from：從哪一頁走進一區
 export const state = { way: 'home', from: 'home', block: { type: '', lone: false, org: '', crowd: false, kind: 0, beds: '', span: 3, reg: false, group: '', land: 0, seen: false, quiet: false }, sub: { n: 3, as: 'g' }, tab: 'area', sel: '', typed: {},
   on: {} }
 
-/* ---------- 一區的數字（data/towns.json，data/make.mjs 算的） ----------
+/* ---------- 一區的數字（data/towns.json，make/make.mjs 算的） ----------
    e、p、h 大樓、公寓、透天 [成交筆數, 每坪, 透天總價, 租約份數, 每坪月租, 整戶月租, 租約看幾年]；k 各類每坪單價的第 25、75 百分位
    n 人口、a [五年前的人口, 0～14 歲, 30～39 歲, 65 歲以上]、i 所得中位數（千元）
    b 民宿 [家, 間, 住用率%, 每晚, 一間房一年收]、o 民宿在哪種土地（LANDS 的順序，家，一家可以同時在好幾種）；u 獨立套房（s 是 build.mjs 放的社區摘要）、g 分租套房、r 雅房 [份數, 月租, 看幾年]；q 整戶依房數（2、3、4 房以上），一樣三個
@@ -158,6 +158,6 @@ for (const [way, w] of Object.entries(WAYS)) w.title += `｜${SITES[siteOf(way)]
 // 一打開列出哪幾個條件，全部不限：先幫人設一個數字，沒亮的地方看起來就像不能買。自己住、自己買的在 blocks.js
 export const start = (way, keys) => { state.on[way] = Object.fromEntries(keys.map((k) => [k, loose(WAYS[way].conds[k])])) }
 for (const [way, keys] of Object.entries({ 'rent-any': ['times', 'rev', 'floor'], 'rent-day': ['rev', 'pay', 'inns'], 'rent-month': ['times', 'floor', 'room'] })) start(way, keys)
-// 離島在選區的地圖上移過位置（data/make.mjs 的 PLACE）：[放大幾倍, 原來的 x、y, 移到的 x、y]，其他地方沒有移
+// 離島在選區的地圖上移過位置（make/make.mjs 的 PLACE）：[放大幾倍, 原來的 x、y, 移到的 x、y]，其他地方沒有移
 const MOVED = { 金門縣: [1.6, -950, 1080, 330, 900], 烏坵鄉: [3, 154, 454, 640, 700], 連江縣: [2.6, 646, -841, 620, 400], 東引鄉: [2.6, 1213, -1079, 1150, 300], 莒光鄉: [2.6, 687, -624, 960, 640] }
 export const islands = (t) => MOVED[t.t] ?? MOVED[t.c] ?? [1, 0, 0, 0, 0]
