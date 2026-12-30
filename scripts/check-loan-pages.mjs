@@ -11,10 +11,11 @@ const browser = await chromium.launch()
 for (const width of [390, 1280]) {
   const page = await browser.newPage({ viewport: { width, height: 900 } })
   const errors = []
+  // 本機 Nuxt 開發工具的網址帶隨機編號，會碰巧有 777，不算
   const sent = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', message => /hydrat/i.test(message.text()) && errors.push(message.text()))
-  page.on('request', request => sent.push(`${request.url()} ${request.postData() ?? ''} ${request.headers().cookie ?? ''}`))
+  page.on('request', request => request.url().includes('/__nuxt_dev__/') || sent.push(`${request.url()} ${request.postData() ?? ''} ${request.headers().cookie ?? ''}`))
   const interest = () => page.locator('.loan-home__interest dd').innerText()
   const cards = page.locator('.loan-home__loans > li')
 
@@ -101,7 +102,7 @@ for (const width of [390, 1280]) {
   await page.getByText('目前沒有各家銀行的違約金資料。').waitFor()
 
   const sent = []
-  page.on('request', request => sent.push(`${request.url()} ${request.postData() ?? ''} ${request.headers().cookie ?? ''}`))
+  page.on('request', request => request.url().includes('/__nuxt_dev__/') || sent.push(`${request.url()} ${request.postData() ?? ''} ${request.headers().cookie ?? ''}`))
   await page.route('**/api/cached/loans/new-mortgage-rates', route => route.fulfill({ json: SAMPLE_RATES }))
   await goTo('/loan/rate-check', '你的房貸利率大概多少')
   const answer = page.locator('[aria-live="polite"]').filter({ hasText: '全部平均' })

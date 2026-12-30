@@ -34,9 +34,15 @@ export type RateFactor = (typeof RATE_FACTORS)[number]['factor']
 // 每一種條件選了哪一組的代碼；沒選是空的
 export type RateAnswers = Partial<Record<RateFactor, string>>
 
+// 縣市由北到南、再到東部與離島。端點照代碼排，新北在第六個，不好找
+const COUNTY_ORDER = 'AFCHOJKBNMPIQDETGUVXWZ'
+
 // 鄉鎮只列選到的那個縣市的
-export const rateGroups = (data: MortgageRates, factor: RateFactor, answers: RateAnswers): RateGroup[] =>
-  (data.factors.find(item => item.factor === factor)?.groups ?? []).filter(group => factor !== 'township' || group.countyCode === answers.county)
+export function rateGroups(data: MortgageRates, factor: RateFactor, answers: RateAnswers): RateGroup[] {
+  const groups = data.factors.find(item => item.factor === factor)?.groups ?? []
+  if (factor === 'county') return [...groups].sort((a, b) => COUNTY_ORDER.indexOf(a.code) - COUNTY_ORDER.indexOf(b.code))
+  return groups.filter(group => factor !== 'township' || group.countyCode === answers.county)
+}
 
 const pickedGroup = (data: MortgageRates, factor: RateFactor, answers: RateAnswers) => rateGroups(data, factor, answers).find(group => group.code === answers[factor])
 

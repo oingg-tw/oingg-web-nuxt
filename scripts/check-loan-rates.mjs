@@ -1,6 +1,6 @@
 // 評估房貸利率的列與答句（app/utils/loan-rates.ts）。數字是編的，只看邏輯。Run: node scripts/check-loan-rates.mjs（pnpm selfcheck 會跑）
 import assert from 'node:assert/strict'
-import { rateCheckAnswer, ratePeriod, rateRange, rateRows } from '../app/utils/loan-rates.ts'
+import { rateCheckAnswer, rateGroups, ratePeriod, rateRange, rateRows } from '../app/utils/loan-rates.ts'
 import { SAMPLE_RATES } from './loan-rates-sample.mjs'
 
 const cells = answers => rateRows(SAMPLE_RATES, answers).map(row => [row.name, row.note, row.rate, row.gap])
@@ -25,4 +25,7 @@ assert.equal(rateCheckAnswer(SAMPLE_RATES, answers), '你選的 3 個條件，�
 assert.match(rateCheckAnswer(SAMPLE_RATES, { age: 'age_30_40' }), /^你選的 1 個條件，平均利率是 2.35%；/)
 // 別的縣市的鄉鎮不算
 assert.equal(rateRange(SAMPLE_RATES, { county: 'A', township: '65000010' }).count, 1)
+// 縣市由北到南，不照代碼
+const counties = [...'ABCDEFGHIJKMNOPQTUVWX'].map(code => ({ code }))
+assert.equal(rateGroups({ factors: [{ factor: 'county', groups: counties }] }, 'county', {}).map(group => group.code).join(''), 'AFCHOJKBNMPIQDETGUVXW')
 console.log('check-loan-rates: ok')
