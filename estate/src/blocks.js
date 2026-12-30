@@ -1,5 +1,5 @@
 // 第二層：一個鄉鎮市區裡的社區和週邊，每一頁走進一區都是這一層。條件比的是「成交過的房子」：同一筆成交要同時符合總價、坪數、房數、每坪，社區才亮
-// 一區一個檔（make/make-blocks.mjs 算的）：list 社區 { a 門牌, nm 名稱, o 幾個門牌, k 大樓 e／公寓 p／透天 h, n 樓層, y 完工年月, x、z 位置, s 成交, gap 透天離最近的門牌幾公尺, org 有沒有管理組織 }，
+// 一區一個檔（make/make-blocks.mjs 算的）：list 社區 { a 門牌, nm 名稱, o 幾個門牌, k 大樓 e／公寓 p／透天 h, n 樓層, y 完工年月, x、z 位置, s 成交, gap 透天離最近的門牌幾公尺, org 有沒有管理組織, v 成交行情, odd、pre 哪幾筆是特殊交易、預售 }，一區的 trend 是每個月的行情（make/make-worth.mjs）；
 // 一筆成交 [第幾個月（2023-12 是 0）, 樓層, 坪數, 房數, 總價, 每坪, 車位, 1 是那個門號有一層 3 戶以上, 室內幾坪, 其中陽台幾坪（0 是沒有分開寫）, 公設比 %]，總價與車位是萬元；室內是主建物加陽台，算不出來的就沒有後三個，公設比算不出來的沒有最後一個；車位 0 是沒有、-1 是有但價錢沒分開寫，這種每坪是 0
 // 二房東走進去看的是租約（make/lease.mjs）：一個門牌一個，s 換成租約，第五個是月租、第六個是租什麼
 import { APART, FAR, FEW, FLOOD_SIM, KINDS, REG, SITES, STOPS, TYPE, TYPES, WALK, WAYS, YEAR, fmt, int, siteOf, sole, start, state } from './ways.js'
@@ -39,13 +39,18 @@ export const moot = (k) => (state.from.startsWith('rent') ? ['total', 'unit'] : 
 export const inner = () => state.block.inner && !leasing()
 // 好幾個門牌合起來的月租：不到 10 份、或同一個門牌占了三分之一以上，不當行情
 const fair = (l) => { const n = l.reduce((s, g) => s + g.now.length, 0); return n < FEW || l.some((g) => g.now.length * 3 >= n) ? null : whole(med(l.flatMap((g) => g.now.map((s) => s[4])))) }
+// 第幾個月完工；一筆成交為什麼不算行情（算的是空的）。make/make-worth.mjs 也是這樣分
+const finished = (g) => g.y ? (g.y.slice(0, 4) - 2023) * 12 + +g.y.slice(5, 7) - 12 : -Infinity
+const apart = (g, s) => s[0] < g.done || g.pre?.has(s) ? '預售約' : g.odd?.has(s) ? '親友這類特殊交易' : g.k === 'h' || s[1] > 1 ? '' : s[1] === 1 ? '一樓' : '地下室或沒寫樓層'
+// 社區寫的總價（4）、每坪（5）看哪幾筆：不算行情的先拿掉，近一年有三筆以上就只看近一年；拿掉就沒有了的才照原來的
+const core = (g, i) => { if (g.town) return g.now; const l = g.now.filter((s) => s[i]), a = l.filter((s) => !apart(g, s)), y = a.filter((s) => s[0] >= MONTHS - 12); return y.length >= 3 ? y : a.length ? a : l }
 // 清單拉遠了一列是一個鄉鎮市區
 export const summed = (town, l) => ({ t: town.t, c: town.c, town, k: Object.keys(TYPES).reduce((a, k) => l.filter((g) => g.k === k).length > l.filter((g) => g.k === a).length ? k : a), rent: fair(l), now: l.flatMap((g) => g.now), near: {}, age: null })
 // 這一區有沒有這一層：附近兩公里內一個都沒有，或那個縣市沒有公布，就不列
 export const inPlace = (d, k) => k === 'spot' ? !!d.spots : !!d.poi[k]
 // 距離都寫成走路幾分鐘，一分鐘 80 公尺，出檔前就算好。附近的照街道實際走的路（d.walk，make/make-walk.py），不滿一分鐘算一分鐘；嫌惡設施照直線估（d.far，build.mjs），捨去零頭
 const mins = (v) => v ? `${v} 分鐘` : '不到 1 分鐘'
-const by = (k) => ({ name: () => `離${LAYERS[k][0]}`, short: LAYERS[k][0], unit: '分鐘', layer: k, col: () => `${LAYERS[k][0]}<br>（分鐘）`, get: (g) => g.near[k]?.[0] ?? null, cell: int, ...FAR.has(k) ? { range: [0, 15, 1], text: (v) => `走路 ${v} 分鐘外` } : { max: true, range: [1, 30, 1], text: (v) => `走路 ${v} 分鐘內` } })
+const by = (k) => ({ name: () => `離${LAYERS[k][0]}`, short: LAYERS[k][0], unit: '分鐘', layer: k, col: () => `${LAYERS[k][0]}<br>（分鐘）`, get: (g) => g.near[k]?.[0] ?? null, cell: int, ...FAR.has(k) ? { range: [0, 15, 1], text: (v) => `走路 ${v} 分鐘外` } : { max: true, open: true, range: [0, 30, 1], text: (v) => `走路 ${v} 分鐘內`, mark: () => k === 'mrt' && !leasing() && [20, '20 分鐘，再遠就看不出價差'] } }) // mark：拉桿上標一個位置，趨勢實驗室量的房價，二房東看租金就不標
 WAYS.blocks = {
   // 走進一區：標題、網址、規定換成那一區的
   at(t) {
@@ -66,9 +71,9 @@ WAYS.blocks = {
   conds: {
     // 整層九成五在 8 萬以下，套房、雅房在 5 萬以下，再過去的收在最後一格
     rent: { name: () => '月租', unit: '元', col: () => '月租<br>（元）', of: 4, get: (g) => g.town ? g.rent : whole(med(g.now.map((s) => s[4]))), max: true, get range() { return kind() ? [5000, 50000, 1000] : [10000, 80000, 1000] }, text: (v) => `${int(v)} 元以下`, cell: int },
-    total: { name: () => '總價', unit: '萬', col: () => '總價<br>（萬元）', of: 4, get: (g) => whole(med(g.now.map((s) => s[4]))), max: true, range: [100, 10000, 50], stops: STOPS.total, text: (v) => `${int(v)} 萬元以下`, cell: int },
+    total: { name: () => '總價', unit: '萬', col: () => '總價<br>（萬元）', of: 4, get: (g) => whole(med(core(g, 4).map((s) => s[4]))), max: true, range: [100, 10000, 50], stops: STOPS.total, text: (v) => `${int(v)} 萬元以下`, cell: int },
     size: { name: () => inner() ? '室內坪數' : leasing() ? '坪數' : '權狀坪數', get short() { return inner() ? '室內坪數' : '坪數' }, unit: '坪', col: () => `${inner() ? '室內' : leasing() ? '坪數' : '權狀'}<br>（坪）`, get of() { return inner() ? 8 : 2 }, get: (g) => leasing() ? one(med(g.now.map((s) => s[2]))) : middle(g)?.[inner() ? 8 : 2] ?? (inner() ? null : one(med(g.now.map((s) => s[2])))), get range() { return inner() ? [5, 50, 1] : [8, 70, 1] }, text: (v) => `${v} 坪以上`, cell: fmt },
-    unit: { name: () => '每坪', unit: '萬', col: () => '每坪<br>（萬元）', of: 5, get: (g) => one(med(g.now.map((s) => s[5]))), max: true, range: [2, 250, 1], stops: STOPS.unit, text: (v) => `${v} 萬元以下`, cell: fmt },
+    unit: { name: () => '每坪', unit: '萬', col: () => '每坪<br>（萬元）', of: 5, get: (g) => one(med(core(g, 5).map((s) => s[5]))), max: true, range: [2, 250, 1], stops: STOPS.unit, text: (v) => `${v} 萬元以下`, cell: fmt },
     age: { name: () => '屋齡', unit: '年', col: () => '屋齡<br>（年）', get: (g) => g.age, max: true, range: [1, 55, 1], text: (v) => `${v} 年以內`, cell: int },
     // 二房東的：有電梯、沒電梯各自選幾樓以下，一起算；拉到 0 是那一種不要。透天整棟算沒電梯，不看樓層
     lift: { name: () => '有電梯的幾樓以下', short: '有電梯', unit: '樓', least: '不要', max: true, range: [0, 20, 1], text: high },
@@ -97,7 +102,7 @@ export function look(d, all) {
 export function prepare(d) {
   const spot = new Map((d.spots ?? []).map(([x, y, v]) => [`${x},${y}`, v]))
   d.list.forEach((g, i) => {
-    g.key = `${d.i}${d.lease ? 'r' : 'b'}${i}`; g.of = d; g.age = g.y ? Math.max(0, YEAR - +g.y.slice(0, 4)) : null; g.now = g.s; g.spot = spot.get(`${Math.floor(g.x / 5)},${Math.floor(g.z / 5)}`) ?? null
+    g.key = `${d.i}${d.lease ? 'r' : 'b'}${i}`; g.of = d; g.age = g.y ? Math.max(0, YEAR - +g.y.slice(0, 4)) : null; g.now = g.s; g.done = finished(g); for (const k of ['odd', 'pre']) if (Array.isArray(g[k])) g[k] = new Set(g[k].map((i) => g.s[i])); g.spot = spot.get(`${Math.floor(g.x / 5)},${Math.floor(g.z / 5)}`) ?? null
     g.near = {}; for (const k in d.poi) { const w = d.walk[k] ?? d.far[k]; if (w.m[i] !== null) g.near[k] = [w.m[i], w.n[w.i[i]]] }
   })
   d.paths = Object.fromEntries(['ring', 'water', 'park', 'rail'].map((k) => [k, new Path2D(d[k])])); d.lines = Object.fromEntries(Object.entries(d.road ?? {}).map(([k, v]) => [k, new Path2D(v)]))
@@ -386,9 +391,9 @@ export const shades = (d) => { const l = [...new Set(d.step)]; return [...l, Inf
 export const ym = (m) => `${2023 + Math.floor((m + 11) / 12)}/${(m + 11) % 12 + 1}` // 0 是 2023/12
 export function sheet(g, row, d) {
   if (leasing()) return letting(g, row, d)
-  const price = WAYS.blocks.conds.unit.get(g), l = g.s, some = g.hit && g.now.length < l.length, hit = new Set(g.hit ? g.now : []), u = l.filter((s) => s[5]), least = (k) => WAYS.blocks.conds[k].get(g)
-  const facts = [['總價', int(least('total')), '萬'], ['每坪', price ? fmt(price) : '－', price ? '萬' : ''], ['屋齡', g.age ?? '－', g.age === null ? '' : '年'], ...g.spot ? [['附近車位', int(g.spot), '萬']] : []]
-  const about = [`${g.hit ? some ? '符合條件的 ' : '' : '沒有符合的，這是全部 '}${g.now.length} 筆成交的中位數`, price ? '' : '每坪算不出來，車位沒有寫價錢或坪數', g.y && `${g.y.slice(0, 4)} 年 ${+g.y.slice(5)} 月完工`, g.n && `${g.n} 層樓`].filter(Boolean).join('・')
+  const l = g.s, some = g.hit && g.now.length < l.length, hit = new Set(g.hit ? g.now : []), least = (k) => WAYS.blocks.conds[k].get(g), n = core(g, 4).length
+  const facts = [['總價', int(least('total')), '萬'], ['屋齡', g.age ?? '－', g.age === null ? '' : '年'], ...g.spot ? [['附近車位', int(g.spot), '萬']] : []]
+  const about = [`${g.hit ? '' : '沒有符合的，'}總價${n === 1 ? '只有 1 筆成交' : `是${g.hit ? some ? '符合條件的' : '' : '全部'} ${n} 筆成交的中位數`}`, g.y && `<span>${g.y.slice(0, 4)} 年 ${+g.y.slice(5)} 月完工</span>`, g.n && `<span>${g.n} 層樓</span>`].filter(Boolean).join('・')
   // 買到以後可以怎麼租：能不能登記民宿只是說明，不替人篩掉
   const town = d.town, k = town[g.k], use = !state.from.startsWith('buy') ? '' : `<h3 class="cap">買到以後可以怎麼租</h3><dl>${row('租給長住的人', k[3] >= FEW ? `一個月 ${int(k[5])} 元` : '－', k[3] >= FEW ? `${town.t}的${TYPES[g.k]}整間，中位數` : `${town.t}的${TYPES[g.k]}租約太少`)}${g.k === 'h' ? row('日租', '要先登記民宿', `${town.b[0] ? `${town.t}有 ${int(town.b[0])} 家登記的` : `${town.t}還沒有登記的民宿`}；土地、執照都符合才行`) : row('日租', '不能登記民宿', '公寓大廈的一戶不行，整棟一起申請才可以')}</dl>`
   // 跟鄰居隔多遠、一層幾戶、有沒有管理組織
@@ -402,12 +407,12 @@ export function sheet(g, row, d) {
     ['山崩', ...where(g.l, '在範圍裡', '山崩與地滑地質敏感區')],
     d.risk.includes('sink') && ['地層下陷', g.s2 ? `一年 ${['1～2', '2～3', '3'][g.s2 - 1]} 公分${g.s2 === 3 ? '以上' : ''}` : '一年不到 1 公分', ''],
     d.salt && ['海砂屋', g.salt?.[3] ? '門牌在名冊上' : g.salt ? '附近有列管的' : '附近沒有列管的', g.salt ? `${g.salt[3] ? '' : `離 ${g.salt[0]} 公尺，`}${g.salt[1] ? '要拆除重建' : '可以補強'}` : '100 公尺內']].filter(Boolean).map((r) => row(...r)).join('')}</dl><p class="small">${FLOOD_SIM ? '淹水模擬圖依規定只供防災參考。' : ''}沒有查到、不在範圍裡，都不代表不會發生；靠近邊界的以公告的圖為準。${d.salt ? '海砂屋只有台北市的名冊，沒列的不代表不是。' : ''}</p>${g.salt ? `<details class="fold"><summary>名冊上那一案的門牌</summary><p>${g.salt[2]}</p></details>` : ''}`
-  // 完工前簽的約（預售），交屋後才登錄，日期和價錢都是簽約那時候的
-  const done = g.y ? (g.y.slice(0, 4) - 2023) * 12 + +g.y.slice(5, 7) - 12 : -1, early = l.filter((s) => s[0] < done)
-  const deals = l.slice(0, 40).map((s) => `<tr${some && hit.has(s) ? ' class="hit"' : ''}><th scope="row">${ym(s[0])}${s[0] < done ? '<small>預售</small>' : ''}</th><td>${g.k === 'h' ? '整棟' : s[1]}</td><td>${fmt(s[2])}${s[8] && s[6] && !(s.length > 10) && g.k !== 'h' ? '<small>可能含車位</small>' : ''}${s[8] ? `<small>室內 ${fmt(s[8])}</small>` : ''}</td><td>${int(s[4])}${s[6] ? `<small>含車位${s[6] > 0 ? ` ${int(s[6])}` : ''}</small>` : ''}</td><td>${s[5] ? fmt(s[5]) : '－'}</td></tr>`)
-  return `<p class="sub">${TYPES[g.k]}${g.nm || g.o > 1 ? `・${many(g)}` : ''}</p><div class="facts">${facts.map(([k, v, u]) => `<p><span>${k}</span><b>${v}${u && `<small>${u}</small>`}</b></p>`).join('')}</div><p class="sub">${about}</p>${door}${use}
-    ${around(g, d)}${risk}${chart(u, hit)}
-    <h3 class="cap">近三年成交 ${l.length} 筆${some ? '，有底色的符合條件' : ''}</h3>${early.length ? `<p class="small">${early.length === l.length ? '都' : `其中 ${early.length} 筆`}是蓋好之前簽的預售約，價錢是簽約那時候談的。</p>` : ''}<table class="deals"><thead><tr><th scope="col">成交</th><th scope="col">樓層</th><th scope="col">坪數</th><th scope="col">總價<br>（萬元）</th><th scope="col">每坪<br>（萬元）</th></tr></thead><tbody>${deals.join('')}</tbody></table>${l.length > 40 ? '<p class="small">只列最近 40 筆。</p>' : ''}`
+  // 預售約交屋後才登錄，日期和價錢都是簽約那時候的
+  const early = l.filter((s) => apart(g, s) === '預售約')
+  const deals = l.slice(0, 40).map((s) => `<tr${some && hit.has(s) ? ' class="hit"' : ''}><th scope="row">${ym(s[0])}${early.includes(s) ? '<small>預售</small>' : g.odd?.has(s) ? '<small>特殊交易</small>' : ''}</th><td>${g.k === 'h' ? '整棟' : s[1]}</td><td>${fmt(s[2])}${s[8] && s[6] && !(s.length > 10) && g.k !== 'h' ? '<small>可能含車位</small>' : ''}${s[8] ? `<small>室內 ${fmt(s[8])}</small>` : ''}</td><td>${int(s[4])}${s[6] ? `<small>含車位${s[6] > 0 ? ` ${int(s[6])}` : ''}</small>` : ''}</td><td>${s[5] ? fmt(s[5]) : '－'}</td></tr>`)
+  return `<p class="sub">${TYPES[g.k]}${g.nm || g.o > 1 ? `・${many(g)}` : ''}</p><div class="facts three">${facts.map(([k, v, u]) => `<p><span>${k}</span><b>${v}${u && `<small>${u}</small>`}</b></p>`).join('')}</div><p class="sub">${about}</p>${worth(g, d)}${door}${use}
+    ${around(g, d)}${risk}
+    <h3 class="cap">近三年成交 ${l.length} 筆${some ? '，有底色的符合條件' : ''}</h3>${early.length ? `<p class="small">${early.length === l.length ? '都' : `其中 ${early.length} 筆`}是預售約，價錢是簽約那時候談的。</p>` : ''}<table class="deals"><thead><tr><th scope="col">成交</th><th scope="col">樓層</th><th scope="col">坪數</th><th scope="col">總價<br>（萬元）</th><th scope="col">每坪<br>（萬元）</th></tr></thead><tbody>${deals.join('')}</tbody></table>${l.length > 40 ? '<p class="small">只列最近 40 筆。</p>' : ''}`
 }
 // 坪數寫哪一筆：算得出公設比的裡面，室內大小排在正中間的那一筆（都算不出來就看全部）。權狀、室內是同一間的，才對得起來
 const middle = (g) => { const l = g.now.filter((s) => s[8]), k = l.filter((s) => s.length > 10), p = (k.length ? k : l).sort((a, b) => a[8] - b[8]); return p[p.length - 1 >> 1] }
@@ -435,9 +440,20 @@ function letting(g, row, d) {
     <h3 class="cap">近一年簽的 ${l.length} 份${KINDS[kind()]}租約${some ? '，有底色的符合條件' : ''}</h3><table class="deals"><thead><tr><th scope="col">簽約</th><th scope="col">樓層</th>${kind() ? '' : '<th scope="col">幾房</th>'}<th scope="col">坪數</th><th scope="col">月租<br>（元）</th></tr></thead><tbody>${rows.join('')}</tbody></table><p class="small">月租不含車位。${l.length > 40 ? '只列最近 40 份。' : ''}</p>
     <h3 class="cap">跟鄰居</h3><dl>${row('管理組織', g.org === undefined ? '沒有資料' : g.org ? '有' : '沒有', '實價登錄寫的')}</dl>${around(g, d)}`
 }
-// 近三年每坪：一筆一個點，符合條件的是實心
-function chart(u, hit) {
-  if (u.length < 5) return ''
-  const v = u.map((s) => s[5]), lo = Math.floor(Math.min(...v) / 10) * 10, hi = Math.ceil(Math.max(...v) / 10) * 10, x = (m) => 34 + m / (MONTHS - 1) * 310, y = (n) => 100 - (n - lo) / (hi - lo || 1) * 88
-  return `<figure><figcaption>近三年每坪（萬元），一筆一個點</figcaption><svg class="dots-chart" viewBox="0 0 352 122" role="img" aria-label="近三年 ${u.length} 筆，每坪最低 ${fmt(Math.min(...v))} 萬元、最高 ${fmt(Math.max(...v))} 萬元">${[lo, (lo + hi) / 2, hi].map((n) => `<path d="M34,${y(n)}h312"/><text x="28" y="${y(n) + 4}" text-anchor="end">${Math.round(n)}</text>`).join('')}${[7, 19, 31].map((m) => `<text x="${x(m)}" y="118" text-anchor="middle">${ym(m).slice(0, 4)}</text>`).join('')}${u.map((s) => `<circle cx="${x(s[0]).toFixed(1)}" cy="${y(s[5]).toFixed(1)}" r="3.6"${hit.has(s) ? ' class="hit"' : ''}/>`).join('')}</svg></figure>`
+// 成交行情：每坪的中位數、過去十筆有八筆落在哪裡、用了幾筆（make/make-worth.mjs 先算好）。湊不到就說看不出行情，不硬寫
+function worth(g, d) {
+  const u = g.s.filter((s) => s[5]), [m, pct, n, near] = g.v ?? [], own = u.filter((s) => !apart(g, s)), kinds = [...new Set(u.map((s) => apart(g, s)).filter(Boolean))], line = d.trend?.[g.k] ?? [], at = (p) => int(m * (1 + p / 100))
+  if (g.k === 'h') return '<h3 class="cap">成交行情</h3><p class="worth none">透天每一間差太多，不寫行情</p><p class="sub">直接看下面一筆一筆的成交。</p>'
+  // 看附近的、寫不出行情的，說明這個社區自己的：地圖上的價錢牌寫的是這個
+  const year = own.filter((s) => s[0] >= MONTHS - 12), mine = year.length >= 3 ? year : own
+  const self = own.length ? `這個社區自己近 ${mine === year ? 1 : 3} 年 ${mine.length} 筆，中位數 ${fmt(one(med(mine.map((s) => s[5]))))} 萬。` : u.length ? `這個社區自己的只有${kinds.join('、')}。` : '這個社區自己的算不出每坪：車位沒有寫價錢或坪數。'
+  const words = m ? `<p class="worth"><b>${fmt(m)}</b> 萬一坪</p><p class="ten">過去十筆有八筆落在 <b>${at(-pct)}～${at(pct)} 萬</b></p><p class="sub">${near ? `附近 500 公尺、屋齡相近的${TYPES[g.k]}，<span>近 1 年 ${n} 筆的中位數</span></p><p class="sub">${self}` : `這個社區近 1 年 ${n} 筆的中位數`}</p>` : `<p class="worth none">成交太少，看不出行情</p><p class="sub">附近 500 公尺內，近 1 年也不夠。</p><p class="sub">${self}</p>`
+  return `<h3 class="cap">成交行情</h3>${words}${line.length || u.length > 4 ? graph(u, line, new Set(own), `${d.town.t}${TYPES[g.k]}`, kinds) : ''}${m ? `<p class="small">${line.length ? '曲線每一點是往回看半年的中位數。' : ''}沒有算座向、屋況、漏水、凶宅、頂樓加蓋和裝潢，這些沒有公開資料。</p>` : ''}`
+}
+// 曲線是同一區、同一種房子的行情，一個點是這個社區的一筆成交，空心的不算行情
+function graph(u, line, own, name, kinds) {
+  const v = [...u.map((s) => s[5]), ...line.filter(Boolean)], lo = Math.min(...v), hi = Math.max(...v), step = [5, 10, 20, 50, 100].find((s) => Math.ceil(hi / s) - Math.floor(lo / s) < 5) ?? 200, a = Math.floor(lo / step) * step, z = Math.max(a + step, Math.ceil(hi / step) * step), x = (m) => 34 + m / (MONTHS - 1) * 306, y = (n) => 100 - (n - a) / (z - a) * 88
+  const said = line.filter(Boolean), d = line.map((n, m) => n === null ? '' : `${line[m - 1] ? 'L' : 'M'}${x(m).toFixed(1)},${y(n).toFixed(1)}`).join('')
+  return `<svg class="dots-chart" viewBox="0 0 352 122" role="img" aria-label="近三年每坪，萬元。${said.length ? `${name}從 ${fmt(said[0])} 到 ${fmt(said.at(-1))}；` : ''}${u.length ? `這個社區 ${u.length} 筆，最低 ${fmt(Math.min(...u.map((s) => s[5])))}、最高 ${fmt(Math.max(...u.map((s) => s[5])))}` : '這個社區沒有算得出每坪的成交'}">${Array.from({ length: Math.round((z - a) / step) + 1 }, (_, i) => a + i * step).map((n) => `<path d="M34,${y(n)}h312"/><text x="28" y="${y(n) + 4}" text-anchor="end">${n}</text>`).join('')}${[7, 19, 31].map((m) => `<text x="${x(m)}" y="118" text-anchor="middle">${ym(m).slice(0, 4)}</text>`).join('')}${d && `<path class="trend" d="${d}"/>`}${u.map((s) => `<circle cx="${x(s[0]).toFixed(1)}" cy="${y(s[5]).toFixed(1)}" r="3.6"${own.has(s) ? ' class="hit"' : ''}/>`).join('')}</svg>
+    <ul class="marks">${d && `<li><i class="line"></i>${name}的行情</li>`}${own.size ? '<li><i></i>這裡的一筆成交</li>' : ''}${kinds.length ? `<li><i class="open"></i>${kinds.join('、')}，不算在內</li>` : ''}</ul>`
 }

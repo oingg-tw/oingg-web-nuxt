@@ -139,6 +139,10 @@ a { color: var(--accent) }
 .hist .past { background: var(--rest) }
 .hist + [type=range] { margin-top: -19px }
 .ends { display: flex; justify-content: space-between; margin-top: -10px; color: var(--fg3); font-size: .8125rem; line-height: 1.4; font-variant-numeric: tabular-nums; pointer-events: none }
+/* 拉桿上的記號：字靠右對齊，右邊那條線就是那個數字的位置（拉桿的頭尾各縮 14px） */
+.ends { position: relative }
+.ends .mark { position: absolute; right: calc(14px + (100% - 28px) * (1 - var(--at))); padding-right: 6px; border-right: 2px solid var(--accent); white-space: nowrap; font-size: .75rem; line-height: 1.5 }
+.lay .ends { min-height: 1.5rem; margin-top: -4px }
 .edit.line, .whose { display: flex; align-items: center; gap: 8px }
 .edit .seg { flex: 1 }
 .edit .seg:not(:only-child) { display: grid; grid: auto / auto-flow 1fr; min-width: max-content } /* 選項一樣寬、字不折，放不下時由旁邊的連結在頓號折 */
@@ -195,6 +199,14 @@ a { color: var(--accent) }
 .step + .step::before { margin: 0 4px 0 0; transform: rotate(225deg) }
 .step:disabled { color: var(--fg3); opacity: .45; cursor: default }
 .facts { display: grid; grid-template-columns: 1.15fr 1fr .8fr 1fr; gap: 8px }
+.facts.three { grid-template-columns: 1.15fr .8fr 1fr }
+/* 成交行情 */
+.worth { margin: 4px 0 0; line-height: 1.4 }
+.worth b { font-size: 1.625rem; font-variant-numeric: tabular-nums }
+.worth.none { font-size: 1.125rem; font-weight: 700 }
+.ten { margin: 2px 0 0; line-height: 1.5 }
+.ten b { font-variant-numeric: tabular-nums; white-space: nowrap }
+.sub > span { white-space: nowrap }
 .facts p { min-width: 0; margin: 0; line-height: 1.4; white-space: nowrap }
 .facts p > span { display: block; color: var(--fg2); font-size: .75rem }
 .facts b { font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums }
@@ -483,7 +495,7 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 /* 頁尾：長相在共用的 site-footer.css（build.mjs 接在這個檔前面），這裡只給顏色和寬度，跟上面的內容對齊 */
 :root { --foot-text: var(--fg2); --foot-name: var(--fg); --foot-line: var(--line) }
 .doc + .site-foot { --foot-width: 720px }
-.scroll .site-foot { --foot-gutter: 0px; --foot-size: .8125rem; margin-top: 16px }
+.scroll .site-foot { --foot-gutter: 0px; margin-top: 16px }
 @media (min-width: 900px) { .start + .site-foot { --foot-width: 1176px; --foot-gutter: 32px } }
 
 /* 選社區 */
@@ -545,7 +557,13 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 .dots-chart { display: block; width: 100%; margin-top: 6px }
 .dots-chart path { stroke: var(--line); fill: none }
 .dots-chart text { fill: var(--fg3); font-size: 11px }
-.dots-chart circle { fill: none; stroke: var(--rest); stroke-width: 1.5 }
+.dots-chart circle { fill: none; stroke: var(--fg3); stroke-width: 1.5 }
+.dots-chart .trend { stroke: var(--fg2); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round }
+.marks { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 6px 0 0; padding: 0; list-style: none; color: var(--fg2); font-size: .8125rem }
+.marks li { display: flex; align-items: center; gap: 6px }
+.marks i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--accent) }
+.marks .open { border: 1.5px solid var(--fg3); background: none }
+.marks .line { width: 16px; height: 2.5px; border-radius: 2px; background: var(--fg2) }
 .dots-chart .hit { fill: var(--accent); stroke: var(--card); stroke-width: .8 }
 .legend .scale i { margin: 0 3px; background: var(--shade, var(--a)) }
 .legend:not(.in) .scale i { opacity: calc(1 - var(--veil, 0) * .9) } /* 地圖上的色塊淡掉多少，圖例跟著淡多少 */

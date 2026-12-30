@@ -7,7 +7,7 @@ state.way = document.body.dataset.way
 const member = null // 登入版出檔時，build.mjs 把這一行換成 import
 const FIRST = Object.fromEntries(Object.entries(state.on).map(([k, o]) => [k, Object.keys(o)])) // 每一頁一開始列哪幾個條件
 // 調過的條件、填過的數字、打過的勾：同一個分頁裡重新整理、換頁都還在，關掉就沒了。改了這幾樣的長相就換一個名字
-const KEEP = ['block', 'on', 'sub', 'typed', 'tab', 'tile'], BOX = 'estate-10'
+const KEEP = ['block', 'on', 'sub', 'typed', 'tab', 'tile'], BOX = 'estate-11'
 try { const old = JSON.parse(sessionStorage.getItem(BOX)); if (old) for (const k of KEEP) state[k] = old[k] ?? state[k]; else member?.kept() } catch { /* 瀏覽器不給存就用一開始的 */ }
 for (const n of ['visibilitychange', 'pagehide']) addEventListener(n, () => { try { sessionStorage.setItem(BOX, JSON.stringify(Object.fromEntries(KEEP.map((k) => [k, state[k]])))) } catch { /* 同上 */ } })
 const W = () => WAYS[state.way], on = () => state.on[state.way], day = () => state.way.endsWith('day'), buy = () => state.way.startsWith('buy'), sub = () => state.way.startsWith('rent')
@@ -654,9 +654,10 @@ function slide(act) {
 const region = () => inside() ? city?.c : near() && middle?.c, placed = () => (inside() && !city?.c ? place.town : county.find((c) => c.c === region()))?.l ?? ends
 const local = (k) => { const c = W().conds[k], [lo, hi] = placed().slice(k === 'total' ? 0 : 2), top = loose(c), v = on()[k]; return Object.assign([...c.stops.filter((s) => s < top && ((s >= lo && s < hi) || s === v)), top], { hi }) }
 const track = (c, l) => l ? [0, l.length - 1, 1] : c.range
+const notes = (c) => { const m = c.mark?.(); return m ? `<span class="mark" style="--at:${(m[0] - c.range[0]) / (c.range[1] - c.range[0])}">${m[1]}</span>` : '' } // 拉桿底下標一個位置
 function range(k, after) {
   const c = W().conds[k], i = document.createElement('input'), o = on(), l = c.stops && local(k), [min, max, step] = track(c, l)
-  Object.assign(i, { type: 'range', id: `c-${k}`, min, max, step, className: c.max ? 'max' : '' }); i.value = l ? notch(l, o[k] ?? loose(c)) : o[k] ?? loose(c); i.setAttribute('aria-label', c.name())
+  Object.assign(i, { type: 'range', id: `c-${k}`, min, max, step, className: c.max ? 'max' : '' }); i.value = l ? notch(l, o[k] ?? loose(c)) : o[k] ?? loose(c); i.setAttribute('aria-label', c.name()); if (c.mark?.()) i.setAttribute('aria-description', c.mark()[1])
   const say = () => { const at = (i.value - min) / (max - min); i.setAttribute('aria-valuetext', says(k)); i.style.setProperty('--at', at); after(at) }; i.stops = l; say()
   let wait = 0; i.addEventListener('input', () => { o[k] = l ? l[i.value] : +i.value; say(); cancelAnimationFrame(wait); wait = requestAnimationFrame(() => { update(); if (state.sel) card() }) })
   i.onchange = () => { const box = $('.tiles'); if (!phone() && box.scrollWidth > box.clientWidth) { tune(); focus(`#c-${k}`) } } // 寫上數字的那一格變寬，排不下了
@@ -673,9 +674,9 @@ function edit() {
   else if (x.land) whose(e)
   else if (x.risk) { e.innerHTML = '<p class="key"></p><button type="button" class="brief">怎麼看 ›</button>'; $('.brief').onclick = () => about('risk') }
   else {
-    const h = document.createElement('div'), [min, max] = c.range, mark = (v) => `${tidy(v)}${c.unit === '%' ? '' : ' '}${c.unit}`, l = c.stops && local(x.id), ends = [c.least ?? (c.max ? mark(l?.[0] ?? min) : '不限'), c.least ? '不限' : `${mark(l?.hi ?? max)}${c.unit === '%' ? ' ' : ''}以上`]
+    const h = document.createElement('div'), [min, max] = c.range, mark = (v) => `${tidy(v)}${c.unit === '%' ? '' : ' '}${c.unit}`, l = c.stops && local(x.id), ends = c.open ? ['不限', c.text(max).replace('走路 ', '')] : [c.least ?? (c.max ? mark(l?.[0] ?? min) : '不限'), c.least ? '不限' : `${mark(l?.hi ?? max)}${c.unit === '%' ? ' ' : ''}以上`]
     if (!c.layer) { h.className = 'hist'; h.setAttribute('aria-hidden', 'true'); e.append(h) }
-    e.append(range(x.id, (at) => { $('b', say).textContent = says(x.id).replace('走路 ', ''); dress(b, x); tint(h, c, at) })); e.insertAdjacentHTML('beforeend', `<div class="ends" aria-hidden="true"><span>${ends[0]}</span><span>${ends[1]}</span></div>`); if (x.id === 'seen') e.append(landPick()); if (x.id === 'size' && !leasing()) e.append(whichArea(true)); grow()
+    e.append(range(x.id, (at) => { $('b', say).textContent = says(x.id).replace('走路 ', ''); dress(b, x); tint(h, c, at) })); e.insertAdjacentHTML('beforeend', `<div class="ends" aria-hidden="true"><span>${ends[0]}</span>${notes(c)}<span>${ends[1]}</span></div>`); if (x.id === 'seen') e.append(landPick()); if (x.id === 'size' && !leasing()) e.append(whichArea(true)); grow()
   }
   if (!small) box.style.left = `${Math.max(12, Math.min($('.tune').clientWidth - box.offsetWidth - 12, b.offsetLeft - 4))}px`; box.scrollTop = top
 }
@@ -709,7 +710,7 @@ function item(x, g) {
   const c = W().conds[x.id], o = on(), lit = x.risk || x.price || x.jam ? isLit(x) : x.id in o, switched = x.risk || x.price || x.jam || c?.layer, d = document.createElement('div'), top = document.createElement(switched ? 'label' : 'div'), slider = !x.risk && !x.price && !x.list && (lit || !switched); d.className = 'lay'
   top.innerHTML = `<span>${x.name}</span>${slider ? '<b aria-hidden="true"></b>' : ''}`; d.append(top)
   if (switched) top.append(toggle(x.id, lit, () => { if (x.price) hush(); else if (x.risk) hazy(x.id); else if (x.jam) flow(!lit); else if (lit) delete o[x.id]; else o[x.id] = loose(c); if (x.id === 'seen') state.block.seen = !lit }))
-  if (x.jam && lit) { options(x, d); d.insertAdjacentHTML('beforeend', `<p class="small">${forecast()}</p>`); aloud(d) } else if (x.list && !x.jam) options(x, d); if (slider) { d.append(range(x.id, () => { const b = $('b', top); b.textContent = says(x.id); b.className = used(x.id) ? '' : 'none'; dress($(`#t-${g.id}`), g) })); if (x.id === 'seen') d.append(landPick()); if (x.id === 'size' && !leasing()) top.after(whichArea()) }
+  if (x.jam && lit) { options(x, d); d.insertAdjacentHTML('beforeend', `<p class="small">${forecast()}</p>`); aloud(d) } else if (x.list && !x.jam) options(x, d); if (slider) { d.append(range(x.id, () => { const b = $('b', top); b.textContent = says(x.id); b.className = used(x.id) ? '' : 'none'; dress($(`#t-${g.id}`), g) })); if (notes(c)) d.insertAdjacentHTML('beforeend', `<div class="ends" aria-hidden="true">${notes(c)}</div>`); if (x.id === 'seen') d.append(landPick()); if (x.id === 'size' && !leasing()) top.after(whichArea()) }
   return d
 }
 // 坪數看權狀還是室內：拉好的數字留著，換一種看差多少
@@ -889,7 +890,7 @@ function walk(t, p) {
 // 沒有數字的原因，一個條件一句；還沒篩的看上色用的那一個
 const beds = (n, y) => lack(n, '份租約', span(y)), stay = (t) => t.b[0] ? `登記的民宿只有 ${t.b[0]} 家，不到 ${FEW} 家不列` : '沒有登記的民宿'
 const any = (what) => `${wanted().map((k) => TYPES[k]).join('、')}的${what}，或很多在同一棟`
-const flat = (t) => { const a = leased(t); return `${TYPES[a]}${lack(t[a][0], a === 'h' ? '筆成交' : PRICED)}` }, let1 = (t) => { const a = leased(t); return sole() || t[a][3] >= FEW ? `${TYPES[a]}${beds(t[a][3], t[a][6])}` : any(`租約都不到 ${FEW} 份`) }
+const flat = (t) => { const a = leased(t); return `${TYPES[a]}${t[a][0] >= FEW ? `樓上的租約不到 ${FEW} 份，算不出每坪` : lack(t[a][0], a === 'h' ? '筆成交' : PRICED)}` }, let1 = (t) => { const a = leased(t); return sole() || t[a][3] >= FEW ? `${TYPES[a]}${beds(t[a][3], t[a][6])}` : any(`租約都不到 ${FEW} 份`) }
 const paid = (t) => { const q = t.q[sublet(t)][state.sub.n - 2]; return sole() ? `${layer(t)}${beds(q[0], q[2])}` : any(` ${state.sub.n} 房租約都不到 ${FEW} 份`) }, part = (t) => `${ROOMS[state.sub.as]}${beds(t[state.sub.as][0], t[state.sub.as][2])}`
 const WHY = { years: (t) => sole() ? `${TYPES[sole()]}${lack(t[sole()][0], sole() === 'h' ? '筆成交' : PRICED)}` : any(`成交都不到 ${FEW} 筆`), rev: stay, inns: stay, nights: stay, adr: stay, pay: let1, rent: let1, lease: (t) => rent(t) ? `${TYPES[leased(t)]}一年不到 ${FEW} 份租約` : let1(t), yield: (t) => rent(t) ? flat(t) : let1(t), floor: paid, room: part, times: (t) => floor(t) ? part(t) : paid(t) }
 function why(t) {
@@ -900,7 +901,7 @@ function why(t) {
 
 const row = (k, v, s) => `<dt>${k}</dt><dd>${v}${s ? `<small>${s.replaceAll(' ', '\u00a0').replace('\u00a0×', ' ×')}</small>` : ''}</dd>` // 數字不跟單位分開，只在標點後面、乘號前面折
 // 沒有數字的原因：一筆都沒有、太少，或集中在同一棟
-const PRICED = '筆算得出單價的成交', span = (y) => y === 3 ? '近三年' : '一年', leases = (n, y) => `${y === 3 ? '近三年' : '近一年'} ${int(n)} 份租約`
+const PRICED = '筆樓上的成交算得出單價', span = (y) => y === 3 ? '近三年' : '一年', leases = (n, y) => `${y === 3 ? '近三年' : '近一年'} ${int(n)} 份租約`
 const lack = (n, what, span = '一年') => n < 0 ? `很多是同一棟的${what === PRICED ? '成交' : what.slice(1)}，不列` : n ? `${span}只有 ${n} ${what}，太少不列` : `${span === '一年' ? '這一年' : span}沒有${what.slice(1)}`
 function minsu(t) {
   if (inn(t)) return ''
@@ -911,7 +912,7 @@ const income = (t) => { const b = inn(t); return b ? row('一間房一年收', `
 // 成交幾筆、各種房子多少錢；沒有剛好選一種的，有行情的都列
 const prices = (t) => (t.cnt === null ? '' : row(picky() ? '符合的成交' : '成交', `${int(t.cnt)} 筆`, state.block.span === 1 ? '近一年' : '近三年')) + (sole() ? [sole()] : wanted().filter((k) => t[k][0] >= FEW)).map((k) => {
   const h = t[k], q = t.k[k], tall = k === 'h', what = tall ? '透天總價' : `${TYPES[k]}每坪`
-  return h[0] >= FEW ? row(what, `${tall ? int(h[2]) : fmt(h[1])} 萬元`, `${tall ? `每坪 ${fmt(h[1])} 萬元，含土地` : `一半落在 ${fmt(q[0])}～${fmt(q[1])} 萬元`}・${int(h[0])} 筆${newer(t, k)}`) : row(what, '－', lack(h[0], tall ? '筆成交' : PRICED))
+  return h[0] >= FEW ? row(what, `${tall ? int(h[2]) : fmt(h[1])} 萬元`, `${tall ? `每坪 ${fmt(h[1])} 萬元，含土地` : `一半落在 ${fmt(q[0])}～${fmt(q[1])} 萬元`}・${tall ? '' : '樓上 '}${int(h[0])} 筆${newer(t, k)}`) : row(what, '－', lack(h[0], tall ? '筆成交' : PRICED))
 }).join('')
 const cap = (s) => `<h3 class="cap">${s}</h3>`, first = (t) => state.way === 'buy-any' ? '' : `${cap('買之前先看')}<dl>${prices(t)}</dl>`
 const AREA = {
@@ -927,7 +928,7 @@ const AREA = {
   'rent-any'(t, p) { p.innerHTML = ''; both(t, p) },
   'buy-month'(t, p) {
     const a = leased(t), k = t[a], r = rent(t), c = cost(t), y = WAYS['buy-month'].conds.yield.get(t), tall = a === 'h'
-    p.innerHTML = `${first(t)}${cap('租給長住的人')}<dl>${r ? row(`${TYPES[a]}整間月租`, `${int(r)} 元`, `${tall ? '' : `大約 ${int(ping(t))} 坪・`}${leases(k[3], k[6])}`) : row('整間月租', '－', let1(t))}${
+    p.innerHTML = `${first(t)}${cap('租給長住的人')}<dl>${r ? row(`${TYPES[a]}整間月租`, `${int(r)} 元`, `${tall || !ping(t) ? '' : `大約 ${int(ping(t))} 坪・`}${leases(k[3], k[6])}`) : row('整間月租', '－', let1(t))}${
       y ? row('一年租金占房價', `${fmt(y)}%`, `同樣大小買下來大約 ${int(c)} 萬元；租滿 12 個月，還沒扣花費`) : r ? row('一年租金占房價', '－', flat(t)) : ''}</dl>`
       + bars('不同房子，整間租一個月（元）', [...Object.entries(TYPES).map(([k, name]) => [name, t[k][3], t[k][5], t[k][6]]), ['獨立套房', ...t.u]])
     if (inn(t)) swap(p, 'buy-day', '看日租', '登記的民宿', `一間房一年收 ${fmt(t.b[4])} 萬元`)

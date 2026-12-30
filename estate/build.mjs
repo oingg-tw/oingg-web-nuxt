@@ -30,7 +30,7 @@ const put = (t, fill) => t.replace(/\{\{(\w+)\}\}/g, (_, name) => { if (!(name i
 rmSync(at(OUT), { recursive: true, force: true }); for (const s of both) mkdirSync(at(`${OUT}/${s}/`), { recursive: true })
 function write(way, w) {
   const site = siteOf(way), on = name => way.split('-').includes(name) ? ' checked' : ''
-  const fill = { ...about(site), way, path: w.path, h1: w.h1, title: w.title, desc: w.desc, foot: siteFooter(), rule: lines(w.rule), buy: on('buy'), rent: on('rent'), any: on('any'), day: on('day'), month: on('month') }
+  const fill = { ...about(site), way, path: w.path, h1: w.h1, title: w.title, desc: w.desc, foot: siteFooter({ size: '.8125rem' }), rule: lines(w.rule), buy: on('buy'), rent: on('rent'), any: on('any'), day: on('day'), month: on('month') }
   out(site, `${w.path === '/' ? 'index' : w.path.slice(1)}.html`, put(page.replace(/<!--sim-->([\s\S]*?)<!--\/sim-->\n/g, FLOOD_SIM ? '$1' : '').replace(/<!--(home|rent)-->([\s\S]*?)<!--\/\1-->/g, (_, name, body) => name === site ? body : ''), fill)) // /rent 是 rent.html，Cloudflare 對應成沒有副檔名的網址
 }
 for (const [way, w] of Object.entries(WAYS)) write(way, w)
@@ -52,6 +52,7 @@ all.l = ends(sales.flat()); const span = l => { const e = ends(l); return e.leng
 all.towns.forEach((t, i) => { t.l = span(sales[i]) }); for (const c of all.county) c.l = span(sales.filter((_, i) => all.towns[i].c === c.c).flat())
 const packed = sales.flatMap((l) => l.map(([k, y, m, size, beds, total, unit, org, gap, room]) =>
   (((('eph'.indexOf(k) * 5 + Math.min(4, beds)) * 2 + (m >= 24)) * 2 ** 27 + (total ? notch(STOPS.total, total) : 63) * 2 ** 21 + (y ? Math.min(56, Math.max(0, YEAR - y)) : 63) * 2 ** 15 + Math.min(71, Math.floor(size)) * 2 ** 8 + (unit ? notch(STOPS.unit, unit) : 255)) * 16 + (k !== 'h' ? 0 : (gap ?? null) === null ? 8 : gap >= APART ? 4 : 0) + (org === true ? 1 : org === false ? 2 : 0)) * 128 + Math.min(71, Math.floor(room ?? 0))).sort((a, b) => a - b))
+if (!read('data/blocks/index.json').worth) throw new Error('data/blocks/ 還沒有成交行情，先跑 node estate/make/make-worth.mjs')
 if (!read('data/blocks/index.json').rooms) throw new Error('data/blocks/ 還沒有跟鄰居有關的那幾樣和室內坪數，先跑 node estate/make/make-doors.mjs <原始檔資料夾>')
 if (packed.length !== all.towns.reduce((n, t) => n + t.s[2], 0)) throw new Error('成交的筆數跟總表不一樣')
 const planes = Buffer.alloc(packed.length * 6); packed.forEach((v, i) => { const w = Math.floor(v / 2048); for (let b = 0; b < 4; b++) planes[b * packed.length + i] = w >>> (24 - b * 8) & 255; planes[4 * packed.length + i] = Math.floor(v / 128) % 16; planes[5 * packed.length + i] = v % 128 }) // 同一種位元組放一起，壓縮後小三成

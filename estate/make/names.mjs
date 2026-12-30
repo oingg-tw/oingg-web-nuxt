@@ -7,6 +7,7 @@ const K = 1113.2, COS = Math.cos(23.8 * Math.PI / 180), NUM = '零一二三四�
 export const X = lon => (lon - 119.3) * K * COS, Y = lat => (25.4 - lat) * K // 跟 make.mjs 同一個投影，一單位 100 公尺
 export const n = s => s.replaceAll('臺', '台')
 export const half = s => s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/[－–—]/g, '-').replace(/[～∼]/g, '~').replace(/\s/g, '')
+export const floorNo = f => { const t = half(f).split(/[，,]/)[0].replace(/層.*$/, ''); if (!/^[一二三四五六七八九十]+$/.test(t)) return t || '－'; const [a, b] = t.includes('十') ? t.split('十') : ['0', t]; return (t.includes('十') ? (a ? NUM.indexOf(a) : 1) * 10 : 0) + (b ? NUM.indexOf(b) : 0) } // 樓層：第幾樓，不是一般樓層的留原來的字
 export const push = (m, k, v) => (m.get(k) ?? m.set(k, []).get(k)).push(v)
 export const street = a => half(a).replace(/(\d)段/g, (_, d) => NUM[d] + '段').replace(/^.{1,4}[里村](?=.{2,}(路|街|大道|段))/, '').replace(/^\d+鄰/, '')
 // 名稱、門牌直接寫進畫面，來源檔裡的角括號先拿掉

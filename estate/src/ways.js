@@ -30,11 +30,11 @@ export const newer = (t, type) => t.c === '新竹市' && type === 'e' ? '<br>202
 const enough = (a) => a && a[0] >= FEW ? a[1] : null
 // 租金看哪一種房子：選了一種就看那一種；好幾種、不限的看裡面租約最多的那一種，房價也算得出來的優先
 const most = (t, ok) => wanted().filter(ok).reduce((a, k) => !a || t[k][3] > t[a][3] ? k : a, '')
-export const leased = (t) => most(t, (k) => t[k][3] >= FEW && t[k][0] >= FEW) || most(t, (k) => t[k][3] >= FEW) || liked(t)
+export const leased = (t) => most(t, (k) => t[k][3] >= FEW && t[k][0] >= FEW && t[k][4]) || most(t, (k) => t[k][3] >= FEW) || liked(t)
 export const rent = (t) => { const k = t[leased(t)]; return enough([k[3], k[5]]) }
-export const ping = (t) => { const k = t[leased(t)]; return k[5] / k[4] } // 出租的多半多大（坪）
+export const ping = (t) => { const k = t[leased(t)]; return k[4] ? k[5] / k[4] : null } // 出租的多半多大（坪）；樓上的租約不到 10 份，沒有每坪租金的，算不出來
 // 同樣大小買下來多少：透天看總價，大樓、公寓是出租的坪數乘上每坪
-export const cost = (t) => { const a = leased(t), k = t[a]; return k[0] < FEW || k[3] < FEW ? null : a === 'h' ? k[2] : Math.round(k[1] * ping(t)) }
+export const cost = (t) => { const a = leased(t), k = t[a]; return k[0] < FEW || k[3] < FEW ? null : a === 'h' ? k[2] : ping(t) && Math.round(k[1] * ping(t)) }
 export const price = (t) => t.h[0] >= FEW ? t.h[2] : null
 export const house = (t) => enough([t.h[3], t.h[5]])
 export const sublet = (t) => wanted().reduce((a, k) => t.q[k][state.sub.n - 2][0] > t.q[a][state.sub.n - 2][0] ? k : a)
@@ -44,7 +44,8 @@ export const room = (t) => enough(t[state.sub.as])
 export const times = (t) => floor(t) && room(t) && two(state.sub.n * room(t) / floor(t))
 
 // 條件拉到最寬的那一頭就是不限，不拿來篩。數字有長尾的，拉桿只到九成五左右的地方為止，再過去的收在最後一格（畫面上寫「以上」），一般人在比的那一段才拉得細
-export const loose = (c) => c.range[c.max ? 1 : 0]
+// open：拉桿從左邊的「不限」開始，往右範圍越大（離捷運幾分鐘內，使用者 2026-12-30），其他「幾以下」的不限在右邊
+export const loose = (c) => c.range[c.max && !c.open ? 1 : 0]
 // 總價、每坪：多數地方擠在低的那一段，台北又差好幾倍。低的一格小、高的一格大，拉桿兩頭都夠用（使用者 2026-12-29：「每坪 選項的長尾也滿嚴重的」「總價也是」）。同一個數字在每個地方的長尾又不一樣，拉桿只用當地最便宜的 2% 到九成五那幾格，每一區、每個縣市是哪幾格由 build.mjs 先算好（「這個能有個算法自動調整嗎?」）。sales.bin 存的是第幾格，總價最多 62 格，改了要重新出檔
 const steps = (...l) => [...l.flatMap(([a, b, s]) => Array.from({ length: (b - a) / s }, (_, i) => a + i * s)), l.at(-1)[1]]
 export const STOPS = { total: steps([100, 2000, 50], [2000, 3000, 100], [3000, 6000, 500], [6000, 10000, 1000]), unit: steps([2, 60, 1], [60, 200, 5], [200, 250, 10]) }

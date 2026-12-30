@@ -11,7 +11,7 @@
 import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { join } from 'node:path'
-import { X, Y, half, n, push, registry, rows as read, street } from './names.mjs'
+import { X, Y, floorNo, n, push, registry, rows as read, street } from './names.mjs'
 const [IN, ...ONLY] = process.argv.slice(2), FULL = existsSync(join(IN, 'sales.csv')), OUT = new URL('../data/blocks/', import.meta.url), SINCE = '2023-12', MONTHS = 36, LEAST = 10
 const r2 = v => Math.round(v * 100) / 100
 const med = a => { const s = [...a].sort((x, y) => x - y), l = s.length; return l ? l % 2 ? s[l >> 1] : (s[l / 2 - 1] + s[l / 2]) / 2 : null }
@@ -43,8 +43,7 @@ if (new Set(towns.map(t => t.slug)).size !== towns.length) throw new Error('有�
 const byName = new Map(towns.map(t => [t.c + t.t, t])), WHOLE = /^(新竹市|嘉義市)$/ // 這兩個市的來源只寫整個市，用坐標分區
 
 /* ---------- 買賣：門牌、坪數、每坪、車位 ---------- */
-const TYPE = { apartment: 'p', mid_rise: 'e', high_rise: 'e', studio: 'e', townhouse: 'h' }, NUM = '零一二三四五六七八九'
-const floorNo = f => { const t = half(f).split(/[，,]/)[0].replace(/層.*$/, ''); if (!/^[一二三四五六七八九十]+$/.test(t)) return t || '－'; const [a, b] = t.includes('十') ? t.split('十') : ['0', t]; return (t.includes('十') ? (a ? NUM.indexOf(a) : 1) * 10 : 0) + (b ? NUM.indexOf(b) : 0) }
+const TYPE = { apartment: 'p', mid_rise: 'e', high_rise: 'e', studio: 'e', townhouse: 'h' }
 const monthNo = d => (+d.slice(0, 4) - 2023) * 12 + +d.slice(5, 7) - 12 // 2023-12 是 0
 const spots = new Map; let all = 0, last = ''
 for await (const r of rows(FULL ? 'sales.csv' : 'rest.csv')) {
