@@ -388,7 +388,7 @@ export function sheet(g, row, d) {
   if (leasing()) return letting(g, row, d)
   const price = WAYS.blocks.conds.unit.get(g), l = g.s, some = g.hit && g.now.length < l.length, hit = new Set(g.hit ? g.now : []), u = l.filter((s) => s[5]), least = (k) => WAYS.blocks.conds[k].get(g)
   const facts = [['總價', int(least('total')), '萬'], ['每坪', price ? fmt(price) : '－', price ? '萬' : ''], ['屋齡', g.age ?? '－', g.age === null ? '' : '年'], ...g.spot ? [['附近車位', int(g.spot), '萬']] : []]
-  const about = [`${g.hit ? some ? '符合條件的 ' : '' : '沒有符合的，這是全部 '}${g.now.length} 筆成交的中位數`, price ? '' : '每坪算不出來，車位的價錢沒有分開寫', g.y && `${g.y.slice(0, 4)} 年 ${+g.y.slice(5)} 月完工`, g.n && `${g.n} 層樓`].filter(Boolean).join('・')
+  const about = [`${g.hit ? some ? '符合條件的 ' : '' : '沒有符合的，這是全部 '}${g.now.length} 筆成交的中位數`, price ? '' : '每坪算不出來，車位沒有寫價錢或坪數', g.y && `${g.y.slice(0, 4)} 年 ${+g.y.slice(5)} 月完工`, g.n && `${g.n} 層樓`].filter(Boolean).join('・')
   // 買到以後可以怎麼租：能不能登記民宿只是說明，不替人篩掉
   const town = d.town, k = town[g.k], use = !state.from.startsWith('buy') ? '' : `<h3 class="cap">買到以後可以怎麼租</h3><dl>${row('租給長住的人', k[3] >= FEW ? `一個月 ${int(k[5])} 元` : '－', k[3] >= FEW ? `${town.t}的${TYPES[g.k]}整間，中位數` : `${town.t}的${TYPES[g.k]}租約太少`)}${g.k === 'h' ? row('日租', '要先登記民宿', `${town.b[0] ? `${town.t}有 ${int(town.b[0])} 家登記的` : `${town.t}還沒有登記的民宿`}；土地、執照都符合才行`) : row('日租', '不能登記民宿', '公寓大廈的一戶不行，整棟一起申請才可以')}</dl>`
   // 跟鄰居隔多遠、一層幾戶、有沒有管理組織

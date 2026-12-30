@@ -35,19 +35,19 @@ for (const [i, [slug, n]] of Object.entries(index)) {
 }
 for (const i in rest) for (const s of rest[i]) { s.length = 7; const k = key(i, s[0] === 'h', s[1], s[2], s[5], s[4]); want.set(k, [...want.get(k) ?? [], { s, size: s[3] }]) }
 
-const name = new Map(towns.map((t, i) => [t.c + t.t, i])), city = c => towns.flatMap((t, i) => t.c === c ? [i] : []); let head, found = 0, far = 0, packed = 0, inside = 0, shares = 0, fixed = 0
+const name = new Map(towns.map((t, i) => [t.c + t.t, i])), city = c => towns.flatMap((t, i) => t.c === c ? [i] : []); let head, found = 0, far = 0, packed = 0, inside = 0, shares = 0, fixed = 0, dull = 0
 for await (const l of createInterface({ input: createReadStream(join(process.argv[2], 'sales-5y.csv'), 'utf8'), crlfDelay: Infinity })) {
   if (!head) { head = cells(l.replace(/^\uFEFF/, '')); for (const h of ['nearest_door_plate_distance_m', 'has_management_organization', 'main_building_area_sqm', 'auxiliary_building_area_sqm', 'balcony_area_sqm', 'parking_area_sqm', 'building_count']) if (!head.includes(h)) throw new Error(`沒有 ${h} 這一欄`); continue }
   const c = cells(l); if (c.length !== head.length) throw new Error(`欄位數不對：${l.slice(0, 120)}`)
   const r = Object.fromEntries(head.map((h, i) => [h, c[i]])); if (r.transaction_date < SINCE) continue
   const at = r.county_name.replaceAll('臺', '台'), k = TYPE[r.building_type], x = r.longitude && X(+r.longitude), z = r.longitude && Y(+r.latitude), m = (+r.transaction_date.slice(0, 4) - 2023) * 12 + +r.transaction_date.slice(5, 7) - 12
-  const total = +r.total_price_ntd, unit = +r.price_per_sqm, park = +r.parking_price_ntd || 0, blind = +r.parking_count > 0 && !park, size = (unit && !blind ? (total - park) / unit : +r.building_area_sqm) / PING, net = blind ? r1((+r.building_area_sqm - (+r.parking_area_sqm || 0)) / PING) : size // 車位的價錢沒分開寫的，總面積含車位，有寫車位幾坪的要扣掉
+  const total = +r.total_price_ntd, unit = +r.price_per_sqm, park = +r.parking_price_ntd || 0, blind = +r.parking_count > 0 && !park, size = (unit && !blind ? (total - park) / unit : +r.building_area_sqm) / PING, lot = +r.parking_area_sqm || 0, mixed = +r.parking_count > 0 && !blind && !lot, net = blind || mixed ? r1((+r.building_area_sqm - lot) / PING) : size // 車位的價錢沒分開寫的，總面積含車位，有寫車位幾坪的要扣掉。mixed：有寫車位價錢、沒寫車位幾坪的，來源的每坪是連車位的錢除以連車位的坪數，不能用
   let best = null, near = Infinity
   for (const i of /^(新竹市|嘉義市)$/.test(at) ? city(at) : [name.get(at + r.township_name.replaceAll('臺', '台'))]) for (const y of index[i][1] ? [r.completion_date.slice(0, 7)] : [+r.completion_date.slice(0, 4) || 0]) for (const w of want.get(key(i, k === 'h', y, m, Math.round(total / 1e4), +r.bedroom_count || 0)) ?? []) {
     if (w.used || (w.g && !x)) continue; const d = (w.g ? Math.hypot(w.g.x - x, w.g.z - z) : 0) + Math.min(...[size, net].map(v => Math.abs((w.g ? w.s[2] : w.size) - v))) * 10; if (d < near) { near = d; best = w }
   }
   if (!best || near > 30) { far++; continue }
-  best.used = true; found++; if (blind && net < size) { best.s[best.g ? 2 : 3] = net; fixed++ } const room = rooms(r, best.s[best.g ? 2 : 3]); inside += room.length > 0; shares += room.length > 2; const org = r.has_management_organization === 'true', gap = r.nearest_door_plate_distance_m === '' ? null : +r.nearest_door_plate_distance_m
+  best.used = true; found++; if (blind && net < size) { best.s[best.g ? 2 : 3] = net; fixed++ } if (mixed) { best.s[best.g ? 2 : 3] = net; best.s[best.g ? 5 : 6] = 0; dull++ } const room = rooms(r, best.s[best.g ? 2 : 3]); inside += room.length > 0; shares += room.length > 2; const org = r.has_management_organization === 'true', gap = r.nearest_door_plate_distance_m === '' ? null : +r.nearest_door_plate_distance_m
   if (best.g) { best.g.votes.push([m, org]); if (k === 'h' && gap !== null) best.g.gap = Math.floor(gap); if (k !== 'h' && crowd && crowd.has(towns[best.i].c + towns[best.i].t + street(r.address.replace(r.county_name, '').replace(r.township_name, '')))) { best.s[7] = 1; packed++ } if (room.length) { best.s[7] ??= 0; best.s.push(...room) } }
   else best.s.push(org, gap === null ? null : Math.floor(gap), room[0] ?? 0)
 }
@@ -58,5 +58,5 @@ for (const [f, d] of files) {
   save(f, d)
 }
 save('rest.json', rest); save('index.json', { ...read('index.json'), rooms: true }) // build.mjs 看這個知道跑過了
-const left = [...want.values()].flat().filter(w => !w.used).length; console.log(`對到 ${found} 筆，檔裡沒對到的 ${left} 筆，來源多的 ${far} 筆；有管理組織的社區 ${g1}、沒有的 ${g2}；同一層 3 戶以上的成交 ${packed} 筆；透天 ${homes} 個，離最近的門牌 15 公尺以上 ${lone} 個；算得出室內的 ${inside} 筆、公設比 ${shares} 筆，坪數扣掉車位的 ${fixed} 筆`)
+const left = [...want.values()].flat().filter(w => !w.used).length; console.log(`對到 ${found} 筆，檔裡沒對到的 ${left} 筆，來源多的 ${far} 筆；有管理組織的社區 ${g1}、沒有的 ${g2}；同一層 3 戶以上的成交 ${packed} 筆；透天 ${homes} 個，離最近的門牌 15 公尺以上 ${lone} 個；算得出室內的 ${inside} 筆、公設比 ${shares} 筆，坪數扣掉車位的 ${fixed} 筆，每坪連車位一起算、不用的 ${dull} 筆`)
 if (left > found / 1000) throw new Error('沒對到的太多，來源和社區不是同一批')
