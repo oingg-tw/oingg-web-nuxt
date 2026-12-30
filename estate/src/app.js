@@ -1033,6 +1033,7 @@ Promise.all([get('/towns.json'), state.way === 'home' ? [] : get('/dots.json'), 
   ({ towns, county, l: ends } = d); grid = new Set(d.base); if (d.lease) term = d.lease.map((m) => `${m.slice(0, 4)} 年 ${+m.slice(5)} 月`).join('～'); dots = p; sweep().catch(() => {}); shelved(); draw(); update(); home(true); loaded?.()
   const { at: next, sel: key } = history.state ?? {}, t = here()
   if (t) { state.sel = t.c + t.t; if (await enterPlace(t, false)) { if (phone() && (key || (next && next !== 'map'))) { state.sel = key ?? ''; if (!sel()) state.sel = ''; screen(back(next)); lens = null; redo(); if (state.sel) go(sel()) } return arrived() } arrived(); $('.ask h1').textContent = W().h1; document.title = W().title; history.replaceState(null, '', W().path); screen(); redo(); again(); return go(sel()) } // 那一區讀不到就停在選區
-  arrived(); if (!phone()) return
+  arrived(); if (location.hash === '#credits') return phone() ? about('credits') : $('#credits').scrollIntoView() // 別頁的頁尾連過來看資料來源
+  if (!phone()) return
   state.sel = key ?? ''; if (!sel()) state.sel = ''; screen(back(next)); card(); if (state.sel) go(sel())
 }, () => { arrived(); for (const s of ['.head h2', '.sum p']) $(s).textContent = '資料沒有載入，請重新整理這一頁' })

@@ -444,12 +444,11 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 .gates .cuts { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: .8125rem; font-variant-numeric: tabular-nums }
 .cuts i { width: 11px; height: 11px; border-radius: 3px; forced-color-adjust: none }
 .reads { margin: 0; padding: 0 var(--side); list-style: none }
-.reads li { border-bottom: 1px solid var(--line) }
+.reads li + li { border-top: 1px solid var(--line) }
 .reads a { position: relative; display: grid; gap: 0 24px; padding: 12px 24px 12px 0; color: var(--fg2); text-decoration: none }
 .reads a::after { content: '›'; content: '›' / ''; position: absolute; top: calc(50% - .85em); right: 2px; color: var(--accent); font-size: 1.25rem }
 .reads b { color: var(--accent); font-size: 1.0625rem }
 .reads span { font-size: .9375rem }
-.term { margin: 0; padding: 12px var(--side) 20px; color: var(--fg3); font-size: .875rem }
 @media (hover: hover) { .gates a:hover { background: #3d3427 } .reads a:hover b { text-decoration: underline; text-underline-offset: 4px } }
 @media not all and (min-width: 360px) { .gates .cuts { gap: 3px } .cuts i { width: 9px } }
 @media (min-width: 900px) {
@@ -467,10 +466,9 @@ figcaption { font-size: .875rem; color: var(--fg2) }
   .cuts i { width: 13px; height: 13px }
   .reads { padding-top: 12px }
   .reads a { grid-template-columns: 12rem 1fr; align-items: baseline; padding: 18px 32px 18px 0 }
-  .term { padding-block: 16px 32px }
 }
 
-.doc { max-width: 720px; margin: 0 auto; padding-block: 24px 56px }
+.doc { max-width: 720px; margin: 0 auto; padding-block: 24px 32px }
 .doc h1 { margin: 0 0 8px; text-wrap: balance; font-size: 1.5rem; line-height: 1.4 }
 .doc h2 { margin: 36px 0 8px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 1.1875rem; line-height: 1.4 }
 .doc h3 { margin: 20px 0 4px; font-size: 1rem }
@@ -481,6 +479,12 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 .doc .count { margin: 10px 0 0; color: var(--fg2) }
 .seen a:not([href]) { color: inherit }
 .seen a[href] { display: inline-flex; align-items: center; min-height: 32px }
+
+/* 頁尾：長相在共用的 site-footer.css（build.mjs 接在這個檔前面），這裡只給顏色和寬度，跟上面的內容對齊 */
+:root { --foot-text: var(--fg2); --foot-name: var(--fg); --foot-line: var(--line) }
+.doc + .site-foot { --foot-width: 720px }
+.scroll .site-foot { --foot-gutter: 0px; --foot-size: .8125rem; margin-top: 16px }
+@media (min-width: 900px) { .start + .site-foot { --foot-width: 1176px; --foot-gutter: 32px } }
 
 /* 選社區 */
 /* 走進一區、退出來：街道蓋在鄉鎮的色塊上面淡入、淡出，色塊等它蓋滿了才收 */
