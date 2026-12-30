@@ -1,8 +1,11 @@
-// 評估房貸利率（安盈選貸 /loan/rate-check，2026-12-30，使用者：「要輸入各種屋況人況區域，用來評估貸款利率」）：業務中台 GET /loans/new-mortgage-rates，
-// 最近三個月新借房貸的平均利率，一次只分一種條件（各縣市、各年齡），沒有交叉的。所以只把每一種條件各自的平均並排、寫出最低到最高，
+// 評估房貸利率（安盈選貸 /loan/rate-check，2026-12-30，使用者：「要輸入各種屋況人況區域，用來評估貸款利率」）：業務中台 GET /loans/home-purchase-loan-rates
+//（聯徵中心官網，七種條件），下架時是 404，退回 GET /loans/new-mortgage-rates（開放資料，縣市與年齡）。兩支同一個形狀、範圍不同，一次只用一支。
+// 都是最近三個月新借房貸的平均利率，一次只分一種條件，沒有交叉的。所以只把每一種條件各自的平均並排、寫出最低到最高，
 // 不加起來算成一個數字。有哪些條件看端點給什麼。scripts/check-loan-rates.mjs 檢查
 interface RateAverage {
-  borrowerCount: number | null
+  // 筆數，聯徵中心官網那一支才有
+  sampleCount?: number | null
+  // 來源沒公布的組（筆數太少）是 null
   averageRatePct: number | null
 }
 export interface RateGroup extends RateAverage {
@@ -16,6 +19,8 @@ export interface RateFactorGroups extends RateAverage { factor: string; groups: 
 export interface MortgageRates {
   startYearMonth: string
   endYearMonth: string
+  // 來源的發布日期，聯徵中心官網那一支才有這一欄
+  announcementDate?: string | null
   overall: RateAverage
   factors: RateFactorGroups[]
 }
@@ -45,6 +50,8 @@ export function rateGroups(data: MortgageRates, factor: RateFactor, answers: Rat
 }
 
 const pickedGroup = (data: MortgageRates, factor: RateFactor, answers: RateAnswers) => rateGroups(data, factor, answers).find(group => group.code === answers[factor])
+// 不到這個筆數就寫出來：一兩筆就會把平均拉高或拉低
+const FEW_SAMPLES = 30
 
 // 2026-07、2026-09 → 2026 年 7～9 月
 export function ratePeriod({ startYearMonth, endYearMonth }: MortgageRates): string {
@@ -54,7 +61,7 @@ export function ratePeriod({ startYearMonth, endYearMonth }: MortgageRates): str
   return startYear === endYear ? `${endYear} 年 ${startMonth}～${endMonth} 月` : `${startYear} 年 ${startMonth} 月～${endYear} 年 ${endMonth} 月`
 }
 
-export interface RateRow { factor: RateFactor; name: string; note: string; rate: string; gap: string }
+export interface RateRow { factor: RateFactor; name: string; note: string; few: string; rate: string; gap: string }
 
 // 一種條件一列：選了寫自己那一組、跟這種條件的平均差多少，還沒選寫各組最低到最高
 export function rateRows(data: MortgageRates, answers: RateAnswers): RateRow[] {
@@ -62,18 +69,18 @@ export function rateRows(data: MortgageRates, answers: RateAnswers): RateRow[] {
     const groups = rateGroups(data, factor, answers)
     if (!groups.length) return []
     const picked = pickedGroup(data, factor, answers)
-    if (!picked) {
+    const rate = picked?.averageRatePct ?? null
+    if (!picked || rate === null) {
       const rates = groups.map(group => group.averageRatePct).filter(rate => rate !== null)
-      return [{ factor, name, note: '還沒選', rate: rates.length ? `${Math.min(...rates).toFixed(2)}～${Math.max(...rates).toFixed(2)}` : '－', gap: '－' }]
+      return [{ factor, name, note: '還沒選', few: '', rate: rates.length ? [...new Set([Math.min(...rates), Math.max(...rates)])].map(value => value.toFixed(2)).join('～') : '－', gap: '－' }]
     }
-    const rate = picked.averageRatePct
-    if (rate === null) return [{ factor, name: picked.name, note: `${name}，借的人太少，沒有平均`, rate: '－', gap: '－' }]
     const average = data.factors.find(item => item.factor === factor)!.averageRatePct
     const gap = average === null ? null : Math.round((rate - average) * 100) / 100
     return [{
       factor,
       name: picked.name,
-      note: average === null ? name : `各${name}平均 ${average.toFixed(2)}`,
+      note: average === null ? name : `${name}平均 ${average.toFixed(2)}`,
+      few: (picked.sampleCount ?? FEW_SAMPLES) < FEW_SAMPLES ? `只有 ${picked.sampleCount} 筆，樣本少` : '',
       rate: rate.toFixed(2),
       gap: gap === null ? '－' : gap ? `${gap > 0 ? '+' : '−'}${Math.abs(gap).toFixed(2)}` : '一樣'
     }]

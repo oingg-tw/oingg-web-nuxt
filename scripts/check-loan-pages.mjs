@@ -4,7 +4,7 @@
 // Run: node scripts/check-loan-pages.mjs（網站要先開著；BASE=<網址> 換一個，手機寬與桌機寬各跑一次）
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { SAMPLE_RATES } from './loan-rates-sample.mjs'
+import { OPEN_RATES, SAMPLE_RATES } from './loan-rates-sample.mjs'
 
 const BASE = process.env.BASE ?? 'http://localhost:3000'
 const browser = await chromium.launch()
@@ -103,22 +103,38 @@ for (const width of [390, 1280]) {
 
   const sent = []
   page.on('request', request => request.url().includes('/__nuxt_dev__/') || sent.push(`${request.url()} ${request.postData() ?? ''} ${request.headers().cookie ?? ''}`))
-  await page.route('**/api/cached/loans/new-mortgage-rates', route => route.fulfill({ json: SAMPLE_RATES }))
+  await page.route('**/api/cached/loans/home-purchase-loan-rates', route => route.fulfill({ json: SAMPLE_RATES }))
   await goTo('/loan/rate-check', '你的房貸利率大概多少')
   const answer = page.locator('[aria-live="polite"]').filter({ hasText: '全部平均' })
   const township = page.getByLabel(/^鄉鎮市區/)
   assert.ok(await township.isDisabled(), '先選縣市才能選鄉鎮')
   await page.getByLabel(/^縣市/).selectOption('A')
   await township.selectOption('63000010')
-  await page.getByLabel(/^屋齡/).selectOption('36')
-  await page.getByLabel(/^年收入/).selectOption('200')
+  await page.getByLabel(/^屋齡/).selectOption('building_age_36_over')
+  await page.getByLabel(/^年收入/).selectOption('annual_income_4000k_over')
   assert.match(await answer.innerText(), /你選的 4 個條件，平均利率在 2.20%～2.60% 之間/)
   await page.getByLabel('借多少（萬元）').fill('777')
   await page.getByLabel('分幾年還').fill('30')
   assert.match(await answer.innerText(), /借 777 萬元、分 30 年還，每個月還 29,503～31,106 元/)
   await page.getByLabel(/^縣市/).selectOption('F')
   assert.equal(await township.inputValue(), '', '換了縣市，原本的鄉鎮要清掉')
+  assert.ok(await township.locator('option', { hasText: '烏來區（資料不足）' }).evaluate(option => option.disabled))
+  await township.selectOption('65000010')
+  await page.getByText('只有 12 筆，樣本少').waitFor()
+  await page.getByLabel(/^縣市/).selectOption('O')
+  assert.ok(await township.isDisabled())
+  assert.equal(await township.locator('option').first().innerText(), '沒有分區')
+  assert.match(await page.locator('.hub-sources').innerText(), /財團法人金融聯合徵信中心購置住宅貸款統計資訊（另開新視窗），2026-12-07 發布/)
   assert.deepEqual(sent.filter(text => /777/.test(text)), [], '填的金額不會送出去')
+
+  // 聯徵中心要求下架：上游回 404，退回開放資料那一支，畫面、資料來源都跟著換
+  await page.route('**/api/cached/loans/home-purchase-loan-rates', route => route.fulfill({ status: 404, json: { statusCode: 404 } }))
+  await page.route('**/api/cached/loans/new-mortgage-rates', route => route.fulfill({ json: OPEN_RATES }))
+  await goTo('/loan/compare', '兩個方案')
+  await goTo('/loan/rate-check', '你的房貸利率大概多少')
+  await page.getByText('依政府資料開放授權條款第 1 版').waitFor()
+  assert.deepEqual(await page.locator('.loan-rate__select > span').allInnerTexts(), ['縣市', '年齡'])
+  assert.equal(await page.getByText('2026-12-07 發布').count(), 0)
   await goTo('/loan', '你的貸款')
   await page.getByRole('heading', { name: '同年齡的人，利率多少？' }).waitFor()
   assert.equal(await page.getByRole('heading', { name: '信用卡利率在哪一級？' }).count(), 0)
