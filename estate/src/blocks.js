@@ -139,16 +139,25 @@ function hazard(ink, h, k, dark, px, r) {
 }
 // 一個景點：圈越大去過的人越多，放得下就寫名字和幾 %。選區的地圖也用這一個
 export const size = (o) => 2.4 + Math.sqrt(pct(o)) * .95, call = (o) => o.n.replace(/（.*/, '').replace(/國家森林遊樂區|風景特定區$/, '').replace(/^台北市?(?=永康街|東區)|^(高雄|宜蘭|台中)(?=.+夜市)/, '')
+// 一塊牌子：左邊名字、右邊幾 %；hot 整塊塗滿
+function plate(ink, p, q, w, name, n, font, dark, hot) {
+  const c = SEEN[+dark]; ink.beginPath(); ink.roundRect(p - w, q - 10, w * 2, 20, 6); ink.fillStyle = hot ? SEEN[0] : dark ? '#16324c' : '#fff'; ink.fill(); ink.lineWidth = 1; ink.strokeStyle = hot && dark ? '#fff' : c; ink.stroke()
+  ink.textAlign = 'left'; ink.fillStyle = hot || dark ? '#fff' : '#22303c'; ink.font = `500 12px ${font}`; ink.fillText(name, p - w + 5, q + .5); ink.font = `700 12px ${font}`; ink.fillStyle = hot ? '#fff' : c; ink.textAlign = 'right'; ink.fillText(n, p + w - 5, q + .5); ink.textAlign = 'center'
+}
+const broad = (ink, font, name, n) => { ink.font = `500 12px ${font}`; const left = ink.measureText(name).width; ink.font = `700 12px ${font}`; return (left + ink.measureText(n).width + 4) / 2 + 5 }
+// 看全台：一個縣市一塊，寫這種旅客有幾 % 去過，塗滿的是比其他旅客常去。list 是 [縣市, [比例, 其他旅客, 常去], x, y]
+export function shires(ink, list, px, boxes, free, font, dark) {
+  const h = 10; return list.filter(([, [p]]) => Math.round(p) >= 1).sort((a, b) => b[1][0] - a[1][0]).flatMap(([c, [p, , hot], a, b]) => {
+    const [x, y] = px(a, b), n = `${Math.round(p)}%`, w = broad(ink, font, c, n), to = [[0, 0], [0, 12], [0, -12], [w * .8, 0], [-w * .8, 0], [0, 22], [0, -22], ...[w, -w].flatMap((u) => [0, 12, -12].map((v) => [u, v]))].find(([p, q]) => free(x + p, y + q, w, h)); if (!to) return []
+    boxes.push([x + to[0], y + to[1], w + 1, h + 1]); return [{ key: `shire ${c} ${n} ${to.map(Math.round)}`, c, draw: (ink, at) => { const [x, y] = at(a, b); plate(ink, x + to[0], y + to[1], w, c, n, font, dark, hot) } }]
+  })
+}
 export function tags(ink, list, px, boxes, free, font, dark) {
-  const c = SEEN[+dark], names = []
+  const names = []
   for (const [o, a, b] of list) {
-    const [x, y] = px(a, b), name = call(o), n = `${pct(o)}%`, r = size(o); ink.font = `500 12px ${font}`; const left = ink.measureText(name).width; ink.font = `700 12px ${font}`
-    const w = (left + ink.measureText(n).width + 4) / 2 + 5, h = 10; boxes.push([x, y, r * .8, r * .8]) // 只讓開比它大的圈：去過的人多的一定看得到名字
+    const [x, y] = px(a, b), name = call(o), n = `${pct(o)}%`, r = size(o), w = broad(ink, font, name, n), h = 10; boxes.push([x, y, r * .8, r * .8]) // 只讓開比它大的圈：去過的人多的一定看得到名字
     const to = [[0, r + h + 2], [0, -r - h - 2], [r + w + 2, 0], [-r - w - 2, 0], ...[1, -1].flatMap((v) => [1, -1].map((u) => [u * (w + r * .5), v * (r + h)]))].find(([p, q]) => free(x + p, y + q, w, h)); if (!to) continue
-    boxes.push([x + to[0], y + to[1], w, h]); names.push({ key: `seen ${o.n} ${to.map(Math.round)}`, draw: (ink, at) => {
-      const [x, y] = at(a, b), p = x + to[0], q = y + to[1]; ink.beginPath(); ink.roundRect(p - w, q - h, w * 2, h * 2, 6); ink.fillStyle = dark ? '#16324c' : '#fff'; ink.fill(); ink.lineWidth = 1; ink.strokeStyle = c; ink.stroke()
-      ink.textAlign = 'left'; ink.fillStyle = dark ? '#fff' : '#22303c'; ink.font = `500 12px ${font}`; ink.fillText(name, p - w + 5, q + .5); ink.font = `700 12px ${font}`; ink.fillStyle = c; ink.textAlign = 'right'; ink.fillText(n, p + w - 5, q + .5); ink.textAlign = 'center'
-    } })
+    boxes.push([x + to[0], y + to[1], w, h]); names.push({ key: `seen ${o.n} ${to.map(Math.round)}`, draw: (ink, at) => { const [x, y] = at(a, b); plate(ink, x + to[0], y + to[1], w, name, n, font, dark) } })
   }
   return [...[...list].reverse().map(([o, a, b]) => ({ key: `ring ${o.n}`, draw: (ink, at, v, alpha) => { const [x, y] = at(a, b); ink.beginPath(); ink.arc(x, y, size(o), 0, 7); ink.fillStyle = SEEN[0]; ink.globalAlpha = alpha * .85; ink.fill(); ink.globalAlpha = alpha; ink.lineWidth = 1.2; ink.strokeStyle = '#fff'; ink.stroke() } })), ...names]
 }
@@ -456,7 +465,7 @@ function areas(g, row) {
 function around(g, d) {
   const least = (k) => WAYS.blocks.conds[k].get(g), list = (group, v) => Object.keys(LAYERS).filter((k) => k !== 'seen' && groupOf(k) === group && g.near[k] && least(k) <= v)
   const ul = (l) => `<ul class="nearby">${l.map((k) => `<li><i style="background:${LAYERS[k][2]}">${LAYERS[k][1]}</i><span>${g.near[k][1] || LAYERS[k][0]}</span><b>${mins(least(k))}</b></li>`).join('')}</ul>`, good = list('near', 30), bad = list('far', 15).sort((a, b) => g.near[a][0] - g.near[b][0])
-  return `${g.spots?.length ? `<h3 class="cap">外國客去過的景點（走路 30 分鐘內）</h3><ul class="nearby">${[...g.spots].sort((a, b) => pct(b[0]) - pct(a[0])).slice(0, 5).map(([o, m]) => `<li><i style="background:${LAYERS.seen[2]}">景</i><span>${o.n}</span><small>${m ? `${!o.g ? '走到中心點' : o.to ? `走到${o.to}` : '走路'} ${m} 分鐘` : '在裡面'}</small><b>${pct(o)}%</b></li>`).join('')}</ul><p class="small">% 是受訪的${state.block.land ? `${d.lands[state.block.land - 1][0]}` : ''}旅客裡去過的比例，2025 年。</p>` : ''}
+  return `${g.spots?.length ? `<h3 class="cap">外國客去過的景點（走路 30 分鐘內）</h3><ul class="nearby">${[...g.spots].sort((a, b) => pct(b[0]) - pct(a[0])).slice(0, 5).map(([o, m]) => `<li><i style="background:${LAYERS.seen[2]}">景</i><span>${o.n}</span><small>${m ? `${!o.g ? '走到中心點' : o.to ? `走到${o.to}` : '走路'} ${m} 分鐘` : '在裡面'}</small><b>${pct(o)}%</b></li>`).join('')}</ul><p class="small">% 是受訪的${state.block.land ? d.lands[state.block.land - 1][0].replace(/宿$/, '宿的') : ''}旅客裡去過的比例，2025 年。</p>` : ''}
     ${good.length ? `<h3 class="cap">附近（走路時間）</h3>${ul(good)}` : ''}
     <h3 class="cap">嫌惡設施（走路 15 分鐘內）</h3>${bad.length ? ul(bad) : ''}<p class="small">${bad.length ? '' : '圖上查不到。'}沒列出來的不代表沒有。</p>`
 }

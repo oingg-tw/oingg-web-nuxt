@@ -22,6 +22,8 @@ const PAGES = {
     ['/rent-month', { ...around('租金', SEEN), ...LEASE, 分租: SPLIT }]
   ]
 }
+// 外國客景點可以換哪一種旅客看：手機是一排左右滑的，電腦是選單
+const GUEST = ['全部', '有住民宿', '日本', '港澳', '韓國', '美國', '中國大陸', '菲律賓', '越南', '泰國', '馬來西亞', '新加坡', '其他地區', '印尼', '德英法', '歐洲其他地區', '紐澳', '印度']
 const TOWN = '北屯區', SIZES = { 電腦: { width: 1440, height: 900 }, 手機: { width: 390, height: 844 } }, ZOOMS = ['全台', '一個縣市', '一區', '街道']
 
 const browser = await chromium.launch(), slip = (() => { let t = Promise.resolve(); return () => t = t.then(() => new Promise(r => setTimeout(r, LIVE ? 700 + Math.random() * 800 : 0))) })() // 看真的那兩份時，一頁一頁隔開
@@ -51,11 +53,15 @@ async function row(p, small) {
   return got
 }
 const same = (got, want, where) => { const flat = o => Object.entries(o).flatMap(([k, l]) => l ? l.map(x => `${k}／${x}`).concat(k) : k).sort(), [a, b] = [flat(got), flat(want)], lost = b.filter(x => !a.includes(x)), extra = a.filter(x => !b.includes(x)); assert.ok(!lost.length && !extra.length, `${where}${lost.length ? ` 少了：${lost.join('、')}` : ''}${extra.length ? ` 多了：${extra.join('、')}` : ''}`) }
+async function guests(p, small) {
+  const at = small ? '#t-seen' : '#a-seen'; await p.click('#t-near'); await p.click(at); await p.locator(small ? '.guests' : '#guest').waitFor(); assert.ok(await p.locator('#c-seen').isVisible(), '沒有走路幾分鐘的拉桿')
+  const l = small ? await p.locator('.guests label').allInnerTexts() : (await p.locator('#guest option').allInnerTexts()).map(s => s.replace(/（.*/, '')); await p.click(at); if (small) await p.click('.tiles .out'); else await p.keyboard.press('Escape'); await p.waitForTimeout(40); return l.map(s => s.trim())
+}
 let checked = 0
 await Promise.all(Object.keys(SIZES).map(async size => {
   for (const site in PAGES) for (const [path, want] of PAGES[site]) {
     const p = await open(site, path, size), small = size === '手機', all = small && site === 'rent' ? { ...WAYS, ...want } : { ...want }; if (small && path.match(/^\/(buy|$)/)) all.成交 = 0
-    for (const to of ZOOMS) { await zoom(p, to); same(await row(p, small), all, `${site}${path} ${size} ${to}：`); checked++ }
+    for (const to of ZOOMS) { await zoom(p, to); same(await row(p, small), all, `${site}${path} ${size} ${to}：`); if (site === 'rent') assert.deepEqual(await guests(p, small), GUEST, `${path} ${size} ${to} 的旅客`); checked++ }
     assert.deepEqual(p.lost, []); await p.context().close()
   }
 }))

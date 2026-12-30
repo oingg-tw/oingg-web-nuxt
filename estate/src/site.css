@@ -139,10 +139,6 @@ a { color: var(--accent) }
 @media not all and (min-width: 375px) { .say .hint { display: none } }
 .say b { font-size: 1.25rem; line-height: 1.4 }
 .say .sold { position: relative; margin-left: auto; padding: 0; border: 0; background: none; color: var(--fg2); font-size: .875rem }
-.say .brief { position: relative; min-height: 0; margin: 0 4px 0 auto; padding: 0; font-size: .875rem }
-.say .brief::after { content: ""; position: absolute; inset: -8px -6px -10px }
-.say .brief + .sold { margin-left: 0 }
-@media not all and (min-width: 375px) { .say:has(.brief) > span { display: none } }
 .say button.sold::after { content: ""; position: absolute; inset: -8px -16px -10px } /* 手指按得到的大小 */
 /* 分布圖：跟拉桿的頭尾對齊，坐在拉桿的線上 */
 .hist { display: flex; align-items: flex-end; gap: 2px; height: 38px; margin: 0 14px; pointer-events: none }
@@ -497,6 +493,9 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 .doc .split :is(th, td) { font-size: 1rem }
 .who { display: flex; align-items: center; gap: 12px; margin-top: 16px }
 .doc .count { margin: 10px 0 0; color: var(--fg2) }
+.what { margin-top: 12px }
+.shires thead th { height: 44px }
+.shires .more { font-weight: 700 }
 .seen a:not([href]) { color: inherit }
 .seen a[href] { display: inline-flex; align-items: center; min-height: 32px }
 
@@ -580,6 +579,32 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 /* 外國客去過的景點 */
 .from { flex: 1; min-width: 0; max-width: 100%; min-height: 44px; --end: 13px; padding: 0 32px 0 12px; border: 1px solid var(--ctl); border-radius: 8px; font-size: 1rem }
 .legend .round i { width: 12px; height: 12px; border-radius: 50%; background: #1c4e80; border: 1px solid #fff }
+.legend .round .hot { width: 14px; margin-left: 12px; border-radius: 4px }
+/* 選哪一種旅客：手機一排左右滑，底下一行是走路幾分鐘；電腦是一整列的選單 */
+.guests { overflow-x: auto; margin: 6px calc(-1 * max(16px, env(safe-area-inset-right, 0px))) 0 0; border-radius: 10px 0 0 10px; scrollbar-width: none; touch-action: pan-x; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent) }
+.guests::-webkit-scrollbar { display: none }
+.guests label { flex: none; padding: 0 13px; font-size: .9375rem; white-space: nowrap }
+.guests label:last-child { margin-right: 28px }
+.guests label:has(:focus-visible) { outline-offset: -3px }
+.tour { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 12px }
+.tour[hidden] { display: none }
+.tour .guests { grid-column: 1 / -1 }
+.tour .say { display: contents }
+.tour .say span { grid-area: 2 / 1 }
+.tour .say b { grid-area: 2 / 3; min-width: 4.6em; font-size: 1.0625rem; text-align: right }
+.tour .edit { grid-area: 2 / 2 }
+.tour .ends { display: none }
+/* 矮的手機多了一排旅客，壓扁一點，地圖才留得到六成五 */
+@media not all and (min-height: 641px) {
+  .tune:has(> .tour) { padding-bottom: env(safe-area-inset-bottom, 0px) }
+  .guests { margin-top: 4px; padding-block: 0 }
+  .guests label { min-height: 38px }
+  .tour .edit { margin-top: -2px }
+}
+.whom { display: grid; grid-template-columns: 1fr auto; align-items: center }
+.whom label { color: var(--fg2); font-size: .9375rem }
+.whom .brief { display: inline-flex; align-items: center; min-height: 36px; margin: 0 }
+.whom .from { grid-column: 1 / -1 }
 .seen { margin-top: 4px }
 .seen tbody th { padding-block: 8px; line-height: 1.4; font-weight: 600; color: var(--fg) }
 .nearby small { color: var(--fg3); font-size: .8125rem; white-space: nowrap }
