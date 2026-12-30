@@ -116,8 +116,8 @@ useHubPageSeo({
     <section class="stock-page-section" aria-labelledby="loan-rate-guide-heading">
       <h2 id="loan-rate-guide-heading" class="stock-page-section__title">銀行給我的利率，會跟這裡一樣嗎？</h2>
       <p class="hub-answer">不一定。這裡是已經借到的人的平均，{{ official ? '借多借少都算一筆' : '也包含修房子的貸款' }}。而且一次只分一種條件：縣市那一列裡，什麼年齡的人都有，借幾成、收入多少也不一樣。所以幾列不能加在一起算，利率高低也不能說是縣市或年齡造成的，只能看大概落在哪個範圍。</p>
-      <p v-if="official" class="hub-answer">表裡的「比平均」和每個月還多少是本站算的，比的都是同一種條件的平均。有些人沒有填學歷，所以各學歷的平均跟全部的不一樣。不到 10 筆的來源不公布，選單裡寫「資料不足」；不到 30 筆的會寫出筆數，一兩筆就會把平均拉高或拉低。</p>
-      <p v-else class="hub-answer">各縣市的平均比全部的低一點，是因為有些案件沒有登記縣市，那些的利率比較高。表裡的「比平均」和每個月還多少是本站算的，比的都是同一種條件的平均。</p>
+      <p v-if="official" class="hub-answer">全部和各組的平均利率，是聯合徵信中心公布的數字。同一種條件的平均（例如「縣市平均」）是本站照筆數加權算的，「比平均」就是跟它比；每個月還多少也是本站算的。有些人沒有填學歷，所以各學歷的平均跟全部的不一樣。不到 10 筆的來源不公布，選單裡寫「資料不足」；不到 30 筆的會寫出筆數，一兩筆就會把平均拉高或拉低。</p>
+      <p v-else class="hub-answer">各縣市的平均比全部的低一點，是因為有些案件沒有登記縣市，那些的利率比較高。平均利率是本站把這三個月的統計照貸款金額加權算的，每個月還多少也是本站算的。表裡的「比平均」，是跟同一種條件的平均比。</p>
       <p class="hub-answer">銀行核定利率時，還會看你的信用紀錄、名下其他貸款、借幾成{{ official ? '' : '，還有收入、房子的屋齡和類型' }}，實際利率以銀行核給你的為準。不要把這一頁當成買房或借款的唯一依據。<template v-if="!official">屋齡、房屋類型和收入的平均，可以到<a :href="JCIC_URL" target="_blank" rel="noopener noreferrer" class="hub-inline-link">聯合徵信中心的購置住宅貸款統計資訊（另開新視窗）</a>查。</template></p>
       <p class="hub-answer">拿到兩家銀行的條件以後，可以用<NuxtLink to="/loan/compare" class="hub-inline-link">兩個方案比一比</NuxtLink>，把手續費也算進去再比。</p>
     </section>
