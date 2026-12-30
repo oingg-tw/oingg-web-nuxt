@@ -1,29 +1,28 @@
-// 評估房貸利率的分組與答句（app/utils/loan-rates.ts）。數字是編的，只看邏輯。Run: node scripts/check-loan-rates.mjs（pnpm selfcheck 會跑）
+// 評估房貸利率的列與答句（app/utils/loan-rates.ts）。數字是編的，只看邏輯。Run: node scripts/check-loan-rates.mjs（pnpm selfcheck 會跑）
 import assert from 'node:assert/strict'
-import { groupName, pickedGroup, RATE_FACTORS, rateCheckAnswer, rateRange, rateRows } from '../app/utils/loan-rates.ts'
+import { rateCheckAnswer, ratePeriod, rateRange, rateRows } from '../app/utils/loan-rates.ts'
 import { SAMPLE_RATES } from './loan-rates-sample.mjs'
 
-const factorOf = name => RATE_FACTORS.find(({ factor }) => factor === name)
-const picked = (name, answer) => pickedGroup(SAMPLE_RATES, factorOf(name), answer)
+const cells = answers => rateRows(SAMPLE_RATES, answers).map(row => [row.name, row.note, row.rate, row.gap])
 
-// 分段含下限、不含上限；最後一段沒有上限；沒填、或填了來源沒有的都是沒有
-assert.deepEqual([0, 2.9, 3, 35, 36, 80].map(age => picked('building_age', age).code), ['0', '0', '3', '3', '36', '36'])
-assert.deepEqual([undefined, ''].map(answer => picked('building_age', answer)), [undefined, undefined])
-assert.equal(picked('age', 15), undefined, '比最年輕的一組還小')
-assert.equal(picked('county', 'Q'), undefined)
-assert.deepEqual(SAMPLE_RATES.factors.find(({ factor }) => factor === 'building_age').groups.map(group => groupName(group, factorOf('building_age'))), ['不到 3 年', '3～36 年', '36 年以上'])
+assert.deepEqual([['2026-07', '2026-09'], ['2025-11', '2026-01'], ['2026-09', '2026-09']].map(([startYearMonth, endYearMonth]) => ratePeriod({ startYearMonth, endYearMonth })), ['2026 年 7～9 月', '2025 年 11 月～2026 年 1 月', '2026 年 9 月'])
 
-// 都沒填：每一種條件寫最低到最高，鄉鎮沒選縣市不列
-const empty = rateRows(SAMPLE_RATES, {})
-assert.deepEqual(empty.map(row => row.name), ['縣市', '房屋類型', '屋齡', '年齡', '年收入'])
-assert.deepEqual(empty[2], { name: '屋齡', group: null, rate: '2.30～2.60', gap: '－', loanToValue: '65～75' })
+// 都沒選：每一種條件寫最低到最高，沒選縣市就沒有鄉鎮
+assert.deepEqual(cells({}), [['縣市', '還沒選', '2.36～2.40', '－'], ['屋齡', '還沒選', '2.30～2.60', '－'], ['年齡', '還沒選', '2.35～2.50', '－'], ['年收入', '還沒選', '2.20～2.50', '－']])
 assert.equal(rateRange(SAMPLE_RATES, {}), null)
-assert.equal(rateCheckAnswer(SAMPLE_RATES, {}), '2026 Q3 新借的房貸，全部平均 2.40%。填幾個條件，看跟你同一組的人借到多少。')
+assert.equal(rateCheckAnswer(SAMPLE_RATES, {}), '2026 年 7～9 月新借的房貸，全部平均 2.44%。選幾個條件，看跟你同一組的人借到多少。')
 
-const answers = { county: 'F', township: '65000010', building_age: 40, age: 35 }
-const rows = rateRows(SAMPLE_RATES, answers)
-assert.deepEqual(rows.map(row => [row.group, row.rate, row.gap]), [['新北市', '2.40', '一樣'], ['板橋區', '－', '－'], [null, '2.35～2.55', '－'], ['36 年以上', '2.60', '+0.20'], ['30～40 歲', '2.31', '−0.09'], [null, '2.20～2.50', '－']])
-// 板橋區筆數太少、沒有平均：不算進「幾個條件」
-assert.equal(rateCheckAnswer(SAMPLE_RATES, answers), '你填的 3 個條件，平均利率在 2.31%～2.60% 之間；2026 Q3 新借的房貸，全部平均 2.40%。')
-assert.match(rateCheckAnswer(SAMPLE_RATES, { age: 35 }), /^你填的 1 個條件，平均利率是 2.31%；/)
+// 選了：跟同一種條件的平均比，不跟全部的比（新北 2.40 比全部的 2.44 低，但跟各縣市平均一樣）；人太少的寫原因
+const answers = { county: 'F', township: '65000010', building_age: '36', age: 'age_30_40' }
+assert.deepEqual(cells(answers), [
+  ['新北市', '各縣市平均 2.40', '2.40', '一樣'],
+  ['板橋區', '鄉鎮市區，借的人太少，沒有平均', '－', '－'],
+  ['36 年以上', '各屋齡平均 2.42', '2.60', '+0.18'],
+  ['30～40 歲', '各年齡平均 2.44', '2.35', '−0.09'],
+  ['年收入', '還沒選', '2.20～2.50', '－']
+])
+assert.equal(rateCheckAnswer(SAMPLE_RATES, answers), '你選的 3 個條件，平均利率在 2.35%～2.60% 之間；2026 年 7～9 月新借的房貸，全部平均 2.44%。')
+assert.match(rateCheckAnswer(SAMPLE_RATES, { age: 'age_30_40' }), /^你選的 1 個條件，平均利率是 2.35%；/)
+// 別的縣市的鄉鎮不算
+assert.equal(rateRange(SAMPLE_RATES, { county: 'A', township: '65000010' }).count, 1)
 console.log('check-loan-rates: ok')

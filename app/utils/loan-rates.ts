@@ -1,96 +1,91 @@
-import type { LoanInput } from './my-loans'
-
-// 評估房貸利率（安盈選貸 /loan/rate-check，2026-12-30，使用者：「要輸入各種屋況人況區域，用來評估貸款利率」）：聯合徵信中心新借房貸的平均利率，
-// 一次只分一種條件（屋齡的平均、縣市的平均…），來源沒有交叉的。所以只把每一種條件各自的平均並排、寫出最低到最高，不把它們加起來算成一個數字。
-// 有哪些條件看端點給什麼。scripts/check-loan-rates.mjs 檢查
-export interface RateGroup {
-  code: string
-  name?: string | null
-  // 用數字分的條件（屋齡、年齡、年收入）：含下限、不含上限；null 是沒有上限或下限
-  from?: number | null
-  to?: number | null
-  countyCode?: string | null
-  sampleCount: number | null
+// 評估房貸利率（安盈選貸 /loan/rate-check，2026-12-30，使用者：「要輸入各種屋況人況區域，用來評估貸款利率」）：業務中台 GET /loans/new-mortgage-rates，
+// 最近三個月新借房貸的平均利率，一次只分一種條件（各縣市、各年齡），沒有交叉的。所以只把每一種條件各自的平均並排、寫出最低到最高，
+// 不加起來算成一個數字。有哪些條件看端點給什麼。scripts/check-loan-rates.mjs 檢查
+interface RateAverage {
+  borrowerCount: number | null
   averageRatePct: number | null
-  averageLoanToValuePct: number | null
 }
+export interface RateGroup extends RateAverage {
+  code: string
+  name: string
+  // 鄉鎮所屬的縣市，其他條件沒有
+  countyCode?: string | null
+}
+// 每一種條件自己的平均：縣市那份少了沒有縣市資料的案件（約一成，利率偏高），跟 overall 比會讓多數縣市看起來都便宜，所以各組跟同一種條件的平均比
+export interface RateFactorGroups extends RateAverage { factor: string; groups: RateGroup[] }
 export interface MortgageRates {
-  period: string
-  overall: { sampleCount: number | null; averageRatePct: number | null; averageLoanToValuePct: number | null }
-  factors: { factor: string; groups: RateGroup[] }[]
+  startYearMonth: string
+  endYearMonth: string
+  overall: RateAverage
+  factors: RateFactorGroups[]
 }
 
-// 頁面上的順序與寫法；端點給了、這裡沒列的條件不畫。number 是填數字、對到哪一段，其他是選單
+// 頁面上的順序與名稱；端點給了、這裡沒列的條件不畫
 export const RATE_FACTORS = [
   { factor: 'county', name: '縣市' },
   { factor: 'township', name: '鄉鎮市區' },
   { factor: 'building_type', name: '房屋類型' },
-  { factor: 'building_age', name: '屋齡', number: true, unit: '年', example: 15 },
-  { factor: 'age', name: '年齡', number: true, unit: '歲', example: 38 },
-  { factor: 'annual_income', name: '年收入', number: true, unit: '萬元', example: 120 },
+  { factor: 'building_age', name: '屋齡' },
+  { factor: 'age', name: '年齡' },
+  { factor: 'annual_income', name: '年收入' },
   { factor: 'education', name: '學歷' }
 ] as const
-export type RateFactor = (typeof RATE_FACTORS)[number]
-export type RateAnswers = Partial<Record<RateFactor['factor'], LoanInput | string>>
+export type RateFactor = (typeof RATE_FACTORS)[number]['factor']
+// 每一種條件選了哪一組的代碼；沒選是空的
+export type RateAnswers = Partial<Record<RateFactor, string>>
 
-export const groupsOf = (data: MortgageRates, factor: string): RateGroup[] => data.factors.find(item => item.factor === factor)?.groups ?? []
+// 鄉鎮只列選到的那個縣市的
+export const rateGroups = (data: MortgageRates, factor: RateFactor, answers: RateAnswers): RateGroup[] =>
+  (data.factors.find(item => item.factor === factor)?.groups ?? []).filter(group => factor !== 'township' || group.countyCode === answers.county)
 
-export function groupName(group: RateGroup, factor: RateFactor): string {
-  if (!('number' in factor)) return group.name ?? group.code
-  const { from, to } = group
-  if (to == null) return `${from} ${factor.unit}以上`
-  return from == null || from === 0 ? `不到 ${to} ${factor.unit}` : `${from}～${to} ${factor.unit}`
+const pickedGroup = (data: MortgageRates, factor: RateFactor, answers: RateAnswers) => rateGroups(data, factor, answers).find(group => group.code === answers[factor])
+
+// 2026-07、2026-09 → 2026 年 7～9 月
+export function ratePeriod({ startYearMonth, endYearMonth }: MortgageRates): string {
+  const [startYear, startMonth] = startYearMonth.split('-').map(Number)
+  const [endYear, endMonth] = endYearMonth.split('-').map(Number)
+  if (startYearMonth === endYearMonth) return `${endYear} 年 ${endMonth} 月`
+  return startYear === endYear ? `${endYear} 年 ${startMonth}～${endMonth} 月` : `${startYear} 年 ${startMonth} 月～${endYear} 年 ${endMonth} 月`
 }
 
-// 讀者填的落在哪一組；沒填、或來源沒有那一段是 undefined
-export function pickedGroup(data: MortgageRates, { factor, ...rest }: RateFactor, answer: LoanInput | string | undefined): RateGroup | undefined {
-  if (answer === undefined || answer === '') return undefined
-  return groupsOf(data, factor).find(group => ('number' in rest
-    ? typeof answer === 'number' && answer >= (group.from ?? 0) && (group.to == null || answer < group.to)
-    : group.code === answer))
-}
+export interface RateRow { factor: RateFactor; name: string; note: string; rate: string; gap: string }
 
-export interface RateRow { name: string; group: string | null; rate: string; gap: string; loanToValue: string }
-
-const spread = (values: (number | null)[], digits: number): string => {
-  const known = values.filter(value => value !== null)
-  if (!known.length) return '－'
-  const [low, high] = [Math.min(...known).toFixed(digits), Math.max(...known).toFixed(digits)]
-  return low === high ? low : `${low}～${high}`
-}
-
-// 一種條件一列：填了寫自己那一組，還沒填寫各組最低到最高。鄉鎮有 368 個，選了縣市才列那個縣市的
+// 一種條件一列：選了寫自己那一組、跟這種條件的平均差多少，還沒選寫各組最低到最高
 export function rateRows(data: MortgageRates, answers: RateAnswers): RateRow[] {
-  const base = data.overall.averageRatePct
-  return RATE_FACTORS.flatMap((factor): RateRow[] => {
-    const groups = groupsOf(data, factor.factor).filter(group => factor.factor !== 'township' || group.countyCode === answers.county)
+  return RATE_FACTORS.flatMap(({ factor, name }): RateRow[] => {
+    const groups = rateGroups(data, factor, answers)
     if (!groups.length) return []
-    const picked = pickedGroup(data, factor, answers[factor.factor])
-    if (!picked) return [{ name: factor.name, group: null, rate: spread(groups.map(group => group.averageRatePct), 2), gap: '－', loanToValue: spread(groups.map(group => group.averageLoanToValuePct), 0) }]
+    const picked = pickedGroup(data, factor, answers)
+    if (!picked) {
+      const rates = groups.map(group => group.averageRatePct).filter(rate => rate !== null)
+      return [{ factor, name, note: '還沒選', rate: rates.length ? `${Math.min(...rates).toFixed(2)}～${Math.max(...rates).toFixed(2)}` : '－', gap: '－' }]
+    }
     const rate = picked.averageRatePct
-    const gap = rate === null || base === null ? null : Math.round((rate - base) * 100) / 100
+    if (rate === null) return [{ factor, name: picked.name, note: `${name}，借的人太少，沒有平均`, rate: '－', gap: '－' }]
+    const average = data.factors.find(item => item.factor === factor)!.averageRatePct
+    const gap = average === null ? null : Math.round((rate - average) * 100) / 100
     return [{
-      name: factor.name,
-      group: groupName(picked, factor),
-      rate: rate === null ? '－' : rate.toFixed(2),
-      gap: gap === null ? '－' : gap ? `${gap > 0 ? '+' : '−'}${Math.abs(gap).toFixed(2)}` : '一樣',
-      loanToValue: picked.averageLoanToValuePct?.toFixed(0) ?? '－'
+      factor,
+      name: picked.name,
+      note: average === null ? name : `各${name}平均 ${average.toFixed(2)}`,
+      rate: rate.toFixed(2),
+      gap: gap === null ? '－' : gap ? `${gap > 0 ? '+' : '−'}${Math.abs(gap).toFixed(2)}` : '一樣'
     }]
   })
 }
 
-// 填了的條件裡，平均利率最低與最高的；都沒填、或那幾組都沒有數字是 null
+// 選了的條件裡，平均利率最低與最高的；都沒選、或那幾組都沒有數字是 null
 export function rateRange(data: MortgageRates, answers: RateAnswers): { low: number; high: number; count: number } | null {
-  const rates = RATE_FACTORS.map(factor => pickedGroup(data, factor, answers[factor.factor])?.averageRatePct ?? null).filter(rate => rate !== null)
+  const rates = RATE_FACTORS.map(({ factor }) => pickedGroup(data, factor, answers)?.averageRatePct ?? null).filter(rate => rate !== null)
   return rates.length ? { low: Math.min(...rates), high: Math.max(...rates), count: rates.length } : null
 }
 
 export function rateCheckAnswer(data: MortgageRates, answers: RateAnswers): string {
   const { averageRatePct } = data.overall
   if (averageRatePct === null) return ''
-  const overall = `${data.period} 新借的房貸，全部平均 ${averageRatePct.toFixed(2)}%`
+  const overall = `${ratePeriod(data)}新借的房貸，全部平均 ${averageRatePct.toFixed(2)}%`
   const range = rateRange(data, answers)
-  if (!range) return `${overall}。填幾個條件，看跟你同一組的人借到多少。`
+  if (!range) return `${overall}。選幾個條件，看跟你同一組的人借到多少。`
   const { low, high, count } = range
-  return `你填的 ${count} 個條件，平均利率${low === high ? `是 ${low.toFixed(2)}%` : `在 ${low.toFixed(2)}%～${high.toFixed(2)}% 之間`}；${overall}。`
+  return `你選的 ${count} 個條件，平均利率${low === high ? `是 ${low.toFixed(2)}%` : `在 ${low.toFixed(2)}%～${high.toFixed(2)}% 之間`}；${overall}。`
 }
