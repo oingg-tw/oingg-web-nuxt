@@ -89,6 +89,7 @@ const ROUTES = [
   // 安盈總經的頁面不連到任何公司或類股，兩個連結下限是刻意的 0
   { path: '/macro', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
   { path: '/loan', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0 },
+  { path: '/loan/rate-check', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
   { path: '/loan/payoff-order', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 2 },
   { path: '/loan/compare', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
   { path: '/loan/prepayment-penalty', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },

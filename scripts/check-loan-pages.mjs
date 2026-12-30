@@ -1,8 +1,10 @@
 // 安盈選貸的流程：改一筆、加一筆、拿掉再復原，重新整理還在；另外兩頁讀到同一份；來過的人重新整理版面不跳；填的數字不會送出去；
 // 上游沒有資料（404）時寫一句，信用卡那一支沒有時前兩張表照樣有出處。
+// 評估房貸利率：填條件、換縣市清掉鄉鎮、每個月還多少，填的不送出去（假回應，數字是編的）。
 // Run: node scripts/check-loan-pages.mjs（網站要先開著；BASE=<網址> 換一個，手機寬與桌機寬各跑一次）
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
+import { SAMPLE_RATES } from './loan-rates-sample.mjs'
 
 const BASE = process.env.BASE ?? 'http://localhost:3000'
 const browser = await chromium.launch()
@@ -97,6 +99,25 @@ for (const width of [390, 1280]) {
   await page.goto(`${BASE}/loan/compare`, { waitUntil: 'networkidle' })
   await goTo('/loan/prepayment-penalty', '違約金')
   await page.getByText('目前沒有各家銀行的違約金資料。').waitFor()
+
+  const sent = []
+  page.on('request', request => sent.push(`${request.url()} ${request.postData() ?? ''} ${request.headers().cookie ?? ''}`))
+  await page.route('**/api/cached/loans/new-mortgage-rates', route => route.fulfill({ json: SAMPLE_RATES }))
+  await goTo('/loan/rate-check', '你的房貸利率大概多少')
+  const answer = page.locator('[aria-live="polite"]').filter({ hasText: '全部平均' })
+  const township = page.getByLabel(/^鄉鎮市區/)
+  assert.ok(await township.isDisabled(), '先選縣市才能選鄉鎮')
+  await page.getByLabel(/^縣市/).selectOption('A')
+  await township.selectOption('63000010')
+  await page.getByLabel('屋齡（年）').fill('40')
+  await page.getByLabel('年收入（萬元）').fill('777')
+  assert.match(await answer.innerText(), /你填的 4 個條件，平均利率在 2.20%～2.60% 之間/)
+  await page.getByLabel('借多少（萬元）').fill('800')
+  await page.getByLabel('分幾年還').fill('30')
+  assert.match(await answer.innerText(), /每個月還 30,376～32,027 元/)
+  await page.getByLabel(/^縣市/).selectOption('F')
+  assert.equal(await township.inputValue(), '', '換了縣市，原本的鄉鎮要清掉')
+  assert.deepEqual(sent.filter(text => /777/.test(text)), [], '填的條件不會送出去')
   await goTo('/loan', '你的貸款')
   await page.getByRole('heading', { name: '同年齡的人，利率多少？' }).waitFor()
   assert.equal(await page.getByRole('heading', { name: '信用卡利率在哪一級？' }).count(), 0)
