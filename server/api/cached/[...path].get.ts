@@ -81,8 +81,8 @@ const ALLOW_LIST: { pattern: RegExp; ttl: 'minute' | 'quote' | 'hourly' | 'daily
   // 貸款借款人統計與信用卡利率分布（2026-12-28，/loan）：聯合徵信中心每季更新，沒有參數，一天
   { pattern: /^loans\/(borrower-statistics|credit-card-rates)$/, ttl: 'daily' },
   // 新借房貸的平均利率（2026-12-30，/loan/rate-check），都沒有參數。前一支是聯徵中心官網的（鄉鎮、屋齡、收入等七種條件），不是開放資料：只給那一頁，
-  // 不給收費功能讀；一季才更新，仍用 15 分鐘那一級，是因為來源要求下架時當天要能關，上游改回 404 以後最多 75 分鐘就不見。後一支是開放資料，前一支下架時退回它
-  { pattern: /^loans\/home-purchase-loan-rates$/, ttl: 'quote' },
+  // 不給收費功能讀；一季才更新，仍用一分鐘那一級，是因為來源要求下架時要能馬上關，上游改回 404 以後最多 5 分鐘就不見。後一支是開放資料，前一支下架時退回它
+  { pattern: /^loans\/home-purchase-loan-rates$/, ttl: 'minute' },
   { pattern: /^loans\/new-mortgage-rates$/, ttl: 'daily' },
   // 開休市日（2026-11-28，記一筆交易的預設日期）：證交所一年公告一份、整份幾十列，一天。不收 from、to：每一組查詢字串各是一個快取鍵
   { pattern: /^market\/calendar$/, ttl: 'daily' },
