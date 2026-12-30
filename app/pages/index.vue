@@ -7,7 +7,7 @@
 //   你想做什麼？：一題一列、細線分開，不用卡片包；連結與說明取自 SITE_MAP
 //   常見問題（FAQPage 結構化資料）
 // 刻意沒有的：精選股與排行清單（跟本站不給精選的規則衝突）；真的公司當範例（標題寫「值得長期持有的好公司」，旁邊放真公司會像在推薦）；
-// 漸層、噪點、玻璃材質（使用者：「背景不要 再有 樣式 改成純色就好」）；定價、AggregateRating、編出來的數字（YMYL 誤導）
+// 噪點、玻璃材質（使用者：「背景不要 再有 樣式 改成純色就好」；例外是深色模式第一屏的獲利長條，見 GROWTH）；定價、AggregateRating、編出來的數字（YMYL 誤導）
 import type { HomePageData } from '#shared/types/hub'
 import type { SiteMapGroup } from '~/utils/app-features'
 
@@ -37,6 +37,10 @@ const coverageItems = computed(() => {
     { label: '財報指標', value: coverage.metrics, unit: '項' }
   ]
 })
+
+// 深色模式第一屏的背景：一家公司十年的獲利，一季一根，最後一季是主色（2026-12-30，使用者：「應該是設計個股市成長當背景」，兩版選甲；
+// 設計待選 #home-dark）。示意，不是任何一家公司的數字，所以不寫年份、金額，讀屏器也不念。數字是高度的百分比，手機只畫後 20 季
+const GROWTH = [15, 16, 15, 15, 16, 16, 16, 16, 16, 16, 17, 17, 18, 19, 19, 18, 19, 20, 21, 22, 22, 24, 27, 28, 32, 36, 38, 42, 49, 48, 52, 56, 54, 55, 64, 67, 70, 75, 84, 100]
 
 // 連結與說明都取自網站導覽（/sitemap 和頁尾用的同一份），不另外寫一份。產業索引先隱藏（2026-12-06），網站導覽恢復它時這裡就跟著有
 const linksOf = (key: SiteMapGroup['key']) => SITE_MAP.find(group => group.key === key)?.links ?? []
@@ -159,6 +163,7 @@ useHead({
       <!-- 資料來源寫在頁面上、不只在頁尾（2026-09-23）：對提防金融詐騙的讀者，「你的數字哪裡來」就是信任問題本身。
            免責聲明維持全頁唯一一條——逐句加警語會反效果 -->
       <p class="landing-band__source">資料來自臺灣證券交易所、證券櫃檯買賣中心與公開資訊觀測站。本站篩選結果與財報說明僅供投資輔助參考，不構成買賣建議或獲利保證。</p>
+      <div class="landing-growth" aria-hidden="true"><i v-for="(height, index) in GROWTH" :key="index" :style="{ height: `${height}%` }" /></div>
     </section>
 
     <LandingUpcomingDividends v-if="home?.upcoming" :ex="home.upcoming.ex" :pay="home.upcoming.pay" :today="home.today" />
@@ -307,6 +312,79 @@ useHead({
 
     @media (min-width: 768px) {
       font-size: 2.75rem;
+    }
+  }
+}
+
+/* 只有深色模式畫：長條貼著第一屏的底，從文字下面往右上長高，往下淡進頁面。手機與平板排在資料來源那一行下面；964px 起（標題 640px，右邊還有
+   三分之一寬）長到標題的高度，四個數字改排在搜尋下面，把右邊讓出來。橫向超出的由 AppShell 的 overflow-x: clip 收掉 */
+.landing-growth {
+  display: none;
+}
+
+html.dark .landing-band {
+  position: relative;
+  isolation: isolate;
+  padding-bottom: 196px;
+
+  @container (min-width: 964px) {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 160px;
+  }
+}
+
+html.dark .landing-band__numbers {
+  @container (min-width: 964px) {
+    grid-area: auto;
+    grid-template-columns: repeat(4, max-content);
+    column-gap: 56px;
+    margin-top: 32px;
+  }
+}
+
+/* 不碰到旁邊長高的長條，字放大到 120% 也一樣 */
+html.dark .landing-band__source {
+  @container (min-width: 964px) {
+    max-width: 56cqi;
+  }
+}
+
+html.dark .landing-growth {
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  height: 176px;
+  padding-inline: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: max(5px, 0.7vw);
+
+  @container (min-width: 964px) {
+    height: 600px;
+  }
+
+  /* 對比佈景主題只要字和框，不要裝飾 */
+  @media (forced-colors: active) {
+    display: none;
+  }
+
+  i {
+    flex: 1;
+    border-radius: 4px 4px 0 0;
+    background: linear-gradient(var(--el-color-primary), transparent);
+    opacity: 0.38;
+
+    @media not all and (min-width: 768px) {
+      &:nth-child(-n + 20) {
+        display: none;
+      }
+    }
+
+    &:last-child {
+      opacity: 1;
     }
   }
 }

@@ -396,6 +396,42 @@ html:not(.dark)[data-theme-color='TEAL'] {
   --el-color-primary-light-9: #e9f2f2;
 }
 
+/* 深色首頁的暖黑（2026-12-30，使用者選甲；設計 https://claude.ai/artifact/6x3BSzvKavHYZCdGScT3gL #home-dark）：頁首純黑、第一屏偏棕、卡片灰、「今天」那幾列橄欖綠，
+   四種底色不相干，統一成同一系的暖黑，由暗到亮是頁面 → 外殼 → 卡片 → 浮層，第一屏跟頁面同色。只有首頁（有 .landing-growth 的那一頁）；要整站都換，
+   把 :has(.landing-growth) 拿掉，表頭、分組列、長條底三個變數也要補暖色。對頁面／卡片／浮層：小字 6.58:1 以上、placeholder 5.27、控制項的框 3.60、七個主色 6.91、漲色 4.98。
+   主色的淡階跟卡片色混，每個主色共用一份公式；不支援 color-mix 的瀏覽器照用上面各主色的淡階 */
+html.dark:has(.landing-growth) {
+  --el-bg-color-page: #14110c;
+  --el-bg-color: #1b1711;
+  --el-bg-color-overlay: #2b251c;
+  --app-band-bg: var(--el-bg-color-page);
+  --app-card-bg: #211c15;
+  --app-divider: #352e23;
+  --app-surface-border: #3f3729;
+  --el-border-color: #857a68;
+  --el-border-color-lighter: #857a68;
+  --el-border-color-hover: #9e9280;
+  --el-text-color-primary: #f1ece2;
+  --el-text-color-regular: #d6cfc2;
+  --el-text-color-secondary: #b5ac9c;
+  --el-text-color-placeholder: #a3998a;
+  --el-fill-color-lighter: #1a1610;
+  --el-fill-color-light: #26201a;
+  --el-fill-color: #2b251c;
+  --app-tonal: rgba(255, 238, 205, 0.08);
+  --app-tonal-hover: rgba(255, 238, 205, 0.12);
+  --app-tonal-active: rgba(255, 238, 205, 0.16);
+  --app-tonal-disabled: rgba(255, 238, 205, 0.04);
+
+  @supports (color: color-mix(in srgb, red, blue)) {
+    --el-color-primary-light-3: color-mix(in srgb, var(--el-color-primary) 70%, var(--app-card-bg));
+    --el-color-primary-light-5: color-mix(in srgb, var(--el-color-primary) 50%, var(--app-card-bg));
+    --el-color-primary-light-7: color-mix(in srgb, var(--el-color-primary) 30%, var(--app-card-bg));
+    --el-color-primary-light-8: color-mix(in srgb, var(--el-color-primary) 20%, var(--app-card-bg));
+    --el-color-primary-light-9: color-mix(in srgb, var(--el-color-primary) 7%, var(--app-card-bg));
+  }
+}
+
 /* 第三個軸：哪個顏色代表漲。台灣紅漲綠跌（預設），歐美相反。漲跌 UI 只能讀 --price-up/down-color，不能直接讀 danger/success，
    換慣例時只有這一個屬性要變；用別名不複製 hex，所以不用分明暗。 */
 html {
@@ -453,4 +489,5 @@ body {
 }
 
 /* 背景一律純色（2026-10-21，使用者：「背景不要 再有 樣式 改成純色就好」）：原本這裡是 app-shell 的環境光暈（左上、右下兩團主色的
-   radial-gradient），首頁另有五團，兩個頁首是半透明毛玻璃。三處都拿掉了，頁面底色就是 body 的 --el-bg-color-page。別再加回來 */
+   radial-gradient），首頁另有五團，兩個頁首是半透明毛玻璃。三處都拿掉了，頁面底色就是 body 的 --el-bg-color-page。別再加回來。
+   唯一的例外是深色首頁第一屏的獲利長條（pages/index.vue 的 .landing-growth，2026-12-30 使用者選的） */
