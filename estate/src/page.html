@@ -12,9 +12,9 @@
 <meta property="og:title" content="{{title}}">
 <meta property="og:description" content="{{desc}}">
 <meta property="og:url" content="{{host}}{{path}}">
-<meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1e1e1e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="{{shell}}" data-other="{{night}}">
 <link rel="icon" href="/favicon.ico" sizes="any">
+<script src="/look.js"></script>
 <link rel="stylesheet" href="/site.css">
 <!--login-->
 <link rel="stylesheet" href="/member.css">
@@ -33,6 +33,7 @@
 <!--login-->
     <button type="button" class="mine"><svg class="star" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.6 9.7l5.8-.8z"/></svg><span class="w">收藏</span></button>
 <!--/login-->
+    {{look}}
   </header>
   <main class="body">
     <section class="ask gut">

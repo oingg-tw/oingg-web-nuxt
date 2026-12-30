@@ -1,14 +1,13 @@
-/* 安盈選家、安盈收租。顏色跟安盈選股同一組（app/assets/css/theme.css），深淺色跟著裝置 */
+/* 安盈選家、安盈收租。底色、線、按鈕、主色、首頁那條深色不寫在這裡：build.mjs 從安盈選股的 app/assets/css/theme.css 讀出來，放在這個檔的最前面。這裡是字色和地圖自己的顏色。
+   深淺色看 <html> 有沒有 dark（look.js）：照裝置的設定，右上角按過就照按的 */
 :root {
-  --page: #f4f1ea; --shell: #faf9f6; --card: #fff; --line: #e6dfd2; --frame: #d9d1c2; --ctl: #857c6f;
-  --fg: #303133; --fg2: #55575c; --fg3: #66686d; --accent: #8a6823; --on-accent: #fff; --tonal: rgba(120, 90, 30, .12);
+  --fg: #303133; --fg2: #55575c; --fg3: #66686d; --on-accent: #fff;
   --sea: #e9e6df; --land: #fbfaf6; --faint: #f3f2ec; --land-line: #cfc6b5; --county: #9d927f; --none: #b9ae9a; --rest: #d8d0c1; --s0: #eadab3; --s1: #d2b87c; --s2: #b08d4c;
   font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; font-size: 16px; color-scheme: light;
 }
-@media (prefers-color-scheme: dark) { :root {
-  --page: #121212; --shell: #1e1e1e; --card: #2a2a2a; --line: #3a3a3a; --frame: #414243; --ctl: #75767a;
-  --fg: #e5eaf3; --fg2: #cfd3dc; --fg3: #a3a6ad; --accent: #d6b351; --on-accent: #1a1a1a; --tonal: rgba(255, 255, 255, .08);
-  --sea: #161616; --land: #333; --faint: #272727; --land-line: #4b4b4b; --county: #7c7c7c; --none: #666; --rest: #55565a; --s0: #554b32; --s1: #7d6b3b; --s2: #ab8f46; color-scheme: dark } }
+:root.dark {
+  --fg: #e5eaf3; --fg2: #cfd3dc; --fg3: #a3a6ad; --on-accent: #1a1a1a;
+  --sea: #161616; --land: #333; --faint: #272727; --land-line: #4b4b4b; --county: #7c7c7c; --none: #666; --rest: #55565a; --s0: #554b32; --s1: #7d6b3b; --s2: #ab8f46; color-scheme: dark }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 :root { padding-top: env(safe-area-inset-top, 0px); -webkit-tap-highlight-color: transparent } /* 不要手機瀏覽器點下去的藍色閃塊 */
@@ -31,8 +30,15 @@ a { color: var(--accent) }
 .bar nav a[aria-current] { color: var(--fg); font-weight: 700; box-shadow: inset 0 -2px var(--accent); border-radius: 0 }
 .bar nav span { display: none }
 .bar a { white-space: nowrap }
-@media not all and (min-width: 360px) { .bar { gap: 6px } .bar nav a { padding: 0 6px } }
+@media not all and (min-width: 390px) { .bar { gap: 8px } .bar nav a { padding: 0 6px } } /* 安盈收租有三個連結，加上深淺色的按鈕要 349px */
+@media not all and (min-width: 360px) { .bar { gap: 6px } .bar nav { gap: 0 } .bar nav a { padding: 0 4px } }
 .bar > span { display: none; color: var(--fg3); font-size: .875rem }
+/* 換深淺色：畫的是按了會變成的那一種 */
+.look { flex: none; width: 44px; height: 44px; margin: 0 -11px 0 -8px; padding: 11px; border: 0; border-radius: 8px; background: none; color: var(--fg2) }
+.look svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+.dark .look .moon, :root:not(.dark) .look .sun { display: none }
+@media (min-width: 900px) and (min-height: 480px) { .bar nav + .look { margin-left: auto } }
+@media (scripting: none) { .look { display: none } }
 /* 手機：地圖鋪滿，底下那張蓋在上面；標題給讀屏器和搜尋引擎，畫面上只留地圖和按得到的東西。拉開清單（pulled）的時候，那張往上長，地圖還露著；再拉一次（tall）滿版 */
 .body { position: relative; flex: 1; min-height: 0; overflow: hidden; overflow: clip; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) }
 .body.pulled { grid-template-rows: minmax(0, 1fr) auto 46% }
@@ -119,6 +125,7 @@ a { color: var(--accent) }
 .tiles .on:focus-visible { outline-color: var(--on-accent) }
 .tile .glyph { margin: 0 5px 0 -4px }
 .tile > span > i:not(.glyph) { margin: 0 6px 0 -2px }
+.tile.none:not(.on) { color: var(--fg3) }
 .tile[aria-pressed=true] { border-color: var(--accent); background: var(--card); color: var(--accent); font-weight: 600 }
 /* 回到全部的條件：條件往左滑，它留在原地 */
 .tile.out { position: sticky; left: -16px; z-index: 1; justify-content: center; width: 60px; margin-left: -16px; padding: 0 0 0 16px; border: 0; border-radius: 0; background: var(--card) }
@@ -132,6 +139,10 @@ a { color: var(--accent) }
 @media not all and (min-width: 375px) { .say .hint { display: none } }
 .say b { font-size: 1.25rem; line-height: 1.4 }
 .say .sold { position: relative; margin-left: auto; padding: 0; border: 0; background: none; color: var(--fg2); font-size: .875rem }
+.say .brief { position: relative; min-height: 0; margin: 0 4px 0 auto; padding: 0; font-size: .875rem }
+.say .brief::after { content: ""; position: absolute; inset: -8px -6px -10px }
+.say .brief + .sold { margin-left: 0 }
+@media not all and (min-width: 375px) { .say:has(.brief) > span { display: none } }
 .say button.sold::after { content: ""; position: absolute; inset: -8px -16px -10px } /* 手指按得到的大小 */
 /* 分布圖：跟拉桿的頭尾對齊，坐在拉桿的線上 */
 .hist { display: flex; align-items: flex-end; gap: 2px; height: 38px; margin: 0 14px; pointer-events: none }
@@ -139,7 +150,7 @@ a { color: var(--accent) }
 .hist .past { background: var(--rest) }
 .hist + [type=range] { margin-top: -19px }
 .ends { display: flex; justify-content: space-between; margin-top: -10px; color: var(--fg3); font-size: .8125rem; line-height: 1.4; font-variant-numeric: tabular-nums; pointer-events: none }
-.edit.line, .whose { display: flex; align-items: center; gap: 8px }
+.edit.line { display: flex; align-items: center; gap: 8px }
 .edit .seg { flex: 1 }
 .edit .seg:not(:only-child) { display: grid; grid: auto / auto-flow 1fr; min-width: max-content } /* 選項一樣寬、字不折，放不下時由旁邊的連結在頓號折 */
 .edit .seg:has(label:nth-child(5)) { display: grid; grid: auto / auto-flow auto; min-width: max-content } /* 五格的照字數分寬度，窄手機的連結折成兩行 */
@@ -171,6 +182,7 @@ a { color: var(--accent) }
 .lay + .lay { border-top: 1px solid var(--line) }
 .lay > :is(label, div):first-child { display: flex; align-items: center; gap: 8px; min-height: 44px }
 .lay > :first-child > span { flex: 1; display: flex; align-items: center }
+.lay > :first-child > small { color: var(--fg3); font-size: .8125rem }
 .lay > :first-child > b { color: var(--accent); font-weight: 600; white-space: nowrap }
 .lay > :first-child > .none { color: var(--fg3); font-weight: 400 }
 .lay label:first-child { cursor: pointer }
@@ -434,19 +446,19 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 /* 收租站的規定、外國客景點：一般的文字頁 */
 /* 安盈收租的首頁。深色那一條跟安盈選股、安盈總經的首頁同一組顏色（theme.css 的 --app-band-*），深淺色都一樣。這裡的名字不能跟地圖用到的一樣（check.mjs 會查） */
 .start { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); min-height: calc(100vh - 48px); background: var(--page) }
-.band { --accent: #d6b351; --k0: #66573a; --k1: #8d7743; --k2: #b2964b; --k3: #e2bd57; padding: 28px var(--side) 24px; background: #262019; color: #c9c1b2; text-align: center }
-.band h1 { margin: 0; color: #f8f4ec; font-size: 1.8125rem; line-height: 1.35; letter-spacing: .01em }
+.band { --accent: var(--band-accent); --k0: #66573a; --k1: #8d7743; --k2: #b2964b; --k3: #e2bd57; padding: 28px var(--side) 24px; background: var(--band-bg); color: var(--band-text); text-align: center }
+.band h1 { margin: 0; color: var(--band-title); font-size: 1.8125rem; line-height: 1.35; letter-spacing: .01em }
 .band .lead { margin: 8px 0 0 }
 .gates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 20px }
 .gates a { padding: 14px 8px 12px; border-radius: 12px; background: #322a20; color: inherit; text-decoration: none }
 .gates a > * { display: block }
 .gates a > svg { width: 100%; height: 232px }
 /* 底圖兩張共用一份（<use>），外面那層選不到裡面，只能用單一個 class */
-.gates path, .nil { stroke: #262019; stroke-width: .5; vector-effect: non-scaling-stroke }
+.gates path, .nil { stroke: var(--band-bg); stroke-width: .5; vector-effect: non-scaling-stroke }
 .nil { fill: #41382c }
 .edge { fill: none; stroke: #17130e; stroke-width: 1; vector-effect: non-scaling-stroke }
 .k0 { fill: var(--k0); background: var(--k0) } .k1 { fill: var(--k1); background: var(--k1) } .k2 { fill: var(--k2); background: var(--k2) } .k3 { fill: var(--k3); background: var(--k3) }
-.gates b { margin-top: 10px; color: #f8f4ec; font-size: 1.25rem }
+.gates b { margin-top: 10px; color: var(--band-title); font-size: 1.25rem }
 .gates b::after { content: ' ›'; content: ' ›' / ''; font-weight: 400 }
 .gates small { font-size: .875rem }
 .gates .cuts { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: .8125rem; font-variant-numeric: tabular-nums }
@@ -522,7 +534,7 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 .fold summary { padding: 11px 0; color: var(--accent); cursor: pointer }
 .fold p { margin: 0 0 8px; color: var(--fg2); font-size: .875rem; line-height: 1.6; overflow-wrap: anywhere }
 .key .line { height: 3px; border-radius: 0; vertical-align: 4px }
-@media (prefers-color-scheme: dark) { :is(.key, .tile, .lay) i:where(:not(.glyph)) { --c: var(--b) } }
+:where(.dark) :is(.key, .tile, .lay) i:where(:not(.glyph)) { --c: var(--b) }
 .glyph { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-right: 4px; border-radius: 4px; color: #fff; font-size: .6875rem; font-style: normal; font-weight: 700; line-height: 1; vertical-align: 1px }
 .glyph.price { background: linear-gradient(135deg, #d9c0d8, #9a6b9e); vertical-align: -3px }
 .cap { margin: 20px 0 0; font-size: .9375rem }
@@ -563,7 +575,7 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 .dots-chart .hit { fill: var(--accent); stroke: var(--card); stroke-width: .8 }
 .legend .scale i { margin: 0 3px; background: var(--shade, var(--a)) }
 .legend:not(.in) .scale i { opacity: calc(1 - var(--veil, 0) * .9) } /* 地圖上的色塊淡掉多少，圖例跟著淡多少 */
-@media (prefers-color-scheme: dark) { .legend .scale i { background: var(--shade, var(--b)) } }
+:where(.dark) .legend .scale i { background: var(--shade, var(--b)) }
 @media not all and (min-width: 900px) { .legend.scaled li:not(.scale, .lack):not(:last-child) { display: none } }
 /* 外國客去過的景點 */
 .from { flex: 1; min-width: 0; max-width: 100%; min-height: 44px; --end: 13px; padding: 0 32px 0 12px; border: 1px solid var(--ctl); border-radius: 8px; font-size: 1rem }

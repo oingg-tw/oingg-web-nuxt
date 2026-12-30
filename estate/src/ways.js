@@ -11,8 +11,10 @@ export const FAR = new Set(['tomb', 'shrine', 'gas', 'sub', 'tower', 'waste', 'd
 export const FLOOD_SIM = true
 export const TYPES = { e: '電梯大樓', p: '公寓', h: '透天' }, ROOMS = { r: '雅房', g: '套房' }, KINDS = ['整層', '獨立套房', '分租套房', '分租雅房'], LANDS = ['非都市土地', '國家公園', '休閒農業區', '國家風景區', '其他']
 // block 是每一頁共用的：哪幾種房子（TYPES 的代號連著寫，空的是不限）、只留可能獨棟的、有沒有管理組織（y、n，空的是不限）、排除同一層 3 戶以上的、租什麼（KINDS 的第幾個；這兩個只有二房東的租金地圖有）、幾房、看幾年的成交、要不要只留有機會登記民宿的；sub 是二房東租幾房來、分租成什麼。from：從哪一頁走進一區
-export const state = { way: 'home', from: 'home', block: { inner: false, type: '', lone: false, org: '', crowd: false, kind: 0, beds: '', span: 3, reg: false, group: '', land: 0, seen: false, quiet: false }, sub: { n: 3, as: 'g' }, tab: 'area', sel: '', typed: {},
+export const state = { way: 'home', from: 'home', block: { inner: false, type: '', lone: false, org: '', crowd: false, kind: 0, beds: '', span: 3, reg: false, group: '', land: 0, quiet: false }, sub: { n: 3, as: 'g' }, tab: 'area', sel: '', typed: {},
   on: {} }
+// 正在比哪一種做法，走進一區也不變；renting：看的是租約，不是買賣
+export const from = () => state.way === 'blocks' ? state.from : state.way, renting = () => from().startsWith('rent')
 
 /* ---------- 一區的數字（data/towns.json，make/make.mjs 算的） ----------
    e、p、h 大樓、公寓、透天 [成交筆數, 每坪, 透天總價, 租約份數, 每坪月租, 整戶月租, 租約看幾年]；k 各類每坪單價的第 25、75 百分位
@@ -73,9 +75,14 @@ export const TYPE = (lone) => {
   return { id: 'type', name: '房子', multi: true, list: [['', '不限'], ...Object.entries(TYPES), ...lone ? [['d', '可能獨棟']] : []], now, set }
 }
 // 民宿登記是一個選項，預設不限，什麼都看得到。選了只留透天、而且那一區已經有登記的民宿；看得到日租的頁面才有
-export const reg = () => state.block.reg && /day|any/.test(state.way === 'blocks' ? state.from : state.way)
+export const reg = () => state.block.reg && /day|any/.test(from())
 export const REG = () => ({ id: 'reg', name: '民宿登記', list: [['', '不限'], ['1', '有機會']], now: state.block.reg ? '1' : '', set: (v) => { state.block.reg = !!v; state.block.type = v ? 'h' : ''; state.block.lone &&= !!v } })
 export const MAYBE = '只留透天，而且那一區已經有登記的民宿。這不是保證，要縣市政府看過土地和執照才算數。'
+// 分租怎麼算：租幾房來、分租成什麼
+export const SUB = () => [
+  { id: 'n', name: '租幾房來', list: [[2, '2 房'], [3, '3 房'], [4, '4 房以上']], now: state.sub.n, set: (v) => { state.sub.n = +v } },
+  { id: 'as', name: '分租成', list: Object.entries(ROOMS), now: state.sub.as, set: (v) => { state.sub.as = v } }
+]
 const few = (what) => (n) => `另外 ${n} 個地方的${what}，沒拿來比`
 const HOST = '想當房東，選哪裡的房子？'
 // 兩個站：自己住的安盈選家、買來出租或當二房東的安盈收租。程式和資料同一份，build.mjs 各出一個資料夾；ask 是另一站介紹它的那幾個字
@@ -121,8 +128,7 @@ export const WAYS = {
     desc: '跟房東租房子、登記民宿來日租，哪裡收得回房租？看各鄉鎮市區的整間月租和民宿收入，再算要住滿幾晚才打平。',
     brief: '要登記、自己經營', rule: '要登記民宿：房東出同意書，本人實際使用、自己經營。公寓大廈的一戶不能登記。',
     few: few('民宿或租約太少、或集中在同一棟'), law: '#day',
-    pick: () => [REG(), TYPE()],
-    conds: { rev, pay: { name: () => '整間月租', unit: '元', col: () => '整間<br>月租<br>（元）', get: rent, max: true, range: [10000, 40000, 1000], text: (v) => `${int(v)} 元以下`, cell: int }, ...inns },
+    conds: { rev, pay: { name: () => '整間月租', unit: '元', col: () => '整間<br>月租<br>（元）', get: rent, cell: int } /* 只列在清單，要篩的是「月租」 */, ...inns },
     fields: ['pay', 'years2', 'fit', 'rooms', 'adr', 'cost', 'fix']
   },
   'rent-month': {
@@ -130,11 +136,6 @@ export const WAYS = {
     desc: '房東書面同意轉租，一間一間分租出去，收的是付的幾倍？看各鄉鎮市區的整戶月租和雅房、套房月租，再算每間收多少才打平。',
     brief: '只租長住、房東要同意', rule: '房東書面同意轉租，租給要長住的人，每次 30 天以上。租給旅客，按月訂房也可能被當成沒登記的旅館。長期當生意做，要開公司、領包租業許可。',
     few: few('租約太少或集中在同一棟'), law: '#sublet',
-    pick: () => [
-      { ...TYPE(), name: '跟房東租' },
-      { id: 'n', name: '房數', list: [[2, '2 房'], [3, '3 房'], [4, '4 房以上']], now: state.sub.n, set: (v) => { state.sub.n = +v } },
-      { id: 'as', name: '分租成', list: Object.entries(ROOMS), now: state.sub.as, set: (v) => { state.sub.as = v } }
-    ],
     conds: {
       times: { name: () => '收的是付的幾倍', short: '收的是付的', unit: '倍', col: () => '收的是<br>付的<br>（倍）', get: times, range: [.8, 2.4, .1], text: (v) => `${fmt(v)} 倍以上`, cell: (v) => v.toFixed(2) },
       floor: { name: () => '付給房東', unit: '元', col: () => '付給<br>房東<br>（元）', get: floor, max: true, range: [10000, 40000, 1000], text: (v) => `${int(v)} 元以下`, cell: int },
@@ -144,7 +145,7 @@ export const WAYS = {
   }
 }
 // 日租、月租不限：兩邊的條件都列，有一種符合就亮；規定兩邊都寫
-const both = (own, o) => { const m = WAYS[`${own}-month`], d = WAYS[`${own}-day`]; return { h1: HOST, brief: '日租、月租怎麼分？', few: few('資料不夠'), pick: () => [REG(), ...m.pick()], conds: { ...m.conds, ...d.conds }, sets: [m, d].map((w) => Object.keys(w.conds)), law: '', ...o } }
+const both = (own, o) => { const m = WAYS[`${own}-month`], d = WAYS[`${own}-day`]; return { h1: HOST, brief: '日租、月租怎麼分？', few: few('資料不夠'), conds: { ...m.conds, ...d.conds }, sets: [m, d].map((w) => Object.keys(w.conds)), law: '', ...o } }
 WAYS['buy-any'] = both('buy', {
   path: '/buy', title: '買房子收租，選哪裡？',
   desc: '先看房價、成交和月租，買到再決定要不要登記民宿。各鄉鎮市區的租金占房價多少、民宿一間房一年收多少，放大就看得到社區和週邊。',
@@ -156,9 +157,8 @@ WAYS['rent-any'] = both('rent', {
   rule: '日租要登記民宿：房東出同意書，本人實際使用、自己經營，公寓大廈的一戶不能登記。月租要房東書面同意轉租，租給要長住的人，每次 30 天以上；租給旅客，按月訂房也可能被當成沒登記的旅館。長期當生意做，要開公司、領包租業許可。'
 })
 for (const [way, w] of Object.entries(WAYS)) w.title += `｜${SITES[siteOf(way)].name}`
-// 一打開列出哪幾個條件，全部不限：先幫人設一個數字，沒亮的地方看起來就像不能買。自己住、自己買的在 blocks.js
+// 一打開列出哪幾個條件，全部不限：先幫人設一個數字，沒亮的地方看起來就像不能買。每一頁列哪幾個在 blocks.js
 export const start = (way, keys) => { state.on[way] = Object.fromEntries(keys.map((k) => [k, loose(WAYS[way].conds[k])])) }
-for (const [way, keys] of Object.entries({ 'rent-any': ['times', 'rev', 'floor'], 'rent-day': ['rev', 'pay', 'inns'], 'rent-month': ['times', 'floor', 'room'] })) start(way, keys)
 // 離島在選區的地圖上移過位置（make/make.mjs 的 PLACE）：[放大幾倍, 原來的 x、y, 移到的 x、y]，其他地方沒有移
 const MOVED = { 金門縣: [1.6, -950, 1080, 330, 900], 烏坵鄉: [3, 154, 454, 640, 700], 連江縣: [2.6, 646, -841, 620, 400], 東引鄉: [2.6, 1213, -1079, 1150, 300], 莒光鄉: [2.6, 687, -624, 960, 640] }
 export const islands = (t) => MOVED[t.t] ?? MOVED[t.c] ?? [1, 0, 0, 0, 0]
