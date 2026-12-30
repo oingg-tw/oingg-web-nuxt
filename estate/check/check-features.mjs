@@ -69,17 +69,18 @@ const sale = await file(`${on.home}/blocks/${slug.replace('/', '-')}.json`), lea
 const near = (d, k, v) => (g, i) => k === 'spot' ? spots.get(`${Math.floor(g.x / 5)},${Math.floor(g.z / 5)}`) <= v : KEY.far.includes(k) ? (d.far[k]?.m[i] ?? Infinity) >= v : (d.walk[k]?.m[i] ?? Infinity) <= v, sum = (d, ok, one = () => true) => d.list.reduce((n, g, i) => n + (ok(g, i) ? g.s.filter(s => one(s, g)).length : 0), 0)
 const cnt = p => p.evaluate(name => [...document.querySelectorAll('.t')].find(e => e.t.t === name).t.cnt, TOWN), drag = (p, k, v) => p.locator(`#c-${k}`).evaluate((e, v) => { e.value = e.stops ? e.stops.indexOf(v) : v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')) }, v)
 const map = p => p.locator('.map > canvas').evaluate(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) n = (n * 31 + d[i] + d[i - 1]) >>> 0; return n })
+const changed = async (p, before, say) => { for (let i = 0; i < 40 && await map(p) === before; i++) await p.waitForTimeout(200); assert.notEqual(await map(p), before, say) } // 線上的檔要下載一下
 const START = { mrt: 20, shrine: 3, gas: 3 }, KEY = { near: ['mrt', 'rail', 'hsr', 'hosp', 'el', 'jr', 'hi', 'care', 'nurse', 'lot', 'spot'], far: ['tomb', 'shrine', 'gas', 'sub', 'tower', 'waste', 'dirt', 'lpg', 'sewage'], risk: ['flood', 'wet', 'fault', 'slide', 'sink', 'salt'] }
 await Promise.all([['home', '/', sale, () => true], ['rent', '/rent', lease, s => s[5] === 0]].map(async ([site, path, d, one]) => {
   const p = await open(site, path, '電腦')
   if (site === 'rent') { await p.click('#t-near'); await p.click('#a-inn'); await p.keyboard.press('Escape') } // 一打開就畫著民宿，先關掉
   for (const g in KEY) for (const k of KEY[g]) {
-    await p.click(`#t-${g}`); const before = await map(p); await p.click(`#a-${k}`); await settled(p); assert.notEqual(await map(p), before, `${site} 看全台打開 ${k}，地圖沒有變`); if (g !== 'risk') assert.ok(await p.locator('.legend .osm a').isVisible(), `${k} 沒有寫 OpenStreetMap`)
+    await p.click(`#t-${g}`); const before = await map(p); await p.click(`#a-${k}`); await settled(p); await changed(p, before, `${site} 看全台打開 ${k}，地圖沒有變`); if (g !== 'risk') assert.ok(await p.locator('.legend .osm a').isVisible(), `${k} 沒有寫 OpenStreetMap`)
     if (g !== 'risk') { const v = k === 'spot' ? 200 : START[k] ?? 10; if (k === 'spot') { await drag(p, k, v); await settled(p) } assert.equal(await cnt(p), sum(d, near(d, k, v), one), `${site} ${TOWN} ${k} ${v}`) }
     await p.click(`#a-${k}`); await p.keyboard.press('Escape'); await settled(p)
   }
   // 國道塞車、房價（租金）的開關
-  await p.click('#t-near'); const before = await map(p); await p.click('#a-jam'); await settled(p); assert.notEqual(await map(p), before, '國道塞車沒有畫出來'); await p.click('#a-jam'); const tones = () => p.locator('.t:is(.s0, .s1, .s2, .s3)').count(); assert.ok(await tones() > 10); await p.click('#a-price'); await settled(p); assert.equal(await tones(), 0, '關掉房價，顏色還在'); await p.click('#a-price'); await settled(p); assert.ok(await tones() > 10); await p.keyboard.press('Escape')
+  await p.click('#t-near'); const before = await map(p); await p.click('#a-jam'); await settled(p); await changed(p, before, '國道塞車沒有畫出來'); await p.click('#a-jam'); const tones = () => p.locator('.t:is(.s0, .s1, .s2, .s3)').count(); assert.ok(await tones() > 10); await p.click('#a-price'); await settled(p); assert.equal(await tones(), 0, '關掉房價，顏色還在'); await p.click('#a-price'); await settled(p); assert.ok(await tones() > 10); await p.keyboard.press('Escape')
   await p.context().close()
 }))
 // 好幾個條件一起，全台算的跟走進去看到的一樣；走進去以後打開的還是打開、條件還在
