@@ -12,20 +12,24 @@ allowBuilds:
 #   上層升到不再需要時刪掉。2026-10-27 undici 再拉到 6.29.1（兩筆 DoS 警示）
 # - source-map-js：建置工具群鎖在 1.2.1。
 # - minimatch（GHSA-g3hv-75wg-m249，2026-11-27）：nitropack → archiver 8 → readdir-glob 3 鎖在 ^10.2.2，修補版從 11.0.1 起。這條路只有 Nitro 的
-#   azure preset 壓 zip 時會走，我們的建置（cloudflare_module）不走；樹裡本來就有 glob 14 帶的 11.x，所以只是併成那一份。readdir-glob 改依賴 11 時刪掉
+#   azure preset 壓 zip 時會走，我們的建置（cloudflare_module）不走；樹裡本來就有 glob 14 帶的 11.x，所以只是併成那一份。readdir-glob 改依賴 11 時刪掉。
+#   2026-12-30 拉到 11.0.25（又一筆警示）
 # - tar（2026-12-01～02 一次公告十幾筆 high，修補版只在 8.x）：nitropack → @vercel/nft → @mapbox/node-pre-gyp 2.0.3（目前最新版）鎖在 ^7.4.0，
 #   樹裡只有它用 tar。nft 只用 node-pre-gyp 的 find（pre-binding），會解壓縮的 install／package 指令是用到才 require，我們的建置與執行都不會
-#   載入 tar，換成 8.x 只是讓樹裡沒有受影響的版本。node-pre-gyp 改依賴 8 時刪掉
+#   載入 tar，換成 8.x 只是讓樹裡沒有受影響的版本。node-pre-gyp 改依賴 8 時刪掉。
+#   2026-12-30 拉到 8.2.2（再 11 筆；8.2.1 自己還有一筆 GHSA-h4px-73qx-fmc4）
+# - node-forge（2026-12-30，29 筆）：nitropack → listhen（目前最新版要 ^1.4.0），開發伺服器做 https 憑證用的，沒有打包進 Worker。listhen 改要 1.5 時刪掉
 # simple-git 不能這樣鎖：試過鎖 4.x，Nuxt devtools 用 3.x 的 default export，連 nuxt prepare 都失敗（2026-10-13）。
 # 沒有修補版的不在這裡，等上游。真的要先接受的放 auditConfig.ignoreGhsas（2026-10-27 使用者核准的做法；每週的
-# .github/workflows/audit.yml 只對新的 high 失敗）。上一筆 node-forge GHSA-86w9-cpqp-85rv 在 1.4.1 有修補版，樹裡已是 1.4.4，2026-12-02 刪掉
+# .github/workflows/audit.yml 只對新的 high 失敗）。現在沒有
 
 overrides:
   'undici@>=6 <6.29.1': ^6.29.1
   '@grpc/grpc-js@<1.13.6': ^1.13.6
   'source-map-js@<1.2.2': ^1.2.2
-  'minimatch@>=7 <11.0.1': ^11.0.1
-  '@mapbox/node-pre-gyp>tar': ^8.0.2
+  'minimatch@>=7 <11.0.25': ^11.0.25
+  '@mapbox/node-pre-gyp>tar': ^8.2.2
+  'node-forge@<1.5.0': ^1.5.0
 
 # Nitro 的 defineCachedFunction 只在第一個參數是 event 時才用 event.waitUntil（2026-10-27，搬 Cloudflare Workers）：我們的快取函式都不傳 event，
 # 過期後的背景重算與寫回 KV 在回應送出後會被 Workers 砍掉。補丁改成沒傳就用 async context 裡的請求（asyncContext 已開）。
