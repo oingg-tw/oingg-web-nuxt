@@ -7,6 +7,8 @@ import { chromium } from 'playwright'
 import { OPEN_RATES, SAMPLE_RATES } from './loan-rates-sample.mjs'
 
 const BASE = process.env.BASE ?? 'http://localhost:3000'
+// 開發伺服器替改過的檔案加的時間戳（?t=1798624777179），也會碰巧有 777
+const DEV_STAMP = /[?&]t=\d{13}/
 const browser = await chromium.launch()
 for (const width of [390, 1280]) {
   const page = await browser.newPage({ viewport: { width, height: 900 } })
@@ -15,7 +17,7 @@ for (const width of [390, 1280]) {
   const sent = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', message => /hydrat/i.test(message.text()) && errors.push(message.text()))
-  page.on('request', request => request.url().includes('/__nuxt_dev__/') || sent.push(`${request.url()} ${request.postData() ?? ''} ${request.headers().cookie ?? ''}`))
+  page.on('request', request => request.url().includes('/__nuxt_dev__/') || sent.push(`${request.url().replace(DEV_STAMP, '')} ${request.postData() ?? ''} ${request.headers().cookie ?? ''}`))
   const interest = () => page.locator('.loan-home__interest dd').innerText()
   const cards = page.locator('.loan-home__loans > li')
 
@@ -102,7 +104,7 @@ for (const width of [390, 1280]) {
   await page.getByText('目前沒有各家銀行的違約金資料。').waitFor()
 
   const sent = []
-  page.on('request', request => request.url().includes('/__nuxt_dev__/') || sent.push(`${request.url()} ${request.postData() ?? ''} ${request.headers().cookie ?? ''}`))
+  page.on('request', request => request.url().includes('/__nuxt_dev__/') || sent.push(`${request.url().replace(DEV_STAMP, '')} ${request.postData() ?? ''} ${request.headers().cookie ?? ''}`))
   await page.route('**/api/cached/loans/home-purchase-loan-rates', route => route.fulfill({ json: SAMPLE_RATES }))
   await goTo('/loan/rate-check', '你的房貸利率大概多少')
   const answer = page.locator('[aria-live="polite"]').filter({ hasText: '全部平均' })
