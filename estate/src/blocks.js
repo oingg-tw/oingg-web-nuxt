@@ -1,6 +1,6 @@
 // 第二層：一個鄉鎮市區裡的社區和週邊，每一頁走進一區都是這一層。條件比的是「成交過的房子」：同一筆成交要同時符合總價、坪數、房數、每坪，社區才亮
 // 一區一個檔（make/make-blocks.mjs 算的）：list 社區 { a 門牌, nm 名稱, o 幾個門牌, k 大樓 e／公寓 p／透天 h, n 樓層, y 完工年月, x、z 位置, s 成交, gap 透天離最近的門牌幾公尺, org 有沒有管理組織 }，
-// 一筆成交 [第幾個月（2023-12 是 0）, 樓層, 坪數, 房數, 總價, 每坪, 車位, 1 是那個門號有一層 3 戶以上]，總價與車位是萬元；車位 0 是沒有、-1 是有但價錢沒分開寫，這種每坪是 0
+// 一筆成交 [第幾個月（2023-12 是 0）, 樓層, 坪數, 房數, 總價, 每坪, 車位, 1 是那個門號有一層 3 戶以上, 室內幾坪, 其中陽台幾坪（0 是沒有分開寫）, 公設比 %]，總價與車位是萬元；室內是主建物加陽台，算不出來的就沒有後三個，公設比算不出來的沒有最後一個；車位 0 是沒有、-1 是有但價錢沒分開寫，這種每坪是 0
 // 二房東走進去看的是租約（make/lease.mjs）：一個門牌一個，s 換成租約，第五個是月租、第六個是租什麼
 import { APART, FAR, FEW, FLOOD_SIM, KINDS, REG, SITES, STOPS, TYPE, TYPES, WALK, WAYS, YEAR, fmt, int, siteOf, sole, start, state } from './ways.js'
 export { FAR, YEAR }
@@ -35,6 +35,8 @@ export const liftOf = (g) => g.k === 'e' ? 'lift' : 'stairs', storey = (v) => ty
 export const leasing = () => state.way === 'blocks' && state.from.startsWith('rent'), CELLS = .075, kind = () => state.block.kind ?? 0, roomed = () => !leasing() || !kind()
 // 走進一區以後條件是共用的：二房東不比買價，別人不比月租和樓層。藏起來的就不拿來篩
 export const moot = (k) => (state.from.startsWith('rent') ? ['total', 'unit'] : ['rent', 'lift', 'stairs', 'crowd']).includes(k)
+// 坪數看哪一種：權狀（含公設）或室內。租約只有一種
+export const inner = () => state.block.inner && !leasing()
 // 好幾個門牌合起來的月租：不到 10 份、或同一個門牌占了三分之一以上，不當行情
 const fair = (l) => { const n = l.reduce((s, g) => s + g.now.length, 0); return n < FEW || l.some((g) => g.now.length * 3 >= n) ? null : whole(med(l.flatMap((g) => g.now.map((s) => s[4])))) }
 // 清單拉遠了一列是一個鄉鎮市區
@@ -65,7 +67,7 @@ WAYS.blocks = {
     // 整層九成五在 8 萬以下，套房、雅房在 5 萬以下，再過去的收在最後一格
     rent: { name: () => '月租', unit: '元', col: () => '月租<br>（元）', of: 4, get: (g) => g.town ? g.rent : whole(med(g.now.map((s) => s[4]))), max: true, get range() { return kind() ? [5000, 50000, 1000] : [10000, 80000, 1000] }, text: (v) => `${int(v)} 元以下`, cell: int },
     total: { name: () => '總價', unit: '萬', col: () => '總價<br>（萬元）', of: 4, get: (g) => whole(med(g.now.map((s) => s[4]))), max: true, range: [100, 10000, 50], stops: STOPS.total, text: (v) => `${int(v)} 萬元以下`, cell: int },
-    size: { name: () => '坪數', unit: '坪', col: () => '坪數<br>（坪）', of: 2, get: (g) => one(med(g.now.map((s) => s[2]))), range: [8, 70, 1], text: (v) => `${v} 坪以上`, cell: fmt },
+    size: { name: () => inner() ? '室內坪數' : leasing() ? '坪數' : '權狀坪數', get short() { return inner() ? '室內坪數' : '坪數' }, unit: '坪', col: () => `${inner() ? '室內' : leasing() ? '坪數' : '權狀'}<br>（坪）`, get of() { return inner() ? 8 : 2 }, get: (g) => leasing() ? one(med(g.now.map((s) => s[2]))) : middle(g)?.[inner() ? 8 : 2] ?? (inner() ? null : one(med(g.now.map((s) => s[2])))), get range() { return inner() ? [5, 50, 1] : [8, 70, 1] }, text: (v) => `${v} 坪以上`, cell: fmt },
     unit: { name: () => '每坪', unit: '萬', col: () => '每坪<br>（萬元）', of: 5, get: (g) => one(med(g.now.map((s) => s[5]))), max: true, range: [2, 250, 1], stops: STOPS.unit, text: (v) => `${v} 萬元以下`, cell: fmt },
     age: { name: () => '屋齡', unit: '年', col: () => '屋齡<br>（年）', get: (g) => g.age, max: true, range: [1, 55, 1], text: (v) => `${v} 年以內`, cell: int },
     // 二房東的：有電梯、沒電梯各自選幾樓以下，一起算；拉到 0 是那一種不要。透天整棟算沒電梯，不看樓層
@@ -390,7 +392,7 @@ export function sheet(g, row, d) {
   // 買到以後可以怎麼租：能不能登記民宿只是說明，不替人篩掉
   const town = d.town, k = town[g.k], use = !state.from.startsWith('buy') ? '' : `<h3 class="cap">買到以後可以怎麼租</h3><dl>${row('租給長住的人', k[3] >= FEW ? `一個月 ${int(k[5])} 元` : '－', k[3] >= FEW ? `${town.t}的${TYPES[g.k]}整間，中位數` : `${town.t}的${TYPES[g.k]}租約太少`)}${g.k === 'h' ? row('日租', '要先登記民宿', `${town.b[0] ? `${town.t}有 ${int(town.b[0])} 家登記的` : `${town.t}還沒有登記的民宿`}；土地、執照都符合才行`) : row('日租', '不能登記民宿', '公寓大廈的一戶不行，整棟一起申請才可以')}</dl>`
   // 跟鄰居隔多遠、一層幾戶、有沒有管理組織
-  const shared = l.filter((s) => s[7]).length, door = `<h3 class="cap">跟鄰居</h3><dl>${g.k === 'h' ? row('最近的門牌', g.gap === undefined ? '沒有資料' : `${g.gap} 公尺`, g.gap >= APART ? '可能是獨棟，不是保證' : g.gap === 0 ? '同一個位置還有別的門牌' : '')  : row('一層幾戶', shared ? '有 3 戶以上的' : '沒有資料', shared && shared < l.length ? '其中幾個門號' : shared ? '' : '登錄的地址裡，沒看到同一層 3 戶以上')}${row('管理組織', g.org === undefined ? '沒有資料' : g.org ? '有' : '沒有', '實價登錄寫的')}</dl>`
+  const shared = l.filter((s) => s[7]).length, door = `${areas(g, row)}<h3 class="cap">跟鄰居</h3><dl>${g.k === 'h' ? row('最近的門牌', g.gap === undefined ? '沒有資料' : `${g.gap} 公尺`, g.gap >= APART ? '可能是獨棟，不是保證' : g.gap === 0 ? '同一個位置還有別的門牌' : '')  : row('一層幾戶', shared ? '有 3 戶以上的' : '沒有資料', shared && shared < l.length ? '其中幾個門號' : shared ? '' : '登錄的地址裡，沒看到同一層 3 戶以上')}${row('管理組織', g.org === undefined ? '沒有資料' : g.org ? '有' : '沒有', '實價登錄寫的')}</dl>`
   // 在範圍裡、旁邊 50 公尺內有、不在
   const where = (v, yes, name) => v && v !== -1 ? [yes, name] : [v ? '旁邊 50 公尺內有' : '不在範圍裡', name], risk = `<h3 class="cap">災害範圍</h3><dl>${[
     FLOOD_SIM && ['淹水模擬', ...d.risk.includes('flood') ? where(g.f, `${['0.3～0.5', '0.5～1', '1～2', '2～3', '3'][g.f - 1]} 公尺${g.f === 5 ? '以上' : ''}`, '一天下 500 毫米雨的模擬') : ['沒有資料', '']],
@@ -402,10 +404,18 @@ export function sheet(g, row, d) {
     d.salt && ['海砂屋', g.salt?.[3] ? '門牌在名冊上' : g.salt ? '附近有列管的' : '附近沒有列管的', g.salt ? `${g.salt[3] ? '' : `離 ${g.salt[0]} 公尺，`}${g.salt[1] ? '要拆除重建' : '可以補強'}` : '100 公尺內']].filter(Boolean).map((r) => row(...r)).join('')}</dl><p class="small">${FLOOD_SIM ? '淹水模擬圖依規定只供防災參考。' : ''}沒有查到、不在範圍裡，都不代表不會發生；靠近邊界的以公告的圖為準。${d.salt ? '海砂屋只有台北市的名冊，沒列的不代表不是。' : ''}</p>${g.salt ? `<details class="fold"><summary>名冊上那一案的門牌</summary><p>${g.salt[2]}</p></details>` : ''}`
   // 完工前簽的約（預售），交屋後才登錄，日期和價錢都是簽約那時候的
   const done = g.y ? (g.y.slice(0, 4) - 2023) * 12 + +g.y.slice(5, 7) - 12 : -1, early = l.filter((s) => s[0] < done)
-  const deals = l.slice(0, 40).map((s) => `<tr${some && hit.has(s) ? ' class="hit"' : ''}><th scope="row">${ym(s[0])}${s[0] < done ? '<small>預售</small>' : ''}</th><td>${g.k === 'h' ? '整棟' : s[1]}</td><td>${fmt(s[2])}</td><td>${int(s[4])}${s[6] ? `<small>含車位${s[6] > 0 ? ` ${int(s[6])}` : ''}</small>` : ''}</td><td>${s[5] ? fmt(s[5]) : '－'}</td></tr>`)
+  const deals = l.slice(0, 40).map((s) => `<tr${some && hit.has(s) ? ' class="hit"' : ''}><th scope="row">${ym(s[0])}${s[0] < done ? '<small>預售</small>' : ''}</th><td>${g.k === 'h' ? '整棟' : s[1]}</td><td>${fmt(s[2])}${s[8] && s[6] && !(s.length > 10) && g.k !== 'h' ? '<small>可能含車位</small>' : ''}${s[8] ? `<small>室內 ${fmt(s[8])}</small>` : ''}</td><td>${int(s[4])}${s[6] ? `<small>含車位${s[6] > 0 ? ` ${int(s[6])}` : ''}</small>` : ''}</td><td>${s[5] ? fmt(s[5]) : '－'}</td></tr>`)
   return `<p class="sub">${TYPES[g.k]}${g.nm || g.o > 1 ? `・${many(g)}` : ''}</p><div class="facts">${facts.map(([k, v, u]) => `<p><span>${k}</span><b>${v}${u && `<small>${u}</small>`}</b></p>`).join('')}</div><p class="sub">${about}</p>${door}${use}
     ${around(g, d)}${risk}${chart(u, hit)}
     <h3 class="cap">近三年成交 ${l.length} 筆${some ? '，有底色的符合條件' : ''}</h3>${early.length ? `<p class="small">${early.length === l.length ? '都' : `其中 ${early.length} 筆`}是蓋好之前簽的預售約，價錢是簽約那時候談的。</p>` : ''}<table class="deals"><thead><tr><th scope="col">成交</th><th scope="col">樓層</th><th scope="col">坪數</th><th scope="col">總價<br>（萬元）</th><th scope="col">每坪<br>（萬元）</th></tr></thead><tbody>${deals.join('')}</tbody></table>${l.length > 40 ? '<p class="small">只列最近 40 筆。</p>' : ''}`
+}
+// 坪數寫哪一筆：算得出公設比的裡面，室內大小排在正中間的那一筆（都算不出來就看全部）。權狀、室內是同一間的，才對得起來
+const middle = (g) => { const l = g.now.filter((s) => s[8]), k = l.filter((s) => s.length > 10), p = (k.length ? k : l).sort((a, b) => a[8] - b[8]); return p[p.length - 1 >> 1] }
+// 權狀拆開來：室內是主建物加陽台，公設比照權狀的寫法算，剩下的是雨遮這些附屬建物，三塊加起來 100%
+function areas(g, row) {
+  const s = middle(g), h = g.k === 'h'; if (!s) return ''
+  const own = s[10], room = Math.min(100 - own, Math.round(s[8] / s[2] * 100)), part = [['in', '室內', room], ['eave', '雨遮等', 100 - room - own], ['own', '公設比', own]].filter(([n, , v]) => v || n === 'own')
+  return `<h3 class="cap">坪數</h3><dl>${row('權狀坪數', `${fmt(s[2])} 坪`, h ? '' : own === undefined ? '含公設；車位沒寫幾坪，可能也算在裡面' : '含公設，不含車位')}${row('室內坪數', `${fmt(s[8])} 坪`, s[9] ? `主建物加陽台，陽台 ${fmt(s[9])} 坪` : '主建物，陽台沒有分開寫')}</dl>${h || own === undefined ? '' : `<p class="parts" aria-hidden="true">${part.filter(([, , v]) => v).map(([n, , v]) => `<i class="${n}" style="flex:${v}"></i>`).join('')}</p><ul class="shares">${part.map(([n, name, v]) => `<li><i class="${n}"></i>${name} <b>${v}%</b></li>`).join('')}</ul>`}`
 }
 // 走路 30 分鐘內的景點和附近、15 分鐘內的嫌惡設施
 function around(g, d) {

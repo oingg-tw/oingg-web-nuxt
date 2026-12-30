@@ -11,7 +11,7 @@ export const FAR = new Set(['tomb', 'shrine', 'gas', 'sub', 'tower', 'waste', 'd
 export const FLOOD_SIM = true
 export const TYPES = { e: '電梯大樓', p: '公寓', h: '透天' }, ROOMS = { r: '雅房', g: '套房' }, KINDS = ['整層', '獨立套房', '分租套房', '分租雅房'], LANDS = ['非都市土地', '國家公園', '休閒農業區', '國家風景區', '其他']
 // block 是每一頁共用的：哪幾種房子（TYPES 的代號連著寫，空的是不限）、只留可能獨棟的、有沒有管理組織（y、n，空的是不限）、排除同一層 3 戶以上的、租什麼（KINDS 的第幾個；這兩個只有二房東的租金地圖有）、幾房、看幾年的成交、要不要只留有機會登記民宿的；sub 是二房東租幾房來、分租成什麼。from：從哪一頁走進一區
-export const state = { way: 'home', from: 'home', block: { type: '', lone: false, org: '', crowd: false, kind: 0, beds: '', span: 3, reg: false, group: '', land: 0, seen: false, quiet: false }, sub: { n: 3, as: 'g' }, tab: 'area', sel: '', typed: {},
+export const state = { way: 'home', from: 'home', block: { inner: false, type: '', lone: false, org: '', crowd: false, kind: 0, beds: '', span: 3, reg: false, group: '', land: 0, seen: false, quiet: false }, sub: { n: 3, as: 'g' }, tab: 'area', sel: '', typed: {},
   on: {} }
 
 /* ---------- 一區的數字（data/towns.json，make/make.mjs 算的） ----------

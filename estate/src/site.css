@@ -162,6 +162,8 @@ a { color: var(--accent) }
 .road i { color: var(--fg3); font-style: normal; font-weight: 400 }
 .edit.both { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; gap: 0 12px }
 .edit.both .ends { display: none }
+.edit.both .hist { grid-column: 1 }
+.edit.both .seg { grid: auto / auto-flow 1fr; min-width: 0; grid-column: 2; grid-row: 1 / span 2; align-self: end }
 .brief { display: inline-flex; align-items: center; flex: none; text-decoration: none }
 .edit .brief { min-height: 44px; padding: 0 0 0 4px; border: 0; background: none; color: var(--accent); font-size: .875rem; line-height: 1.3; text-align: left; word-break: keep-all }
 .edit .key { flex: 1 }
@@ -321,7 +323,7 @@ figcaption { font-size: .875rem; color: var(--fg2) }
   .tune.open { padding-top: 12px }
   .hist, .ends { display: none }
   .hist + [type=range] { margin-top: 0 }
-  .edit.line .seg { padding-block: 0 }
+  .edit:is(.line, .both) .seg { padding-block: 0 }
   .spot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center }
   .spot header { grid-column: 1 / 3 }
   .spot .facts { grid-template-columns: repeat(3, minmax(0, 1fr)) }
@@ -512,6 +514,16 @@ figcaption { font-size: .875rem; color: var(--fg2) }
 .glyph { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-right: 4px; border-radius: 4px; color: #fff; font-size: .6875rem; font-style: normal; font-weight: 700; line-height: 1; vertical-align: 1px }
 .glyph.price { background: linear-gradient(135deg, #d9c0d8, #9a6b9e); vertical-align: -3px }
 .cap { margin: 20px 0 0; font-size: .9375rem }
+/* 權狀坪數拆成三塊：一條，加上每一塊幾 % */
+.parts { display: flex; gap: 2px; height: 12px; margin: 14px 0 0; border-radius: 6px; overflow: hidden }
+.parts i { min-width: 0 }
+.shares { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 6px 0 0; padding: 0; list-style: none; font-size: .875rem; color: var(--fg2) }
+.shares li { display: inline-flex; align-items: center; gap: 5px }
+.shares b { color: var(--fg) }
+.shares i { width: 10px; height: 10px; border-radius: 3px }
+:is(.parts, .shares) .in { background: var(--accent) }
+:is(.parts, .shares) .eave { background: color-mix(in srgb, var(--accent) 50%, var(--card, #fff)) }
+:is(.parts, .shares) .own { background: color-mix(in srgb, var(--fg3) 38%, var(--card, #fff)) }
 .deals { margin-top: 0 }
 .deals th, .deals td { padding: 7px 0 7px 6px }
 .deals tbody th { font-size: .9375rem; font-weight: 400; text-align: left; padding-left: 8px }

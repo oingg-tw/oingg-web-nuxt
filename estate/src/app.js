@@ -1,7 +1,7 @@
 // 畫面：地圖、條件與結果、選到的地方、試算。每一頁比什麼、規定怎麼寫都在 ways.js；數字是 make/make.mjs 算好的兩個 json。
 // 電腦：左邊一欄是清單，點了換成那個地方，條件排在地圖上面。手機：地圖佔滿，底下一張寫有幾筆、排條件；調條件、選到地方、清單都在那一張裡，來源和細節才整頁打開
 import { APART, FEW, LANDS, MAYBE, ROOMS, STOPS, TYPES, WAYS, cost, floor, fmt, house, inn, int, islands, layer, leased, liked, lines, loose, newer, notch, ping, price, reg, rent, room, siteOf, sole, state, sublet, times, wanted, quarters } from './ways.js'
-import { CUT, DEAL, dim, FAR, LAYERS, NETS, RISKS, SLOTS, SPOTS, setJams, setNet, setRings, bunches, CELLS, crowded, groupOf, inPlace, inRisk, jamAt, jamRoad, jamSpot, jams, join, kin, leasing, liftOf, look, match, moot, nets, patch, pct, pins, prepare, prepareRisk, reach, riskKey, riskMark, roomed, sheet, shades, storey, streets, summed, tags, title } from './blocks.js'
+import { CUT, DEAL, dim, FAR, LAYERS, NETS, RISKS, SLOTS, SPOTS, setJams, setNet, setRings, bunches, CELLS, crowded, groupOf, inPlace, inRisk, inner, jamAt, jamRoad, jamSpot, jams, join, kin, leasing, liftOf, look, match, moot, nets, patch, pct, pins, prepare, prepareRisk, reach, riskKey, riskMark, roomed, sheet, shades, storey, streets, summed, tags, title } from './blocks.js'
 const $ = (s, root = document) => root.querySelector(s), all = (s, root = document) => [...root.querySelectorAll(s)]
 state.way = document.body.dataset.way
 const member = null // 登入版出檔時，build.mjs 把這一行換成 import
@@ -444,7 +444,7 @@ dark.addEventListener('change', () => show())
 const used = (k) => k in on() && on()[k] !== loose(W().conds[k]) && !(inside() && (moot(k) || (W().conds[k].layer && !inPlace(zone(), k)))), says = (k) => used(k) ? W().conds[k].text(on()[k]) : '不限'
 const passes = (k, v) => W().conds[k].max ? v <= on()[k] : v >= on()[k]
 // 清單列三個數字、手機選到的地方列四個：正在篩的先，不夠再補
-const cols = (n = 3) => { if (leasing()) { const near = layers().find(used) ?? 'age'; return n > 3 ? ['rent', 'size', near, 'cnt'] : ['rent', summary ? 'size' : near, 'cnt'] } if (inside()) { const near = layers().find(used); return n === 3 ? ['unit', 'total', near ?? 'age'] : ['total', 'unit', 'age', near ?? (zone().spots ? 'spot' : 'size')] } const skip = (k) => !(deals() && DEAL.includes(k)), a = Object.keys(on()).filter(skip); return [...new Set([...deals() ? ['cnt'] : [], ...a.filter(used), ...a, ...Object.keys(W().conds).filter(skip)])].slice(0, n) }
+const cols = (n = 3) => { if (leasing()) { const near = layers().find(used) ?? 'age'; return n > 3 ? ['rent', 'size', near, 'cnt'] : ['rent', summary ? 'size' : near, 'cnt'] } if (inside()) { const near = layers().find(used); return n === 3 ? ['unit', 'total', near ?? (used('size') ? 'size' : 'age')] : ['total', 'unit', 'age', near ?? (zone().spots ? 'spot' : 'size')] } const skip = (k) => !(deals() && DEAL.includes(k)), a = Object.keys(on()).filter(skip); return [...new Set([...deals() ? ['cnt'] : [], ...a.filter(used), ...a, ...Object.keys(W().conds).filter(skip)])].slice(0, n) }
 const redo = () => { tune(); update(); card() }
 let speak
 function update() {
@@ -484,8 +484,8 @@ function update() {
 }
 // 圖例最後那一格：街道是 OpenStreetMap 的，照它的規定連到授權頁；資料來源在同一頁，停在清單那裡
 const credit = (on) => `<li><span class="osm${on ? ' on' : ''}"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap<span class="vh">（另開新視窗）</span></a>・</span><a href="#credits">資料來源</a></li>`
-// 每一區有幾筆成交符合房子的條件。沒動過就是全部，總表裡有；動過才讀 sales.bin（build.mjs 做的），每一筆拆開來比
-let bin = null, more = null, reading = false, lost = false // more：第五個位元組，1、2 是有、沒有管理組織，4 是可能獨棟，8 是查不到離門牌多遠；lost：剛才沒讀到
+// 每一區有幾筆成交符合房子的條件。沒動過就是全部，總表裡有；動過才讀 sold.bin（build.mjs 做的），每一筆拆開來比
+let bin = null, more = null, core = null, reading = false, lost = false // core：第六個位元組，室內幾坪，0 是算不出來；more：第五個，1、2 是有、沒有管理組織，4 是可能獨棟，8 是查不到離門牌多遠；lost：剛才沒讀到
 const meets = (i) => { const { lone, org } = state.block, e = more[i]; return (!lone || bin[i] >>> 28 < 10 || (e & 4) > 0) && (!org || (e & 3) === (org === 'y' ? 1 : 2)) }
 function tally() {
   if (!picky()) { for (const t of towns) t.cnt = t.s[2]; return true }
@@ -493,7 +493,7 @@ function tally() {
   const { span } = state.block, o = on(), ok = kinds(), total = used('total') ? notch(STOPS.total, o.total) : 99, size = used('size') ? o.size : 0, unit = used('unit') ? notch(STOPS.unit, o.unit) : 255, age = used('age') ? o.age : 99
   let i = 0; for (const t of towns) {
     if (t.s[2] === null) { t.cnt = null; continue }
-    let n = 0, blind = false; for (const end = i + t.s[2]; i < end; i++) { const v = bin[i]; if (state.block.lone && more[i] & 8) blind = true; if (ok[v >>> 28] && meets(i) && (span === 3 || v >>> 27 & 1) && (v >>> 21 & 63) <= total && (v >>> 15 & 63) <= age && (v >>> 8 & 127) >= size && (v & 255) <= unit) n++ }
+    let n = 0, blind = false; for (const end = i + t.s[2]; i < end; i++) { const v = bin[i]; if (state.block.lone && more[i] & 8) blind = true; if (ok[v >>> 28] && meets(i) && (span === 3 || v >>> 27 & 1) && (v >>> 21 & 63) <= total && (v >>> 15 & 63) <= age && (inner() ? core[i] : v >>> 8 & 127) >= size && (v & 255) <= unit) n++ }
     t.cnt = reg() && !t.b[0] ? 0 : !n && blind ? null : n
   }
   return true
@@ -501,7 +501,7 @@ function tally() {
 const unread = () => { if (picky()) { amount = '沒有載入，再拉一次'; $('.sum p').innerHTML = '<b>沒有載入</b><span>再拉一次</span>'; many(); $('[role=status]').textContent = '符合幾筆沒有載入，請再拉一次條件' } }
 async function sums() {
   reading = true; lost = false; busy(true); let ok = false
-  try { const a = await raw('/sales.bin'), n = a.length / 5, b = new Uint32Array(n); for (let i = 0; i < n; i++) b[i] = a[i] << 24 | a[i + n] << 16 | a[i + 2 * n] << 8 | a[i + 3 * n]; bin = b; more = a.subarray(4 * n); ok = true } catch { lost = true; unread() }
+  try { const a = await raw('/sold.bin'), n = a.length / 6, b = new Uint32Array(n); for (let i = 0; i < n; i++) b[i] = a[i] << 24 | a[i + n] << 16 | a[i + 2 * n] << 8 | a[i + 3 * n]; bin = b; more = a.subarray(4 * n, 5 * n); core = a.subarray(5 * n); ok = true } catch { lost = true; unread() }
   busy(false); if (ok) { reading = false; if (picky()) { update(); card() } grow() } else setTimeout(() => { reading = false }, 2000) // 讀不到就等人再拉一次
 }
 const busy = (on) => $('.map').classList.toggle('busy', on)
@@ -664,7 +664,7 @@ function range(k, after) {
 }
 // 打開的那一個：名字、數字、有幾筆，底下是拉桿或選項
 function edit() {
-  const x = laid.find((i) => i.id === state.tile), box = $('.drop'), top = box.scrollTop, say = $('.say'), e = $('.edit'), small = phone(); if (!x || !jam()) road = null; jams.sel = road; $('.tune').classList.toggle('open', !!x); $('.tune').classList.toggle('riding', !!road); box.hidden = !x; e.className = `edit${road ? '' : x?.list || x?.risk ? ' line' : x?.id === 'seen' && inside() ? ' both' : ''}`; e.replaceChildren(); if (!x) return
+  const x = laid.find((i) => i.id === state.tile), box = $('.drop'), top = box.scrollTop, say = $('.say'), e = $('.edit'), small = phone(); if (!x || !jam()) road = null; jams.sel = road; $('.tune').classList.toggle('open', !!x); $('.tune').classList.toggle('riding', !!road); box.hidden = !x; e.className = `edit${road ? '' : x?.list || x?.risk ? ' line' : (x?.id === 'seen' && inside()) || (x?.id === 'size' && !leasing()) ? ' both' : ''}`; e.replaceChildren(); if (!x) return
   const c = W().conds[x.id], b = $(`#t-${x.id}`); box.setAttribute('aria-label', plain(x)); say.hidden = !!road || !!x.items || (x.land && !small)
   say.innerHTML = `<span>${x.jam ? jams.list && !(jammed() >> SLOTS.findIndex(([k]) => k === x.now) & 1) ? '這一帶沒有列' : forecast() : x.risk ? '災害<small class="hint">可多選</small>' : !small && c ? c.name() : c?.layer && x.id !== 'spot' ? '走路' : plain(x)}${x.multi ? '<small>可多選</small>' : ''}</span><b${c ? ' aria-hidden="true"' : ''}></b>${small ? '<button type="button" class="sold"></button>' : '<span class="sold"></span>'}`; many(); if (small) $('.sold').onclick = () => enter('list')
   if (road) ticket(e)
@@ -675,7 +675,7 @@ function edit() {
   else {
     const h = document.createElement('div'), [min, max] = c.range, mark = (v) => `${tidy(v)}${c.unit === '%' ? '' : ' '}${c.unit}`, l = c.stops && local(x.id), ends = [c.least ?? (c.max ? mark(l?.[0] ?? min) : '不限'), c.least ? '不限' : `${mark(l?.hi ?? max)}${c.unit === '%' ? ' ' : ''}以上`]
     if (!c.layer) { h.className = 'hist'; h.setAttribute('aria-hidden', 'true'); e.append(h) }
-    e.append(range(x.id, (at) => { $('b', say).textContent = says(x.id).replace('走路 ', ''); dress(b, x); tint(h, c, at) })); e.insertAdjacentHTML('beforeend', `<div class="ends" aria-hidden="true"><span>${ends[0]}</span><span>${ends[1]}</span></div>`); if (x.id === 'seen') e.append(landPick()); grow()
+    e.append(range(x.id, (at) => { $('b', say).textContent = says(x.id).replace('走路 ', ''); dress(b, x); tint(h, c, at) })); e.insertAdjacentHTML('beforeend', `<div class="ends" aria-hidden="true"><span>${ends[0]}</span><span>${ends[1]}</span></div>`); if (x.id === 'seen') e.append(landPick()); if (x.id === 'size' && !leasing()) e.append(whichArea(true)); grow()
   }
   if (!small) box.style.left = `${Math.max(12, Math.min($('.tune').clientWidth - box.offsetWidth - 12, b.offsetLeft - 4))}px`; box.scrollTop = top
 }
@@ -709,9 +709,11 @@ function item(x, g) {
   const c = W().conds[x.id], o = on(), lit = x.risk || x.price || x.jam ? isLit(x) : x.id in o, switched = x.risk || x.price || x.jam || c?.layer, d = document.createElement('div'), top = document.createElement(switched ? 'label' : 'div'), slider = !x.risk && !x.price && !x.list && (lit || !switched); d.className = 'lay'
   top.innerHTML = `<span>${x.name}</span>${slider ? '<b aria-hidden="true"></b>' : ''}`; d.append(top)
   if (switched) top.append(toggle(x.id, lit, () => { if (x.price) hush(); else if (x.risk) hazy(x.id); else if (x.jam) flow(!lit); else if (lit) delete o[x.id]; else o[x.id] = loose(c); if (x.id === 'seen') state.block.seen = !lit }))
-  if (x.jam && lit) { options(x, d); d.insertAdjacentHTML('beforeend', `<p class="small">${forecast()}</p>`); aloud(d) } else if (x.list && !x.jam) options(x, d); if (slider) { d.append(range(x.id, () => { const b = $('b', top); b.textContent = says(x.id); b.className = used(x.id) ? '' : 'none'; dress($(`#t-${g.id}`), g) })); if (x.id === 'seen') d.append(landPick()) }
+  if (x.jam && lit) { options(x, d); d.insertAdjacentHTML('beforeend', `<p class="small">${forecast()}</p>`); aloud(d) } else if (x.list && !x.jam) options(x, d); if (slider) { d.append(range(x.id, () => { const b = $('b', top); b.textContent = says(x.id); b.className = used(x.id) ? '' : 'none'; dress($(`#t-${g.id}`), g) })); if (x.id === 'seen') d.append(landPick()); if (x.id === 'size' && !leasing()) top.after(whichArea()) }
   return d
 }
+// 坪數看權狀還是室內：拉好的數字留著，換一種看差多少
+const whichArea = (tight) => { const d = document.createElement('div'); options({ id: 'inner', name: '哪一種坪數', list: [['', tight ? '權狀' : '權狀坪數'], ['1', tight ? '室內' : '室內坪數']], now: inner() ? '1' : '', set: (v) => { const was = used('size') && on().size; state.block.inner = !!v; delete on().size; if (was) on().size = Math.min(was, W().conds.size.range[1]); redo() } }, d); return d.firstChild }
 function toggle(id, now, act) { const i = document.createElement('input'); Object.assign(i, { type: 'checkbox', id: `a-${id}`, checked: now, onchange: () => { act(); redo(); focus(`#a-${id}`) } }); i.setAttribute('role', 'switch'); return i }
 // 選區時的外國客景點：電腦有開關，手機打開這一格就看得到
 function whose(e) {
@@ -730,7 +732,7 @@ function spread(k, l) {
   if (inside()) { for (const g of zone().list) if (kin(g)) for (const s of g.s) { const v = k === 'age' ? g.age : s[c.of]; if (v !== null && (v || k === 'age') && s[0] >= 36 - span * 12 && (!beds || beds.includes(Math.min(4, s[3])))) put(l ? notch(l, v) : v) } return out }
   if (!bin) { if (!reading) sums(); return null }
   const ok = kinds(), [shift, mask, none] = { total: [21, 63, 63], age: [15, 63, 63], size: [8, 127, 127], unit: [0, 255, 255] }[k], to = l && c.stops.map((s) => notch(l, s))
-  const area = l && region(); let i = 0; for (const t of towns) for (const end = i + (t.s[2] ?? 0); i < end; i++) { const v = bin[i], x = v >>> shift & mask; if ((!area || t.c === area) && x !== none && ok[v >>> 28] && meets(i) && (span === 3 || v >>> 27 & 1)) put(to ? to[x] ?? max : x) }
+  const area = l && region(); let i = 0; for (const t of towns) for (const end = i + (t.s[2] ?? 0); i < end; i++) { const v = bin[i], x = k === 'size' && inner() ? core[i] || none : v >>> shift & mask; if ((!area || t.c === area) && x !== none && ok[v >>> 28] && meets(i) && (span === 3 || v >>> 27 & 1)) put(to ? to[x] ?? max : x) }
   return out
 }
 function grow() {
@@ -1018,7 +1020,7 @@ const back = (next) => next === 'saved' || (next === 'area' && !state.sel) ? 'ma
 function clear(every) {
   state.tile = state.block.group = ''
   for (const way of every ? Object.keys(FIRST) : [state.way]) state.on[way] = Object.fromEntries(FIRST[way].map((k) => [k, loose(WAYS[way].conds[k])]))
-  if (every || deals() || inside() || reg()) Object.assign(state.block, { type: '', lone: false, org: '', crowd: false, beds: '', span: 3, reg: false, jam: '' }); redo()
+  if (every || deals() || inside() || reg()) Object.assign(state.block, { inner: false, type: '', lone: false, org: '', crowd: false, beds: '', span: 3, reg: false, jam: '' }); redo()
 }
 // 條件先畫出來，數字到了再畫地圖與清單；手機重新整理的時候，剛才打開的地方和那一頁還在
 const load = (f, o) => fetch(f, o).then((r) => r.ok ? r : Promise.reject(new Error(`${f} ${r.status}`))), get = (f) => load(f).then((r) => r.json()), raw = async (f) => new Uint8Array(await (await load(f)).arrayBuffer())
