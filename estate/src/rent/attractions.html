@@ -1,13 +1,16 @@
-  <h1>外國客都去哪裡？</h1>
-  <p>觀光署 2025 年 1～12 月訪問了 {{asked}} 位來台灣的旅客，含中國大陸和港澳。這裡列的是裡面有幾 % 的人去過。</p>
+  <h1>觀光客都去哪裡？</h1>
+  <fieldset class="seg"><legend class="vh">哪一種觀光客？</legend><label><input type="radio" name="who" value="" checked>外國客</label><label><input type="radio" name="who" value="tw">台灣人</label></fieldset>
+  <section class="abroad">
+  <p>觀光署 2025 年 1～12 月訪問了 {{asked}} 位來台灣的旅客，含中國大陸和港澳。這裡列的是裡面有幾&nbsp;% 的人去過，最喜歡這裡的又有幾&nbsp;%。</p>
   <label class="who">哪裡來的旅客<select class="from">{{lands}}</select></label>
   <p class="count" role="status">{{count}}</p>
-  <table class="seen"><thead><tr><th scope="col">景點</th><th scope="col">去過<br>（%）</th><th scope="col">那一區登記<br>的民宿（家）</th></tr></thead><tbody>
+  <table class="seen"><thead><tr><th scope="col">景點</th><th scope="col" aria-sort="descending"><button type="button">去過 %</button></th><th scope="col"><button type="button">最喜歡 %</button></th></tr></thead><tbody>
 {{rows}}
   </tbody></table>
 
   <h2>這些數字怎麼看？</h2>
-  <p>這是受訪的人裡的比例，沒有加權，不是來台灣的人次，也不等於全部旅客的比例。各地來的人數差很多，人數少的，差幾個百分點不一定真的有差。</p>
+  <p>這是受訪的人裡的比例，沒有加權，不是來台灣的人次，也不等於全部旅客的比例。各地來的人數差很多，人數少的，差幾個百分點不一定真的有差：印度只有 {{few}} 位回答最喜歡哪裡，差一個人就差 {{one}} 個百分點。</p>
+  <p>去過可以選好幾個，最喜歡只選一個，所以最喜歡的數字小很多。去過的人少、最喜歡的比例卻高，是去的人裡喜歡它的多。</p>
   <p>外國客多，不代表那裡的房子能做日租。{{taipei}}日租要先登記民宿，公寓大廈的一戶不能登記，看<a href="/rules#day">日租的規定</a>。</p>
   <p>只列 1% 以上的。問卷裡寫「其他景點」的不是一個地方，沒有列。寫「地圖上沒有」的，是查不到位置，不是沒有人去。</p>
   <h2>走到景點幾分鐘，怎麼算的？</h2>
@@ -18,9 +21,25 @@
   <ul class="small">
 {{notes}}
   </ul></details>
+  </section>
+  <section class="trips" hidden>
+  <p>觀光署 2025 年調查台灣人的國內旅遊。這裡列的是每 100 趟裡，有幾趟去過。</p>
+  <label class="who">縣市<select class="from shire"><option value="">全台</option>{{counties}}</select></label>
+  <p class="count" role="status">全台 0.5% 以上的有 {{places}} 個。</p>
+  <table class="seen"><thead><tr><th scope="col">景點</th><th scope="col">去過 %</th></tr></thead><tbody>
+{{trips}}
+  </tbody></table>
+
+  <h2>這些數字怎麼看？</h2>
+  <p>這是旅次的比例，用 {{asked2}} 趟的調查加權算的。一趟去了好幾個地方，每個都算，所以全部加起來超過 100%。</p>
+  <p>只列 0.5% 以上的，再少的樣本太少。列出來的，差 0.1、0.2 也不一定真的有差。澎湖、金門、連江沒有 0.5% 以上的。</p>
+  <p>外國客那邊是幾 % 的人去過，這邊是每 100 趟有幾趟，兩邊的數字不能放在一起比。</p>
+  <p>調查只寫到縣市，還沒有位置，所以不能像外國客那邊點進地圖。去玩的人多，也不代表那裡的房子能做日租，看<a href="/rules#day">日租的規定</a>。</p>
+  </section>
   <h2>資料來源</h2>
   <ul class="small">
     <li>交通部觀光署（2026）<a href="https://data.gov.tw/dataset/94141" target="_blank" rel="noopener">歷年來臺旅客消費及動向調查<span class="vh">（另開新視窗）</span></a>，比例是照逐筆問卷算的</li>
+    <li>交通部觀光署（2026）<a href="https://data.gov.tw/dataset/94140" target="_blank" rel="noopener">歷年國人旅遊狀況調查<span class="vh">（另開新視窗）</span></a>，比例是照逐筆問卷加權算的</li>
 {{sources}}
   </ul>
   <p class="small">此開放資料依政府資料開放授權條款（Open Government Data License）進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款<span class="vh">（另開新視窗）</span></a></p>

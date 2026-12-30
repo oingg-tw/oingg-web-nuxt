@@ -1,7 +1,8 @@
-// 外國客去過的景點：觀光署逐筆問卷算的比例（數據核心中臺）＋景點範圍（政府資料後台）→ data/visitors.json
-// 用法：node estate/make/make-visitors.mjs <2025.json> <2025-regions.json> <attraction-shapes.geojson>
+// 觀光客去的景點：觀光署逐筆問卷算的比例（數據核心中臺）＋景點範圍（政府資料後台）→ data/visitors.json
+// 用法：node estate/make/make-visitors.mjs <inbound-2025.json> <inbound-2025-by-residence.json> <attraction-shapes.geojson> <domestic-2025.json>
+// 一個景點 p 是去過的比例、f 是最喜歡的比例（第一個是全部旅客，後面照 lands）；home 是台灣人國內旅遊去過的，每 100 趟有幾趟
 import { readFileSync, writeFileSync } from 'node:fs'
-const [all, by, geo] = process.argv.slice(2).map(f => JSON.parse(readFileSync(f, 'utf8')))
+const [all, by, geo, trips] = process.argv.slice(2).map(f => JSON.parse(readFileSync(f, 'utf8')))
 const { towns } = JSON.parse(readFileSync(new URL('../data/towns.json', import.meta.url), 'utf8'))
 const K = 1113.2, COS = Math.cos(23.8 * Math.PI / 180), X = lon => (lon - 119.3) * K * COS, Y = lat => (25.4 - lat) * K, r2 = v => Math.round(v * 100) / 100 // 跟 make-blocks.mjs 同一個投影，一單位 100 公尺
 const n = s => s.replaceAll('臺', '台').replaceAll('(', '（').replaceAll(')', '）').replace(/[<>&]/g, '')
@@ -20,10 +21,11 @@ const shape = new Map(geo.features.map(f => [f.properties.survey_attraction_code
 // 路徑只有 M、l、z：M 是起點，後面每一點都是跟上一點差多少
 const rings = d => d.split('M').slice(1).map(p => { const q = p.match(/-?[\d.]+/g).map(Number), o = [[q[0], q[1]]]; for (let i = 2; i < q.length; i += 2) o.push([o.at(-1)[0] + q[i], o.at(-1)[1] + q[i + 1]]); return o })
 const inTown = (x, y) => towns.findIndex(t => { let c = false; for (const q of rings(t.d)) for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > y) !== (q[j][1] > y) && x < (q[j][0] - q[i][0]) * (y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) c = !c; return c })
-for (const a of all.attractions) if ([a.visitedRespondentPct, ...Object.values(by).map(l => l.a[a.surveyAttractionCode])].some(v => typeof v !== 'number')) throw new Error(`${a.attractionName} 有一種旅客沒有比例（受訪的不到 30 人），網頁還沒有「樣本太少」的寫法`)
-const lands = all.residenceRegions.map(r => r.residenceRegionName), at = new Map(towns.map((t, i) => [t.c + t.t, i]))
+const lands = by.residenceRegions, of = lands.map(l => new Map(l.attractions.map(a => [a.surveyAttractionCode, a]))) // 每一種旅客自己排過順序，用代碼對
+for (const a of all.attractions) for (const [i, m] of of.entries()) if (typeof m.get(a.surveyAttractionCode)?.visitedRespondentPct !== 'number') throw new Error(`${a.attractionName} 沒有${lands[i].residenceRegionName}旅客去過的比例`)
+const at = new Map(towns.map((t, i) => [t.c + t.t, i]))
 const list = all.attractions.filter(a => !/其他/.test(a.attractionName)).map(a => {
-  const f = shape.get(a.surveyAttractionCode), g = f?.geometry, o = { n: n(a.attractionName), c: n(a.countyName), p: [a.visitedRespondentPct, ...lands.map(l => by[l].a[a.surveyAttractionCode])] }
+  const f = shape.get(a.surveyAttractionCode), g = f?.geometry, o = { n: n(a.attractionName), c: n(a.countyName), p: [a.visitedRespondentPct, ...of.map(m => m.get(a.surveyAttractionCode).visitedRespondentPct)], f: [a.favoriteRespondentPct, ...of.map(m => m.get(a.surveyAttractionCode).favoriteRespondentPct)] }
   let pos = a.longitude === null ? null : [a.longitude, a.latitude]
   if (g?.type === 'Point') pos = g.coordinates
   else if (g) {
@@ -37,5 +39,6 @@ const list = all.attractions.filter(a => !/其他/.test(a.attractionName)).map(a
 }).sort((a, b) => b.p[0] - a.p[0])
 // 出處：位置和範圍用到的每一個資料集
 const src = [...new Map(geo.features.filter(f => f.geometry && all.attractions.some(a => a.surveyAttractionCode === f.properties.survey_attraction_code)).map(({ properties: p }) => [p.source_url, [p.source_agency, (p.data_date ?? p.updated_at).slice(0, 4), p.source_dataset_name, p.source_url, p.source_license]])).values()]
-writeFileSync(new URL('../data/visitors.json', import.meta.url), JSON.stringify({ year: all.year, n: all.respondentCount, lands: lands.map(l => [n(l), by[l].n]), src, list }))
+writeFileSync(new URL('../data/visitors.json', import.meta.url), JSON.stringify({ year: all.year, n: all.respondentCount, liked: all.favoriteAnsweredRespondentCount, lands: lands.map(l => [n(l.residenceRegionName), l.respondentCount, l.favoriteAnsweredRespondentCount]), src, list,
+  trips: trips.tripCount, home: trips.attractions.filter(a => a.visitedTripPct >= .5).sort((a, b) => b.visitedTripPct - a.visitedTripPct).map(a => [n(a.attractionName), n(a.countyName), a.visitedTripPct]) }))
 console.log(list.length, '個，有位置', list.filter(o => o.x !== undefined).length, '，有範圍', list.filter(o => o.g).length, '，有位置卻沒有鄉鎮', list.filter(o => o.x !== undefined && o.t === undefined).map(o => o.n), '不列', all.attractions.filter(a => /其他/.test(a.attractionName)).map(a => a.attractionName + a.visitedRespondentPct).join('、'))
