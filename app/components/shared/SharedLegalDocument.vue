@@ -12,8 +12,7 @@ defineProps<{
   // 各份原文對公司與信箱的叫法不一樣，照原文
   contact: { title: string, intro?: string, company: string, email: string }
 }>()
-const CONTACT_EMAIL = 'ian.chu@oingg.com'
-const { legalName, taxId } = useCompanyInfo()
+const { legalName, taxId, email } = COMPANY
 const split = (item: string) => { const at = item.indexOf('：'); return [item.slice(0, at + 1), item.slice(at + 1)] as const }
 // 條文裡的網址畫成連結（授權條款、Google 的說明頁）
 const Linked = ({ text }: { text: string }) => text.split(/(https:\/\/[^\s）。]+)/).map((part, index) => index % 2
@@ -44,7 +43,7 @@ Linked.props = ['text']
       <ul>
         <li>{{ contact.company }}：{{ legalName }}</li>
         <li>服務名稱：安盈選股</li>
-        <li>{{ contact.email }}：<a :href="`mailto:${CONTACT_EMAIL}`" class="hub-inline-link">{{ CONTACT_EMAIL }}</a></li>
+        <li>{{ contact.email }}：<a :href="`mailto:${email}`" class="hub-inline-link">{{ email }}</a></li>
         <li>統一編號：{{ taxId }}</li>
       </ul>
     </section>

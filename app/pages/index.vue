@@ -100,11 +100,10 @@ const FAQS: FaqItem[] = [
 ]
 
 const requestUrl = useRequestURL()
-const companyInfo = useCompanyInfo()
 
 // JSON-LD：SoftwareApplication（FinanceApplication）＋ Organization ＋ FAQPage，SEO 策略文件列的基線三種；offers／aggregateRating
 // 刻意省略（見檔頭），logo 也省（沒有真的圖檔，指向不存在的網址比沒有更糟）。Organization.legalName 2026-09-07 依 Footer.md §4 加：
-// name 是品牌 安盈選股，legalName 是頁尾版權列的登記實體（useCompanyInfo），爬蟲看到同一個實體的兩個正確型別的名字。
+// name 是品牌 安盈選股，legalName 是頁尾那個登記的公司（COMPANY），爬蟲看到同一個實體的兩個正確型別的名字。
 useHead({
   script: [
     {
@@ -124,7 +123,7 @@ useHead({
         '@context': 'https://schema.org',
         '@type': 'Organization',
         name: '安盈選股',
-        legalName: companyInfo.legalName,
+        legalName: COMPANY.legalName,
         url: requestUrl.origin,
         sameAs: ['https://github.com/oingg-tw']
       })

@@ -8,7 +8,7 @@ useSeoMeta({
 })
 
 const UPDATED = '2026年12月24日'
-const { legalName } = useCompanyInfo()
+const { legalName } = COMPANY
 
 const SECTIONS = [
   {

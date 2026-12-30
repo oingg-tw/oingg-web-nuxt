@@ -1,6 +1,7 @@
 // 公司官網（蔓馥金融科技，之後接 oingg.com）：安盈系列五個網站的入口。只有靜態檔，沒有程式在跑。用法：node company/build.mjs → company/dist/
 // 圖上的數字：物價、除權息檔數在 data.json（更新：node company/build.mjs <安盈選股的網址>），房子的跟安盈選家、安盈收租用同一份 estate/data/towns.json
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { COMPANY, siteFooter } from '../shared/utils/site-footer.ts'
 
 const at = f => new URL(f, import.meta.url), json = f => JSON.parse(readFileSync(at(f), 'utf8'))
 
@@ -76,8 +77,7 @@ function rent() {
 
 /* ---- 內文 ---- */
 const both = (draw, w, h, mw, mh) => draw('wide', w, h, true) + draw('narrow', mw, mh, false)
-// 名稱與統一編號跟 app/composables/useCompanyInfo.ts 同一份，改要一起改
-const FACTS = [['公司名稱', '蔓馥金融科技<wbr>股份有限公司'], ['統一編號', '62008576'], ['地址', '10491 臺北市中山區<wbr>民權東路二段 46 號 2 樓'], ['電子郵件', '<a href="mailto:ian.chu@oingg.com">ian.chu@oingg.com</a>']]
+const FACTS = [['公司名稱', COMPANY.legalName.replace('股份', '<wbr>股份')], ['統一編號', COMPANY.taxId], ['地址', '10491 臺北市中山區<wbr>民權東路二段 46 號 2 樓'], ['電子郵件', `<a href="mailto:${COMPANY.email}">${COMPANY.email}</a>`]]
 const [cpiYear, cpiMonth] = inflation.period.split('-').map(Number), peak = dividends.counts.indexOf(Math.max(...dividends.counts)) + 1
 const SITES = [
   ['安盈選股', 'stock', '上市櫃公司的財報、股利和股價，也能照你的條件篩選。', '公司財報、股利和股價', both(bars, 585, 260, 155, 76), `${dividends.year} 年每個月有幾檔股票和 ETF 除權息，${peak} 月最多`],
@@ -102,7 +102,7 @@ ${head}<meta name="theme-color" content="#faf9f5">
 <main>
 ${main}
 </main>
-<footer><div class="wrap"><p>© 2026 蔓馥金融科技</p><a href="https://stock.oingg.com/terms">使用條款</a><a href="https://stock.oingg.com/privacy">隱私權政策</a><a href="https://stock.oingg.com/disclaimer">免責聲明</a></div></footer>
+${siteFooter({ links: [['terms', '使用條款'], ['privacy', '隱私權政策'], ['disclaimer', '免責聲明']].map(([path, name]) => `<a href="https://stock.oingg.com/${path}">${name}</a>`) })}
 </body>
 </html>
 `
@@ -124,4 +124,5 @@ const lost = page('找不到這一頁｜蔓馥金融科技', '<div class="wrap l
 
 rmSync(at('dist/'), { recursive: true, force: true }); mkdirSync(at('dist/'))
 for (const [f, t] of [['index.html', home], ['404.html', lost], ['taiwan.svg', taiwan()]]) writeFileSync(at(`dist/${f}`), t)
-for (const [from, to] of [['site.css', 'site.css'], ['_headers', '_headers'], ['../public/favicon.ico', 'favicon.ico'], ['../public/images/logo-white.png', 'logo-white.png']]) copyFileSync(at(from), at(`dist/${to}`))
+writeFileSync(at('dist/site.css'), ['site.css', '../app/assets/css/site-footer.css'].map(f => readFileSync(at(f), 'utf8')).join('\n'))
+for (const [from, to] of [['_headers', '_headers'], ['../public/favicon.ico', 'favicon.ico'], ['../public/images/logo-white.png', 'logo-white.png']]) copyFileSync(at(from), at(`dist/${to}`))

@@ -7,7 +7,7 @@ useSeoMeta({
 })
 
 const UPDATED = '2026年12月24日'
-const { legalName } = useCompanyInfo()
+const { legalName } = COMPANY
 
 const INTRO = [
   `${legalName}（以下簡稱「本公司」或「我們」）非常重視您的隱私權與個人資料保護。本《隱私權及 Cookies 政策》（以下簡稱「本政策」）旨在說明當您造訪及使用「安盈選股」網站與相關服務（以下簡稱「本網站」或「本服務」）時，我們如何蒐集、處理、利用、保護您的個人資料，以及您依法享有的相關權利。`,

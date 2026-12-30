@@ -16,8 +16,8 @@ a:hover { color: #5c430f }
 .brand:hover { color: #303133 }
 .brand img { display: block; width: 32px; height: 32px; padding: 2px; border-radius: 8px; background: #8b6820 }
 nav { display: flex; gap: 32px }
-nav a, footer a { display: inline-flex; align-items: center; min-height: 44px; color: #4a4c50; text-decoration: none }
-nav a:hover, footer a:hover { color: #7a5a18; text-decoration: underline }
+nav a { display: inline-flex; align-items: center; min-height: 44px; color: #4a4c50; text-decoration: none }
+nav a:hover { color: #7a5a18; text-decoration: underline }
 
 .band { padding: 18px 0 20px; background: #262019; color: #c9c1b2 }
 .band h1 { color: #f8f4ec; font-size: min(1.75rem, 8.5vw); line-height: 1.35 }
@@ -48,9 +48,8 @@ dt { color: #66686d }
 dd a { display: inline-block; min-height: 24px }
 dd { word-break: keep-all; overflow-wrap: anywhere }
 
-footer { border-top: 1px solid #d9d1c2; color: #66686d; font-size: .9375rem }
-footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; padding-top: 12px; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)) }
-footer p { flex: 1 1 100% }
+/* 頁尾是公司每個網站共用的範本（app/assets/css/site-footer.css，build.mjs 接在這個檔後面），這裡只給顏色與寬度 */
+.site-foot { --foot-name: #303133; --foot-line: #d9d1c2; --foot-width: 1160px; --foot-gutter: 20px }
 .lost { padding-top: 48px; padding-bottom: 96px }
 .lost a { display: inline-flex; align-items: center; min-height: 44px }
 
@@ -76,5 +75,4 @@ footer p { flex: 1 1 100% }
   .end h2 { font-size: 1.75rem }
   dl { display: flex; justify-content: space-between; gap: 24px; margin-top: 16px; padding: 20px 28px }
   dl div { display: block; padding: 0; border-bottom: 0 }
-  footer p { flex: 1 1 auto }
 }

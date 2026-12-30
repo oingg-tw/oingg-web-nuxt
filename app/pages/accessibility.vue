@@ -9,7 +9,7 @@ useSeoMeta({
 
 const REVIEWED = '2026-10-08'
 const UPDATED = '2026-12-28'
-const FEEDBACK_EMAIL = 'ian.chu@oingg.com'
+const FEEDBACK_EMAIL = COMPANY.email
 </script>
 
 <template>

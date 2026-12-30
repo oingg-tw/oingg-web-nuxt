@@ -8,7 +8,7 @@ useSeoMeta({
 })
 
 const UPDATED = '2026年12月23日'
-const { legalName } = useCompanyInfo()
+const { legalName } = COMPANY
 
 const INTRO = [
   `本免責聲明（以下簡稱「本聲明」）係由${legalName}（以下簡稱「本公司」）所擬訂，用以說明「安盈選股」網站及相關工具、分析數據與服務（以下簡稱「本網站」或「本服務」）之性質、限制與責任範圍。當您造訪、註冊或使用本服務時，即表示您已閱讀、瞭解並同意受本聲明之拘束。`

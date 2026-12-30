@@ -50,7 +50,7 @@ check(JSON.stringify(views.map(view => view.location.replace(base, ''))) === JSO
 check(new Set(views.map(view => view.title)).size === 3 && /ROE/.test(views[2]?.title ?? ''), `標題是新的那一頁（${views.map(view => view.title).join('、')}）`)
 check(!sentText.includes('LISTIDLISTID'), '清單的代號沒有送出去')
 
-await page.locator('.shared-footer__nav-button', { hasText: 'Cookie 設定' }).click()
+await page.locator('#app-footer button', { hasText: 'Cookie 設定' }).click()
 await page.locator('.consent-banner button', { hasText: '拒絕' }).click()
 await page.waitForTimeout(1000)
 check((await gaCookies()).length === 0, `拒絕之後 _ga cookie 清掉了（剩：${(await gaCookies()).join(', ') || '無'}）`)

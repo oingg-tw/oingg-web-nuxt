@@ -48,7 +48,7 @@ const bleed = computed(() => DATA_SECTIONS.test(route.path))
 }
 
 .app-shell__footer {
-  padding: 0 16px calc(16px + env(safe-area-inset-bottom));
+  padding: 0 16px;
 }
 
 /* Only meaningful once the viewport is wider than this cap to begin with — on anything
@@ -81,7 +81,7 @@ const bleed = computed(() => DATA_SECTIONS.test(route.path))
   }
 
   .app-shell__footer {
-    padding: 0 16px 20px calc(var(--app-sidebar-width) + 16px);
+    padding-left: calc(var(--app-sidebar-width) + 16px);
   }
 
   /* 置中模式跟側欄的間距寬一點（24px）：AppNavRail 的置中算式讀同一個變數，兩邊一起動 */
