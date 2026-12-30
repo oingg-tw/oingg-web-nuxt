@@ -139,10 +139,6 @@ a { color: var(--accent) }
 .hist .past { background: var(--rest) }
 .hist + [type=range] { margin-top: -19px }
 .ends { display: flex; justify-content: space-between; margin-top: -10px; color: var(--fg3); font-size: .8125rem; line-height: 1.4; font-variant-numeric: tabular-nums; pointer-events: none }
-/* 拉桿上的記號：字靠右對齊，右邊那條線就是那個數字的位置（拉桿的頭尾各縮 14px） */
-.ends { position: relative }
-.ends .mark { position: absolute; right: calc(14px + (100% - 28px) * (1 - var(--at))); padding-right: 6px; border-right: 2px solid var(--accent); white-space: nowrap; font-size: .75rem; line-height: 1.5 }
-.lay .ends { min-height: 1.5rem; margin-top: -4px }
 .edit.line, .whose { display: flex; align-items: center; gap: 8px }
 .edit .seg { flex: 1 }
 .edit .seg:not(:only-child) { display: grid; grid: auto / auto-flow 1fr; min-width: max-content } /* 選項一樣寬、字不折，放不下時由旁邊的連結在頓號折 */

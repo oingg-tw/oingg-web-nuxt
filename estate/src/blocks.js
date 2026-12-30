@@ -50,7 +50,8 @@ export const summed = (town, l) => ({ t: town.t, c: town.c, town, k: Object.keys
 export const inPlace = (d, k) => k === 'spot' ? !!d.spots : !!d.poi[k]
 // 距離都寫成走路幾分鐘，一分鐘 80 公尺，出檔前就算好。附近的照街道實際走的路（d.walk，make/make-walk.py），不滿一分鐘算一分鐘；嫌惡設施照直線估（d.far，build.mjs），捨去零頭
 const mins = (v) => v ? `${v} 分鐘` : '不到 1 分鐘'
-const by = (k) => ({ name: () => `離${LAYERS[k][0]}`, short: LAYERS[k][0], unit: '分鐘', layer: k, col: () => `${LAYERS[k][0]}<br>（分鐘）`, get: (g) => g.near[k]?.[0] ?? null, cell: int, ...FAR.has(k) ? { range: [0, 15, 1], text: (v) => `走路 ${v} 分鐘外` } : { max: true, open: true, range: [0, 30, 1], text: (v) => `走路 ${v} 分鐘內`, mark: () => k === 'mrt' && !leasing() && [20, '20 分鐘，再遠就看不出價差'] } }) // mark：拉桿上標一個位置，趨勢實驗室量的房價，二房東看租金就不標
+// start：打開那一種設施，拉桿先停在這裡（使用者 2026-12-30：「就是只給預設值，不說為什麼」）。數字是趨勢實驗室給的：捷運走路超過 20 分鐘房價就沒差，其他量不出來的一律 10。宮廟、加油站滿街都是，10 分鐘外板橋只剩 1%、37% 的社區，從 3 開始。外國客景點、民宿不在他給的裡面，打開只看位置，不篩
+const by = (k) => ({ start: { mrt: 20, shrine: 3, gas: 3, seen: 0, inn: 0 }[k] ?? 10, name: () => `離${LAYERS[k][0]}`, short: LAYERS[k][0], unit: '分鐘', layer: k, col: () => `${LAYERS[k][0]}<br>（分鐘）`, get: (g) => g.near[k]?.[0] ?? null, cell: int, ...FAR.has(k) ? { range: [0, 15, 1], text: (v) => `走路 ${v} 分鐘外` } : { max: true, open: true, range: [0, 30, 1], text: (v) => `走路 ${v} 分鐘內` } })
 WAYS.blocks = {
   // 走進一區：標題、網址、規定換成那一區的
   at(t) {
@@ -163,7 +164,7 @@ export function match(g, all) {
 // 街道、範圍是一張底圖（streets），點、牌子、字是一份清單（pins）：放大縮小時底圖整張跟著縮放，清單上的每一格照原來的大小畫在新的位置，app.js 隔一會兒才重挑一次哪些放得下
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n)
 const ringOf = (l) => { const p = new Path2D(); for (let i = 0; i < l.length; i += 2) p.lineTo(l[i], l[i + 1]); p.closePath(); return p }
-const area = document.createElement('canvas'), ground = document.createElement('canvas')
+const [area, lit, tint] = [1, 2, 3].map(() => document.createElement('canvas')), ground = document.createElement('canvas')
 // 拉遠時社區太多：一帶合成一圈，寫成交幾筆。圈的中心全台先挑好（build.mjs 的 rings，at 是位置、up 是遠一級併進哪一個），比例每差 1.4 倍換一級：放大、縮小、滑動、拉條件，圈都在同一個地方，只有數字會變
 export let bunches = []
 let bunchOf = [], rings = {}
@@ -267,15 +268,24 @@ export function streets(top, d, view, w, h, r, { shown, set, risk, back, tiles, 
     if (tiles && k > ROUGH) line(coast, css('--county'), 1.6); else every((p) => p.paths.ring, css('--county'), 1.6, parts)
   }
   ink = top; ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = 1; ink.fillStyle = css('--faint'); ink.fillRect(0, 0, w * r, h * r); if (back?.c) { const z = back.k / k * r; ink.drawImage(back.c, (back.x - view.x) * s, (back.y - view.y) * s, back.w * z, back.h * z) } ink.drawImage(ground, 0, 0)
-  // 設了距離的範圍疊在底圖上，一區一區畫，只畫那一區裡面：附近的一種塗一層，疊到的地方就深一階，每一種都走得到的最深（使用者 2026-12-30），還沒讀完就先不塗；離嫌惡設施太近的塗暗，公墓照它的範圍往外量
+  // 設了距離的範圍疊在底圖上，一區一區畫，只畫那一區裡面：附近的一種塗一層，疊到的地方就深一階，每一種都走得到的最深（使用者 2026-12-30），還沒讀完就先不塗；離嫌惡設施太近的減色，一種扣一次：有金色的淡掉一半，沒有金色的才塗灰、把街道的顏色抽掉（使用者 2026-12-30：「這樣視覺上不就表示殯葬的效果把醫院的加分效果吃光？」）。公墓照它的範圍往外量
   const close = set.filter((l) => !FAR.has(l)).sort((a, b) => (b === 'seen') - (a === 'seen')), away = set.filter((l) => FAR.has(l)), m = (l) => state.on.blocks[l] * WALK / 100
-  const lay = (part, draw, color, alpha) => {
-    area.width = w; area.height = h; const a = area.getContext('2d'); a.setTransform(1 / k, 0, 0, 1 / k, -view.x / k, -view.y / k); a.fillStyle = a.strokeStyle = color; a.lineJoin = 'round'; draw(a); a.globalCompositeOperation = 'source-in'; a.setTransform(1, 0, 0, 1, 0, 0); a.fillRect(0, 0, w, h) // 半透明的一片，不用畫到螢幕那麼細
-    ink.save(); world(ink); ink.clip(part.paths.ring); ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = alpha; ink.drawImage(area, 0, 0, w * r, h * r); ink.restore()
-  }
+  const drain = !risk.length && !shown.some((l) => l === 'spot' || l === 'seen') // 圖上有別的用顏色分的東西（災害、車位價格、景點）時，只蓋灰，不把它們的顏色抽掉
+  const paint = (to, draw, color) => {
+    to.width = w; to.height = h; const a = to.getContext('2d'); a.setTransform(1 / k, 0, 0, 1 / k, -view.x / k, -view.y / k); a.fillStyle = a.strokeStyle = color; a.lineJoin = 'round'; draw(a); a.globalCompositeOperation = 'source-in'; a.setTransform(1, 0, 0, 1, 0, 0); a.fillRect(0, 0, w, h); return a // 半透明的一片，不用畫到螢幕那麼細
+  }, stamp = (part, pic, alpha, mode = 'source-over') => { ink.save(); world(ink); ink.clip(part.paths.ring); ink.setTransform(1, 0, 0, 1, 0, 0); ink.globalAlpha = alpha; ink.globalCompositeOperation = mode; ink.drawImage(pic, 0, 0, w * r, h * r); ink.restore() }
   const gold = close.length > 1 ? [dark ? '#e6ab35' : '#da941a', 1 - .34 ** (1 / close.length)] : dark ? ['#c99a2e', .36] : ['#e9b83a', .34] // 選了兩種以上：每一種都走得到的地方蓋掉三分之二，只有一種的淺
-  for (const part of parts) if (close.length && close.every((l) => reach(part, l).every(([, w]) => w.bytes))) for (const l of close) lay(part, (a) => { for (const [, o] of reach(part, l)) { const [x, y, c, e] = o.box; a.drawImage(stain(o, state.on.blocks[l]), x / 2, y / 2, c / 2, e / 2) } }, ...gold)
-  if (away.length) for (const part of parts) lay(part, (a) => { for (const l of away) { const p = new Path2D(); for (const [, x, z, ring] of part.poi[l] ?? []) if (!ring) { p.moveTo(x + m(l), z); p.arc(x, z, m(l), 0, 7) } a.fill(p); a.lineWidth = m(l) * 2; for (const [, , , ring] of part.poi[l] ?? []) if (ring) { const p = ringOf(ring); a.stroke(p); a.fill(p) } } }, dark ? '#c98aa8' : '#5a3247', dark ? .3 : .22)
+  const grey = 1 - (dark ? .5 : .55) ** (1 / Math.max(1.5, away.length)), stains = (a, part, l) => { for (const [, o] of reach(part, l)) { const [x, y, c, e] = o.box; a.drawImage(stain(o, state.on.blocks[l]), x / 2, y / 2, c / 2, e / 2) } } // grey：只開一種蓋三分之一，好幾種全疊到也不超過一半，街道才看得到
+  if (set.length) for (const part of parts) {
+    const all = paint(tint, () => {}, '#000'), ready = close.every((l) => reach(part, l).every(([, w]) => w.bytes)) ? close : []; all.globalCompositeOperation = 'source-over'
+    for (const l of ready) { paint(area, (a) => stains(a, part, l), gold[0]); all.globalAlpha = gold[1]; all.drawImage(area, 0, 0) }
+    if (away.length) paint(lit, (a) => { for (const l of ready) stains(a, part, l) }, '#000')
+    for (const l of away) {
+      const a = paint(area, (a) => { const p = new Path2D(); for (const [, x, z, ring] of part.poi[l] ?? []) if (!ring) { p.moveTo(x + m(l), z); p.arc(x, z, m(l), 0, 7) } a.fill(p); a.lineWidth = m(l) * 2; for (const [, , , ring] of part.poi[l] ?? []) if (ring) { const p = ringOf(ring); a.stroke(p); a.fill(p) } }, dark ? '#000' : '#666')
+      all.globalCompositeOperation = a.globalCompositeOperation = 'destination-out'; all.globalAlpha = .5; all.drawImage(area, 0, 0); a.drawImage(lit, 0, 0); if (drain) stamp(part, area, 1, 'saturation'); stamp(part, area, grey)
+    }
+    stamp(part, tint, 1)
+  }
   for (const n of ['rail', 'hsr', 'mrt']) if (shown.includes(n) && nets[n]) { world(ink); ink.lineJoin = 'round'; ink.lineCap = n === 'mrt' ? 'round' : 'butt'; const px = grow(k, .4, .06, 2.6, 5) + (n === 'rail' && shown.includes('hsr') ? 3 : 0) /* 台北到板橋兩條走在一起，台鐵畫寬一點，才不會被高鐵整條蓋住 */, line = (path, color, width) => { ink.strokeStyle = color; ink.lineWidth = unit(width); ink.stroke(path) }
     for (const { path, c } of nets[n].lines) if (n === 'mrt') { line(path, c[1 + dark], px + 1.8); line(path, c[0], px) } else { line(path, c[1 + dark], px + 1); ink.setLineDash([unit(px * 2), unit(px * 2)]); line(path, dark ? '#262626' : '#fff', px - 1); ink.setLineDash([]) } }
 }

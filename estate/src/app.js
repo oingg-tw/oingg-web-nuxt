@@ -607,7 +607,7 @@ function face(x) {
 }
 // 手機打開的那一個，數字寫在底下，不寫兩次
 const dress = (b, x) => { b.className = `tile${isSet(x) ? ' on' : isLit(x) ? ' lit' : ''}`; b.innerHTML = phone() && x.id === state.tile ? `<span>${x.name}</span>` : face(x); if (x.risk || x.price) b.setAttribute('aria-pressed', isLit(x)) }
-const chip = (x) => { const b = document.createElement('button'); b.type = 'button'; b.id = `t-${x.id}`; dress(b, x); b.onclick = () => press(x); return b }
+const chip = (x) => { const b = document.createElement('button'); b.type = 'button'; b.id = `t-${x.id}`; dress(b, x); b.onclick = () => press(x, true); return b }
 const seek = () => { const box = $('.tiles'), now = $(`#t-${state.tile}`), edge = $('.out', box) ? 68 : 16; if (now?.offsetWidth && (now.offsetLeft < box.scrollLeft + edge || now.offsetLeft + now.offsetWidth > box.scrollLeft + box.clientWidth - 20)) box.scrollLeft = now.offsetLeft - edge }
 function tune() {
   if (direct && !towns.length) return // 直接打開某一區的：那一區讀好才知道有哪些條件，先排會把剛才打開的那一組忘掉
@@ -625,23 +625,24 @@ function tune() {
   for (const x of laid) if (!x.risk && !x.price) $(`#t-${x.id}`).setAttribute('aria-expanded', x.id === state.tile)
   box.scrollLeft = left; seek(); edit()
 }
-// 點一個條件：打開，再點一次收起來
-function press(x) {
+// 點一個條件：打開，再點一次收起來。手機點開設施就從預設值篩，沒動過拉桿的，再點一次（tapped）跟著拿掉；往下滑收起來的留著
+function press(x, tapped) {
   if (x.price) { hush(); dress($('#t-price'), x); return show() } // 手機的
-  const was = state.tile, retry = (x.land && missed) || (x.risk && !place.hazard); missed = false
+  const was = state.tile, start = W().conds[x.id]?.start, undo = tapped && phone() && was === x.id && start && on()[x.id] === start, retry = (x.land && missed) || (x.risk && !place.hazard); missed = false
   if (x.risk && !(retry && isLit(x))) hazy(x.id) // 手機：點一下打開，再點一下拿掉；上一次沒讀到的，再點是重讀
-  if (x.items && phone()) { state.block.group = x.id; const l = x.items.filter((i) => !i.price); state.tile = (l.find(isSet) ?? l.find(isLit) ?? l[0]).id; if (x.id === 'risk' && !risks().length) hazy(state.tile); $('.tiles').scrollLeft = 0 } else state.tile = was === x.id && !retry && !x.risk ? '' : x.id
+  if (x.items && phone()) { state.block.group = x.id; const l = x.items.filter((i) => !i.price); state.tile = (l.find(isSet) ?? l.find(isLit) ?? (/near|far/.test(x.id) ? null : l[0]))?.id ?? ''; if (x.id === 'risk' && !risks().length) hazy(state.tile); $('.tiles').scrollLeft = 0 } else state.tile = was === x.id && !retry && !x.risk ? '' : x.id
   if (x.land && state.tile) state.block.seen = true
-  turned(was); const now = $(`#t-${state.tile || x.id}`)
+  if (undo) delete on()[x.id]
+  turned(was, undo); const now = $(`#t-${state.tile || x.id}`) ?? $('.tiles .out')
   if (state.tile && !phone()) return focus($('.edit :checked') ?? $('.edit :is(input, select)') ?? now)
   focus(now); if (phone() && now) { const box = $('.tiles'); box.scrollTo({ left: now.offsetLeft - (box.clientWidth - now.offsetWidth) / 2, behavior: still.matches ? 'auto' : 'smooth' }) } // 不用 scrollIntoView：那張還在往上滑，會把整頁一起捲走
 }
 const shut = () => road && phone() ? ride(null) : press(laid.find((x) => x.id === state.tile))
-// 手機打開一層就先畫在地圖上；沒有拉條件的，換別的、收起來就拿掉
+// 手機打開一層就畫在地圖上，設施從它的預設值開始篩；拉回不限的，換別的、收起來就拿掉
 const lift = (k) => { if (phone() && k === 'jam') flow(false); if (phone() && W().conds[k]?.layer && !used(k)) delete on()[k] }
-function turned(was) {
-  const k = state.tile, c = W().conds[k]; if (was !== k) lift(was); road = null; if (phone()) { if (c?.layer) on()[k] ??= loose(c); if (k === 'jam' && !jam()) flow(true); if (!inside()) state.block.seen = k === 'seen' }
-  slide(tune); if (inside()) { legend(); show() } else if (was === 'seen' || k === 'seen') update()
+function turned(was, undo) {
+  const k = state.tile, c = W().conds[k], sifts = undo || (phone() && c?.start && !(k in on())); if (was !== k) lift(was); road = null; if (phone()) { if (c?.layer) on()[k] ??= c.start ?? loose(c); if (k === 'jam' && !jam()) flow(true); if (!inside()) state.block.seen = k === 'seen' }
+  slide(tune); if (inside()) { legend(); if (sifts) update(); else show() } else if (was === 'seen' || k === 'seen') update()
 }
 // 底下那張的高度變了：從原來的位置滑過去，不要一格就換掉；地圖跟著挪，看著的地方不會被蓋住
 let slid = -1e4
@@ -654,10 +655,9 @@ function slide(act) {
 const region = () => inside() ? city?.c : near() && middle?.c, placed = () => (inside() && !city?.c ? place.town : county.find((c) => c.c === region()))?.l ?? ends
 const local = (k) => { const c = W().conds[k], [lo, hi] = placed().slice(k === 'total' ? 0 : 2), top = loose(c), v = on()[k]; return Object.assign([...c.stops.filter((s) => s < top && ((s >= lo && s < hi) || s === v)), top], { hi }) }
 const track = (c, l) => l ? [0, l.length - 1, 1] : c.range
-const notes = (c) => { const m = c.mark?.(); return m ? `<span class="mark" style="--at:${(m[0] - c.range[0]) / (c.range[1] - c.range[0])}">${m[1]}</span>` : '' } // 拉桿底下標一個位置
 function range(k, after) {
   const c = W().conds[k], i = document.createElement('input'), o = on(), l = c.stops && local(k), [min, max, step] = track(c, l)
-  Object.assign(i, { type: 'range', id: `c-${k}`, min, max, step, className: c.max ? 'max' : '' }); i.value = l ? notch(l, o[k] ?? loose(c)) : o[k] ?? loose(c); i.setAttribute('aria-label', c.name()); if (c.mark?.()) i.setAttribute('aria-description', c.mark()[1])
+  Object.assign(i, { type: 'range', id: `c-${k}`, min, max, step, className: c.max ? 'max' : '' }); i.value = l ? notch(l, o[k] ?? loose(c)) : o[k] ?? loose(c); i.setAttribute('aria-label', c.name())
   const say = () => { const at = (i.value - min) / (max - min); i.setAttribute('aria-valuetext', says(k)); i.style.setProperty('--at', at); after(at) }; i.stops = l; say()
   let wait = 0; i.addEventListener('input', () => { o[k] = l ? l[i.value] : +i.value; say(); cancelAnimationFrame(wait); wait = requestAnimationFrame(() => { update(); if (state.sel) card() }) })
   i.onchange = () => { const box = $('.tiles'); if (!phone() && box.scrollWidth > box.clientWidth) { tune(); focus(`#c-${k}`) } } // 寫上數字的那一格變寬，排不下了
@@ -676,7 +676,7 @@ function edit() {
   else {
     const h = document.createElement('div'), [min, max] = c.range, mark = (v) => `${tidy(v)}${c.unit === '%' ? '' : ' '}${c.unit}`, l = c.stops && local(x.id), ends = c.open ? ['不限', c.text(max).replace('走路 ', '')] : [c.least ?? (c.max ? mark(l?.[0] ?? min) : '不限'), c.least ? '不限' : `${mark(l?.hi ?? max)}${c.unit === '%' ? ' ' : ''}以上`]
     if (!c.layer) { h.className = 'hist'; h.setAttribute('aria-hidden', 'true'); e.append(h) }
-    e.append(range(x.id, (at) => { $('b', say).textContent = says(x.id).replace('走路 ', ''); dress(b, x); tint(h, c, at) })); e.insertAdjacentHTML('beforeend', `<div class="ends" aria-hidden="true"><span>${ends[0]}</span>${notes(c)}<span>${ends[1]}</span></div>`); if (x.id === 'seen') e.append(landPick()); if (x.id === 'size' && !leasing()) e.append(whichArea(true)); grow()
+    e.append(range(x.id, (at) => { $('b', say).textContent = says(x.id).replace('走路 ', ''); dress(b, x); tint(h, c, at) })); e.insertAdjacentHTML('beforeend', `<div class="ends" aria-hidden="true"><span>${ends[0]}</span><span>${ends[1]}</span></div>`); if (x.id === 'seen') e.append(landPick()); if (x.id === 'size' && !leasing()) e.append(whichArea(true)); grow()
   }
   if (!small) box.style.left = `${Math.max(12, Math.min($('.tune').clientWidth - box.offsetWidth - 12, b.offsetLeft - 4))}px`; box.scrollTop = top
 }
@@ -705,12 +705,12 @@ function ticket(e) {
 function aloud(e) {
   const [x, y, u, v] = place.box, l = (jams.list ?? []).filter((o) => o.t[jam()] && o.box[0] < u + 10 && o.box[1] < v + 10 && o.box[2] > x - 10 && o.box[3] > y - 10); if (l.length) e.insertAdjacentHTML('beforeend', `<ul class="vh">${l.map((o) => `<li>${jamRoad(o)}${o.w}，${o.m ? jamSpot(o) : `${o.a}到${o.b}`}，${o.t[jam()]}</li>`).join('')}</ul>`)
 }
-// 一組裡的一個。圖層有開關：打開就看得到位置，拉桿決定要多近、多遠；災害可以一起開
+// 一組裡的一個。圖層有開關：打開就看得到位置，拉桿從預設值開始，拉回最左邊就只看位置、不篩；災害可以一起開
 function item(x, g) {
   const c = W().conds[x.id], o = on(), lit = x.risk || x.price || x.jam ? isLit(x) : x.id in o, switched = x.risk || x.price || x.jam || c?.layer, d = document.createElement('div'), top = document.createElement(switched ? 'label' : 'div'), slider = !x.risk && !x.price && !x.list && (lit || !switched); d.className = 'lay'
   top.innerHTML = `<span>${x.name}</span>${slider ? '<b aria-hidden="true"></b>' : ''}`; d.append(top)
-  if (switched) top.append(toggle(x.id, lit, () => { if (x.price) hush(); else if (x.risk) hazy(x.id); else if (x.jam) flow(!lit); else if (lit) delete o[x.id]; else o[x.id] = loose(c); if (x.id === 'seen') state.block.seen = !lit }))
-  if (x.jam && lit) { options(x, d); d.insertAdjacentHTML('beforeend', `<p class="small">${forecast()}</p>`); aloud(d) } else if (x.list && !x.jam) options(x, d); if (slider) { d.append(range(x.id, () => { const b = $('b', top); b.textContent = says(x.id); b.className = used(x.id) ? '' : 'none'; dress($(`#t-${g.id}`), g) })); if (notes(c)) d.insertAdjacentHTML('beforeend', `<div class="ends" aria-hidden="true">${notes(c)}</div>`); if (x.id === 'seen') d.append(landPick()); if (x.id === 'size' && !leasing()) top.after(whichArea()) }
+  if (switched) top.append(toggle(x.id, lit, () => { if (x.price) hush(); else if (x.risk) hazy(x.id); else if (x.jam) flow(!lit); else if (lit) delete o[x.id]; else o[x.id] = c.start ?? loose(c); if (x.id === 'seen') state.block.seen = !lit }))
+  if (x.jam && lit) { options(x, d); d.insertAdjacentHTML('beforeend', `<p class="small">${forecast()}</p>`); aloud(d) } else if (x.list && !x.jam) options(x, d); if (slider) { d.append(range(x.id, () => { const b = $('b', top); b.textContent = says(x.id); b.className = used(x.id) ? '' : 'none'; dress($(`#t-${g.id}`), g) })); if (x.id === 'seen') d.append(landPick()); if (x.id === 'size' && !leasing()) top.after(whichArea()) }
   return d
 }
 // 坪數看權狀還是室內：拉好的數字留著，換一種看差多少
