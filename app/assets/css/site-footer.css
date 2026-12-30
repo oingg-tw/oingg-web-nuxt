@@ -1,0 +1,12 @@
+/* 共用頁尾的長相（範本與用法：shared/utils/site-footer.ts）。各站在自己的樣式裡給這幾個變數就好，不用改這裡：
+   --foot-text 字、--foot-name 公司名稱與滑過的連結、--foot-line 上面那條線、--foot-size 字級、--foot-width 內容多寬、--foot-gutter 左右留白 */
+.site-foot { border-top: 1px solid var(--foot-line, #e6dfd2); color: var(--foot-text, #66686d); font-size: var(--foot-size, 0.875rem); line-height: 1.7; }
+.site-foot :is(p, ul) { margin: 0; padding: 0; list-style: none; }
+.site-foot__in { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 40px; box-sizing: border-box; max-width: var(--foot-width, 1512px); margin-inline: auto; padding: 14px max(var(--foot-gutter, 16px), env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(var(--foot-gutter, 16px), env(safe-area-inset-left, 0px)); }
+.site-foot :is(.site-foot__co, .site-foot__links) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+.site-foot b { font-weight: 600; color: var(--foot-name, inherit); }
+.site-foot :is(a, button) { display: inline-flex; align-items: center; min-height: 32px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: none; cursor: pointer; }
+.site-foot__notes { flex: 1 1 100%; }
+.site-foot .site-foot__notes a { display: inline; text-decoration: underline; }
+@media (hover: hover) { .site-foot :is(a, button):hover { color: var(--foot-name, inherit); text-decoration: underline; text-underline-offset: 3px; } }
+@media (pointer: coarse) { .site-foot :is(a, button) { min-height: 44px; } }
