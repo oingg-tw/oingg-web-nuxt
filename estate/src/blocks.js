@@ -51,8 +51,8 @@ export const summed = (town, l) => ({ t: town.t, c: town.c, town, k: Object.keys
 export const inPlace = (d, k) => k === 'spot' ? !!d.spots : !!d.poi[k]
 // 距離都寫成走路幾分鐘，一分鐘 80 公尺，出檔前就算好。附近的照街道實際走的路（d.walk，make/make-walk.py），不滿一分鐘算一分鐘；嫌惡設施照直線估（d.far，build.mjs），捨去零頭
 const mins = (v) => v ? `${v} 分鐘` : '不到 1 分鐘'
-// start：打開那一種設施，拉桿先停在這裡（使用者 2026-12-30：「就是只給預設值，不說為什麼」）。數字是趨勢實驗室給的：捷運走路超過 20 分鐘房價就沒差，其他量不出來的一律 10。宮廟、加油站滿街都是，10 分鐘外板橋只剩 1%、37% 的社區，從 3 開始。外國客景點、民宿不在他給的裡面，打開只看位置，不篩
-const by = (k) => ({ start: { mrt: 20, shrine: 3, gas: 3, seen: 0, inn: 0 }[k] ?? 10, name: () => `離${LAYERS[k][0]}`, short: LAYERS[k][0], unit: '分鐘', layer: k, col: () => `${LAYERS[k][0]}<br>（分鐘）`, get: (g) => g.near[k]?.[0] ?? null, cell: int, ...FAR.has(k) ? { range: [0, 15, 1], text: (v) => `走路 ${v} 分鐘外` } : { max: true, open: true, range: [0, 30, 1], text: (v) => `走路 ${v} 分鐘內` } })
+// start：打開那一種設施，拉桿先停在這裡（使用者 2026-12-30：「就是只給預設值，不說為什麼」）。數字是趨勢實驗室給的：捷運走路超過 20 分鐘、公墓超過 6 分鐘房價就沒差（公墓 12-31 改的），其他量不出來的一律 10。宮廟、加油站滿街都是，10 分鐘外板橋只剩 1%、37% 的社區，從 3 開始。外國客景點、民宿不在他給的裡面，打開只看位置，不篩
+const by = (k) => ({ start: { mrt: 20, tomb: 6, shrine: 3, gas: 3, seen: 0, inn: 0 }[k] ?? 10, name: () => `離${LAYERS[k][0]}`, short: LAYERS[k][0], unit: '分鐘', layer: k, col: () => `${LAYERS[k][0]}<br>（分鐘）`, get: (g) => g.near[k]?.[0] ?? null, cell: int, ...FAR.has(k) ? { range: [0, 15, 1], text: (v) => `走路 ${v} 分鐘外` } : { max: true, open: true, range: [0, 30, 1], text: (v) => `走路 ${v} 分鐘內` } })
 const CONDS = {
   // 整層九成五在 8 萬以下，套房、雅房在 5 萬以下，再過去的收在最後一格
   rent: { name: () => '月租', unit: '元', col: () => '月租<br>（元）', of: 4, get: (g) => g.town ? g.rent : whole(med(g.now.map((s) => s[4]))), max: true, get range() { return kind() ? [5000, 50000, 1000] : [10000, 80000, 1000] }, text: (v) => `${int(v)} 元以下`, cell: int },

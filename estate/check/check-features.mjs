@@ -76,7 +76,7 @@ const near = (d, k, v) => (g, i) => k === 'spot' ? spots.get(`${Math.floor(g.x /
 const cnt = p => p.evaluate(name => [...document.querySelectorAll('.t')].find(e => e.t.t === name).t.cnt, TOWN), drag = (p, k, v) => p.locator(`#c-${k}`).evaluate((e, v) => { e.value = e.stops ? e.stops.indexOf(v) : v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')) }, v)
 const map = p => p.locator('.map > canvas').evaluate(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) n = (n * 31 + d[i] + d[i - 1]) >>> 0; return n })
 const changed = async (p, before, say) => { for (let i = 0; i < 40 && await map(p) === before; i++) await p.waitForTimeout(200); assert.notEqual(await map(p), before, say) } // 線上的檔要下載一下
-const START = { mrt: 20, shrine: 3, gas: 3 }, KEY = { near: ['mrt', 'rail', 'hsr', 'hosp', 'el', 'jr', 'hi', 'care', 'nurse', 'lot', 'spot'], far: ['tomb', 'shrine', 'gas', 'sub', 'tower', 'waste', 'dirt', 'lpg', 'sewage'], risk: ['flood', 'wet', 'fault', 'slide', 'sink', 'salt'] }
+const START = { mrt: 20, tomb: 6, shrine: 3, gas: 3 }, KEY = { near: ['mrt', 'rail', 'hsr', 'hosp', 'el', 'jr', 'hi', 'care', 'nurse', 'lot', 'spot'], far: ['tomb', 'shrine', 'gas', 'sub', 'tower', 'waste', 'dirt', 'lpg', 'sewage'], risk: ['flood', 'wet', 'fault', 'slide', 'sink', 'salt'] }
 await Promise.all([['home', '/', sale, () => true], ['rent', '/rent', lease, s => s[5] === 0]].map(async ([site, path, d, one]) => {
   const p = await open(site, path, '電腦')
   if (site === 'rent') { await p.click('#t-near'); await p.click('#a-inn'); await p.keyboard.press('Escape') } // 一打開就畫著民宿，先關掉
@@ -91,7 +91,7 @@ await Promise.all([['home', '/', sale, () => true], ['rent', '/rent', lease, s =
 }))
 // 好幾個條件一起，全台算的跟走進去看到的一樣；走進去以後打開的還是打開、條件還在
 const said = async p => { await p.waitForTimeout(500); return Number((await p.locator('[role=status]').first().textContent()).match(/([\d,]+) 筆成交/)[1].replaceAll(',', '')) }
-{ const p = await open('home', '/', '電腦'), room = s => s[4] && s[4] <= 1500, want = sum(sale, (g, i) => near(sale, 'mrt', 12)(g, i) && near(sale, 'tomb', 10)(g, i), room)
+{ const p = await open('home', '/', '電腦'), room = s => s[4] && s[4] <= 1500, want = sum(sale, (g, i) => near(sale, 'mrt', 12)(g, i) && near(sale, 'tomb', START.tomb)(g, i), room)
   await p.click('#t-near'); await p.click('#a-mrt'); await drag(p, 'mrt', 12); await p.keyboard.press('Escape'); await p.click('#t-far'); await p.click('#a-tomb'); await p.keyboard.press('Escape'); await p.click('#t-total'); await drag(p, 'total', 1500); await settled(p); assert.equal(await cnt(p), want); await p.keyboard.press('Escape'); await p.click('#t-near')
   await zoom(p, '一區'); assert.ok(p.url().endsWith(slug), p.url()); assert.equal(await said(p), want, '走進一區，筆數跟全台寫的不一樣'); assert.ok(await p.locator('.drop #a-mrt:checked').isVisible(), '走進一區，打開的那一格被收起來了'); assert.match(await p.locator('#t-near').innerText(), /附近\s*捷運/)
   // 鄉鎮市區的條件走進去也算：說是哪一個不合
