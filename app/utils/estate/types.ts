@@ -103,7 +103,7 @@ export interface Home {
   spots?: [Spot, number][]
   hit: boolean
   off: boolean
-  district?: Partial<Record<Level, { at: string[]; maybe: boolean; w?: (number | null)[] | null }>> // 讀哪幾所（idOf）、還要不要看門牌或性別、走過去各幾分鐘
+  district?: Partial<Record<Level, { at: string[]; cond?: string[]; w?: (number | null)[] | null }>> // 讀哪幾所（idOf）、哪一所還有什麼條件、走過去各幾分鐘
   saved?: unknown
   town?: undefined
   c2?: undefined
@@ -122,14 +122,14 @@ export interface Summed {
 }
 export type Row = Town | Home | Summed
 
-// 國小、國中的學區（make/make-schools.mjs）：s 學校、of 哪幾所算一組、if 哪幾組還要看門牌或性別、m 每個社區是第幾組、w 走到那幾所各幾分鐘。sets 是打開網頁之後把 of 換成 idOf
+// 國小、國中的學區（make/make-schools.mjs）：s 學校、of 哪幾所算一組、if 第幾組的哪一所還有什麼條件、m 每個社區是第幾組、w 走到那幾所各幾分鐘。sets 是打開網頁之後把 of 換成 idOf
 export type Level = 'el' | 'jr'
 export type School = [name: string, x: number, z: number]
 export interface District {
   y: number | null
   s: School[]
   of: number[][]
-  if: number[]
+  if: Record<number, string[]>
   m: number[]
   w?: ((number | null)[] | null)[]
   box: number[]

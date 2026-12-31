@@ -66,7 +66,7 @@ export function prepare(d) {
     }
     for (const k in d.district) {
       const o = d.district[k]
-      if (o.m[i] >= 0) (g.district ??= {})[k] = { at: o.sets[o.m[i]], maybe: o.if.includes(o.m[i]), w: o.w?.[i] }
+      if (o.m[i] >= 0) (g.district ??= {})[k] = { at: o.sets[o.m[i]], cond: o.if[o.m[i]], w: o.w?.[i] }
     }
   })
   d.paths = Object.fromEntries(['ring', 'water', 'park', 'rail'].map((k) => [k, new Path2D(d[k])]))

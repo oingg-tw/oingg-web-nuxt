@@ -117,7 +117,7 @@ test('學區：社區的細節寫讀哪一所、走路幾分鐘、是不是最�
         const l = o[k].of[o[k].m[at]]
         assert.ok(s.includes(`${NAME[k]}${l.map((j) => bare(o[k].s[j][0])).join('、')}`), `${g.a} 讀哪一所 ${NAME[k]}`)
         assert.ok(s.includes(`走路約${o[k].w[at].map((v) => (v === null ? '40分鐘以上' : `${v}分鐘`)).join('、')}`), g.a)
-        assert.equal(s.includes(`共同學區，可以選一所`), ['el', 'jr'].some((k) => o[k].m[at] >= 0 && o[k].of[o[k].m[at]].length > 1 && !o[k].if.includes(o[k].m[at])))
+        assert.equal(s.includes(`共同學區，可以選一所`), ['el', 'jr'].some((k) => o[k].m[at] >= 0 && o[k].of[o[k].m[at]].length > 1 && !o[k].if[o[k].m[at]]))
       }
     if (far && o.el.of[o.el.m[at]].length === 1) assert.match(s, /最近的是.+，不是這裡的學區/)
     assert.match(s, /115學年度。學校額滿會改分發，以學校通知為準/)
@@ -127,6 +127,21 @@ test('學區：社區的細節寫讀哪一所、走路幾分鐘、是不是最�
     await p.waitForTimeout(150)
   }
   assert.ok(shared && away, `抽到的社區沒有共同學區（${shared}）或最近的不是自己學區的（${away}）`)
+  await done(p)
+})
+
+test('學區：有條件的寫出來，不說可以選一所', async () => {
+  const p = await open('/new-taipei/yonghe')
+  await p.locator('.hits tbody button', { hasText: /./ }).first().waitFor()
+  const rows = p.locator('.hits tbody button')
+  let s = ''
+  for (let i = 0; i < 20 && !s.includes('身分證尾數'); i++) {
+    await rows.nth(i).click()
+    s = bare(await text(p, '.card'))
+    await p.keyboard.press('Escape')
+    await p.waitForTimeout(150)
+  }
+  assert.match(s, /國中永和國中、福和國中永和國中：身分證尾數單號福和國中：身分證尾數雙號走路約/)
   await done(p)
 })
 

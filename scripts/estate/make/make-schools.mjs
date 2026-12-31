@@ -1,5 +1,5 @@
 // 學區：每個社區的門牌在哪一里哪一鄰，讀哪一所國小、國中 → data/schools/（不在版控裡）
-//   <區>.json      國小 el、國中 jr 各一份 { y 學年度（表上沒寫的是 null）, s 學校 [名稱, x, z], of 哪幾所算一組（共同學區有好幾所）, if 哪幾組還要看門牌或性別, m 每個社區是第幾組（-1 不知道）, box 格子的範圍 }
+//   <區>.json      國小 el、國中 jr 各一份 { y 學年度（表上沒寫的是 null）, s 學校 [名稱, x, z], of 哪幾所算一組（共同學區有好幾所）, if 第幾組的哪一所還有什麼條件（限男生、只收哪一段路）, m 每個社區是第幾組（-1 不知道）, box 格子的範圍 }
 //   <區>-<el|jr>.bin 地圖塗色用：50 公尺一格，一格一個位元組，0 是附近沒有門牌，其他是第幾組加 1
 // 用法：node scripts/estate/make/make-schools.mjs <原始檔資料夾>，再跑 make-walk.py（走到自己學區那一所要幾分鐘）。換過社區（make-blocks.mjs）或新的學年度要重跑。資料夾裡有：
 //   school-districts.csv     七個縣市的學區，一列一個里，和學校的坐標（政府資料後台整理）。is_license_not_stated 的不放：臺中市國小那一份沒寫可不可以拿來用
@@ -17,7 +17,9 @@ const REACH = 1 // 一格離門牌 100 公尺以上就不塗：山上、河邊�
 const n = (s) => s.replaceAll('臺', '台')
 const read = (f) => readFileSync(join(IN, f), 'utf8').replace(/^\uFEFF/, '')
 
-// 一個里的學區：[學校, 是不是要看鄰, 沒有包含的鄰, 還要看別的]。neighborhood_numbers 是空的，就是整個里（扣掉 excluded 的）
+// 還要看什麼：表上寫的照抄，一長串門牌的不抄；剛調整過里鄰的，舊的鄰號對不到新的
+const said = (s) => (/調整前/.test(s) ? '里鄰剛調整過，請問學校' : s.length > 40 ? '只收一部分門牌，請問學校' : s)
+// 一個里的學區，一列一所。neighborhood_numbers 是空的，就是整個里（扣掉 excluded 的）
 const wards = new Map() // 縣市＋鄉鎮市區 → 里 → 列
 const lost = new Set()
 for (const r of rowsOf(read('school-districts.csv'), 'school-districts.csv')) {
@@ -38,7 +40,7 @@ for (const r of rowsOf(read('school-districts.csv'), 'school-districts.csv')) {
     at,
     only: list(r.neighborhood_numbers),
     not: list(r.excluded_neighborhood_numbers),
-    maybe: !!r.additional_condition,
+    cond: said(r.additional_condition),
     y: r.school_year ? +r.school_year - 1911 : null
   })
 }
@@ -121,7 +123,7 @@ function town(d, slug, plates, w) {
   for (const k of ['el', 'jr']) {
     const s = []
     const of = []
-    const some = []
+    const some = {}
     const known = new Map()
     const sets = new Map()
     const setOf = (p) => {
@@ -137,11 +139,16 @@ function town(d, slug, plates, w) {
           })
         )
       ].sort((a, b) => a - b)
-      const maybe = l.some((r) => r.maybe)
-      const id = ids.join() + (maybe ? '*' : '')
+      // 同一所有一列不用看條件的，或男生、女生各一列，就是不用看
+      const cond = ids.map((j) => {
+        const own = l.filter((r) => s[j][0] === r.name && s[j][1] === r.at[0] && s[j][2] === r.at[1]).map((r) => r.cond)
+        return own.includes('') || (own.includes('限男生') && own.includes('限女生')) ? '' : [...new Set(own)].join('、')
+      })
+      const maybe = cond.some(Boolean)
+      const id = ids.join() + (maybe ? cond.join('|') : '')
       if (ids.length && !sets.has(id)) {
         sets.set(id, of.push(ids) - 1)
-        if (maybe) some.push(of.length - 1)
+        if (maybe) some[of.length - 1] = cond
       }
       known.set(key, ids.length ? sets.get(id) : -1)
       return known.get(key)
@@ -164,14 +171,14 @@ function town(d, slug, plates, w) {
     out[k] = { y, s, of, if: some, m, box: [x0 + a, y0 + b, c - a + 1, e - b + 1] }
     for (const j of m) {
       if (j < 0) total.other[k]++
-      else if (some.includes(j)) total.maybe[k]++
+      else if (some[j]) total.maybe[k]++
       else if (of[j].length > 1) total.shared[k]++
     }
   }
   if (Object.keys(out).length) writeFileSync(new URL(`${slug}.json`, OUT), JSON.stringify(out))
 }
 console.log(
-  `社區 ${total.homes} 個，門牌對到 ${total.exact}、用最近的門牌 ${total.near}、附近沒有門牌 ${total.none}；不知道學區的 國小 ${total.other.el}、國中 ${total.other.jr}；共同學區 ${total.shared.el}、${total.shared.jr}；還要看門牌或性別的 ${total.maybe.el}、${total.maybe.jr}`
+  `社區 ${total.homes} 個，門牌對到 ${total.exact}、用最近的門牌 ${total.near}、附近沒有門牌 ${total.none}；不知道學區的 國小 ${total.other.el}、國中 ${total.other.jr}；共同學區 ${total.shared.el}、${total.shared.jr}；還有條件的 ${total.maybe.el}、${total.maybe.jr}`
 )
 if (total.exact < total.homes * 0.9) throw new Error('門牌對到的太少，兩邊的寫法不一樣')
 if (total.other.jr > total.homes * 0.02) throw new Error('不知道國中學區的太多')
