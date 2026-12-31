@@ -1,9 +1,18 @@
-<!-- 安盈收租 /attractions：外國客去過哪些縣市、景點，台灣人常去哪些地方。data 是伺服器整理的（server/api/estate/visits.get.ts）：換一種旅客，比例、順序、連結跟著換 -->
+<!-- 安盈收租、安盈轉租的 /attractions，兩站同一頁：外國客去過哪些縣市、景點，台灣人常去哪些地方。data 是伺服器整理的（server/api/estate/visits.get.ts）：換一種旅客，比例、順序、連結跟著換 -->
 <script setup lang="ts">
-import type { Visits } from '~/utils/estate/types.ts'
+import type { Site, Visits } from '~/utils/estate/types.ts'
 import { int } from '~/utils/estate/ways.ts'
 
-const { data } = defineProps<{ data: Visits }>()
+const { site, data } = defineProps<{ site: Site; data: Visits }>()
+useHubPageSeo({
+  title: '觀光客都去哪裡？',
+  description: `2025 年 ${int(data.n)} 位受訪的來台旅客去過哪些縣市、最喜歡哪些景點，可以換成日本、韓國、有住民宿的等 ${data.kinds.length - 1} 種旅客看；台灣人國內旅遊常去的 ${data.trips.length} 個地方，可以選縣市。`,
+  path: `/${site}/attractions`,
+  breadcrumbs: [
+    { label: '首頁', to: `/${site}` },
+    { label: '觀光客去的景點', to: `/${site}/attractions` }
+  ]
+})
 const CUT = 5 // 5% 以上的，地圖才量得到離多遠
 
 // 網址記得選了什麼，重新整理、上一頁回來都還在。先畫預設的（跟建置時一樣），再照網址換
@@ -54,7 +63,7 @@ const spots = computed(() =>
     .sort((a, b) => (sort.value === 'liked' && (b.liked ?? 0) - (a.liked ?? 0)) || b.went - a.went)
 )
 const trips = computed(() => data.trips.filter((t) => !county.value || t[1] === county.value))
-const map = (o: { went: number; at: string }) => (o.at && o.went >= CUT ? `/rent/buy?at=${o.at}&from=${encodeURIComponent(kind.value)}` : undefined)
+const map = (o: { went: number; at: string }) => (o.at && o.went >= CUT ? `${site === 'estate' ? '/estate/buy' : '/lease/rent'}?at=${o.at}&from=${encodeURIComponent(kind.value)}` : undefined)
 const count = computed(() => {
   const { n, liked } = guest.value
   const asked = `受訪的 ${int(n)} 位${title.value}`
@@ -67,7 +76,7 @@ const count = computed(() => {
 </script>
 
 <template>
-  <EstatePaperPage look="doc gut">
+  <EstatePaperPage :site="site" look="doc gut">
     <h1>觀光客都去哪裡？</h1>
     <fieldset class="seg">
       <legend class="vh">哪一種觀光客？</legend>
@@ -147,7 +156,7 @@ const count = computed(() => {
       <p>去過可以選好幾個，最喜歡只選一個，所以最喜歡的數字小很多。去過的人少、最喜歡的比例卻高，是去的人裡喜歡它的多。</p>
       <p>
         外國客多，不代表那裡的房子能做日租。最多人去的景點多半在台北市，台北市登記的民宿只有
-        {{ data.taipei }} 家。日租要先登記民宿，公寓大廈的一戶不能登記，看<NuxtLink to="/rent/rules#day">日租的規定</NuxtLink>。
+        {{ data.taipei }} 家。日租要先登記民宿，公寓大廈的一戶不能登記，看<NuxtLink :to="`/${site}/rules#day`">日租的規定</NuxtLink>。
       </p>
       <p>景點只列 1% 以上的。問卷裡寫「其他景點」的不是一個地方，沒有列。寫「地圖上沒有」的，是查不到位置，不是沒有人去。</p>
       <h2>走到景點幾分鐘，怎麼算的？</h2>
@@ -197,7 +206,7 @@ const count = computed(() => {
       <p>只列 0.5% 以上的，再少的樣本太少。列出來的，差 0.1、0.2 也不一定真的有差。澎湖、金門、連江沒有 0.5% 以上的。</p>
       <p>外國客那邊是幾 % 的人去過，這邊是每 100 趟有幾趟，兩邊的數字不能放在一起比。</p>
       <p>
-        調查只寫到縣市，還沒有位置，所以不能像外國客那邊點進地圖。去玩的人多，也不代表那裡的房子能做日租，看<NuxtLink to="/rent/rules#day"
+        調查只寫到縣市，還沒有位置，所以不能像外國客那邊點進地圖。去玩的人多，也不代表那裡的房子能做日租，看<NuxtLink :to="`/${site}/rules#day`"
           >日租的規定</NuxtLink>。
       </p>
     </section>
@@ -222,6 +231,6 @@ const count = computed(() => {
         to="https://data.gov.tw/license"
         >政府資料開放授權條款</EstateOutLink>
     </p>
-    <p><NuxtLink to="/rent">回到首頁</NuxtLink></p>
+    <p><NuxtLink :to="`/${site}`">回到首頁</NuxtLink></p>
   </EstatePaperPage>
 </template>

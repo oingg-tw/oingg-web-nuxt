@@ -1,4 +1,4 @@
-// 每一頁：標題、網址、上色、頁尾、讀不到資料的時候、安盈收租的首頁和兩頁文字
+// 每一頁：標題、網址、上色、頁尾、讀不到資料的時候、安盈收租和安盈轉租的首頁、兩頁文字。兩張試算在 letting.test.mjs
 import { test } from 'node:test'
 import { readdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -58,22 +58,29 @@ const DIAL = {
 const HOUSE = (way) => !way.startsWith('rent')
 const slug = (o) => live[o.t].s[0]
 
-// 舊網址（old.js）：每一種都轉到現在的那一頁
+// 舊網址（scripts/sites/estate-old.js）：每一種都轉到現在的那一頁
 test('舊網址都轉到現在的那一頁', async () => {
   for (const [a, z] of [
-    ['/', 'https://home.oingg.com/'],
-    ['/new-taipei/banqiao', 'https://home.oingg.com/new-taipei/banqiao'],
-    ['/airbnb', 'https://rent.oingg.com/'],
-    ['/airbnb/', 'https://rent.oingg.com/'],
-    ['/airbnb/rent-day', 'https://rent.oingg.com/rent-day'],
-    ['/airbnb?at=yilan/luodong', 'https://rent.oingg.com/?at=yilan/luodong'],
-    ['/airbnbs', 'https://home.oingg.com/airbnbs']
+    ['house/', 'home/'],
+    ['house/new-taipei/banqiao', 'home/new-taipei/banqiao'],
+    ['house/airbnb', 'estate/'],
+    ['house/airbnb/', 'estate/'],
+    ['house/airbnb/rent-day', 'lease/rent-day'],
+    ['house/airbnb?at=yilan/luodong', 'estate/buy?at=yilan/luodong'],
+    ['house/airbnbs', 'home/airbnbs'],
+    ['rent/', 'estate/'],
+    ['rent/?at=yilan/luodong', 'estate/buy?at=yilan/luodong'],
+    ['rent/?from=x', 'estate/buy?from=x'],
+    ['rent/buy-month?at=yilan/luodong', 'estate/buy-month?at=yilan/luodong'],
+    ['rent/rent', 'lease/rent'],
+    ['rent/rent-month?at=new-taipei/banqiao', 'lease/rent-month?at=new-taipei/banqiao'],
+    ['rent/rules', 'estate/rules'],
+    ['rent/attractions?from=x', 'estate/attractions?from=x']
   ]) {
-    const r = process.env.LIVE
-      ? await fetch('https://house.oingg.com' + a, { redirect: 'manual' })
-      : old.fetch(new Request('https://house.oingg.com' + a))
-    assert.equal(r.status, 301)
-    assert.equal(r.headers.get('location'), z)
+    const url = (s) => 'https://' + s.replace(/[/]/, '.oingg.com/')
+    const r = process.env.LIVE ? await fetch(url(a), { redirect: 'manual' }) : old.fetch(new Request(url(a)))
+    assert.equal(r.status, 301, a)
+    assert.equal(r.headers.get('location'), url(z))
   }
 })
 
@@ -142,7 +149,7 @@ for (const [way, f] of Object.entries(want))
 // 5. 每一區、每一頁、每一個分頁都打得開，沒有 NaN、undefined
 test('每一區、每一頁、每一個分頁都打得開，沒有 NaN、undefined', async () => {
   let seen = 0
-  for (const way of ['home', 'buy-day']) {
+  for (const way of ['home', 'buy-day', 'rent-day']) {
     const p = await open(way)
     const out = await p.evaluate(async () => {
       const bad = []
@@ -164,26 +171,14 @@ test('每一區、每一頁、每一個分頁都打得開，沒有 NaN、undefin
           await drawn()
         }
       }
-      for (const w of document.querySelector('[name=own]')
-        ? [
-            ['buy', 'any'],
-            ['buy', 'day'],
-            ['buy', 'month'],
-            ['rent', 'any'],
-            ['rent', 'day'],
-            ['rent', 'month']
-          ]
-        : [null]) {
-        if (w) {
-          await press('own', w[0])
-          await press('mode', w[1])
-        }
+      for (const w of document.querySelector('[name=mode]') ? ['any', 'day', 'month'] : [null]) {
+        if (w) await press('mode', w)
         for (const e of document.querySelectorAll('.t')) {
           e.dispatchEvent(new MouseEvent('click', { bubbles: true }))
           if (!w) await look(e.t.t)
           else {
             await drawn()
-            for (const k of w[1] === 'any' ? ['area'] : ['area', 'sum']) {
+            for (const k of w === 'any' ? ['area'] : ['area', 'sum']) {
               await press('tab', k)
               await look(`${w} ${e.t.c}${e.t.t} ${k}`)
             }
@@ -224,18 +219,17 @@ test('讀不到資料會說，找不到的網址是 404，標頭都在', async (
   await c.close()
 })
 
-// 兩個站各有自己的頁、連到對方；另一站的頁和打錯的是 404
+// 三個站各有自己的頁、連到另一站；別站的頁和打錯的是 404
 for (const [site, base] of Object.entries(on))
-  test(`${site}：自己的頁都在，另一站的頁和打錯的是 404`, async () => {
-    const r = await fetch(base + { home: '/rent-day', rent: '/new-taipei/banqiao' }[site])
+  test(`${site}：自己的頁都在，別站的頁和打錯的是 404`, async () => {
+    const r = await fetch(base + { home: '/rent-day', estate: '/rent-day', lease: '/buy' }[site])
     const front = await fetch(base + '/')
     const h = front.headers
     const html = await front.text()
-    const other = site === 'home' ? 'rent' : 'home'
-    const to = SITES[other]
+    const { to, ask } = SITES[site]
     const bar = html.match(/<header[\s\S]*?<\/header>/)[0].replace(/<!--.*?-->|<\/?span[^>]*>/g, '')
     assert.match(bar, new RegExp(`<a [^>]*href="/"[^>]*>${SITES[site].name}</a>`))
-    assert.match(bar, new RegExp(`<a [^>]*href="${HOST[other]}/"[^>]*>${to.ask}${to.name}</a>`))
+    assert.match(bar, new RegExp(`<a [^>]*href="${HOST[to]}/"[^>]*>${ask}${SITES[to].name}</a>`))
     assert.doesNotMatch(html, /安盈選房|\{\{/)
     assert.equal(r.status, 404)
     assert.match(await r.text(), /找不到這一頁/)
@@ -244,8 +238,13 @@ for (const [site, base] of Object.entries(on))
     assert.equal(h.get('set-cookie'), null)
   })
 
-test('安盈選家沒有安盈收租才有的頁和檔', async () => {
-  for (const f of ['/rules', '/attractions', '/visitors.json']) assert.equal((await fetch(on.home + f)).status, 404, '安盈選家不該有 ' + f)
+test('每一站沒有別站才有的頁和檔', async () => {
+  for (const [site, l] of [
+    ['home', ['/rules', '/attractions', '/compare', '/payback', '/visitors.json', '/rents/taipei-daan.json']],
+    ['estate', ['/payback', '/new-taipei/banqiao', '/lease/taipei-daan.json']],
+    ['lease', ['/compare', '/new-taipei/banqiao', '/blocks/taipei-daan.json']]
+  ])
+    for (const f of l) assert.equal((await fetch(on[site] + f)).status, 404, `${SITES[site].name}不該有 ${f}`)
 })
 
 // 地圖上的街道要連到 OpenStreetMap 的授權頁，另開新視窗；旁邊的資料來源還是在這一頁
@@ -265,8 +264,9 @@ for (const size of [{}, PHONE, { ...PHONE, viewport: { width: 320, height: 568 }
 
 // 舊 iPhone：往回看的正規式要 iOS 16.4 才看得懂，寫了整頁打不開；畫布上的圓角方塊要 iOS 16，沒有的畫直角，價錢牌照樣掛得上
 test('舊 iPhone：沒有往回看的正規式', async () => {
-  for (const f of process.env.LIVE ? [] : readdirSync(new URL('../../../dist/rent/_nuxt/', import.meta.url)).filter((f) => f.endsWith('.js')))
-    assert.doesNotMatch(await (await fetch(`${on.rent}/_nuxt/${f}`)).text(), /\(\?<[=!]/, f)
+  for (const site of process.env.LIVE ? [] : ['estate', 'lease'])
+    for (const f of readdirSync(new URL(`../../../dist/${site}/_nuxt/`, import.meta.url)).filter((f) => f.endsWith('.js')))
+      assert.doesNotMatch(await (await fetch(`${on[site]}/_nuxt/${f}`)).text(), /\(\?<[=!]/, f)
 })
 
 test('舊 iPhone：沒有 roundRect 也畫得出價錢牌', async () => {
@@ -291,20 +291,22 @@ test('舊 iPhone：沒有 roundRect 也畫得出價錢牌', async () => {
 })
 
 // 頁尾：每一種頁都剛好一個，公司名稱、統一編號、聯絡我們都在；手機的地圖畫面看不到它，從別頁按「資料來源」會停在來源清單
-for (const [url, map] of [
-  ['/', 1],
-  ['/taipei/shilin', 1],
-  ['/nothing-here', 0],
-  ['/buy-any', 1],
-  ['/rules', 0],
-  ['/attractions', 0]
+for (const [site, url, map] of [
+  ['home', '/', 1],
+  ['home', '/taipei/shilin', 1],
+  ['home', '/nothing-here', 0],
+  ['estate', '/buy', 1],
+  ['estate', '/rules', 0],
+  ['estate', '/compare', 0],
+  ['lease', '/rent', 1],
+  ['lease', '/attractions', 0],
+  ['lease', '/payback', 0]
 ])
   for (const o of [PHONE, {}])
-    test(`${url} 的頁尾剛好一個，手機的地圖畫面看不到它`, async () => {
+    test(`${site} ${url} 的頁尾剛好一個，手機的地圖畫面看不到它`, async () => {
       const c = await browser.newContext(o)
       const p = await c.newPage()
-      const host = /rules|attractions|buy/.test(url) ? on.rent : on.home
-      await p.goto(host + (url === '/buy-any' ? '/buy' : url))
+      await p.goto(on[site] + url)
       if (map) await ready(p)
       const f = p.locator('.site-foot')
       assert.equal(await f.count(), 1, url)
@@ -324,19 +326,19 @@ for (const [url, map] of [
       await c.close()
     })
 
-// 安盈收租的首頁：兩個入口都在手機第一屏，小地圖的分界跟點進去的地圖一樣，搬家以前的網址轉得過去
-test('安盈收租首頁：兩個入口在手機第一屏，搬家以前的網址轉得過去', async () => {
+// 安盈收租、安盈轉租的首頁：樣式不碰地圖，兩個入口都在手機第一屏，小地圖的分界跟點進去的地圖一樣
+test('收租、轉租的首頁：樣式的名字沒有跟地圖撞到', async () => {
   const css = app('assets/css/estate.css')
   const mine = new Set(
     css
-      .slice(css.indexOf('/* 安盈收租的首頁。'), css.indexOf('.doc { max-width'))
+      .slice(css.indexOf('/* 安盈收租、安盈轉租的首頁。'), css.indexOf('.doc { max-width'))
       .match(/\.[a-z][\w-]*(?=[^{}]*\{)/g)
       .map((c) => c.slice(1))
   )
   const map = [
     app('utils/estate/map/map.js'),
     ...readdirSync(new URL('../../../app/components/estate/', import.meta.url))
-      .filter((f) => !/^Estate(RentStart|RentRules|AttractionsPage|PaperPage|LostPage)/.test(f))
+      .filter((f) => !/^Estate(StartPage|RulesPage|AttractionsPage|PaperPage|LostPage)/.test(f))
       .map((f) => app(`components/estate/${f}`))
   ].join('\n')
   mine.delete('bar')
@@ -349,85 +351,23 @@ test('安盈收租首頁：兩個入口在手機第一屏，搬家以前的網�
     )
 })
 
-test('安盈收租首頁：小地圖的分界跟點進去的一樣', async () => {
-  const cuts = {}
-  for (const way of ['buy-any', 'rent-any']) {
-    const p = await open(way)
-    cuts[pathOf(way)] = await p
+for (const [site, way, h1, calc] of [
+  ['estate', 'buy-any', '手上的房子，怎麼租？', '/compare'],
+  ['lease', 'rent-any', '租下來再分租，會不會賺？', '/payback']
+])
+  test(`${SITES[site].name}首頁：兩個入口在手機第一屏，小地圖的分界跟點進去的一樣`, async () => {
+    const map = await open(way)
+    const cuts = await map
       .locator('.legend .scale')
       .evaluate((e) => [...e.childNodes].filter((n) => n.nodeType === 3 && n.data.trim()).map((n) => +n.data))
-    await done(p)
-  }
-  for (const [name, o] of [
-    ['桌機', {}],
-    ['桌機深色', { colorScheme: 'dark' }],
-    ['手機', { ...PHONE, viewport: { width: 390, height: 664 } }],
-    ['手機深色', { ...PHONE, colorScheme: 'dark' }],
-    ['320 寬', { ...PHONE, viewport: { width: 320, height: 568 } }]
-  ]) {
-    const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...o })
-    const p = await c.newPage()
-    p.bad = []
-    p.on('pageerror', (e) => p.bad.push(e.message))
-    p.on('console', (m) => {
-      if (m.type() === 'error') p.bad.push(m.text())
-    })
-    await p.goto(on.rent + '/')
-    await titled(p, '想當房東，選哪裡的房子？｜安盈收租')
-    assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'), HOST.rent + '/')
-    assert.equal(await p.locator('h1').count(), 1)
-    assert.doesNotMatch(await text(p, 'body'), /undefined|NaN|\{\{/)
-    const doors = await p
-      .locator('.gates a')
-      .evaluateAll((l) =>
-        l.map((a) => [
-          a.getAttribute('href'),
-          a.querySelector('b').getBoundingClientRect().bottom,
-          [...a.querySelector('.cuts').childNodes].filter((n) => n.nodeType === 3 && n.data.trim()).map((n) => +n.data)
-        ])
-      )
-    assert.deepEqual(
-      doors.map((d) => d[0]),
-      ['/buy', '/rent']
-    )
-    assert.ok(
-      doors.every((d) => d[1] <= p.viewportSize().height),
-      name + ' 兩個入口要在第一屏'
-    )
-    for (const [path, , l] of doors) assert.deepEqual(l, cuts[path], path + ' 分界')
-    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ' 首頁橫向捲動')
-    const r = await new AxeBuilder({ page: p }).analyze()
-    assert.deepEqual(
-      r.violations.map((v) => `${v.id} ${v.nodes[0].target}`),
-      [],
-      name + ' 首頁'
-    )
-    for (const a of await p.locator('.start a').evaluateAll((l) => l.map((a) => a.href))) assert.equal((await fetch(a)).status, 200, a)
-    await done(p)
-  }
-  for (const [from, to] of [
-    ['/?at=yilan/luodong', '/buy?at=yilan/luodong'],
-    ['/?from=x', '/buy?from=x']
-  ]) {
-    const c = await browser.newContext(PHONE)
-    const p = await c.newPage()
-    await p.goto(on.rent + from)
-    await p.waitForURL(on.rent + to)
-    await c.close()
-  }
-  console.log('安盈收租首頁：兩個入口、分界、舊網址都對', cuts)
-})
-
-// 兩頁文字：每一種寬度與深淺色
-for (const [name, o] of [
-  ['桌機', {}],
-  ['桌機深色', { colorScheme: 'dark' }],
-  ['手機', PHONE],
-  ['手機深色', { ...PHONE, colorScheme: 'dark' }],
-  ['320 寬', { ...PHONE, viewport: { width: 320, height: 568 } }]
-])
-  for (const at of ['/rules', '/attractions'])
-    test(`${at}（${name}）：不用整頁捲，axe 沒有違規`, async () => {
+    await done(map)
+    for (const [name, o] of [
+      ['桌機', {}],
+      ['桌機深色', { colorScheme: 'dark' }],
+      ['手機', { ...PHONE, viewport: { width: 390, height: 664 } }],
+      ['手機深色', { ...PHONE, colorScheme: 'dark' }],
+      ['320 寬', { ...PHONE, viewport: { width: 320, height: 568 } }]
+    ]) {
       const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...o })
       const p = await c.newPage()
       p.bad = []
@@ -435,10 +375,65 @@ for (const [name, o] of [
       p.on('console', (m) => {
         if (m.type() === 'error') p.bad.push(m.text())
       })
-      await p.goto(on.rent + at)
+      await p.goto(on[site] + '/')
+      await titled(p, `${h1}｜${SITES[site].name}`)
+      assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'), HOST[site] + '/')
+      assert.equal((await text(p, 'h1')).replace(/\n/g, ''), h1)
+      assert.equal(await p.locator('h1').count(), 1)
+      assert.doesNotMatch(await text(p, 'body'), /undefined|NaN|\{\{/)
+      const doors = await p
+        .locator('.gates a')
+        .evaluateAll((l) =>
+          l.map((a) => [
+            a.getAttribute('href'),
+            a.querySelector('b').getBoundingClientRect().bottom,
+            [...a.querySelector('.cuts').childNodes].filter((n) => n.nodeType === 3 && n.data.trim()).map((n) => +n.data)
+          ])
+        )
+      assert.deepEqual(
+        doors.map((d) => d[0]),
+        [calc, pathOf(way)]
+      )
+      assert.ok(
+        doors.every((d) => d[1] <= p.viewportSize().height),
+        name + ' 兩個入口要在第一屏'
+      )
+      assert.deepEqual(doors[1][2], cuts, name + ' 分界')
+      assert.equal(doors[0][2].length, 3)
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ' 首頁橫向捲動')
+      const r = await new AxeBuilder({ page: p }).analyze()
+      assert.deepEqual(
+        r.violations.map((v) => `${v.id} ${v.nodes[0].target}`),
+        [],
+        name + ' 首頁'
+      )
+      for (const a of await p.locator('.start a').evaluateAll((l) => l.map((a) => a.href))) assert.equal((await fetch(a)).status, 200, a)
+      await done(p)
+    }
+  })
+
+// 兩頁文字：每一種寬度與深淺色。安盈轉租是同一個元件，只看手機
+for (const [name, site, o] of [
+  ['桌機', 'estate', {}],
+  ['桌機深色', 'estate', { colorScheme: 'dark' }],
+  ['手機', 'estate', PHONE],
+  ['手機深色', 'estate', { ...PHONE, colorScheme: 'dark' }],
+  ['320 寬', 'estate', { ...PHONE, viewport: { width: 320, height: 568 } }],
+  ['手機', 'lease', PHONE]
+])
+  for (const at of ['/rules', '/attractions'])
+    test(`${SITES[site].name} ${at}（${name}）：不用整頁捲，axe 沒有違規`, async () => {
+      const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...o })
+      const p = await c.newPage()
+      p.bad = []
+      p.on('pageerror', (e) => p.bad.push(e.message))
+      p.on('console', (m) => {
+        if (m.type() === 'error') p.bad.push(m.text())
+      })
+      await p.goto(on[site] + at)
       await p.waitForTimeout(200)
-      await titled(p, /｜安盈收租$/)
-      assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'), HOST.rent + at)
+      await titled(p, new RegExp(`｜${SITES[site].name}$`))
+      assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'), HOST[site] + at)
       assert.equal(await p.locator('h1').count(), 1)
       assert.equal(await p.locator('nav [aria-current=page], header [aria-current=page]').getAttribute('href'), at)
       assert.doesNotMatch(await text(p, 'body'), /undefined|NaN|\{\{/)
@@ -520,7 +515,7 @@ for (const [name, o] of [
               .sort(),
             w
               .filter((o) => pc(o, i) >= 5 && o.x !== undefined && !o.wide)
-              .map((o) => `/buy?at=${slug(o)}&from=${land}`)
+              .map((o) => `${site === 'estate' ? '/buy' : '/rent'}?at=${slug(o)}&from=${land}`)
               .sort()
           )
           assert.equal(new URL(p.url()).search, land ? `?from=${encodeURIComponent(land)}&what=spot` : '?what=spot')
@@ -535,7 +530,7 @@ for (const [name, o] of [
             .then((s) => /© OpenStreetMap contributors/.test(s)),
           true
         )
-        await p.goto(on.rent + at + '?from=' + encodeURIComponent(lands[2][0]))
+        await p.goto(on[site] + at + '?from=' + encodeURIComponent(lands[2][0]))
         await turns(p, '.abroad .from', lands[2][0])
         // 台灣人那一張：照多少排，選縣市只留那個縣市，重新整理還在
         const rows = () =>

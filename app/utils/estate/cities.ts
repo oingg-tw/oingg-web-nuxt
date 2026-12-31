@@ -107,7 +107,7 @@ export const relook = () => {
 } // 算過的、旅客沒換的不用再算
 
 /* ---------- 外國客去過的景點 ---------- */
-// 打開那一層，或走進一區才讀。安盈收租每一頁都有。come：從名單那一頁點過來的，是在看哪一種旅客
+// 打開那一層，或走進一區才讀。安盈收租、安盈轉租每一頁都有。come：從名單那一頁點過來的，是在看哪一種旅客
 let asking = false
 let come: string | null = null
 export const comeFrom = (who: string | null) => {

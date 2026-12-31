@@ -1,4 +1,4 @@
-<!-- 地圖頁：上面一條、標題、條件、地圖、清單。安盈選家的每一區和安盈收租的六種做法都是這一頁；地圖自己由 utils/estate/map/ 畫，這裡只放它要的那幾塊 -->
+<!-- 地圖頁：上面一條、標題、條件、地圖、清單。安盈選家的每一區，安盈收租、安盈轉租各三種做法，都是這一頁；地圖自己由 utils/estate/map/ 畫，這裡只放它要的那幾塊 -->
 <script setup lang="ts">
 import { begin, leavePlace, switchTo } from '~/utils/estate/go.ts'
 import { leasing } from '~/utils/estate/homes.ts'
@@ -12,10 +12,18 @@ const { way, first } = defineProps<{ way: Way; first?: string }>()
 // 伺服器一次畫完這一頁，中間不等東西，所以同時畫別頁也不會互相蓋到（scripts/sites/export.mjs 會查）。別在這裡加 await
 state.way = state.from = way
 const site = siteOf(way)
-const OWNS = [
-  ['buy', '自己買'],
-  ['rent', '當二房東']
-]
+if (site !== 'home') {
+  const { title, desc, path } = WAYS[way]
+  useHubPageSeo({
+    title,
+    description: desc,
+    path,
+    breadcrumbs: [
+      { label: '首頁', to: `/${site}` },
+      { label: title, to: path }
+    ]
+  })
+} // 安盈選家的標題有哪一區，寫在 pages/home
 const MODES = [
   ['any', '不限'],
   ['day', '日租'],
@@ -45,7 +53,7 @@ const rule = computed(() =>
 )
 const law = computed(() => {
   const w = WAYS[from()]
-  return { to: `/rent/rules${w.law}`, text: w.law ? `${parts.value[1] === 'day' ? '日租' : '月租'}${w.brief} ›` : '日租和月租怎麼分？有什麼規定？ ›' }
+  return { to: `/${site}/rules${w.law}`, text: w.law ? `${parts.value[1] === 'day' ? '日租' : '月租'}${w.brief} ›` : '日租和月租怎麼分？有什麼規定？ ›' }
 })
 const span = computed(() =>
   there.value && leasing() ? `租約：${ui.term}` : there.value ? '成交：2023 年 12 月～2026 年 11 月' : '行情：2025 年 9 月～2026 年 8 月'
@@ -54,9 +62,7 @@ const guest = computed(() =>
   ui.visitors && 'seen' in (state.on[from()] ?? {}) && state.block.land ? ui.visitors.lands[state.block.land - 1]![0] : undefined
 )
 function turn(e: Event) {
-  const { name, value } = e.target as HTMLInputElement
-  const [own, mode] = parts.value
-  switchTo((name === 'own' ? `${value}-${mode}` : `${own}-${value}`) as Way)
+  switchTo(`${parts.value[0]}-${(e.target as HTMLInputElement).value}` as Way)
 }
 
 // 選到的地方：底下那張、細節。蓋上來的那一頁打開時，後面的都不能按；電腦的細節只蓋住左邊那一欄
@@ -81,12 +87,8 @@ useHead({ title: () => (ui.ready && !ui.arriving ? page.value.title : undefined)
       <section class="ask gut" :inert="!!cover">
         <button type="button" class="up" :hidden="!there" :inert="aside" @click="leavePlace()">全台</button>
         <h1>{{ h1 }}</h1>
-        <template v-if="site === 'rent'">
+        <template v-if="site !== 'home'">
           <div class="ways" :inert="aside" @change="turn">
-            <fieldset class="seg">
-              <legend class="vh">房子怎麼來？</legend>
-              <label v-for="o in OWNS" :key="o[0]"><input type="radio" name="own" :value="o[0]" :checked="parts[0] === o[0]" />{{ o[1] }}</label>
-            </fieldset>
             <fieldset class="seg">
               <legend class="vh">怎麼租出去？</legend>
               <label v-for="o in MODES" :key="o[0]"><input type="radio" name="mode" :value="o[0]" :checked="parts[1] === o[0]" />{{ o[1] }}</label>

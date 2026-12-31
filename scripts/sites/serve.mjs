@@ -1,5 +1,5 @@
-// 本機預覽 dist/ 裡的三站，檢查也用這一個：網址對應與標頭跟 Cloudflare 的靜態檔一樣（/rent 是 rent.html，找不到給 404.html），每次都讀最新的檔。
-// 用法：node scripts/sites/serve.mjs → 公司官網 http://localhost:3101、安盈收租 http://localhost:3192、安盈選家 http://localhost:3193
+// 本機預覽 dist/ 裡的四站，檢查也用這一個：網址對應與標頭跟 Cloudflare 的靜態檔一樣（/rent 是 rent.html，找不到給 404.html），每次都讀最新的檔。
+// 用法：node scripts/sites/serve.mjs → 公司官網 http://localhost:3101、安盈收租 http://localhost:3192、安盈選家 http://localhost:3193、安盈轉租 http://localhost:3194
 import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { pathToFileURL } from 'node:url'
@@ -49,7 +49,8 @@ export async function serve(site, port = 0) {
 if (import.meta.url === pathToFileURL(process.argv[1]).href)
   for (const [site, port] of [
     ['company', 3101],
-    ['rent', 3192],
-    ['home', 3193]
+    ['estate', 3192],
+    ['home', 3193],
+    ['lease', 3194]
   ])
     console.log(site, await serve(site, port))

@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { enterPlace } from '~/utils/estate/go.ts'
 import { LAYERS, pct } from '~/utils/estate/homes.ts'
-import { abroad, guestName, mapped, own, picky, sub, ui } from '~/utils/estate/store.ts'
+import { abroad, guestName, mapped, own, picky, ranking, sub, ui } from '~/utils/estate/store.ts'
 import type { Fact, Town, Way } from '~/utils/estate/types.ts'
 import { FEW, TYPES, WAYS, fmt, int, liked, newer, sole, state, wanted } from '~/utils/estate/ways.ts'
 import { PRICED, lack, why } from '~/utils/estate/why.ts'
@@ -87,7 +87,7 @@ const spots = computed(() => {
       </li>
     </ul>
     <p v-if="spots.length" class="small">
-      受訪的{{ guestName() }}旅客裡去過的比例，2025 年。<NuxtLink v-if="spots.length > 5" to="/rent/attractions"
+      受訪的{{ guestName() }}旅客裡去過的比例，2025 年。<NuxtLink v-if="spots.length > 5" :to="ranking()"
         >另外 {{ spots.length - 5 }} 個看排行</NuxtLink>
     </p>
     <p v-else class="small">這裡沒有 1% 以上受訪{{ guestName() }}旅客去過的景點。</p>

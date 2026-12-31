@@ -1,6 +1,6 @@
-// 安盈選家、安盈收租、公司官網：把 app/ 裡這三站的頁面輸出成靜態檔，放進 dist/home、dist/rent、dist/company，三站各自發布（同一個資料夾的 wrangler.*.jsonc）。
+// 安盈選家、安盈收租、安盈轉租、公司官網：把 app/ 裡這四站的頁面輸出成靜態檔，放進 dist/home、dist/estate、dist/lease、dist/company，各自發布（同一個資料夾的 wrangler.*.jsonc）。
 // 用法：node scripts/sites/export.mjs（地圖的資料檔先用 node scripts/estate/build.mjs 做好；只改畫面的時候不用重做）；看成果：node scripts/sites/serve.mjs
-// 建置一次，在本機開起來，照每一站的網址把每一頁抓下來。建置只有這三站的頁面，不帶登入和元件庫（nuxt.config.ts 的 exporting）；.env 不讀進來，網頁裡不會有金鑰
+// 建置一次，在本機開起來，照每一站的網址把每一頁抓下來。建置只有這四站的頁面，不帶登入和元件庫（nuxt.config.ts 的 exporting）；.env 不讀進來，網頁裡不會有金鑰
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -18,14 +18,20 @@ const places = JSON.parse(text('shared/data/estate/places.json'))
 const SITES = [
   { host: 'home.oingg.com', dist: 'dist/home/', headers: 'scripts/sites/headers-estate', pages: ['/', ...places] },
   {
-    host: 'rent.oingg.com',
-    dist: 'dist/rent/',
+    host: 'estate.oingg.com',
+    dist: 'dist/estate/',
     headers: 'scripts/sites/headers-estate',
-    pages: ['/', '/rules', '/attractions', '/buy', '/buy-day', '/buy-month', '/rent', '/rent-day', '/rent-month']
+    pages: ['/', '/compare', '/buy', '/buy-day', '/buy-month', '/rules', '/attractions']
+  },
+  {
+    host: 'lease.oingg.com',
+    dist: 'dist/lease/',
+    headers: 'scripts/sites/headers-estate',
+    pages: ['/', '/payback', '/rent', '/rent-day', '/rent-month', '/rules', '/attractions']
   },
   { host: 'oingg.com', dist: 'dist/company/', headers: 'scripts/sites/headers-company', pages: ['/'] }
 ]
-for (const { dist } of SITES.slice(0, 2))
+for (const { dist } of SITES.slice(0, 3))
   if (!existsSync(at(`${dist}towns.json`))) throw new Error(`${dist} 還沒有地圖的資料檔，先跑 node scripts/estate/build.mjs`)
 
 const env = {

@@ -9,9 +9,9 @@ import { after } from 'node:test'
 
 export const read = (f) => readFileSync(file(f), 'utf8').replace(/^\uFEFF/, '')
 export const app = (f) => readFileSync(new URL(`../../../app/${f}`, import.meta.url), 'utf8').replace(/\s+/g, ' ') // 句子在哪裡換行都找得到
-// 各站自己的網址，和一頁在那個網址上的路徑（站內的寫法多一段 /home、/rent）
-export const HOST = { home: 'https://home.oingg.com', rent: 'https://rent.oingg.com' }
-export const pathOf = (way) => WAYS[way].path.replace(/^\/(home|rent)/, '') || '/'
+// 各站自己的網址，和一頁在那個網址上的路徑（站內的寫法多一段 /home、/estate、/lease）
+export const HOST = { home: 'https://home.oingg.com', estate: 'https://estate.oingg.com', lease: 'https://lease.oingg.com' }
+export const pathOf = (way) => WAYS[way].path.replace(/^\/(home|estate|lease)/, '') || '/'
 export const titleOf = (way) => `${WAYS[way].title}｜${SITES[siteOf(way)].name}`
 export const n = (s) => s.replaceAll('臺', '台')
 export const num = (s) => Number(String(s).replaceAll(',', ''))
@@ -103,8 +103,8 @@ export const salesOf = (t) => t.s[2] ?? 0
 export const int = (v) => v.toLocaleString('en-US')
 export const big = (v) => (v >= 1e4 ? `${(v / 1e4).toFixed(1)}萬筆` : `${int(v)}筆`)
 export const total = (l) => l.reduce((a, b) => a + b, 0)
-export const letting = (await (await fetch(on.rent + '/towns.json')).json()).towns
-export const leases = async (t) => (await fetch(`${on.rent}/lease/${t.s[0].replace('/', '-')}.json`)).json()
+export const letting = (await (await fetch(on.lease + '/towns.json')).json()).towns
+export const leases = async (t) => (await fetch(`${on.lease}/lease/${t.s[0].replace('/', '-')}.json`)).json()
 export const isle = (t) => /金門|連江/.test(t.c)
 export const mid = (l) => {
   const s = [...l].sort((a, b) => a - b)
@@ -139,7 +139,7 @@ export async function open(way = 'home', { before, ...o } = {}) {
   p.on('console', (m) => {
     if (m.type() === 'error') p.bad.push(m.text())
   })
-  await p.goto(on[WAYS[way] ? siteOf(way) : way.includes('?at=') ? 'rent' : 'home'] + (WAYS[way] ? pathOf(way) : way))
+  await p.goto(on[WAYS[way] ? siteOf(way) : way.startsWith('/buy') ? 'estate' : way.startsWith('/rent') ? 'lease' : 'home'] + (WAYS[way] ? pathOf(way) : way))
   await ready(p)
   return p
 }

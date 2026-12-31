@@ -107,7 +107,7 @@ test('分區：沒有圖的縣市說沒有資料；二房東的租金地圖也�
   assert.match(bare(await text(q, '.legend')), /分區住宅區商業區工業區/, '收在「更多」裡也能只塗顏色')
   await opt(q, 'zoning', 1)
   await q.keyboard.press('Escape')
-  await q.goto(on.rent + '/rent')
+  await q.goto(on.lease + '/rent')
   await q.waitForFunction(() => document.querySelectorAll('.t').length > 300)
   await still(q)
   assert.equal(await q.evaluate(() => [...document.querySelectorAll('.t')].find((e) => e.t.t === '中和區').t.cnt), want)

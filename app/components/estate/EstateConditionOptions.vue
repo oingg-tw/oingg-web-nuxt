@@ -5,7 +5,7 @@ import { about } from '~/utils/estate/go.ts'
 import { TONE } from '~/utils/estate/map/draw.js'
 import { phone } from '~/utils/estate/store.ts'
 import { guide, type Picker } from '~/utils/estate/tiles.ts'
-import { APART, MAYBE } from '~/utils/estate/ways.ts'
+import { APART, MAYBE, from, siteOf } from '~/utils/estate/ways.ts'
 
 const { x } = defineProps<{ x: Picker }>()
 const HINT: Record<string, string> = {
@@ -33,10 +33,10 @@ function choose(e: Event) {
     <label v-for="[v, text] in x.list" :key="v">
       <input :type="x.multi ? 'checkbox' : 'radio'" :name="`e-${x.id}`" :value="v" :checked="chosen(v)" @change="choose" /><i v-if="x.id === 'zoning' && v" class="bar" :style="{ '--a': TONE.ZONE[+v - 1]![0], '--b': TONE.ZONE[+v - 1]![1] }" />{{ text }}</label>
   </div>
-  <NuxtLink v-if="x.id === 'mode'" class="brief" :to="`/rent/rules${guide().law}`">{{ guide().brief }} ›</NuxtLink>
+  <NuxtLink v-if="x.id === 'mode'" class="brief" :to="`/${siteOf(from())}/rules${guide().law}`">{{ guide().brief }} ›</NuxtLink>
   <template v-else-if="says">
     <p v-if="!small" class="small">{{ says }}</p>
-    <NuxtLink v-else-if="x.id === 'reg'" class="brief" to="/rent/rules#reg">不是保證 ›</NuxtLink>
+    <NuxtLink v-else-if="x.id === 'reg'" class="brief" :to="`/${siteOf(from())}/rules#reg`">不是保證 ›</NuxtLink>
     <button v-else type="button" class="brief" @click="about(x.id)">
       <template v-if="x.id === 'type'">不是<wbr />保證</template><template v-else>怎麼看</template> ›
     </button>

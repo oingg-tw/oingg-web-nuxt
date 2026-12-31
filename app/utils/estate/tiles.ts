@@ -32,7 +32,6 @@ const GROUP: Record<string, [name: string, of: string[]]> = {
   floors: ['樓層', ['lift', 'stairs']]
 }
 const ORDER = [
-  'own',
   'mode',
   'near',
   'far',
@@ -53,7 +52,7 @@ const ORDER = [
   'more',
   'span'
 ]
-const ALONE = new Set(['own', 'mode', 'kind', 'type', 'crowd', 'beds', 'zoning', 'span']) // ALONE：答案自己就看得懂，不寫名字
+const ALONE = new Set(['mode', 'kind', 'type', 'crowd', 'beds', 'zoning', 'span']) // ALONE：答案自己就看得懂，不寫名字
 export const FOLD = ['org', 'unit', 'size', 'zoning', 'beds', 'crowd', 'age', 'type', 'total', 'rent'] // 電腦排不下的時候，照這個順序收進「更多」
 export const rank = ({ id }: Tile) => (ORDER.indexOf(id) + 99) % 99
 export const LAST = 98 // LAST：排在一條線後面的那幾組
@@ -66,17 +65,6 @@ export function items(): Tile[] {
   const ways: Picker[] =
     small && mode
       ? [
-          {
-            id: 'own',
-            name: '怎麼來',
-            must: true,
-            list: [
-              ['buy', '自己買'],
-              ['rent', '當二房東']
-            ],
-            now: get,
-            set: (v) => switchTo(`${v}-${mode}` as Way)
-          },
           {
             id: 'mode',
             name: '怎麼租',

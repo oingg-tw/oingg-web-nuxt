@@ -56,7 +56,7 @@ test('總表跟原始檔一樣，公開的檔不帶不到 10 筆的數字', { sk
   const hm = JSON.parse(read('in/hm-2026-08.json'))
   const [Y, M] = hm.yearMonth.split('-').map(Number)
   const when = `${M === 12 ? Y : Y - 1} 年 ${(M % 12) + 1} 月～${Y} 年 ${M} 月`
-  for (const f of ['EstateMapPage', 'EstateRentStart']) assert(app(`components/estate/${f}.vue`).includes('行情：' + when), f + ' 的期間')
+  for (const f of ['EstateMapPage', 'EstateStartPage']) assert(app(`components/estate/${f}.vue`).includes('行情：' + when), f + ' 的期間')
   const by = (d) => new Map(d.townships.filter((t) => t.townshipName).map((t) => [n(t.countyName + t.townshipName), t]))
   const price = by(hm)
   const lets = by(JSON.parse(read('in/rents-2026-08.json')))
@@ -292,15 +292,15 @@ test('走路幾分鐘：不會比直線短，嫌惡設施照直線重算一樣',
   let harm = 0
   for (const [site, names] of [
     ['home', ['新北市板橋區', '花蓮縣花蓮市']],
-    ['rent', ['新北市瑞芳區', '宜蘭縣礁溪鄉']]
+    ['estate', ['新北市瑞芳區', '宜蘭縣礁溪鄉']]
   ])
     for (const name of names) {
       const t = town(name)
       const f = t.s[0].replace('/', '-')
       const d = await blocks(t, site)
       const { seen = [], ...walk } = d.walk
-      assert.equal(seen.length > 0, site === 'rent')
-      assert.equal('inn' in walk, site === 'rent' && JSON.parse(read('dots.json'))[d.i].length > 0)
+      assert.equal(seen.length > 0, site === 'estate')
+      assert.equal('inn' in walk, site === 'estate' && JSON.parse(read('dots.json'))[d.i].length > 0)
       const cells = async (k, w) => {
         const r = await fetch(`${on[site]}/walk/${f}-${k}.bin`)
         const b = new Uint8Array(await r.arrayBuffer())

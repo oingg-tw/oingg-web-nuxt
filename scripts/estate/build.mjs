@@ -1,4 +1,4 @@
-// 安盈選家（home.oingg.com）與安盈收租（rent.oingg.com）地圖的資料檔：shared/data/estate/、scripts/estate/data/ → dist/home/、dist/rent/。用法：node scripts/estate/build.mjs && node scripts/sites/export.mjs（後面那一支放網頁，只改畫面的時候跑它就好）
+// 安盈選家（home.oingg.com）、安盈收租（estate.oingg.com）、安盈轉租（lease.oingg.com）的資料檔：shared/data/estate/、scripts/estate/data/ → dist/home/、dist/estate/、dist/lease/。用法：node scripts/estate/build.mjs && node scripts/sites/export.mjs（後面那一支放網頁，只改畫面的時候跑它就好）
 // scripts/estate/data/ 不在版控裡，沒有就先跑 make/make-blocks.mjs
 import { createHash } from 'node:crypto'
 import { brotliCompressSync, constants } from 'node:zlib'
@@ -11,7 +11,8 @@ import { leaseFile, period } from './make/lease.mjs'
 import { zoneAt, zonesOf } from './make/zoning.mjs'
 import { APART, FAR, FLOOD_SIM, islands, STOPS, WALK, YEAR, notch } from '../../app/utils/estate/ways.ts'
 const DIST = new URL('../../dist/', import.meta.url)
-const both = ['home', 'rent']
+const SITES = ['home', 'estate', 'lease']
+const DEALS = ['home', 'estate'] // 看成交的；安盈轉租看的是租約
 const ZONED = /^(new-)?taipei-/ // 有都市計畫分區圖的：台北市、新北市。分區畫在災害的檔裡，打開才讀
 const out = (site, f, t) => writeFileSync(new URL(`${site}/${f}`, DIST), t)
 if (!existsSync(file('risk/'))) throw new Error('沒有 data/risk/，先跑 node scripts/estate/make/make-risk.mjs <原始檔資料夾>')
@@ -38,7 +39,7 @@ all.towns.forEach((t, i) => {
 })
 // 網頁在伺服器上要用的（每一區的網址、幾個社區），進版控：data/blocks/ 只有這台電腦有
 writeFileSync(file('places.json'), JSON.stringify(all.towns.map((t) => t.s.slice(0, 3))) + '\n')
-for (const s of both) {
+for (const s of SITES) {
   rmSync(new URL(s, DIST), { recursive: true, force: true })
   mkdirSync(new URL(s, DIST), { recursive: true })
 }
@@ -290,10 +291,12 @@ all.base = [...under.tiles.keys()]
 // 下載整個城市：每一區壓縮後幾 KB（s 的第五個）、每個縣市的版本（county 的 v，內容有變就會變）。手機照版本知道有沒有新的
 const FORM = 3 // 社區檔的欄位改了、網頁讀不懂以前下載的，就加一，舊的會當作沒有下載
 const weigh = (t) => Math.ceil(brotliCompressSync(t, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length / 1000)
-for (const site of both) {
+for (const site of SITES) {
+  const inns = site !== 'home' // 登記的民宿、外國客景點，自己住的用不到
+  const lets = site === 'lease'
   const to = (f) => new URL(`${site}/${f}`, DIST)
-  out(site, 'sold.bin', planes)
-  if (site === 'rent') {
+  if (!lets) out(site, 'sold.bin', planes)
+  if (inns) {
     const v = json('visitors.json')
     out(site, 'visitors.json', JSON.stringify({ ...v, home: undefined, list: v.list.map((o) => ({ ...o, note: undefined, f: undefined })) }))
   } // 說明、最喜歡、台灣人的只有名單那一頁用
@@ -312,17 +315,17 @@ for (const site of both) {
     out(site, `base/${k}.json`, JSON.stringify(t))
     out(site, `base/${k}s.json`, JSON.stringify({ small }))
   }
-  // 每一區的檔加上走路幾分鐘；登記的民宿、外國客景點只有安盈收租用得到
+  // 每一區的檔加上走路幾分鐘
   const kb = {}
   const sums = {}
   const name = (t) => `${t.s[0].replace('/', '-')}.json`
-  for (const d of ['blocks/', 'walk/', ...(site === 'rent' ? ['lease/'] : [])]) mkdirSync(to(d))
+  for (const d of ['walk/', lets ? 'lease/' : 'blocks/', ...(inns ? ['rents/'] : [])]) mkdirSync(to(d))
   const signed = {}
   const sold = []
   const rented = []
   for (const f of readdirSync(file('walk/'))) {
     if (f.endsWith('.bin')) {
-      if (!f.endsWith('-renew.bin') && (site === 'rent' || !/-(inn|seen\d+)\.bin$/.test(f))) cpSync(file('walk/' + f), to(`walk/${f}`))
+      if (!f.endsWith('-renew.bin') && (inns || !/-(inn|seen\d+)\.bin$/.test(f))) cpSync(file('walk/' + f), to(`walk/${f}`))
       continue
     }
     const d = json('blocks/' + f)
@@ -341,7 +344,7 @@ for (const site of both) {
     }
     for (const k in walk) if (walk[k].m.length !== d.list.length) throw new Error(`${f} 的社區換過了，要重跑 make-walk.py`)
     sold.push(...d.list)
-    if (site === 'rent') {
+    if (lets) {
       const l = leaseFile(d, { ...walk, inn, seen }, f.slice(0, -5))
       if (d.zoning) l.zoning = l.list.map(zoneAt)
       signed[f] = l.list.reduce((n, g) => n + g.s.length, 0)
@@ -350,26 +353,30 @@ for (const site of both) {
       const t = all.towns[d.i]
       const open = lots.has(t.c)
       out(site, 'lease/' + f, JSON.stringify({ ...l, far: away }))
+      const rents = JSON.stringify(l.list.map((g) => [g.x, g.z, g.k, g.s.filter((s) => s[4]).map((s) => [s[5], s[3], s[4]])]).filter((g) => g[3].length))
+      for (const s of ['estate', 'lease']) out(s, 'rents/' + f, rents) // 兩張試算的附近租多少（utils/estate/letting.ts 的 Leases）
       least.let[d.i] = { list: l.list, by: bytes(l, l.walk, away, open), zone: zoned(l) }
       least.near[d.i] = { list: d.list, by: bytes(d, { ...walk, inn, seen }, far[f], open), zone: zoned(d) }
       pins(d, t)
+      continue
     } // 二房東的租金地圖
-    const body = JSON.stringify({ ...d, far: (far[f] ??= fars(d)), walk: site === 'rent' ? { ...walk, inn, seen } : walk })
+    const body = JSON.stringify({ ...d, far: (far[f] ??= fars(d)), walk: inns ? { ...walk, inn, seen } : walk })
     out(site, 'blocks/' + f, body)
     kb[f] = weigh(body)
     sums[f] = createHash('sha1').update(body).digest()
   }
   for (const f of ['metro.json', 'rail.json', 'hsr.json']) out(site, f, readFileSync(file(f), 'utf8'))
   out(site, 'freeway.json', JSON.stringify({ ...freeway, towns: undefined }))
-  out(site, 'rings.json', JSON.stringify({ sale: rings(sold, 96), ...(site === 'rent' && { lease: rings(rented, 64) }) }))
+  out(site, 'rings.json', JSON.stringify(lets ? { lease: rings(rented, 64) } : { sale: rings(sold, 96) }))
   // 沒有社區的縣市（基隆、宜蘭、連江）不用下載
   out(
     site,
     'towns.json',
     JSON.stringify({
       ...all,
-      ...(site === 'rent' && { lease: period }),
+      ...(lets && { lease: period }),
       county: all.county.map((c) => {
+        if (lets) return c
         const l = all.towns.filter((t) => t.c === c.c)
         const sum = createHash('sha1')
         for (const t of l) sum.update(sums[name(t)])
@@ -379,11 +386,11 @@ for (const site of both) {
         ...t,
         j: freeway.towns[t.code] /* 附近的國道哪幾個時段會塞 */,
         v: plans[i] /* 都更案幾案 */,
-        s: [...t.s, kb[name(t)], ...(site === 'rent' ? [signed[name(t)]] : [])]
+        s: [...t.s, kb[name(t)] ?? 0, ...(lets ? [signed[name(t)]] : [])]
       }))
     })
   )
-  if (site === 'rent') cpSync(file('dots.json'), to('dots.json'))
+  if (inns) cpSync(file('dots.json'), to('dots.json'))
 }
 // 租約濃縮成六個位元組，一樣一種放一起：租什麼 2 位、房子 2 位、那裡一層有 3 戶以上 1 位、幾房 3 位；月租幾千（進位，255 是沒有寫）；坪數；屋齡（255 不知道）；樓層（0 地下，255 沒有寫或整棟）；管理組織（1 有、2 沒有）
 {
@@ -403,25 +410,25 @@ for (const site of both) {
     ({ s }) => (typeof s[1] === 'number' ? up(s[1]) : s[1].startsWith('地下') ? 0 : 255),
     ({ g }) => (g.org === true ? 1 : g.org === false ? 2 : 0)
   ]
-  out('rent', 'let.bin', Buffer.from(byte.flatMap((f) => rents.map(f))))
-  for (const s of both) for (const d of ['near', 'dots', ...(s === 'rent' ? ['let'] : [])]) mkdirSync(new URL(`${s}/${d}/`, DIST))
+  out('lease', 'let.bin', Buffer.from(byte.flatMap((f) => rents.map(f))))
+  for (const s of SITES) for (const d of ['dots', s === 'lease' ? 'let' : 'near']) mkdirSync(new URL(`${s}/${d}/`, DIST))
   for (const k of Object.keys(least.near[0].by)) {
     const own = /^(inn|seen)/.test(k)
     const a = Buffer.from(sold.map(([i, j]) => (j < 0 ? BLIND : least.near[i].by[k][j])))
     const b = Buffer.from(rents.map(({ i, j }) => least.let[i].by[k][j]))
-    for (const s of own ? ['rent'] : both) out(s, `near/${k}.bin`, a)
-    out('rent', `let/${k}.bin`, b)
+    for (const s of own ? ['estate'] : DEALS) out(s, `near/${k}.bin`, a)
+    out('lease', `let/${k}.bin`, b)
   }
   const wide = (l) => Buffer.from(Uint16Array.from(l).buffer)
   for (const k of LEVELS) {
     const a = wide(sold.map(([i, j]) => (j < 0 ? 0 : least.near[i].zone[k][j])))
-    for (const s of both) out(s, `near/zone-${k}.bin`, a)
-    out('rent', `let/zone-${k}.bin`, wide(rents.map(({ i, j }) => least.let[i].zone[k][j])))
+    for (const s of DEALS) out(s, `near/zone-${k}.bin`, a)
+    out('lease', `let/zone-${k}.bin`, wide(rents.map(({ i, j }) => least.let[i].zone[k][j])))
   }
-  for (const s of both) out(s, 'schools.json', JSON.stringify(Object.fromEntries(LEVELS.map((k) => [k, { s: zones[k].s, of: zones[k].of }]))))
+  for (const s of SITES) out(s, 'schools.json', JSON.stringify(Object.fromEntries(LEVELS.map((k) => [k, { s: zones[k].s, of: zones[k].of }]))))
   for (const [k, l] of Object.entries(spread))
     if (!/^(inn|mrt|rail|hsr)$/.test(k))
-      for (const s of both)
+      for (const s of SITES)
         out(
           s,
           `dots/${k}.json`,
@@ -433,7 +440,7 @@ for (const site of both) {
           )
         )
 }
-console.log('dist/home、dist/rent 的資料檔好了，網頁還沒有：接著跑 node scripts/sites/export.mjs')
+console.log('dist/home、dist/estate、dist/lease 的資料檔好了，網頁還沒有：接著跑 node scripts/sites/export.mjs')
 // 來源登錯時，地址裡夾過身分證字號和手機號碼（2026-12-29，長照站和殯葬設施共 4 筆）。寫好的檔裡有就停，只說哪個檔
 for (const f of readdirSync(DIST, { recursive: true }))
   if (f.endsWith('.json') && /(?<![\dA-Za-z])[A-Za-z]\d{9}(?!\d)|(?<![\d.])09\d{2}-?\d{3}-?\d{3}(?!\d)/.test(readFileSync(new URL(f, DIST), 'utf8')))

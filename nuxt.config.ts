@@ -1,14 +1,14 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 const onCloudflare = process.env.NITRO_PRESET === 'cloudflare_module'
-// 輸出安盈選家、安盈收租、公司官網的靜態檔（scripts/sites/export.mjs）：只打包這三站的頁面。放在自己的資料夾，開著的 dev server 不受影響
+// 輸出安盈選家、安盈收租、安盈轉租、公司官網的靜態檔（scripts/sites/export.mjs）：只打包這四站的頁面。放在自己的資料夾，開著的 dev server 不受影響
 const exporting = !!process.env.EXPORT_SITES
 
 export default defineNuxtConfig({
   ...(exporting && {
     buildDir: '.nuxt-sites',
     hooks: {
-      'pages:extend': (pages) => { pages.splice(0, pages.length, ...pages.filter(({ path }) => /^\/(home|rent|company)\b/.test(path))) },
-      // 最外層與錯誤頁換成 app/own/ 的，我們的外掛只留換網址的那一支：登入、Element Plus 的修正這三站用不到
+      'pages:extend': (pages) => { pages.splice(0, pages.length, ...pages.filter(({ path }) => /^\/(home|estate|lease|company)\b/.test(path))) },
+      // 最外層與錯誤頁換成 app/own/ 的，我們的外掛只留換網址的那一支：登入、Element Plus 的修正這四站用不到
       'app:resolve': (app) => {
         app.mainComponent = '~/own/app.vue'
         app.errorComponent = '~/own/error.vue'
@@ -53,7 +53,7 @@ export default defineNuxtConfig({
     // /industries/sensitivity：2026-11-04 先隱藏、導到 /industries/cycle（見那一頁），導走的網址不放進網站地圖
     // /industries 與 /industries/overview：2026-11-09 產業索引先隱藏，/industries 畫殖利率分析（標準網址是 /industries/dividend），overview 導回 /industries
     // /industries/** 與 /industry/**：產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」），轉到首頁（見 routeRules）
-    exclude: ['/appearance', '/holdings', '/holdings/**', '/watchlist', '/watchlist/**', '/profile', '/account', '/account/**', '/newsletter/**', '/calendar', '/today', '/home/**', '/rent', '/rent/**', '/company', '/auth/**', '/share/**', '/industries/sensitivity', '/industries', '/industries/overview', '/industries/**', '/industry/**'],
+    exclude: ['/appearance', '/holdings', '/holdings/**', '/watchlist', '/watchlist/**', '/profile', '/account', '/account/**', '/newsletter/**', '/calendar', '/today', '/home/**', '/estate', '/estate/**', '/lease', '/lease/**', '/company', '/auth/**', '/share/**', '/industries/sensitivity', '/industries', '/industries/overview', '/industries/**', '/industry/**'],
     sitemaps: {
       pages: {
         includeAppSources: true,
@@ -98,7 +98,7 @@ export default defineNuxtConfig({
   // 有圖表的 ETF 個別頁、頁首有外觀設定，可見即預載讓每一頁一進來就抓下並執行 575 KiB 的 ECharts（ETF 篩選頁 479 KiB 沒用到），
   // 跟這一頁真正要的資源搶頻寬與 CPU。滑過去才載，點下去時多半已經載好
   experimental: {
-    ...(exporting && { appManifest: false, speculationRules: false }), // 用不到版本清單；後者寫的是 /rent、/company，在各站自己的網址上對不到
+    ...(exporting && { appManifest: false, speculationRules: false }), // 用不到版本清單；後者寫的是 /estate、/company，在各站自己的網址上對不到
     defaults: {
       nuxtLink: { prefetchOn: { visibility: false, interaction: true } }
     }
@@ -150,10 +150,12 @@ export default defineNuxtConfig({
     // Firebase 的 Browser key 要看 Referer）；/share/** 的 strict-origin 比較具體，蓋過這裡。
     // 沒加：HSTS（DEV 的 .dev 網域瀏覽器本來就只走 HTTPS；正式站的網域定了再決定，瀏覽器會記住、收不回來）、限制 script 的完整 CSP（要先用 Report-Only 觀察）
     '/**': { headers: { 'x-frame-options': 'SAMEORIGIN', 'content-security-policy': "frame-ancestors 'self'; object-src 'none'; base-uri 'self'", 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } },
-    // 公司官網、安盈收租的首頁和規定只有內文，不載程式（要登入時拿掉）
+    // 公司官網、安盈收租與安盈轉租的首頁和規定只有內文，不載程式（要登入時拿掉）
     '/company': { noScripts: true },
-    '/rent': { noScripts: true },
-    '/rent/rules': { noScripts: true },
+    '/estate': { noScripts: true },
+    '/estate/rules': { noScripts: true },
+    '/lease': { noScripts: true },
+    '/lease/rules': { noScripts: true },
     '/screener': { redirect: { to: '/screener/common', statusCode: 301 } },
     // 今日摘要 2026-11-30 從持股管理搬到我的股票（/holdings/today 只在 DEV 上了幾個小時）
     '/holdings/today': { redirect: { to: '/today', statusCode: 301 } },

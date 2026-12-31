@@ -6,7 +6,7 @@ import { chromium } from 'playwright'
 import { serve } from '../sites/serve.mjs'
 
 const base = process.env.LIVE ?? (await serve('company'))
-const SITES = ['stock', 'macro', 'loan', 'home', 'rent'].map((s) => `https://${s}.oingg.com/`)
+const SITES = ['stock', 'macro', 'loan', 'home', 'estate'].map((s) => `https://${s}.oingg.com/`)
 const browser = await chromium.launch()
 for (const [width, height] of [
   [320, 568],

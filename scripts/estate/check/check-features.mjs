@@ -6,7 +6,8 @@ import { chromium } from 'playwright'
 import { serve } from '../../sites/serve.mjs'
 
 const LIVE = !!process.env.LIVE
-const on = LIVE ? { home: 'https://home.oingg.com', rent: 'https://rent.oingg.com' } : { home: await serve('home'), rent: await serve('rent') }
+const on = {}
+for (const site of ['home', 'estate', 'lease']) on[site] = LIVE ? `https://${site}.oingg.com` : await serve(site)
 /* ---------- 約定：哪一頁有哪些按鈕 ---------- */
 const NEAR = ['捷運', '火車站', '高鐵站', '國道塞車', '都更案', '醫院', '國小', '國中', '高中', '日照中心', '安養護理', '停車場', '車位價格']
 const FAR = ['工業區', '殯葬設施', '宮廟', '加油站', '變電所', '高壓電塔', '垃圾處理場', '污染場址', '瓦斯分裝場', '污水處理廠']
@@ -19,13 +20,15 @@ const around = (word, ...more) => ({ 附近: [word, ...more, ...NEAR], 嫌惡設
 const SEEN = '外國客景點'
 const STAY = '登記的民宿'
 const ASK = { 民宿登記: 0 }
-const WAYS = { 怎麼來: 0, 怎麼租: 0 }
+const WAYS = { 怎麼租: 0 }
 const PAGES = {
   home: [['/', { ...around('房價'), ...SALE, 住的人: ['幾年所得', '五年人口', '0～14 歲', '30～39 歲', '65 歲以上', '所得中位數'] }]],
-  rent: [
+  estate: [
     ['/buy', { ...around('房價', SEEN, STAY), ...ASK, ...SALE, 月租: ['租金占房價', '整間月租', '租約'], 民宿: INN }],
     ['/buy-day', { ...around('房價', SEEN, STAY), ...ASK, ...SALE, 民宿: INN }],
-    ['/buy-month', { ...around('房價', SEEN), ...SALE, 月租: ['租金占房價', '整間月租', '租約'] }],
+    ['/buy-month', { ...around('房價', SEEN), ...SALE, 月租: ['租金占房價', '整間月租', '租約'] }]
+  ],
+  lease: [
     ['/rent', { ...around('租金', SEEN, STAY), ...ASK, ...LEASE, 分租: SPLIT, 民宿: INN }],
     ['/rent-day', { ...around('租金', SEEN, STAY), ...ASK, ...LEASE, 民宿: INN }],
     ['/rent-month', { ...around('租金', SEEN), ...LEASE, 分租: SPLIT }]
@@ -183,12 +186,12 @@ await Promise.all(
       for (const [path, want] of PAGES[site]) {
         const p = await open(site, path, size)
         const small = size === '手機'
-        const all = small && site === 'rent' ? { ...WAYS, ...want } : { ...want }
+        const all = small && site !== 'home' ? { ...WAYS, ...want } : { ...want }
         if (small && path.match(/^\/(buy|$)/)) all.成交 = 0
         for (const to of ZOOMS) {
           await zoom(p, to)
           same(await row(p, small), all, `${site}${path} ${size} ${to}：`)
-          if (site === 'rent') assert.deepEqual(await guests(p, small), GUEST, `${path} ${size} ${to} 的旅客`)
+          if (site !== 'home') assert.deepEqual(await guests(p, small), GUEST, `${path} ${size} ${to} 的旅客`)
           checked++
         }
         assert.deepEqual(p.lost, [])
@@ -204,7 +207,7 @@ const file = (f) => fetch(f).then((r) => r.json())
 const towns = (await file(on.home + '/towns.json')).towns
 const slug = towns.find((t) => t.t === TOWN).s[0]
 const sale = await file(`${on.home}/blocks/${slug.replace('/', '-')}.json`)
-const lease = await file(`${on.rent}/lease/${slug.replace('/', '-')}.json`)
+const lease = await file(`${on.lease}/lease/${slug.replace('/', '-')}.json`)
 const spots = new Map(sale.spots.map(([x, y, v]) => [`${x},${y}`, v]))
 // 沒有的：附近的算太遠，嫌惡設施算夠遠
 const near = (d, k, v) => (g, i) =>
@@ -241,10 +244,10 @@ const KEY = {
 await Promise.all(
   [
     ['home', '/', sale, () => true],
-    ['rent', '/rent', lease, (s) => s[5] === 0]
+    ['lease', '/rent', lease, (s) => s[5] === 0]
   ].map(async ([site, path, d, one]) => {
     const p = await open(site, path, '電腦')
-    if (site === 'rent') {
+    if (site === 'lease') {
       await p.click('#t-near')
       await p.click('#a-inn')
       await p.keyboard.press('Escape')
@@ -272,7 +275,7 @@ await Promise.all(
     // 分區和工業區只有台北市、新北市有圖，拿中和區數；北屯不知道，不能寫 0
     {
       const at = towns.find((t) => t.t === '中和區').s[0].replace('/', '-')
-      const z = await file(site === 'home' ? `${on.home}/blocks/${at}.json` : `${on.rent}/lease/${at}.json`)
+      const z = await file(site === 'home' ? `${on.home}/blocks/${at}.json` : `${on.lease}/lease/${at}.json`)
       await p.click('#t-far')
       const before = await map(p)
       await p.click('#a-indu')
@@ -300,7 +303,7 @@ await Promise.all(
       await p.keyboard.press('Escape')
       await p.click('.wipe')
       await settled(p)
-      if (site === 'rent') {
+      if (site === 'lease') {
         await p.click('#t-near')
         await p.click('#a-inn')
         await p.keyboard.press('Escape')
@@ -371,7 +374,7 @@ const said = async (p) => {
 }
 // 二房東：每一種房子的條件都從租約的檔重算
 {
-  const p = await open('rent', '/rent-month', '電腦')
+  const p = await open('lease', '/rent-month', '電腦')
   const level = (v) => (typeof v === 'number' ? v : v.startsWith('地下') ? 0 : Infinity)
   const step = async (id, act, ok, at = () => true, clear = true) => {
     if (await p.locator(`#t-${id}`).count()) await p.click(`#t-${id}`)
@@ -444,8 +447,8 @@ const said = async (p) => {
 // 手機：每一組裡的每一個都真的點得到、點了會打開（沒有被別的東西蓋住）
 for (const [site, path] of [
   ['home', '/'],
-  ['rent', '/buy'],
-  ['rent', '/rent?at=' + slug]
+  ['estate', '/buy'],
+  ['lease', '/rent?at=' + slug]
 ]) {
   const p = await open(site, path, '手機')
   for (const g in KEY) {
@@ -466,7 +469,8 @@ for (const [site, path] of [
 // 深淺色的按鈕：切了就換、換頁還記得、切回跟手機一樣的就回到跟著手機
 for (const [site, a, b] of [
   ['home', '/', '/'],
-  ['rent', '/', '/buy']
+  ['estate', '/', '/buy'],
+  ['lease', '/payback', '/rent']
 ]) {
   const p = await open(site, b, '電腦', { colorScheme: 'light' })
   const dark = () => p.evaluate(() => document.documentElement.classList.contains('dark'))
@@ -485,7 +489,7 @@ for (const [site, a, b] of [
 // 窄的手機：頁首的連結和按鈕都在畫面裡，整頁沒有被撐寬（撐寬了瀏覽器會自己縮小，innerWidth 就比手機寬）
 for (const width of [320, 360, 375])
   for (const site in PAGES)
-    for (const path of [...PAGES[site].map(([p]) => p), ...(site === 'rent' ? ['/', '/rules', '/attractions'] : [])]) {
+    for (const path of [...PAGES[site].map(([p]) => p), ...(site === 'home' ? [] : ['/', '/rules', '/attractions', site === 'estate' ? '/compare' : '/payback'])]) {
       await slip()
       const c = await browser.newContext({ viewport: { width, height: 640 }, isMobile: true, hasTouch: true })
       const p = await c.newPage()

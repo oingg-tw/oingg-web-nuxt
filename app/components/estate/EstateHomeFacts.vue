@@ -155,6 +155,7 @@ const early = computed(() => new Set(g.s.filter((s) => apart(g, s) === '預售�
   <template v-if="use">
     <h3 class="cap">買到以後可以怎麼租</h3>
     <EstateFacts :rows="use" />
+    <EstateReckonLink :g="g" />
   </template>
   <EstateNearby :g="g" />
   <h3 class="cap">災害範圍</h3>

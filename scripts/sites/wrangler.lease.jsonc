@@ -1,0 +1,10 @@
+// 安盈轉租（https://lease.oingg.com）：跟安盈選家同一份程式、同一次出檔，怎麼上線寫在 wrangler.home.jsonc
+// 退回上一版：pnpm dlx wrangler@4 rollback --name oingg-lease；整站撤下：pnpm dlx wrangler@4 delete --name oingg-lease
+{
+  "name": "oingg-lease",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "lease.oingg.com", "custom_domain": true }],
+  "assets": { "directory": "../../dist/lease", "not_found_handling": "404-page" }
+}

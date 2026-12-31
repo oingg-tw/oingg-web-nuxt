@@ -1,10 +1,10 @@
 // 七個頁面：自己住，和當房東的六種做法（自己買 buy／當二房東 rent × 不限／日租／月租）。每一頁比什麼、有什麼規定都寫在這裡。
 // 瀏覽器裡的畫面和 build.mjs（資料檔）都讀這個檔，所以這裡不能碰 document
 import { reactive } from 'vue'
-import type { Cond, Kind, On, Option, State, Town, Way, WayPage } from './types.ts'
+import type { Cond, Kind, On, Option, Site, State, Town, Way, WayPage } from './types.ts'
 
 export const fmt = (v: number) => v.toFixed(1).replace('-', '−')
-export const int = (v: number) => Math.round(v).toLocaleString('en-US')
+export const int = (v: number) => Math.round(v).toLocaleString('en-US').replace('-', '−')
 const one = (v: number) => Math.round(v * 10) / 10
 const two = (v: number) => Math.round(v * 100) / 100 // 比的數字跟畫面上寫的一樣，才不會寫著 3.0 卻不算 3 以上
 export const YEAR = 2026 // 三年的成交，最後一個月在哪一年
@@ -253,10 +253,14 @@ export const SUB = (): Option[] => [
   }
 ]
 const few = (what: string) => (n: number) => `另外 ${n} 個地方的${what}，沒拿來比`
-const HOST = '想當房東，選哪裡的房子？'
-// 兩個站：自己住的安盈選家、買來出租或當二房東的安盈收租。程式和資料同一份；ask 是另一站介紹它的那幾個字。網址在 shared/utils/sub-sites.ts，站內的路徑一律帶 /home、/rent
-export const SITES = { home: { name: '安盈選家', ask: '自己住？' }, rent: { name: '安盈收租', ask: '想出租？' } }
-export const siteOf = (way: Way) => (way === 'home' ? 'home' : 'rent')
+// 三個站：自己住的安盈選家、大房東的安盈收租、二房東的安盈轉租（使用者 2026-12-31：「我們確實可能要拆開」）。程式和資料同一份；to、ask 是右上角連到哪一站、怎麼問。網址在 shared/utils/sub-sites.ts，站內的路徑一律帶 /home、/estate、/lease
+export const SITES: Record<Site, { name: string; to: Site; ask: string }> = {
+  home: { name: '安盈選家', to: 'estate', ask: '想出租？' },
+  estate: { name: '安盈收租', to: 'lease', ask: '租來再分租？' },
+  lease: { name: '安盈轉租', to: 'estate', ask: '自己有房子？' }
+}
+export const siteOf = (way: Way): Site => (way === 'home' ? 'home' : way.startsWith('buy') ? 'estate' : 'lease')
+const H1 = { buy: '買房子收租，選哪裡？', rent: '當二房東，選哪裡？' }
 export const WAYS = {
   home: {
     path: '/home',
@@ -307,8 +311,8 @@ export const WAYS = {
     }
   },
   'buy-day': {
-    path: '/rent/buy-day',
-    h1: HOST,
+    path: '/estate/buy-day',
+    h1: H1.buy,
     title: '買房子做日租，選哪裡？',
     desc: '各鄉鎮市區的民宿一間房一年收多少、住滿幾晚，又有幾筆成交符合你的預算，再算要住滿幾晚才打平。日租要先登記民宿，公寓大廈的一戶不能登記。',
     brief: '要登記、自己經營',
@@ -319,8 +323,8 @@ export const WAYS = {
     fields: ['price', 'down', 'rate', 'years', 'fit', 'rooms', 'adr', 'cost', 'fix']
   },
   'buy-month': {
-    path: '/rent/buy-month',
-    h1: HOST,
+    path: '/estate/buy-month',
+    h1: H1.buy,
     title: '買房子收月租，選哪裡？',
     desc: '租給要長住的人，哪裡的租金占房價比較高？看各鄉鎮市區的月租，又有幾筆成交符合你的預算，再算月租收多少才打平。',
     brief: '只租給長住的人',
@@ -368,8 +372,8 @@ export const WAYS = {
     fields: ['price', 'down', 'rate', 'years', 'fit', 'let', 'fix']
   },
   'rent-day': {
-    path: '/rent/rent-day',
-    h1: HOST,
+    path: '/lease/rent-day',
+    h1: H1.rent,
     title: '當二房東做日租，選哪裡？',
     desc: '跟房東租房子、登記民宿來日租，哪裡收得回房租？看各鄉鎮市區的整間月租和民宿收入，再算要住滿幾晚才打平。',
     brief: '要登記、自己經營',
@@ -392,8 +396,8 @@ export const WAYS = {
     fields: ['pay', 'years2', 'fit', 'rooms', 'adr', 'cost', 'fix']
   },
   'rent-month': {
-    path: '/rent/rent-month',
-    h1: HOST,
+    path: '/lease/rent-month',
+    h1: H1.rent,
     title: '當二房東收月租，選哪裡？',
     desc: '房東書面同意轉租，一間一間分租出去，收的是付的幾倍？看各鄉鎮市區的整戶月租和雅房、套房月租，再算每間收多少才打平。',
     brief: '只租長住、房東要同意',
@@ -442,7 +446,7 @@ const both = (own: 'buy' | 'rent', o: Pick<WayPage, 'path' | 'title' | 'desc' | 
   const m = WAYS[`${own}-month`]
   const d = WAYS[`${own}-day`]
   return {
-    h1: HOST,
+    h1: H1[own],
     brief: '日租、月租怎麼分？',
     few: few('資料不夠'),
     conds: { ...m.conds, ...d.conds },
@@ -452,17 +456,18 @@ const both = (own: 'buy' | 'rent', o: Pick<WayPage, 'path' | 'title' | 'desc' | 
   }
 }
 WAYS['buy-any'] = both('buy', {
-  path: '/rent/buy',
+  path: '/estate/buy',
   title: '買房子收租，選哪裡？',
   desc: '先看房價、成交和月租，買到再決定要不要登記民宿。各鄉鎮市區的租金占房價多少、民宿一間房一年收多少，放大就看得到社區和週邊。',
   rule: '大樓、公寓、透天都先看，買到再決定怎麼租。月租租給要長住的人，每次簽 30 天以上；租給旅客，按月訂房也可能被當成沒登記的旅館。日租要先登記民宿：本人實際使用、自己經營，一人一家，公寓大廈的一戶不能登記。'
 })
 WAYS['rent-any'] = both('rent', {
-  path: '/rent/rent',
+  path: '/lease/rent',
   title: '當二房東，選哪裡？',
   desc: '日租和月租一起看：分租收的是付的幾倍、登記的民宿一間房一年收多少，還有付給房東的月租。放大到一區，看週邊有什麼。',
   rule: '日租要登記民宿：房東出同意書，本人實際使用、自己經營，公寓大廈的一戶不能登記。月租要房東書面同意轉租，租給要長住的人，每次 30 天以上；租給旅客，按月訂房也可能被當成沒登記的旅館。長期當生意做，要開公司、領包租業許可。'
 })
+export const wayAt = (path: string) => (Object.keys(WAYS) as Way[]).find((way) => WAYS[way].path === path)
 // 一打開列出哪幾個條件，全部不限：先幫人設一個數字，沒亮的地方看起來就像不能買。每一頁列哪幾個在 blocks.js
 export const start = (way: Way, keys: string[]) => {
   state.on[way] = Object.fromEntries(keys.map((k) => [k, loose(WAYS[way].conds[k]!)]))

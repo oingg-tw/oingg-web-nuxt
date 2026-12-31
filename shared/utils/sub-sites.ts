@@ -1,9 +1,9 @@
 // 一個專案、好幾個網站，每一個都在自己的子網域（使用者 2026-12-26：「總經的部分希望放在子網域」「安盈總經 安盈選貸 都會放在子網域」；12-29：「安盈選股stock.oingg.com」；
-// 12-31 安盈選家、安盈收租、公司官網也搬進來，他選「甲，因為未來本來就會需要登入什麼的」）。
+// 12-31 安盈選家、安盈收租、安盈轉租、公司官網也搬進來，他選「甲，因為未來本來就會需要登入什麼的」）。
 // 站內一律寫 /macro/…、/loan/…，只有畫成連結、寫進網址列時才換掉，所以頁面不用知道自己在哪個網址上。加一個網站＝在 SUB_SITES 加一列。
 //
 // 網址在 runtimeConfig.public.mainUrl（NUXT_PUBLIC_MAIN_URL，安盈選股的網址，正式的是 https://stock.oingg.com，一定要帶子網域）：
-//   - 沒填（測試站、本機）：不分開，各站的頁面就在 /macro、/loan、/home、/rent、/company 底下
+//   - 沒填（測試站、本機）：不分開，各站的頁面就在 /macro、/loan、/home、/estate、/lease、/company 底下
 //   - 填了：安盈總經在 https://macro.oingg.com，只有它自己的頁面、路徑沒有 /macro；安盈選股的 /macro/… 301 過去；連到別的網站的連結是完整網址
 // 純函式，scripts/check-sub-sites.mjs 直接載入
 // disclaimer：頁尾的聲明；沒寫的用安盈選股那一段（SharedFooter）
@@ -21,7 +21,8 @@ export const SUB_SITES: Site[] = [
     disclaimer: '本站提供公開資料與試算，不是銀行。試算照你填的數字估，實際的利率、費用與還款金額以你跟銀行的契約為準。'
   },
   { prefix: '/home', name: '安盈選家', home: '/home', own: true },
-  { prefix: '/rent', name: '安盈收租', home: '/rent', own: true },
+  { prefix: '/estate', name: '安盈收租', home: '/estate', own: true },
+  { prefix: '/lease', name: '安盈轉租', home: '/lease', own: true },
   { prefix: '/company', name: '蔓馥金融科技', home: '/company', domain: '', own: true }
 ]
 

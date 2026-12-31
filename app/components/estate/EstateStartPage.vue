@@ -1,15 +1,24 @@
-<!-- 安盈收租的首頁：兩張小地圖就是兩個入口，下面是兩頁文字。doors 是伺服器算好的（server/api/estate/doors.get.ts：外框、四階的顏色） -->
+<!-- 安盈收租、安盈轉租的首頁：兩張小地圖就是兩個入口，下面是兩頁文字。doors 是伺服器算好的（server/api/estate/doors.get.ts：外框、四階的顏色） -->
 <script setup lang="ts">
-defineProps<{ land: string; edge: string; doors: { path: string; name: string; what: string; cuts: number[]; steps: string[] }[] }>()
+import type { Site } from '~/utils/estate/types.ts'
+
+defineProps<{
+  site: Site
+  h1: [string, string]
+  lead: string
+  land: string
+  edge: string
+  doors: { path: string; name: string; what: string; cuts: number[]; steps: string[] }[]
+}>()
 const NOTES = ['行情：2025 年 9 月～2026 年 8 月，內政部實價登錄']
 </script>
 
 <template>
-  <EstatePaperPage look="start" :notes="NOTES">
+  <EstatePaperPage :site="site" look="start" :notes="NOTES">
     <section class="band">
       <div>
-        <h1>想當房東，<br />選哪裡的房子？</h1>
-        <p class="lead">比各區的房價、租金和民宿收入</p>
+        <h1>{{ h1[0] }}<br />{{ h1[1] }}</h1>
+        <p class="lead">{{ lead }}</p>
       </div>
       <div class="gates">
         <svg hidden>
@@ -33,10 +42,10 @@ const NOTES = ['行情：2025 年 9 月～2026 年 8 月，內政部實價登錄
     </section>
     <ul class="reads">
       <li>
-        <NuxtLink to="/rent/rules"><b>日租和月租怎麼分？</b><span>哪一種要登記、沒登記罰多少，都附法條。</span></NuxtLink>
+        <NuxtLink :to="`/${site}/rules`"><b>日租和月租怎麼分？</b><span>哪一種要登記、沒登記罰多少，都附法條。</span></NuxtLink>
       </li>
       <li>
-        <NuxtLink to="/rent/attractions"><b>觀光客都去哪裡？</b><span>外國客最喜歡哪些景點，台灣人常去哪些地方。</span></NuxtLink>
+        <NuxtLink :to="`/${site}/attractions`"><b>觀光客都去哪裡？</b><span>外國客最喜歡哪些景點，台灣人常去哪些地方。</span></NuxtLink>
       </li>
     </ul>
   </EstatePaperPage>

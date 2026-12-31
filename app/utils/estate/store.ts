@@ -4,7 +4,7 @@
 import { nextTick, shallowReactive } from 'vue'
 import { ANY, RISKS, SLOTS, SPOTS, attending, conds, house, inPlace, inRisk, kind, placePage, roomed, schoolOf, title, zoned, zoning } from './homes.ts'
 import type { Home, Level, Place, Road, Row, Scene, Town, Ui, Way, WayPage } from './types.ts'
-import { WAYS, fmt, from, int, loose, on, reg, renting, state } from './ways.ts'
+import { WAYS, fmt, from, int, loose, on, reg, renting, siteOf, state } from './ways.ts'
 
 export const ui = shallowReactive<Ui>({
   ready: false,
@@ -74,7 +74,7 @@ export const W = (): WayPage => (inside() ? { ...placePage(ui.place!.town), desc
 export const zone = (): Place | Scene => (ui.city ? ui.scene : ui.place)! // 條件和清單比的是哪些社區
 export const deals = () => own() || buy()
 export const inns = () => /day|any/.test(from())
-export const abroad = () => from() !== 'home' // deals：看全台時每一區都寫有幾筆成交（要買的）；inns：有沒有在看日租，看得到登記的民宿；abroad：看得到外國客景點（安盈收租每一頁都有）
+export const abroad = () => from() !== 'home' // deals：看全台時每一區都寫有幾筆成交（要買的）；inns：有沒有在看日租，看得到登記的民宿；abroad：看得到外國客景點（安盈收租、安盈轉租每一頁都有）
 export const whereIs = () => (!ui.city ? ui.place!.town.t : ui.whole ? ui.city.c! : '畫面上') // 清單和筆數算的是哪裡
 export const unit = () => (renting() ? '份' : '筆')
 export const big = (n: number) => (n >= 1e4 ? `${fmt(n / 1e4)}萬` : int(n))
@@ -180,7 +180,7 @@ export const guestName = () => {
   return n === '有住民宿' ? '有住民宿的' : n
 }
 export const ranking = () =>
-  `/rent/attractions${'seen' in on() && ui.visitors && state.block.land ? `?from=${encodeURIComponent(ui.visitors.lands[state.block.land - 1]![0])}` : ''}`
+  `/${siteOf(from())}/attractions${'seen' in on() && ui.visitors && state.block.land ? `?from=${encodeURIComponent(ui.visitors.lands[state.block.land - 1]![0])}` : ''}`
 
 /* ---------- 記住調過的條件 ---------- */
 // 調過的條件、填過的數字、打過的勾：同一個分頁裡重新整理、換頁都還在，關掉就沒了。改了這幾樣的長相就換一個名字

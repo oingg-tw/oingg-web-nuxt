@@ -1,4 +1,4 @@
-// 安盈選家、安盈收租的地圖：畫在 <svg> 和 <canvas> 上，自己管位置、放大縮小和手指，不經過 Vue（使用者 2026-12-31：「唯一例外的只有地圖邏輯」）。
+// 安盈選家、安盈收租、安盈轉租的地圖：畫在 <svg> 和 <canvas> 上，自己管位置、放大縮小和手指，不經過 Vue（使用者 2026-12-31：「唯一例外的只有地圖邏輯」）。
 // 選了什麼條件、讀進來的資料在 ways.ts 的 state 和 store.ts 的 ui；要告訴畫面的（放大到哪裡、合成圈了沒有）也寫進 ui，元件跟著變
 // start：地圖那幾塊掛上去以後叫一次，回傳的那個在離開時叫；stage：總表到了，把鄉鎮市區放上去。伺服器也會讀這個檔，所以讀進來的時候不能碰 document
 import { CUT, LAYERS, attending, conds, idOf, leasing, pct, zoned } from '../homes.ts'
@@ -612,7 +612,7 @@ function label(low, moving) {
   if (fresh) {
     const g = svg('g', { class: set })
     names.append(g)
-    boards.push({ g, set, on: new Map(), off: new Set() })
+    boards.push({ g, set, list: null, on: new Map(), off: new Set() })
     if (last) {
       appear(g)
       vanish(last.g, () => {
@@ -620,8 +620,19 @@ function label(low, moving) {
       })
     }
   } // 縣市和鄉鎮市區整批淡入淡出
-  const { g, on, off } = boards.at(-1)
+  const board = boards.at(-1)
+  const { g, on, off } = board
   const list = planned(kind)
+  if (board.list !== list) {
+    const mine = new Set(list.map((t) => t.o))
+    for (const [o, was] of on)
+      if (!mine.has(o)) {
+        on.delete(o)
+        off.add(was)
+        vanish(was.e, () => off.delete(was))
+      }
+    board.list = list
+  } // mid 換到 near：縣市的字不在新的名單裡，要收掉，不然留在鄉鎮市區的字底下
   const M = center && (kind === 'near' || kind === 'in') && list.find((a) => a.o === center)
   const told = M?.n && k <= Math.max(M.m, M.c)
   for (const t of list) {

@@ -20,7 +20,6 @@ import {
   opt,
   plus,
   ready,
-  set,
   text,
   told,
   total,
@@ -190,12 +189,11 @@ for (const size of [null, PHONE])
         .locator('.card .x')
         .click()
         .catch(() => {})
-      await p.goto(`${on.rent}/rent-month?at=${t.s[0]}`)
+      await p.goto(`${on.estate}/buy-month?at=${t.s[0]}`)
       await ready(p)
-      await set(p, 'own', 'buy')
       await p.waitForFunction(() => document.querySelector('#t-total'))
       await p.waitForTimeout(600)
-      const d = await blocks(t, 'rent')
+      const d = await blocks(t, 'estate')
       const said = async () => (await p.locator('.app [role=status]').textContent()).match(/[\d,]+(?= 個社區|\s?筆)/g).map(num)
       const sales = (is) => {
         const l = d.list.filter(is)
@@ -204,7 +202,7 @@ for (const size of [null, PHONE])
       assert.deepEqual(
         await said(),
         sales(() => true),
-        '換成自己買，看的是成交'
+        '安盈收租看的是成交'
       )
       assert.equal(await p.locator('#t-floors, #t-crowd, #t-kind, #t-rent').count(), 0)
       await opt(p, 'type', 'd')

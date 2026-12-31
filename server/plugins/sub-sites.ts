@@ -17,7 +17,7 @@ export default defineNitroPlugin((nitroApp) => {
       if (!site.prefix || !url || siteOf(url) === site) return
       searchParams.set('url', insidePath(url, site))
       show(`${pathname}?${searchParams}`)
-    } else if (siteOf(event.path).prefix && !site.own) { // 安盈收租自己有一頁叫 /rent（當二房東），不能當成多寫了站名
+    } else if (siteOf(event.path).prefix) {
       context.response = { statusCode: 301, headers: { location: publicUrl(event.path, '', mainUrl) } }
     } else if (site.prefix) {
       show(insidePath(event.path, site))

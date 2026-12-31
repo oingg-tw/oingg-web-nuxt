@@ -7,7 +7,7 @@ import zhTw from 'element-plus/es/locale/lang/zh-tw'
 
 // Mounted once, app-wide, so the mode/color → <html> sync (see useAppTheme.ts) is live from
 // the very first page regardless of which one that happens to be.
-// 有自己樣式的網站（安盈選家、安盈收租、公司官網）不套外觀設定
+// 有自己樣式的網站（安盈選家、安盈收租、安盈轉租、公司官網）不套外觀設定
 const router = useRouter()
 const { own } = siteOf(router.currentRoute.value.path)
 if (!own) {

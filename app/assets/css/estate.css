@@ -1,4 +1,4 @@
-/* 安盈選家、安盈收租（layouts/estate.vue）。底色、線、按鈕、主色、首頁那條深色讀安盈選股的 theme.css，這裡只換成短的名字；字色和地圖的顏色是自己的。
+/* 安盈選家、安盈收租、安盈轉租（layouts/estate.vue）。底色、線、按鈕、主色、首頁那條深色讀安盈選股的 theme.css，這裡只換成短的名字；字色和地圖的顏色是自己的。
    深淺色看 <html> 有沒有 dark（look.js）：照裝置的設定，右上角按過就照按的 */
 :root {
   --fg: #303133;
@@ -177,7 +177,7 @@ a {
   .bar nav a {
     padding: 0 6px;
   }
-} /* 安盈收租有三個連結，加上深淺色的按鈕要 349px */
+} /* 安盈收租、安盈轉租有三個連結，加上深淺色的按鈕要 349px */
 @media not all and (min-width: 360px) {
   .bar {
     gap: 6px;
@@ -1700,7 +1700,9 @@ figcaption {
   border: 0;
   border-radius: 8px;
   background: var(--tonal);
+  color: var(--fg);
   text-align: left;
+  text-decoration: none;
   line-height: 1.4;
 }
 .swap b {
@@ -1746,7 +1748,7 @@ figcaption {
   inset: 0 auto 0 0;
   background: var(--accent);
 }
-.ruler__bar.nights::after {
+.ruler__bar.months::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -2304,8 +2306,8 @@ figcaption {
 .lost p {
   margin: 0;
 }
-/* 收租站的規定、外國客景點：一般的文字頁 */
-/* 安盈收租的首頁。深色那一條跟安盈選股、安盈總經的首頁同一組顏色（theme.css 的 --app-band-*），深淺色都一樣。這裡的名字不能跟地圖用到的一樣（pages.test.mjs 會查） */
+/* 規定、外國客景點：一般的文字頁 */
+/* 安盈收租、安盈轉租的首頁。深色那一條跟安盈選股、安盈總經的首頁同一組顏色（theme.css 的 --app-band-*），深淺色都一樣。這裡的名字不能跟地圖用到的一樣（pages.test.mjs 會查） */
 .start {
   --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   min-height: calc(100vh - 48px);
@@ -2564,6 +2566,288 @@ figcaption {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
+}
+
+/* 兩張試算（/estate/compare、/lease/payback）：手機一段接一段；電腦左邊填數字，右邊是算出來的。每一條前面都有 .reckon：.line、.near 地圖的條件和圖例也在用 */
+.reckon {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding-block: 20px 28px;
+  background: var(--page);
+}
+.reckon > h1,
+.reckon .which {
+  margin: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+}
+.reckon > h1 {
+  font-size: 1.5rem;
+  line-height: 1.35;
+}
+.reckon h2 {
+  margin: 0 0 4px;
+  font-size: 1.0625rem;
+}
+.reckon p {
+  margin: 0;
+}
+.reckon .which {
+  border-radius: 8px;
+  background: var(--tonal);
+}
+.reckon .which summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 14px;
+  list-style: none;
+  cursor: pointer;
+}
+.reckon .which summary::-webkit-details-marker {
+  display: none;
+}
+.reckon .which summary b {
+  white-space: nowrap;
+}
+.reckon .which > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 4px 14px 14px;
+}
+.reckon .which label:not(.seg *) {
+  display: grid;
+  color: var(--fg2);
+  font-size: 0.875rem;
+}
+.reckon .which .seg {
+  grid-column: 1 / -1;
+}
+.reckon .part {
+  min-width: 0;
+  padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px));
+  border-block: 1px solid var(--frame);
+  background: var(--card);
+}
+.reckon .part .big {
+  font-size: 1.0625rem;
+}
+.reckon .part .big b {
+  color: var(--accent);
+  font-size: 1.625rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.reckon .part .big span,
+.reckon .part .told span {
+  display: inline-block;
+}
+.reckon .part .told {
+  color: var(--fg2);
+  font-size: 0.9375rem;
+}
+.reckon .part .told b {
+  color: var(--fg);
+}
+.reckon .part .small {
+  margin-top: 10px;
+}
+.reckon .part svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.reckon .part svg text {
+  fill: var(--fg2);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.reckon .part svg line {
+  stroke: var(--line);
+}
+.reckon .part svg .base {
+  stroke: var(--ctl);
+  stroke-width: 2;
+}
+.reckon .part svg text.mine {
+  fill: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.reckon .near {
+  overflow: hidden;
+}
+.reckon .strip {
+  height: 94px;
+  margin-top: 8px;
+}
+.reckon .near .strip {
+  width: calc(100% - 40px);
+  margin-inline: 20px;
+}
+.reckon .strip circle {
+  fill: var(--none);
+}
+.reckon .part .strip line.mine {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.reckon .bar-of {
+  display: grid;
+  grid-template-columns: 5.2em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+}
+.reckon .bar-of i {
+  display: block;
+  height: 18px;
+  border-radius: 3px;
+}
+.reckon .bar-of i i {
+  background: var(--accent);
+}
+.reckon .bar-of + .bar-of i i {
+  background: var(--s1);
+}
+.reckon .bar-of b {
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+.reckon .part .ruler {
+  margin-top: 8px;
+}
+.reckon .rates {
+  margin: 0;
+  padding: 0 0 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.reckon .rates legend {
+  padding: 8px 0 0;
+}
+.reckon .rates .seg {
+  margin-top: 6px;
+}
+.reckon .part .field:last-of-type {
+  border-bottom: 0;
+}
+.reckon .part :is(th, td) {
+  height: 40px;
+}
+.reckon .part tbody th {
+  font-weight: 400;
+}
+.reckon .part tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+.reckon .part tbody tr:is(.now, :last-child:not(.now ~ tr, tr ~ .now)) :is(th, td) {
+  font-weight: 700;
+}
+.reckon .part tbody .now :is(th, td) {
+  color: var(--accent);
+}
+.reckon .line {
+  position: relative;
+  margin: 10px 8px 8px 34px;
+}
+.reckon .line svg {
+  height: 196px;
+}
+.reckon .line .owe {
+  fill: var(--tonal);
+}
+.reckon .line line.path {
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.reckon .line line.cut {
+  stroke: var(--fg2);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+.reckon .line .knob {
+  fill: var(--accent);
+}
+.reckon .line .grip {
+  fill: var(--card);
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.reckon .line input {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  height: 176px;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.reckon .line input::-webkit-slider-thumb {
+  width: 44px;
+  height: 176px;
+}
+.reckon .line input::-moz-range-thumb {
+  width: 44px;
+  height: 176px;
+}
+.reckon .line input:focus-visible + svg .grip {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 50%;
+}
+@media (min-width: 900px) {
+  .reckon {
+    grid-template-columns: 400px minmax(0, 1fr);
+    gap: 20px 24px;
+    align-items: start;
+    padding: 28px max(32px, 50vw - 556px) 40px;
+  }
+  .bar:has(+ .reckon) {
+    padding-inline: max(32px, 50vw - 556px);
+  }
+  .reckon > h1,
+  .reckon .which {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .reckon > h1 {
+    font-size: 1.875rem;
+  }
+  .reckon .which {
+    justify-self: start;
+    min-width: 400px;
+  }
+  .reckon .part {
+    grid-column: 2;
+    padding: 18px 20px;
+    border: 1px solid var(--frame);
+    border-radius: 12px;
+  }
+  .reckon .part.mine {
+    grid-column: 1;
+    grid-row: 3 / span 3;
+  }
+  .reckon .near {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 36px;
+    align-items: center;
+  }
+  .reckon .near h2 {
+    grid-column: 1 / -1;
+  }
+  .reckon .near .told span {
+    display: block;
+  }
+  .reckon + .site-foot {
+    --foot-width: 1176px;
+    --foot-gutter: 32px;
+  }
 }
 
 /* 頁尾：長相在共用的 site-footer.css（build.mjs 接在這個檔前面），這裡只給顏色和寬度，跟上面的內容對齊 */

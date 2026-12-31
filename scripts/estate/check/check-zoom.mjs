@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { serve } from '../../sites/serve.mjs'
 const at = (f) => new URL('../../../dist/' + f, import.meta.url)
-const on = { home: await serve('home'), rent: await serve('rent') }
+const on = { home: await serve('home'), estate: await serve('estate'), lease: await serve('lease') }
 const FRAME = 16
 const browser = await chromium.launch()
 const lab = await (await browser.newContext()).newPage()
@@ -264,17 +264,17 @@ const runs = {
       await wheel(o, [920, 480], 20, true)
     }),
   '手機按鈕，收租': () =>
-    film('手機按鈕，收租', 'rent', '/buy', PHONE, async (o) => {
+    film('手機按鈕，收租', 'estate', '/buy', PHONE, async (o) => {
       await button(o, 1.6, 7)
     }),
   '手機兩指放大，租金地圖': () =>
-    film('手機兩指放大，租金地圖', 'rent', '/rent-month', PHONE, async (o) => pinch(o, await spot(o, '台中市西屯區'), 5)),
+    film('手機兩指放大，租金地圖', 'lease', '/rent-month', PHONE, async (o) => pinch(o, await spot(o, '台中市西屯區'), 5)),
   '電腦滾輪縮小，租金地圖': () =>
-    film('電腦滾輪縮小，租金地圖', 'rent', '/rent-month?at=new-taipei/banqiao', PC, async (o) => {
+    film('電腦滾輪縮小，租金地圖', 'lease', '/rent-month?at=new-taipei/banqiao', PC, async (o) => {
       await wheel(o, [920, 480], 14, true)
     }),
   '手機拖曳，租金地圖': () =>
-    film('手機拖曳，租金地圖', 'rent', '/rent-month?at=taipei/zhongzheng', PHONE, async (o) => {
+    film('手機拖曳，租金地圖', 'lease', '/rent-month?at=taipei/zhongzheng', PHONE, async (o) => {
       await button(o, 0.625, 2)
       await drag(o, 4)
     }),

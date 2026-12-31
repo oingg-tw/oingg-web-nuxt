@@ -53,7 +53,7 @@ function rewrite(how: 'push' | 'replace', next = entry.at, key = entry.sel) {
 const undo = () => {
   last = last.then(() => router.back())
 }
-// 網址是哪一區：安盈選家一區一頁，安盈收租在後面加 ?at=縣市/鄉鎮
+// 網址是哪一區：安盈選家一區一頁，安盈收租、安盈轉租在後面加 ?at=縣市/鄉鎮
 const slug = () => {
   const { path, query } = router.currentRoute.value
   return typeof query.at === 'string' ? query.at : path.replace(/^\/home\/?/, '')

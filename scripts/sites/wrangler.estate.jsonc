@@ -1,0 +1,10 @@
+// 安盈收租（https://estate.oingg.com，2026-12-31 以前在 rent.oingg.com）：跟安盈選家同一份程式、同一次出檔，怎麼上線寫在 wrangler.home.jsonc。Worker 的名字還是搬家前的
+// 退回上一版：pnpm dlx wrangler@4 rollback --name oingg-rent；整站撤下：pnpm dlx wrangler@4 delete --name oingg-rent
+{
+  "name": "oingg-rent",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "estate.oingg.com", "custom_domain": true }],
+  "assets": { "directory": "../../dist/estate", "not_found_handling": "404-page" }
+}

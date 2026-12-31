@@ -38,7 +38,7 @@ const peak = dividends.counts.indexOf(Math.max(...dividends.counts)) + 1
               年</span>
             </template>
         </CompanySiteCard>
-        <CompanySiteCard name="安盈收租" site="rent" long="比各區的房價、租金和民宿收入，自己買或當二房東都能看。" brief="買來出租，選哪一區">
+        <CompanySiteCard name="安盈收租" site="estate" long="自己租還是交給業者，一年各拿多少；想再買一間，也能比各區的房價和租金。" brief="手上的房子，怎麼租">
           <CompanyRentMap />
           <template #caption>台北市電梯大樓整戶月租的中位數（萬元）</template>
         </CompanySiteCard>

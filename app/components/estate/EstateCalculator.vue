@@ -1,5 +1,6 @@
 <!-- 算一算：這一區要收多少才打平。預設值：房價、房租、每晚收用這一區的數字，花費是假設的；填過的，換一區也留著 -->
 <script setup lang="ts">
+import { amount } from '~/utils/estate/letting.ts'
 import { W, buy, day, sub } from '~/utils/estate/store.ts'
 import type { Town } from '~/utils/estate/types.ts'
 import { ROOMS, TYPES, cost, floor, inn, int, layer, leased, ping, price, rent, room, state, wholeRent } from '~/utils/estate/ways.ts'
@@ -60,11 +61,10 @@ const FIELDS = computed<Record<string, Field>>(() => {
   }
 })
 const slot = (k: string) => (FIELDS.value[k]!.both ? k : `${state.way}-${k}`)
-const shown = (k: string) => state.typed[slot(k)] ?? FIELDS.value[k]!.of?.toLocaleString('en-US', { maximumFractionDigits: 2 }) ?? ''
 const read = (k: string) => {
-  const s = shown(k).replaceAll(',', '').trim()
-  const v = Number(s)
-  return s === '' || !(v >= 0) || (FIELDS.value[k]!.need && !v) ? null : v
+  const { of, need } = FIELDS.value[k]!
+  const v = amount(state.typed[slot(k)], of)
+  return need && !v ? null : v
 }
 const fields = computed(() => W().fields!)
 
@@ -73,7 +73,7 @@ interface Ruler {
   at: number
   avg?: string
   mark?: number
-  nights?: boolean
+  months?: boolean
   label: string
 }
 const answer = computed<{ head: string; note: string; ruler?: Ruler }>(() => {
@@ -102,7 +102,7 @@ const answer = computed<{ head: string; note: string; ruler?: Ruler }>(() => {
         need: `打平 ${x} 晚`,
         at: x / 365,
         ...(avg && { avg: what, mark: avg / 365 }),
-        nights: true,
+        months: true,
         label: `一年 365 晚的尺：打平 ${x} 晚${avg ? `，${what}` : ''}`
       }
     }
@@ -117,8 +117,6 @@ const answer = computed<{ head: string; note: string; ruler?: Ruler }>(() => {
     ruler: { need: `打平 ${int(x)} 元`, at: x / top, ...(r && { avg: what, mark: r / top }), label: `打平要收 ${int(x)} 元${r ? `，${what}` : ''}` }
   }
 })
-// 字寫在尺上那個位置，不超出兩邊；half 是半個字寬
-const spot = (r: number, half: number) => `clamp(${half}rem,${Math.min(100, r * 100)}%,calc(100% - ${half}rem))`
 </script>
 
 <template>
@@ -127,30 +125,20 @@ const spot = (r: number, half: number) => `clamp(${half}rem,${Math.min(100, r * 
       <strong>{{ answer.head }}</strong>
     </p>
     <p class="note">{{ answer.note }}</p>
-    <div v-if="answer.ruler" class="ruler" role="img" :aria-label="answer.ruler.label">
-      <span class="need" :style="{ left: spot(answer.ruler.at, 3.4) }">{{ answer.ruler.need }}</span>
-      <div class="ruler__bar" :class="{ nights: answer.ruler.nights }"><i :style="{ width: `${answer.ruler.at * 100}%` }" /></div>
-      <template v-if="answer.ruler.mark">
-        <div class="ruler__mark" :style="{ left: `${Math.min(100, answer.ruler.mark * 100)}%` }" />
-        <span class="avg" :style="{ left: spot(answer.ruler.mark, 6) }">{{ answer.ruler.avg }}</span>
-      </template>
-    </div>
+    <EstateRuler v-if="answer.ruler" v-bind="answer.ruler" />
   </div>
-  <div v-for="k in fields" :key="k" class="field">
-    <label :for="`f-${k}`"
-      >{{ FIELDS[k]!.name }}<small v-if="FIELDS[k]!.hint">{{ FIELDS[k]!.hint }}</small>
-    </label>
-    <div class="box">
-      <input
-        :id="`f-${k}`"
-        inputmode="decimal"
-        autocomplete="off"
-        :placeholder="FIELDS[k]!.ph"
-        :value="shown(k)"
-        @input="state.typed[slot(k)] = ($event.target as HTMLInputElement).value"
-      /><span>{{ FIELDS[k]!.unit }}</span>
-    </div>
-  </div>
+  <EstateField
+    v-for="k in fields"
+    :id="k"
+    :key="k"
+    v-model="state.typed[slot(k)]"
+    :name="FIELDS[k]!.name"
+    :hint="FIELDS[k]!.hint"
+    :unit="FIELDS[k]!.unit"
+    :ph="FIELDS[k]!.ph"
+    :of="FIELDS[k]!.of"
+  />
+  <EstateReckonLink v-if="!day()" :t="t" />
   <p class="small">
     打平是一年收的錢剛好付完{{ sub() ? '房租' : '房貸' }}、裝潢和花費；{{
       buy() ? '自備款' : '押金'

@@ -1,10 +1,22 @@
-<!-- 安盈收租 /rules：日租和月租怎麼分，各有什麼規定。改之前先對條文原文 -->
+<!-- 安盈收租、安盈轉租的 /rules，兩站同一頁：日租和月租怎麼分，各有什麼規定。改之前先對條文原文 -->
 <script setup lang="ts">
+import type { Site } from '~/utils/estate/types.ts'
 import { MAYBE, WAYS } from '~/utils/estate/ways.ts'
+
+const { site } = defineProps<{ site: Site }>()
+useHubPageSeo({
+  title: '日租和月租怎麼分？有什麼規定？',
+  description: '想當房東，日租要先登記民宿，月租是租給要長住的人。自己買的、跟房東租來的各要什麼，沒照規定會罰多少，每一條都附法條。',
+  path: `/${site}/rules`,
+  breadcrumbs: [
+    { label: '首頁', to: `/${site}` },
+    { label: '規定', to: `/${site}/rules` }
+  ]
+})
 </script>
 
 <template>
-  <EstatePaperPage look="doc gut">
+  <EstatePaperPage :site="site" look="doc gut">
     <h1>日租和月租怎麼分？有什麼規定？</h1>
     <p>分的是租給誰、住來做什麼，不是只看簽幾天。</p>
     <table class="split">
@@ -114,6 +126,6 @@ import { MAYBE, WAYS } from '~/utils/estate/ways.ts'
     </p>
 
     <p class="small">規定以主管機關的說明為準，動手前先問當地的縣市政府。本站與 Airbnb 沒有合作關係。</p>
-    <p><NuxtLink to="/rent">回到首頁</NuxtLink></p>
+    <p><NuxtLink :to="`/${site}`">回到首頁</NuxtLink></p>
   </EstatePaperPage>
 </template>

@@ -236,7 +236,7 @@ for (const size of [PHONE, { ...PHONE, viewport: { width: 320, height: 568 } }, 
     await done(p)
   })
 
-// 安盈收租每一頁都有這一層：開著的時候換成月租，不會不見；走進一區也是（使用者 2026-12-29：「為什麼切去二房東月租 觀光客選項就消失了」）
+// 安盈收租、安盈轉租每一頁都有這一層：開著的時候換成月租，不會不見；走進一區也是（使用者 2026-12-29：「為什麼切去二房東月租 觀光客選項就消失了」）
 test('換成月租、走進一區，這一層不會不見', async () => {
   const p = await open('rent-day')
   const on = () => p.locator('#a-seen').isChecked()
@@ -245,7 +245,7 @@ test('換成月租、走進一區，這一層不會不見', async () => {
   await p.locator('.from').waitFor()
   for (const [k, v] of [
     ['mode', 'month'],
-    ['own', 'buy'],
+    ['mode', 'any'],
     ['mode', 'day']
   ]) {
     await set(p, k, v)
@@ -277,7 +277,7 @@ for (const [name, i, size] of [
 ])
   test(`名單點進${name}：塗層開著、選的旅客跟著`, async () => {
     const t = town(name)
-    const d = await blocks(t, 'rent')
+    const d = await blocks(t, 'estate')
     const p = await open(`/buy?at=${t.s[0]}&from=${i ? encodeURIComponent(lands[i - 1][0]) : ''}`, size ? PHONE : {})
     const dialled = (v) =>
       p.locator('#c-seen').evaluate((e, v) => {

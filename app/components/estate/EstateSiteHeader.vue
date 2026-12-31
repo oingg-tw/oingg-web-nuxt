@@ -4,23 +4,22 @@ import type { Site } from '~/utils/estate/types.ts'
 import { SITES } from '~/utils/estate/ways.ts'
 
 const { site, from } = defineProps<{ site: Site; from?: string }>() // from：在看哪一種旅客，帶到觀光客那一頁
-const path = useRoute().path
-const to = site === 'home' ? 'rent' : 'home'
-const other = SITES[to]
-const there = useRouter().resolve(`/${to}`).href // 另一站整頁過去：兩站的地圖是同一個 key，在這裡換頁會留著舊的
+const inner = site !== 'home' && useRoute().path !== `/${site}`
+const { to, ask } = SITES[site]
+const there = useRouter().resolve(`/${to}`).href // 另一站整頁過去：各站的地圖是同一個 key，在這裡換頁會留著舊的
 </script>
 
 <template>
   <header class="bar gut">
     <NuxtLink :to="`/${site}`">{{ SITES[site].name }}</NuxtLink>
     <nav aria-label="主選單">
-      <template v-if="site === 'rent' && path !== '/rent'">
-        <NuxtLink to="/rent/rules"><span>日租、月租的</span>規定</NuxtLink>
-        <NuxtLink :to="{ path: '/rent/attractions', query: from ? { from } : {} }">觀光客<span>去的景點</span></NuxtLink>
+      <template v-if="inner">
+        <NuxtLink :to="`/${site}/rules`"><span>日租、月租的</span>規定</NuxtLink>
+        <NuxtLink :to="{ path: `/${site}/attractions`, query: from ? { from } : {} }">觀光客<span>去的景點</span></NuxtLink>
       </template>
       <a :href="there">
-        <span v-if="site === 'rent'">{{ other.ask }}</span>
-        <template v-else>{{ other.ask }}</template>{{ other.name }}</a>
+        <span v-if="site !== 'home'">{{ ask }}</span>
+        <template v-else>{{ ask }}</template>{{ SITES[to].name }}</a>
     </nav>
     <slot />
     <EstateLookButton />

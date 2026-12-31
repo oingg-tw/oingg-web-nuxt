@@ -39,6 +39,7 @@ const floor = (v: string | number) => (v === '全' ? '整棟' : String(v).length
   <p class="sub">{{ TYPES[g.k] }}{{ g.nm ? `・${g.a}` : '' }}</p>
   <EstateNumbers :list="now.top" />
   <p class="sub">{{ now.about }}</p>
+  <EstateReckonLink :g="g" />
   <h3 class="cap">近一年簽的 {{ all.length }} 份{{ KINDS[kind()] }}租約{{ now.some ? '，有底色的符合條件' : '' }}</h3>
   <table class="deals">
     <thead>

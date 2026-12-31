@@ -1,5 +1,5 @@
 // 選家、收租的資料長什麼樣子。數字的意思寫在 ways.ts（一區）和 homes.ts（社區、成交、租約）
-export type Site = 'home' | 'rent' // 安盈選家、安盈收租
+export type Site = 'home' | 'estate' | 'lease' // 安盈選家（自己住）、安盈收租（大房東）、安盈轉租（二房東）
 export type Way = 'home' | `${'buy' | 'rent'}-${'any' | 'day' | 'month'}`
 export type Kind = 'e' | 'p' | 'h' // 大樓、公寓、透天
 export type Box = [left: number, top: number, right: number, bottom: number]
@@ -334,7 +334,7 @@ export interface Visits {
 export interface Ui {
   ready: boolean
   phone: boolean
-  base: string // 瀏覽器接手了沒有；是不是手機的排法（跟 estate.css 的斷點一樣）；資料檔放在哪裡（自己的網址是空的，本機是 /home、/rent）
+  base: string // 瀏覽器接手了沒有；是不是手機的排法（跟 estate.css 的斷點一樣）；資料檔放在哪裡（自己的網址是空的，本機是 /home、/estate、/lease）
   arriving: boolean
   failed: boolean // 直接打開某一區，那一區還沒讀好；總表沒讀到
   towns: Town[]

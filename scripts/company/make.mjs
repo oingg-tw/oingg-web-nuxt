@@ -1,4 +1,4 @@
-// 公司官網圖卡上的數字和地圖：shared/data/company.json 與 public/images/taiwan-years.svg。安盈選家、安盈收租的行情（shared/data/estate/towns.json）換了一期就重跑
+// 公司官網圖卡上的數字和地圖：shared/data/company.json 與 public/images/taiwan-years.svg。安盈選家、安盈收租、安盈轉租的行情（shared/data/estate/towns.json）換了一期就重跑
 // 用法：node scripts/company/make.mjs；要連物價、除權息檔數一起換：node scripts/company/make.mjs <安盈選股的網址>
 import { readFileSync, writeFileSync } from 'node:fs'
 import { COLORS } from '../../app/utils/company/data.ts'

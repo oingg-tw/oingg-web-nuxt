@@ -154,10 +154,7 @@ test('地圖從頭到尾佔大半，點條件、換地方、返回鍵都對', as
 })
 
 test('換做法、看規定、點名單，返回鍵都回得來', async () => {
-  const p = await open('buy-day', PHONE)
-  await p.locator('#t-own').click()
-  await p.locator('.edit label', { hasText: '當二房東' }).click()
-  await arrives(p, '/rent-day')
+  const p = await open('rent-day', PHONE)
   await p.locator('#t-mode').click()
   await p.locator('.brief').click()
   await p.waitForURL('**/rules#day')
