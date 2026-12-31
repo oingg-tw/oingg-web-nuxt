@@ -130,17 +130,10 @@ nav a:hover {
 }
 .cards .card {
   position: relative;
-  padding: 12px 14px;
+  padding: 10px 14px;
 }
 .cards .card:hover {
   border-color: #8b6820;
-}
-.cards .card:first-child {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  align-items: center;
 }
 .cards h2 {
   font-size: 1.125rem;
@@ -170,12 +163,8 @@ nav a:hover {
   line-height: 1.5;
 }
 .pic {
-  height: 80px;
-  margin-top: 8px;
-}
-.card:first-child .pic {
-  height: 76px;
-  margin-top: 0;
+  height: 60px;
+  margin-top: 6px;
 }
 .pic svg,
 .pic img {
@@ -256,24 +245,14 @@ dd {
     font-size: 1.125rem;
   }
   .cards {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 24px;
     padding-top: 72px;
   }
-  .cards .card,
-  .cards .card:first-child {
+  .cards .card {
     display: flex;
     flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    grid-column: span 4;
     padding: 28px 28px 20px;
-  }
-  .cards .card:nth-child(1) {
-    grid-column: span 7;
-  }
-  .cards .card:nth-child(2) {
-    grid-column: span 5;
   }
   .cards h2 {
     font-size: 1.375rem;
@@ -281,14 +260,10 @@ dd {
   .cards h2 + p {
     margin-top: 6px;
   }
-  .pic,
-  .card:first-child .pic {
+  .pic {
     flex: 1 0 auto;
-    height: 260px;
-    margin-top: 20px;
-  }
-  .card:nth-child(n + 3) .pic {
     height: 280px;
+    margin-top: 20px;
   }
   .cap {
     margin-top: 12px;

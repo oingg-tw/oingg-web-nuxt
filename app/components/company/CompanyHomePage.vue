@@ -4,7 +4,6 @@ import { COLORS, dividends, inflation, loan, monthOf } from '~/utils/company/dat
 
 const [before, after] = COMPANY.legalName.split('股份')
 const [cpiYear, cpiMonth] = monthOf(inflation.period)
-const peak = dividends.counts.indexOf(Math.max(...dividends.counts)) + 1
 </script>
 
 <template>
@@ -12,17 +11,17 @@ const peak = dividends.counts.indexOf(Math.max(...dividends.counts)) + 1
     <section class="band">
       <div class="wrap">
         <h1>買股票、借錢、找房子<br />先把數字看清楚</h1>
-        <p>安盈系列，五個網站，各查一件事。</p>
+        <p>安盈系列，六個網站，各查一件事。</p>
       </div>
     </section>
     <section id="series" class="wrap" aria-label="安盈系列">
       <ul class="cards">
-        <CompanySiteCard name="安盈選股" site="stock" long="上市櫃公司的財報、股利和股價，也能照你的條件篩選。" brief="公司財報、股利和股價">
-          <CompanyDividendBars class="wide" :width="585" :height="260" text /><CompanyDividendBars class="narrow" :width="155" :height="76" />
-          <template #caption>{{ dividends.year }} 年每個月有幾檔股票和 ETF 除權息，{{ peak }} 月最多</template>
+        <CompanySiteCard name="安盈選股" site="stock" long="上市櫃公司的財報、股利和股價，也能照你的條件篩選。" brief="財報、股利和股價">
+          <CompanyDividendBars class="wide" :width="300" :height="280" text /><CompanyDividendBars class="narrow" :width="155" :height="76" />
+          <template #caption>{{ dividends.year }} 年每個月有幾檔股票和 ETF 除權息</template>
         </CompanySiteCard>
         <CompanySiteCard name="安盈總經" site="macro" long="景氣、物價、利率、匯率，官方統計的最新數字。" brief="物價、利率和匯率">
-          <CompanyInflationLine class="wide" :width="395" :height="260" text /><CompanyInflationLine class="narrow" :width="140" :height="80" />
+          <CompanyInflationLine class="wide" :width="300" :height="280" text /><CompanyInflationLine class="narrow" :width="140" :height="80" />
           <template #caption>物價比去年同月漲了幾 %，{{ cpiYear }} 年 {{ cpiMonth }} 月是 {{ inflation.line.at(-1) }}%</template>
         </CompanySiteCard>
         <CompanySiteCard name="安盈選貸" site="loan" long="把每一筆貸款填進來，算出這個月的利息，還有先還哪一筆。" brief="算利息和還款順序">
@@ -41,6 +40,10 @@ const peak = dividends.counts.indexOf(Math.max(...dividends.counts)) + 1
         <CompanySiteCard name="安盈收租" site="estate" long="自己租還是交給業者，一年各拿多少；想再買一間，也能比各區的房價和租金。" brief="手上的房子，怎麼租">
           <CompanyRentMap />
           <template #caption>台北市電梯大樓整戶月租的中位數（萬元）</template>
+        </CompanySiteCard>
+        <CompanySiteCard name="安盈轉租" site="lease" long="租下來再分租，簽約前先算幾個月回本、空多久會賠。" brief="租來分租，多久回本">
+          <CompanyPaybackLine class="wide" :width="300" :height="280" text /><CompanyPaybackLine class="narrow" :width="140" :height="80" />
+          <template #caption>例子：裝修花 15 萬元，分租 3 間，扣掉裝修以後累積剩多少（萬元）</template>
         </CompanySiteCard>
       </ul>
     </section>

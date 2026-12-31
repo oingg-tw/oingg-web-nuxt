@@ -1,4 +1,4 @@
-// 公司官網的檢查：手機第一個畫面看得到五張圖卡、沒有左右捲、整張卡片按得到、無障礙。用法：node scripts/sites/export.mjs && node scripts/company/check.mjs
+// 公司官網的檢查：手機第一個畫面看得到六張圖卡、沒有左右捲、整張卡片按得到、無障礙。用法：node scripts/sites/export.mjs && node scripts/company/check.mjs
 // 看部署好的：LIVE=<網址> node scripts/company/check.mjs；LIVE=https://oingg.com 另外查 noindex 拿掉了
 import assert from 'node:assert/strict'
 import AxeBuilder from '@axe-core/playwright'
@@ -6,7 +6,7 @@ import { chromium } from 'playwright'
 import { serve } from '../sites/serve.mjs'
 
 const base = process.env.LIVE ?? (await serve('company'))
-const SITES = ['stock', 'macro', 'loan', 'home', 'estate'].map((s) => `https://${s}.oingg.com/`)
+const SITES = ['stock', 'macro', 'loan', 'home', 'estate', 'lease'].map((s) => `https://${s}.oingg.com/`)
 const browser = await chromium.launch()
 for (const [width, height] of [
   [320, 568],
@@ -44,9 +44,9 @@ for (const [width, height] of [
   assert.equal(seen.over, 0, `${width}：左右捲`)
   assert.deepEqual(seen.hrefs, SITES)
   assert(seen.whole, `${width}：卡片有按不到的地方`)
-  assert.deepEqual(seen.pictures, [1, 1, 1, 1, 1], `${width}：每張卡片一張圖`)
+  assert.deepEqual(seen.pictures, [1, 1, 1, 1, 1, 1], `${width}：每張卡片一張圖`)
   assert.equal(seen.title, 2, `${width}：標題兩行`)
-  if (width >= 375 && width < 1024) assert(seen.last <= height, `${width}×${height}：五張圖卡到 ${seen.last}，超出第一個畫面`)
+  if (width >= 375 && width < 1024) assert(seen.last <= height, `${width}×${height}：六張圖卡到 ${seen.last}，超出第一個畫面`)
   assert.deepEqual(errors, [], `${width}`)
   const { violations } = await new AxeBuilder({ page }).analyze()
   assert.deepEqual(
