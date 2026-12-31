@@ -195,12 +195,12 @@ test('成交行情：每坪、上下幾 %、用了幾筆，跟照規則重算的
     const flat = d.list.filter((g) => g.k !== 'h').map((g) => ({ g, m: built(g), l: late(up(g)) }))
     const want = new Map(
       flat.map(({ g, m, l }) => {
-        if (g.k === 'e' && l.length >= 3) return [g, [r1(price(l)), 36 - m <= 37 ? 12 : 19, l.length]]
+        if (g.k === 'e' && l.length >= 3) return [g, [r1(price(l)), 36 - m <= 37 ? 11 : 19, l.length]]
         if (!g.y) return [g, undefined]
         const near = flat
           .filter((o) => o.g.k === g.k && o.g.y && Math.abs(o.m - m) <= 60 && Math.hypot(o.g.x - g.x, o.g.z - g.z) * 100 <= 500)
           .flatMap((o) => o.l)
-        return [g, near.length < (g.k === 'e' ? 5 : 10) ? undefined : [r1(price(near)), g.k === 'e' ? 22 : l.length >= 5 ? 32 : 25, near.length, 1]]
+        return [g, near.length < (g.k === 'e' ? 5 : 10) ? undefined : [r1(price(near)), g.k === 'e' ? 21 : l.length >= 5 ? 32 : 25, near.length, 1]]
       })
     )
     for (const g of d.list) {
@@ -221,7 +221,7 @@ test('成交行情：每坪、上下幾 %、用了幾筆，跟照規則重算的
     for (const g of (await blocks(town(name))).list)
       for (const i of g.pre ?? []) assert.ok(g.s[i][0] >= built(g) && g.s[i][0] - built(g) < 60, `${name} ${g.nm ?? g.a} 蓋好那麼久，不會是預售`)
   assert.ok(
-    ['e12', 'e19', 'e22', 'p25', 'e0', 'p0', 'h0'].every((k) => kinds[k]),
+    ['e11', 'e19', 'e21', 'p25', 'e0', 'p0', 'h0'].every((k) => kinds[k]),
     JSON.stringify(kinds)
   )
   for (const [name, o] of [

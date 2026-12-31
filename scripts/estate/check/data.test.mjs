@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { FAR } from '../../../app/utils/estate/ways.ts'
 import { file } from '../files.mjs'
+import { isHome } from '../make/make-use.mjs'
 import {
   BASE,
   PHONE,
@@ -364,4 +365,13 @@ test('特殊交易的名單放進來了（data/in/special-sales.csv，make/make-
     JSON.parse(read('blocks/index.json')).special > 0,
     '親友這類特殊交易的名單還沒放進來（data/in/special-sales.csv，make/make-worth.mjs），頁面已經寫不算，先別發布'
   )
+})
+
+test('只有住家：登記成商業、辦公、工業的不算，辦公大樓不在社區裡', async () => {
+  for (const use of ['住家用', '住商用', '農舍']) assert.equal(isHome(use), true, use)
+  for (const use of ['商業用', '辦公用', '工業用', '農業用']) assert.equal(isHome(use), false, use)
+  for (const use of ['', '其他', '見其它登記事項']) assert.equal(isHome(use), null, use)
+  assert.equal(isHome('農業用', 3), true, '有房間的農舍')
+  const d = await blocks(town('台北市內湖區'))
+  assert.ok(!d.list.some((g) => g.nm === '國揚洲際企業總部'))
 })

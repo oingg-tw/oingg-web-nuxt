@@ -2,7 +2,7 @@
 //   一個社區的 v  [每坪中位數, 過去十筆有八筆落在中位數的上下幾 %, 用了幾筆, 1 是看附近 500 公尺]，湊不到的沒有
 //   一個社區的 odd 哪幾筆是親友、員工、持分這類特殊交易（s 的第幾個），pre 是哪幾筆備註寫預售屋、簽約卻在完工後 5 年內，都不算行情（內政部那句是「預售屋、或土地及建物分件登記案件」，老房子多半是後半句，照一般成交算）
 //   一區的 trend   { e 大樓, p 公寓 }，36 個月每個月往回看半年的中位數，不到 10 筆的是 null
-// 怎麼算、上下幾 % 是數據核心中臺拿 27 萬筆過去的成交驗出來的（它的 docs/home-price-accuracy.md，2026-12-30）：只看近一年、完工以後簽的、樓上的；大樓看自己社區，不到 3 筆才看附近；公寓一律看附近；一樓、透天差太多，只列成交
+// 怎麼算、上下幾 % 是數據核心中臺拿 25 萬筆過去的成交驗出來的（它的 docs/home-price-accuracy.md，2026-12-31）：只看近一年、完工以後簽的、樓上的；大樓看自己社區，不到 3 筆才看附近；公寓一律看附近；一樓、透天差太多，只列成交
 // 用法：node scripts/estate/make/make-worth.mjs。最後才跑，換過社區（make-blocks.mjs、make-doors.mjs）要重跑
 //   data/in/special-sales.csv  數據核心中臺給的名單：special 親友這類、share 持分、presale 預售。成交檔裡的親友交易，政府資料後台先拿掉了大部分，對得到的只有剩下的那一些
 import { file, json } from '../files.mjs'
@@ -34,7 +34,7 @@ export function worth(list) {
   for (const g of list) {
     if (g.k === 'h') continue
     if (g.k === 'e' && g.year.length >= 3) {
-      g.v = [r1(med(g.year)), MONTHS - finished(g) <= 37 ? 12 : 19, g.year.length]
+      g.v = [r1(med(g.year)), MONTHS - finished(g) <= 37 ? 11 : 19, g.year.length]
       continue
     }
     if (!g.y) continue
@@ -42,7 +42,7 @@ export function worth(list) {
       .flatMap((i) => [-1, 0, 1].flatMap((j) => cell.get(at(g, i, j)) ?? []))
       .filter((o) => Math.abs(finished(o) - finished(g)) <= 60 && Math.hypot(o.x - g.x, o.z - g.z) <= 5)
       .flatMap((o) => o.year)
-    if (near.length >= (g.k === 'e' ? 5 : 10)) g.v = [r1(med(near)), g.k === 'e' ? 22 : g.year.length >= 5 ? 32 : 25, near.length, 1]
+    if (near.length >= (g.k === 'e' ? 5 : 10)) g.v = [r1(med(near)), g.k === 'e' ? 21 : g.year.length >= 5 ? 32 : 25, near.length, 1]
   }
   for (const g of list) delete g.year
   return Object.fromEntries(

@@ -1,6 +1,6 @@
 // 第二層「選社區」的資料：每個鄉鎮市區一個檔 → blocks/<縣市>-<鄉鎮>.json，和總表 blocks/index.json。
 // blocks/ 不進版控（全國幾十 MB），上線的電腦要有；build.mjs 會把它放進 dist/。
-// 做完接著跑 make-poi.mjs，把捷運站、醫院、嫌惡設施的位置放進每一區的檔；make-doors.mjs 放離最近的門牌幾公尺、管理組織、一層幾戶
+// 做完接著跑 make-use.mjs（拿掉辦公大樓、廠辦），再跑 make-poi.mjs，把捷運站、醫院、嫌惡設施的位置放進每一區的檔；make-doors.mjs 放離最近的門牌幾公尺、管理組織、一層幾戶
 // 沒有社區的區也有檔，只有街道和週邊，給放 Airbnb 的頁面看
 // 用法：node scripts/estate/make/make-blocks.mjs <原始檔資料夾> [只做哪幾區，例如 板橋區]。資料夾裡有（沒有 sales.csv 的話，只補沒有社區的那幾區）：
 //   sales.csv   實價登錄買賣（政府資料後台給的，一筆一列，有門牌坐標）

@@ -162,14 +162,22 @@ test('可能獨棟、管理組織：照每一筆數', async () => {
       if (!(await q.locator('[name=e-beds]').count())) await tap(q, 'beds')
       await plus(q, v, 'beds')
     }
-    for (const v of [350, 2600, 3500]) {
+    // 拉桿有哪幾格照當地的價錢算，換資料會變，所以從畫面上拿：低、中、高各一格
+    const some = async (k) => {
+      await unfold(q, k)
+      return q.evaluate((k) => {
+        const l = document.querySelector('#c-' + k).stops
+        return [0.15, 0.5, 0.85].map((p) => l[Math.floor(l.length * p)])
+      }, k)
+    }
+    for (const v of await some('total')) {
       await dial(q, { total: v })
       await sees((s) => s[1] <= v, ` 總價 ${v} 萬以下`)
       assert.equal(await face('total'), `總價${v.toLocaleString('en-US')}萬元以下`)
     }
     await dial(q, { total: STOPS.total.at(-1) })
     assert.equal(await q.locator('.wipe:visible').count(), 0)
-    for (const v of [23, 85]) {
+    for (const v of await some('unit')) {
       await dial(q, { unit: v })
       await sees((s) => s[6] <= v, ` 每坪 ${v} 萬以下`)
     }

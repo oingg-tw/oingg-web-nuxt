@@ -96,6 +96,7 @@ const packed = sales.flatMap((l) =>
     })
 )
 if (!json('blocks/index.json').worth) throw new Error('data/blocks/ 還沒有成交行情，先跑 node scripts/estate/make/make-worth.mjs')
+if (!json('blocks/index.json').homes) throw new Error('data/blocks/ 還混著辦公大樓，先跑 node scripts/estate/make/make-use.mjs <買賣檔>')
 if (!json('blocks/index.json').rooms)
   throw new Error('data/blocks/ 還沒有跟鄰居有關的那幾樣和室內坪數，先跑 node scripts/estate/make/make-doors.mjs <原始檔資料夾>')
 if (packed.length !== all.towns.reduce((n, t) => n + t.s[2], 0)) throw new Error('成交的筆數跟總表不一樣')

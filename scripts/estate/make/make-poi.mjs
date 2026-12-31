@@ -145,8 +145,8 @@ function own(s) {
 // 都更案：2019 年以後核定、拆掉重建、找得到位置的。核定以後旁邊 50 公尺內有新的房子完工，當作已經蓋好，不放（2018 年以前核定的一半以上是這樣）
 // 名字只留「中山段 1928 地號等 45 筆」。最後一格 { t 哪一區, d 核定年月, u 幾戶, f 樓層, c 幾個車位, l 內政部那一頁的編號 }，沒有的就沒有那一項
 const homes = new Map()
-for (const d of blocks.values())
-  for (const g of d.list) {
+for (const l of [json('office.json'), ...[...blocks.values()].map((d) => d.list)])
+  for (const g of l) {
     const k = `${Math.floor(g.x)},${Math.floor(g.z)}`
     if (g.y) homes.set(k, [...(homes.get(k) ?? []), g])
   }
