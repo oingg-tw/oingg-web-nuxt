@@ -2,5 +2,5 @@
 import { readFileSync } from 'node:fs'
 
 const KEPT = /^(towns|dots|places|freeway|metro|rail|hsr|visitors)\.json$/
-export const file = f => new URL(KEPT.test(f) ? `../../shared/data/estate/${f}` : `data/${f}`, import.meta.url)
-export const json = f => JSON.parse(readFileSync(file(f), 'utf8'))
+export const file = (f) => new URL(KEPT.test(f) ? `../../shared/data/estate/${f}` : `data/${f}`, import.meta.url)
+export const json = (f) => JSON.parse(readFileSync(file(f), 'utf8'))

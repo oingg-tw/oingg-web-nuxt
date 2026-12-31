@@ -3,4 +3,6 @@
 defineProps<{ to: string }>()
 </script>
 
-<template><a :href="to" target="_blank" rel="noopener"><slot /><span class="vh">（另開新視窗）</span></a></template>
+<template>
+  <a :href="to" target="_blank" rel="noopener"><slot /><span class="vh">（另開新視窗）</span></a>
+</template>

@@ -2,9 +2,11 @@
 <script setup lang="ts">
 import { COLORS } from '~/utils/company/data.ts'
 
-defineProps<{ label: string, view: string }>()
+defineProps<{ label: string; view: string }>()
 </script>
 
 <template>
-  <svg role="img" :aria-label="label" :viewBox="view"><g :fill="COLORS.muted" font-size="13" text-anchor="middle"><slot /></g></svg>
+  <svg role="img" :aria-label="label" :viewBox="view">
+    <g :fill="COLORS.muted" font-size="13" text-anchor="middle"><slot /></g>
+  </svg>
 </template>

@@ -6,5 +6,7 @@ export default defineEventHandler(async (event) => {
   const [, file] = /^\/((?:home|rent)\/[\w/-]+\.(?:json|bin|webp))(?:\?|$)/.exec(event.path) ?? []
   if (!file) return
   setResponseHeader(event, 'content-type', { json: 'application/json', webp: 'image/webp' }[file.split('.').pop()!] ?? 'application/octet-stream')
-  return readFile(`dist/${file}`).catch(() => { throw createError({ statusCode: 404, statusMessage: `no dist/${file}: run node scripts/estate/build.mjs` }) })
+  return readFile(`dist/${file}`).catch(() => {
+    throw createError({ statusCode: 404, statusMessage: `no dist/${file}: run node scripts/estate/build.mjs` })
+  })
 })

@@ -7,24 +7,36 @@ import { guide, type Picker } from '~/utils/estate/tiles.ts'
 import { APART, MAYBE } from '~/utils/estate/ways.ts'
 
 const { x } = defineProps<{ x: Picker }>()
-const HINT: Record<string, string> = { reg: MAYBE, type: `離最近的門牌 ${APART} 公尺以上。用門牌的位置算的，不是保證。`, crowd: '拿掉登錄過同一層 3 戶以上的門號。沒看到的不代表戶數少。', org: '實價登錄寫的，有也不一定有警衛。' }
-const small = computed(phone), says = computed(() => (x.id === 'type' ? String(x.now).includes('d') : small.value || !!x.now) && HINT[x.id])
+const HINT: Record<string, string> = {
+  reg: MAYBE,
+  type: `離最近的門牌 ${APART} 公尺以上。用門牌的位置算的，不是保證。`,
+  crowd: '拿掉登錄過同一層 3 戶以上的門號。沒看到的不代表戶數少。',
+  org: '實價登錄寫的，有也不一定有警衛。'
+}
+const small = computed(phone)
+const says = computed(() => (x.id === 'type' ? String(x.now).includes('d') : small.value || !!x.now) && HINT[x.id])
 const chosen = (v: string | number) => (x.multi && v ? String(x.now).includes(String(v)) : String(v) === String(x.now))
 function choose(e: Event) {
   const box = e.target as HTMLInputElement
-  x.set(box.value); update()
-  nextTick(() => { box.checked = chosen(box.value) }) // 「不限」已經是選著的，再按一次瀏覽器會自己把它取消
+  x.set(box.value)
+  update()
+  nextTick(() => {
+    box.checked = chosen(box.value)
+  }) // 「不限」已經是選著的，再按一次瀏覽器會自己把它取消
 }
 </script>
 
 <template>
   <div class="seg" :role="x.multi ? 'group' : 'radiogroup'" :aria-label="x.name">
-    <label v-for="[v, text] in x.list" :key="v"><input :type="x.multi ? 'checkbox' : 'radio'" :name="`e-${x.id}`" :value="v" :checked="chosen(v)" @change="choose">{{ text }}</label>
+    <label v-for="[v, text] in x.list" :key="v">
+      <input :type="x.multi ? 'checkbox' : 'radio'" :name="`e-${x.id}`" :value="v" :checked="chosen(v)" @change="choose" />{{ text }}</label>
   </div>
   <NuxtLink v-if="x.id === 'mode'" class="brief" :to="`/rent/rules${guide().law}`">{{ guide().brief }} ›</NuxtLink>
   <template v-else-if="says">
     <p v-if="!small" class="small">{{ says }}</p>
     <NuxtLink v-else-if="x.id === 'reg'" class="brief" to="/rent/rules#reg">不是保證 ›</NuxtLink>
-    <button v-else type="button" class="brief" @click="about(x.id)"><template v-if="x.id === 'type'">不是<wbr>保證</template><template v-else>怎麼看</template> ›</button>
+    <button v-else type="button" class="brief" @click="about(x.id)">
+      <template v-if="x.id === 'type'">不是<wbr />保證</template><template v-else>怎麼看</template> ›
+    </button>
   </template>
 </template>

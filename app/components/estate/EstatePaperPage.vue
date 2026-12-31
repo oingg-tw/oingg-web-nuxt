@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import type { Site } from '~/utils/estate/types.ts'
 
-const { site = 'rent', notes = [] } = defineProps<{ site?: Site, look: string, notes?: string[] }>()
+const { site = 'rent', notes = [] } = defineProps<{ site?: Site; look: string; notes?: string[] }>()
 const SOURCE: [string, string][] = [[`${site === 'rent' ? '/rent/buy' : '/home'}#credits`, '資料來源']]
 </script>
 

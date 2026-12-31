@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { face, type Tile } from '~/utils/estate/tiles.ts'
 
-const { x, bare } = defineProps<{ x: Tile, bare?: boolean }>()
+const { x, bare } = defineProps<{ x: Tile; bare?: boolean }>()
 const says = computed(() => (bare ? {} : face(x)))
 </script>
 

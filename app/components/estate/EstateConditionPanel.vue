@@ -7,37 +7,76 @@ import { areal, caught, forecast, free, hazard, inside, jammed, phone, risks, ti
 import { lacks, rail, value, type Picker, type Tile } from '~/utils/estate/tiles.ts'
 import { renting } from '~/utils/estate/ways.ts'
 
-const { x, amount } = defineProps<{ x?: Tile, amount: string }>() // amount：符合幾筆
-const small = computed(phone), c = computed(() => (x ? conds()[x.id] : undefined)), tour = computed(() => small.value && x?.id === 'seen' && !!ui.visitors), picker = computed(() => x as Picker)
-const line = computed(() => !!(x?.list || x?.risk)), both = computed(() => x?.id === 'size' && !renting())
-const name = computed(() => !x ? '' : lacks(x) || (x.jam ? ui.jams && !(jammed() >> SLOTS.findIndex(([k]) => k === x.now) & 1) ? '這一帶沒有列' : forecast() : x.risk ? '災害' : !small.value && c.value ? c.value.name() : c.value?.layer && x.id !== 'spot' ? '走路' : x.name))
+const { x, amount } = defineProps<{ x?: Tile; amount: string }>() // amount：符合幾筆
+const small = computed(phone)
+const c = computed(() => (x ? conds()[x.id] : undefined))
+const tour = computed(() => small.value && x?.id === 'seen' && !!ui.visitors)
+const picker = computed(() => x as Picker)
+const line = computed(() => !!(x?.list || x?.risk))
+const both = computed(() => x?.id === 'size' && !renting())
+const name = computed(() =>
+  !x
+    ? ''
+    : lacks(x) ||
+      (x.jam
+        ? ui.jams && !((jammed() >> SLOTS.findIndex(([k]) => k === x.now)) & 1)
+          ? '這一帶沒有列'
+          : forecast()
+        : x.risk
+          ? '災害'
+          : !small.value && c.value
+            ? c.value.name()
+            : c.value?.layer && x.id !== 'spot'
+              ? '走路'
+              : x.name)
+)
 // 什麼都沒篩的時候不寫：那是全台的總數，跟打開的這一個沒有關係（使用者 2026-12-30：「46.4萬筆放在那裏意義不明」）
 const sold = computed(() => (free() || !amount ? '' : `符合 ${amount}${small.value && ui.hits.length ? ' ›' : ''}`))
 const mark = (v: number) => `${tidy(v)}${c.value!.unit === '%' ? '' : ' '}${c.value!.unit}`
 const ends = computed(() => {
   const o = c.value
   if (!o) return []
-  void rail(x!.id); const [min, max] = o.range, l = o.stops && local(x!.id)
-  return o.open ? ['不限', o.text(max).replace('走路 ', '')] : [o.least ?? (o.max ? mark(l?.[0] ?? min) : '不限'), o.least ? '不限' : `${mark(l?.hi ?? max)}${o.unit === '%' ? ' ' : ''}以上`]
+  void rail(x!.id)
+  const [min, max] = o.range
+  const l = o.stops && local(x!.id)
+  return o.open
+    ? ['不限', o.text(max).replace('走路 ', '')]
+    : [o.least ?? (o.max ? mark(l?.[0] ?? min) : '不限'), o.least ? '不限' : `${mark(l?.hi ?? max)}${o.unit === '%' ? ' ' : ''}以上`]
 })
 // 手機把災害的顏色寫在這裡：先寫要看深淺、看數字才懂的，不到三行才寫其他的，它們的顏色就在按鈕上。看全台只寫剛點的那一種
 const rows = computed(() => {
-  void ui.tick; const l = risks()
-  if (!inside()) return l.slice(-1).map(of => ({ of, line: undefined as number | undefined }))
-  const out: { of: string, line?: number }[] = []
-  for (const of of ['flood', 'wet', 'sink', 'salt', 'fault', 'slide']) if (l.includes(of) && (['flood', 'wet', 'sink'].includes(of) || out.length < 3)) out.push(...of === 'wet' ? [{ of, line: 0 }, ...hazard()!.been ? [{ of, line: 1 }] : []] : [{ of }])
+  void ui.tick
+  const l = risks()
+  if (!inside()) return l.slice(-1).map((of) => ({ of, line: undefined as number | undefined }))
+  const out: { of: string; line?: number }[] = []
+  for (const of of ['flood', 'wet', 'sink', 'salt', 'fault', 'slide'])
+    if (l.includes(of) && (['flood', 'wet', 'sink'].includes(of) || out.length < 3))
+      out.push(...(of === 'wet' ? [{ of, line: 0 }, ...(hazard()!.been ? [{ of, line: 1 }] : [])] : [{ of }]))
   return out
 })
-const near = computed(() => { void ui.tick; const l = small.value && x?.risk && inside() && zone().list.length && !leasing() ? areal() : []; return l.length ? `${caught(l)} 個在範圍裡` : '' })
+const near = computed(() => {
+  void ui.tick
+  const l = small.value && x?.risk && inside() && zone().list.length && !leasing() ? areal() : []
+  return l.length ? `${caught(l)} 個在範圍裡` : ''
+})
 // 矮的手機，地圖不到六成五就從最後一行拿掉
-const cut = ref(0), key = useTemplateRef('key')
-watch([rows, () => x?.id], async () => {
-  cut.value = 0
-  if (!small.value || !x?.risk) return
-  await nextTick()
-  const tune = key.value?.closest<HTMLElement>('.tune'), map = document.querySelector('.map')
-  while (tune && map && rows.value.length - cut.value > 1 && map.getBoundingClientRect().top + tune.offsetHeight > innerHeight * .35) { cut.value++; await nextTick() }
-}, { flush: 'post' })
+const cut = ref(0)
+const key = useTemplateRef('key')
+watch(
+  [rows, () => x?.id],
+  async () => {
+    cut.value = 0
+    if (!small.value || !x?.risk) return
+    await nextTick()
+    const tune = key.value?.closest<HTMLElement>('.tune')
+    const map = document.querySelector('.map')
+    while (tune && map && rows.value.length - cut.value > 1 && map.getBoundingClientRect().top + tune.offsetHeight > innerHeight * 0.35) {
+      cut.value++
+      await nextTick()
+    }
+  },
+  { flush: 'post' }
+)
 </script>
 
 <template>
@@ -46,7 +85,10 @@ watch([rows, () => x?.id], async () => {
     <div class="say" :hidden="!x || !!ui.road || !!x.items">
       <span>{{ name }}<small v-if="x?.risk && name === '災害'" class="hint">可多選</small><small v-if="x?.multi">可多選</small></span>
       <b :aria-hidden="c ? 'true' : undefined">{{ c && !x?.list ? value(x!.id) : near }}</b>
-      <template v-if="!tour"><button v-if="small" type="button" class="sold" :hidden="!sold" :disabled="!ui.hits.length" @click="enter('list')">{{ sold }}</button><span v-else class="sold" :hidden="!sold">{{ sold }}</span></template>
+      <template v-if="!tour">
+        <button v-if="small" type="button" class="sold" :hidden="!sold" :disabled="!ui.hits.length" @click="enter('list')">{{ sold }}</button>
+        <span v-else class="sold" :hidden="!sold">{{ sold }}</span>
+      </template>
     </div>
     <div class="edit" :class="{ line: line && !ui.road, both: both && !line && !ui.road }">
       <template v-if="x">
@@ -62,13 +104,17 @@ watch([rows, () => x?.id], async () => {
           <p ref="key" class="key">
             <template v-if="ui.riskLost">沒有載入，請再按一次</template>
             <template v-else-if="!rows.length">點一種，就畫在地圖上</template>
-            <template v-for="({ of, line: n }, i) in rows.slice(0, rows.length - cut)" v-else :key="`${of}${n}`"><br v-if="i"><EstateRiskKey :of="of" :line="n" /></template>
+            <template v-for="({ of, line: n }, i) in rows.slice(0, rows.length - cut)" v-else :key="`${of}${n}`">
+              <br v-if="i" /><EstateRiskKey :of="of" :line="n" />
+            </template>
           </p>
           <button type="button" class="brief" @click="about('risk')">怎麼看 ›</button>
         </template>
         <template v-else>
           <EstateConditionRange :key="rail(x.id)" :k="x.id" :chart="!c?.layer" />
-          <div class="ends" aria-hidden="true"><span v-for="(e, i) in ends" :key="i">{{ e }}</span></div>
+          <div class="ends" aria-hidden="true">
+            <span v-for="(e, i) in ends" :key="i">{{ e }}</span>
+          </div>
           <p v-if="x.id === 'seen' && !ui.visitors" class="small">{{ ui.missed ? '沒有載入，請再按一次' : '讀取中' }}</p>
           <EstateAreaKind v-if="both" tight />
         </template>

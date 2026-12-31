@@ -6,16 +6,21 @@ import { isLit, lacks, rail, toggle, type Picker, type Tile } from '~/utils/esta
 import { on, renting } from '~/utils/estate/ways.ts'
 
 const { x } = defineProps<{ x: Tile }>()
-const plain = computed(() => x.risk || x.price || x.jam), layered = computed(() => plain.value || conds()[x.id]?.layer)
-const lit = computed(() => (plain.value ? isLit(x) : x.id in on())), slider = computed(() => !plain.value && !x.list && (lit.value || !layered.value))
-const picker = computed(() => x as Picker), none = computed(() => lacks(x))
+const plain = computed(() => x.risk || x.price || x.jam)
+const layered = computed(() => plain.value || conds()[x.id]?.layer)
+const lit = computed(() => (plain.value ? isLit(x) : x.id in on()))
+const slider = computed(() => !plain.value && !x.list && (lit.value || !layered.value))
+const picker = computed(() => x as Picker)
+const none = computed(() => lacks(x))
 </script>
 
 <template>
   <div class="lay">
     <component :is="layered ? 'label' : 'div'">
-      <span><EstateMark :of="x.id" />{{ x.name }}</span><small v-if="none">{{ none }}</small><b v-if="slider" aria-hidden="true" :class="{ none: !used(x.id) }">{{ says(x.id) }}</b>
-      <input v-if="layered" :id="`a-${x.id}`" type="checkbox" role="switch" :checked="!!lit" @change="toggle(x)">
+      <span><EstateMark :of="x.id" />{{ x.name }}</span>
+      <small v-if="none">{{ none }}</small>
+      <b v-if="slider" aria-hidden="true" :class="{ none: !used(x.id) }">{{ says(x.id) }}</b>
+      <input v-if="layered" :id="`a-${x.id}`" type="checkbox" role="switch" :checked="!!lit" @change="toggle(x)" />
     </component>
     <EstateRoads v-if="x.jam && lit" :x="picker" />
     <EstateConditionOptions v-else-if="x.list && !x.jam" :x="picker" />

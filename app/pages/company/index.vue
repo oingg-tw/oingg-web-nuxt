@@ -3,7 +3,8 @@
 definePageMeta({ layout: 'company' })
 useHubPageSeo({
   title: '安盈系列',
-  description: '蔓馥金融科技做的安盈系列，五個網站各查一件事：安盈選股看公司財報與股利，安盈總經看物價與利率，安盈選貸算貸款利息，安盈選家與安盈收租比各區的房價和租金。',
+  description:
+    '蔓馥金融科技做的安盈系列，五個網站各查一件事：安盈選股看公司財報與股利，安盈總經看物價與利率，安盈選貸算貸款利息，安盈選家與安盈收租比各區的房價和租金。',
   path: '/company',
   breadcrumbs: []
 })

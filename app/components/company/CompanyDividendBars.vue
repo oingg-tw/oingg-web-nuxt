@@ -2,10 +2,14 @@
 <script setup lang="ts">
 import { COLORS, dividends, f1 } from '~/utils/company/data.ts'
 
-const { width, height, text } = defineProps<{ width: number, height: number, text?: boolean }>()
-const { year, counts } = dividends, max = Math.max(...counts)
-const top = text ? 24 : 0, base = height - (text ? 28 : 0), step = width / 12, bar = step * .64
-const months = counts.map((count, i) => ({ count, hot: count === max, x: step * (i + .5), high: count / max * (base - top) }))
+const { width, height, text } = defineProps<{ width: number; height: number; text?: boolean }>()
+const { year, counts } = dividends
+const max = Math.max(...counts)
+const top = text ? 24 : 0
+const base = height - (text ? 28 : 0)
+const step = width / 12
+const bar = step * 0.64
+const months = counts.map((count, i) => ({ count, hot: count === max, x: step * (i + 0.5), high: (count / max) * (base - top) }))
 const label = `${year} 年每個月的除權息檔數：${counts.map((n, i) => `${i + 1} 月 ${n} 檔`).join('、')}`
 </script>
 

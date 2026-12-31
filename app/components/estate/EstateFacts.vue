@@ -9,6 +9,14 @@ const note = (s: string) => s.replaceAll(' ', '\u00A0').replace('\u00A0×', ' ×
 
 <template>
   <dl>
-    <template v-for="[name, value, more] in rows" :key="name"><dt>{{ name }}</dt><dd>{{ value }}<small v-if="more"><template v-for="(s, i) in note(more)" :key="i"><br v-if="i">{{ s }}</template></small></dd></template>
+    <template v-for="[name, value, more] in rows" :key="name">
+      <dt>{{ name }}</dt>
+      <dd>
+        {{ value
+        }}<small v-if="more">
+          <template v-for="(s, i) in note(more)" :key="i"><br v-if="i" />{{ s }}</template>
+        </small>
+      </dd>
+    </template>
   </dl>
 </template>

@@ -9,35 +9,128 @@ import { file, json } from '../files.mjs'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { floorNo } from './names.mjs'
-const MONTHS = 36, FEW = 10
-export const finished = g => g.y ? (g.y.slice(0, 4) - 2023) * 12 + +g.y.slice(5, 7) - 12 : -Infinity // 第幾個月完工，0 是 2023/12
-const med = l => { const s = l.toSorted((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 }, r1 = v => Math.round(v * 10) / 10
-const fair = g => g.s.filter((s, i) => s[5] && s[0] >= finished(g) && s[1] > 1 && !g.odd?.includes(i) && !g.pre?.includes(i)) // 地下室、沒寫樓層的是文字，比不出大於 1
+const MONTHS = 36
+const FEW = 10
+export const finished = (g) => (g.y ? (g.y.slice(0, 4) - 2023) * 12 + +g.y.slice(5, 7) - 12 : -Infinity) // 第幾個月完工，0 是 2023/12
+const med = (l) => {
+  const s = l.toSorted((a, b) => a - b)
+  const m = s.length >> 1
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
+}
+const r1 = (v) => Math.round(v * 10) / 10
+const fair = (g) => g.s.filter((s, i) => s[5] && s[0] >= finished(g) && s[1] > 1 && !g.odd?.includes(i) && !g.pre?.includes(i)) // 地下室、沒寫樓層的是文字，比不出大於 1
 export function worth(list) {
-  const cell = new Map, at = (g, i = 0, j = 0) => `${g.k},${Math.floor(g.x / 5) + i},${Math.floor(g.z / 5) + j}`, all = { e: [], p: [] }
-  for (const g of list) { delete g.v; if (g.k === 'h') continue; const l = fair(g); for (const s of l) (all[g.k][s[0]] ??= []).push(s[5]); g.year = l.filter(s => s[0] >= MONTHS - 12).map(s => s[5]); if (g.year.length && g.y) cell.set(at(g), [...cell.get(at(g)) ?? [], g]) }
+  const cell = new Map()
+  const at = (g, i = 0, j = 0) => `${g.k},${Math.floor(g.x / 5) + i},${Math.floor(g.z / 5) + j}`
+  const all = { e: [], p: [] }
+  for (const g of list) {
+    delete g.v
+    if (g.k === 'h') continue
+    const l = fair(g)
+    for (const s of l) (all[g.k][s[0]] ??= []).push(s[5])
+    g.year = l.filter((s) => s[0] >= MONTHS - 12).map((s) => s[5])
+    if (g.year.length && g.y) cell.set(at(g), [...(cell.get(at(g)) ?? []), g])
+  }
   for (const g of list) {
     if (g.k === 'h') continue
-    if (g.k === 'e' && g.year.length >= 3) { g.v = [r1(med(g.year)), MONTHS - finished(g) <= 37 ? 12 : 19, g.year.length]; continue }
+    if (g.k === 'e' && g.year.length >= 3) {
+      g.v = [r1(med(g.year)), MONTHS - finished(g) <= 37 ? 12 : 19, g.year.length]
+      continue
+    }
     if (!g.y) continue
-    const near = [-1, 0, 1].flatMap(i => [-1, 0, 1].flatMap(j => cell.get(at(g, i, j)) ?? [])).filter(o => Math.abs(finished(o) - finished(g)) <= 60 && Math.hypot(o.x - g.x, o.z - g.z) <= 5).flatMap(o => o.year)
+    const near = [-1, 0, 1]
+      .flatMap((i) => [-1, 0, 1].flatMap((j) => cell.get(at(g, i, j)) ?? []))
+      .filter((o) => Math.abs(finished(o) - finished(g)) <= 60 && Math.hypot(o.x - g.x, o.z - g.z) <= 5)
+      .flatMap((o) => o.year)
     if (near.length >= (g.k === 'e' ? 5 : 10)) g.v = [r1(med(near)), g.k === 'e' ? 22 : g.year.length >= 5 ? 32 : 25, near.length, 1]
   }
   for (const g of list) delete g.year
-  return Object.fromEntries(Object.entries(all).map(([k, m]) => [k, Array.from({ length: MONTHS }, (_, i) => { const l = i < 5 ? [] : m.slice(i - 5, i + 1).flat().filter(v => v); return l.length >= FEW ? r1(med(l)) : null })]).filter(([, l]) => l.some(v => v)))
+  return Object.fromEntries(
+    Object.entries(all)
+      .map(([k, m]) => [
+        k,
+        Array.from({ length: MONTHS }, (_, i) => {
+          const l =
+            i < 5
+              ? []
+              : m
+                  .slice(i - 5, i + 1)
+                  .flat()
+                  .filter((v) => v)
+          return l.length >= FEW ? r1(med(l)) : null
+        })
+      ])
+      .filter(([, l]) => l.some((v) => v))
+  )
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const DIR = file('blocks/'), read = f => JSON.parse(readFileSync(new URL(f, DIR), 'utf8')), save = (f, d) => writeFileSync(new URL(f, DIR), JSON.stringify(d)), LIST = file('in/special-sales.csv')
-  const towns = json('towns.json').towns, index = read('index.json'), special = new Map, told = {}, named = {}, add = (o, k) => { o[k] = (o[k] ?? 0) + 1 }
-  if (existsSync(LIST)) { const [head, ...rows] = readFileSync(LIST, 'utf8').replace(/^\uFEFF/, '').trim().split(/\r?\n/).map(l => l.split(',')), c = Object.fromEntries(head.map((h, i) => [h, i])); for (const r of rows) { const k = [r[c.county_name] + r[c.township_name], r[c.completion_date].slice(0, 7), r[c.transaction_date].slice(0, 7), Math.round(r[c.total_price_ntd] / 1e4), floorNo(r[c.floor_label])].join('|').replaceAll('臺', '台'), s = r[c.status]; if (!['special', 'share', 'presale'].includes(s)) throw new Error('沒看過的種類 ' + s); (special.get(k) ?? special.set(k, []).get(k)).push(s); add(told, s) } }
-  const n = {}; for (const [i, [slug, many]] of Object.entries(index.towns)) {
+  const DIR = file('blocks/')
+  const read = (f) => JSON.parse(readFileSync(new URL(f, DIR), 'utf8'))
+  const save = (f, d) => writeFileSync(new URL(f, DIR), JSON.stringify(d))
+  const LIST = file('in/special-sales.csv')
+  const towns = json('towns.json').towns
+  const index = read('index.json')
+  const special = new Map()
+  const told = {}
+  const named = {}
+  const add = (o, k) => {
+    o[k] = (o[k] ?? 0) + 1
+  }
+  if (existsSync(LIST)) {
+    const [head, ...rows] = readFileSync(LIST, 'utf8')
+      .replace(/^\uFEFF/, '')
+      .trim()
+      .split(/\r?\n/)
+      .map((l) => l.split(','))
+    const c = Object.fromEntries(head.map((h, i) => [h, i]))
+    for (const r of rows) {
+      const k = [
+        r[c.county_name] + r[c.township_name],
+        r[c.completion_date].slice(0, 7),
+        r[c.transaction_date].slice(0, 7),
+        Math.round(r[c.total_price_ntd] / 1e4),
+        floorNo(r[c.floor_label])
+      ]
+        .join('|')
+        .replaceAll('臺', '台')
+      const s = r[c.status]
+      if (!['special', 'share', 'presale'].includes(s)) throw new Error('沒看過的種類 ' + s)
+      ;(special.get(k) ?? special.set(k, []).get(k)).push(s)
+      add(told, s)
+    }
+  }
+  const n = {}
+  for (const [i, [slug, many]] of Object.entries(index.towns)) {
     if (!many) continue
-    const f = slug.replace('/', '-') + '.json', d = read(f), name = towns[i].c + towns[i].t
+    const f = slug.replace('/', '-') + '.json'
+    const d = read(f)
+    const name = towns[i].c + towns[i].t
     // 一筆對一筆消掉；同一區、同樣月份、樓層、總價的分不出是哪一筆，標先遇到的
-    for (const g of d.list) { delete g.odd; delete g.pre; if (g.k !== 'h') g.s.forEach((s, j) => { const m = s[0] + 11, k = [name, g.y ?? '', `${2023 + Math.floor(m / 12)}-${String(m % 12 + 1).padStart(2, '0')}`, s[4], s[1]].join('|'), is = special.get(k)?.pop(); if (!is) return; add(named, is); if (is !== 'presale') (g.odd ??= []).push(j); else if (s[0] >= finished(g) && s[0] - finished(g) < 60) { (g.pre ??= []).push(j); add(named, '完工後才簽的預售') } }) }
-    d.trend = worth(d.list); for (const g of d.list) { const k = `${g.k} ${g.v ? (g.v[3] ? '看附近 ±' : '看自己 ±') + g.v[1] : '不寫'}`; n[k] = (n[k] ?? 0) + 1 }
+    for (const g of d.list) {
+      delete g.odd
+      delete g.pre
+      if (g.k !== 'h')
+        g.s.forEach((s, j) => {
+          const m = s[0] + 11
+          const k = [name, g.y ?? '', `${2023 + Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}`, s[4], s[1]].join('|')
+          const is = special.get(k)?.pop()
+          if (!is) return
+          add(named, is)
+          if (is !== 'presale') (g.odd ??= []).push(j)
+          else if (s[0] >= finished(g) && s[0] - finished(g) < 60) {
+            ;(g.pre ??= []).push(j)
+            add(named, '完工後才簽的預售')
+          }
+        })
+    }
+    d.trend = worth(d.list)
+    for (const g of d.list) {
+      const k = `${g.k} ${g.v ? (g.v[3] ? '看附近 ±' : '看自己 ±') + g.v[1] : '不寫'}`
+      n[k] = (n[k] ?? 0) + 1
+    }
     save(f, d)
   }
-  save('index.json', { ...index, worth: true, special: (named.special ?? 0) + (named.share ?? 0) }); console.log(n, special.size ? ['名單', told, '對到', named] : '沒有特殊交易的名單，都算進去了')
+  save('index.json', { ...index, worth: true, special: (named.special ?? 0) + (named.share ?? 0) })
+  console.log(n, special.size ? ['名單', told, '對到', named] : '沒有特殊交易的名單，都算進去了')
 }
