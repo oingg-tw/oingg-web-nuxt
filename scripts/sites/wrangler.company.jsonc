@@ -3,7 +3,7 @@
 // 現在是測試用的 workers.dev 網址，不收錄。公開那天要做的（使用者說可以才做）：
 //   1. headers-company 拿掉 noindex 那一行
 //   2. 下面的 workers_dev 改成 false，加 "routes": [{ "pattern": "oingg.com", "custom_domain": true }]；www.oingg.com 用 Cloudflare 的轉址規則 301 到 oingg.com
-//   3. 五個網站都接好正式網址之後才公開，然後跑 LIVE=https://oingg.com node scripts/company/check.mjs
+//   3. 六個網站都接好正式網址之後才公開，然後跑 LIVE=https://oingg.com node scripts/company/check.mjs
 // 退回上一版：pnpm dlx wrangler@4 rollback --name oingg-company；整站撤下：pnpm dlx wrangler@4 delete --name oingg-company
 {
   "name": "oingg-company",

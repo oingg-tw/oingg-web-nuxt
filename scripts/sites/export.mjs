@@ -29,7 +29,7 @@ const SITES = [
     headers: 'scripts/sites/headers-estate',
     pages: ['/', '/payback', '/rent', '/rent-day', '/rent-month', '/rules', '/attractions']
   },
-  { host: 'oingg.com', dist: 'dist/company/', headers: 'scripts/sites/headers-company', pages: ['/'] }
+  { host: 'oingg.com', dist: 'dist/company/', headers: 'scripts/sites/headers-company', pages: ['/', '/terms', '/privacy', '/disclaimer'] }
 ]
 for (const { dist } of SITES.slice(0, 3))
   if (!existsSync(at(`${dist}towns.json`))) throw new Error(`${dist} 還沒有地圖的資料檔，先跑 node scripts/estate/build.mjs`)

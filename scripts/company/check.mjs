@@ -1,4 +1,4 @@
-// 公司官網的檢查：手機第一個畫面看得到六張圖卡、沒有左右捲、整張卡片按得到、無障礙。用法：node scripts/sites/export.mjs && node scripts/company/check.mjs
+// 公司官網的檢查：手機第一個畫面看得到六張圖卡、沒有左右捲、整張卡片按得到、頁尾三份文件在自己的網址打得開、無障礙。用法：node scripts/sites/export.mjs && node scripts/company/check.mjs
 // 看部署好的：LIVE=<網址> node scripts/company/check.mjs；LIVE=https://oingg.com 另外查 noindex 拿掉了
 import assert from 'node:assert/strict'
 import AxeBuilder from '@axe-core/playwright'
@@ -58,6 +58,18 @@ for (const [width, height] of [
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
     await page.screenshot({ path: `${process.env.SHOTS}/company-${width}.png`, fullPage: true })
   }
+  // 頁尾的使用條款、隱私權政策、免責聲明：在官網自己的網址，不靠別的站開著
+  if ([320, 390, 1440].includes(width))
+    for (const name of ['使用條款', '隱私權政策', '免責聲明']) {
+      await page.goto(base)
+      await page.locator('.site-foot').getByRole('link', { name }).click()
+      await page.getByRole('heading', { level: 1, name }).waitFor()
+      assert.equal(new URL(page.url()).origin, new URL(base).origin, `${name}連到別的網站`)
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${width} ${name}：左右捲`)
+      const legal = await new AxeBuilder({ page }).analyze()
+      assert.deepEqual(legal.violations.map((v) => `${v.id} ${v.nodes[0].target}`), [], `${width} ${name}：無障礙`)
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${new URL(page.url()).pathname.slice(1)}-${width}.png` })
+    }
   await context.close()
 }
 await browser.close()

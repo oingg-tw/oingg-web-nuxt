@@ -4,6 +4,11 @@ import { COLORS, dividends, inflation, loan, monthOf } from '~/utils/company/dat
 
 const [before, after] = COMPANY.legalName.split('股份')
 const [cpiYear, cpiMonth] = monthOf(inflation.period)
+// 還沒做的（使用者 2026-12-31：「安盈財管(概念)，安盈保險(概念)」，名字他選「那就放安盈規劃，不要安盈總帳」）：點不進去，不留聯絡方式、不收預約，免得像已經在招攬
+const IDEAS = [
+  ['安盈規劃', '給獨立理財顧問的工具，把客戶的收支、資產、保單做成報告。', '理財顧問做報告用'],
+  ['安盈保單', '把手上的保單整理成一張表，看保了什麼、到幾歲、還缺多少。', '整理手上的保單']
+]
 </script>
 
 <template>
@@ -45,6 +50,13 @@ const [cpiYear, cpiMonth] = monthOf(inflation.period)
           <CompanyPaybackLine class="wide" :width="300" :height="280" text /><CompanyPaybackLine class="narrow" :width="140" :height="80" />
           <template #caption>例子：裝修花 15 萬元，分租 3 間，扣掉裝修以後累積剩多少（萬元）</template>
         </CompanySiteCard>
+      </ul>
+      <ul class="ideas" aria-label="構想中的網站">
+        <li v-for="[name, long, brief] in IDEAS" :key="name">
+          <h2>{{ name }}<small>概念</small></h2>
+          <p class="wide">{{ long }}</p>
+          <p class="brief narrow">{{ brief }}</p>
+        </li>
       </ul>
     </section>
     <section id="company" class="wrap end">

@@ -173,6 +173,35 @@ nav a:hover {
   object-fit: contain;
 }
 
+.ideas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 10px;
+}
+.ideas li {
+  padding: 10px 14px;
+  border: 1px dashed #b9ae9a;
+  border-radius: 12px;
+}
+.ideas h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+.ideas small {
+  padding: 0 8px;
+  border-radius: 99px;
+  background: #e6dfd2;
+  color: #5c5648;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
 .end {
   padding-top: 32px;
   padding-bottom: 24px;
@@ -213,6 +242,40 @@ dd {
   --foot-line: #d9d1c2;
   --foot-width: 1160px;
   --foot-gutter: 20px;
+}
+/* 使用條款、隱私權政策、免責聲明：SharedLegalDocument 的標籤 */
+.app-document {
+  display: grid;
+  gap: 24px;
+  padding: 32px 0 48px;
+  overflow-wrap: anywhere;
+}
+.app-document h1 {
+  font-size: 1.75rem;
+  line-height: 1.35;
+}
+.app-document h2 {
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+.app-document section {
+  display: grid;
+  gap: 8px;
+}
+.app-document ul {
+  padding-left: 1.5em;
+  list-style: disc;
+}
+.app-document li + li {
+  margin-top: 4px;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .lost {
   padding-top: 48px;
@@ -270,6 +333,19 @@ dd {
     color: #66686d;
     font-size: 0.875rem;
     line-height: 1.6;
+  }
+  .ideas {
+    gap: 24px;
+    padding-top: 24px;
+  }
+  .ideas li {
+    padding: 24px 28px;
+  }
+  .ideas h2 {
+    font-size: 1.375rem;
+  }
+  .ideas p {
+    margin-top: 6px;
   }
   .steps {
     display: inline-flex;

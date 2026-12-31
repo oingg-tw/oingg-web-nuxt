@@ -4,7 +4,7 @@ const LEGAL = [
   ['terms', '使用條款'],
   ['privacy', '隱私權政策'],
   ['disclaimer', '免責聲明']
-].map(([path, name]): [string, string] => [`/${path}`, name!])
+].map(([path, name]): [string, string] => [`/company/${path}`, name!])
 </script>
 
 <template>

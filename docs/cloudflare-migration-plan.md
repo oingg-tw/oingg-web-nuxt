@@ -261,7 +261,7 @@
   - LINE Developers 的 callback URL：`https://<新網域>/auth/line`，並確認業務中台有沒有白名單 `redirectUri`
   - LINE Login 另外建一個正式環境用的頻道，並改成「Published」（已發布）；現在這個「安盈選股Dev」是開發用的，留在「Developing」（2026-12-16，使用者）。新頻道要建在同一個 provider 底下：同一個人的 LINE userId 只有在同一個 provider 裡才相同，頻道建好後也不能搬（LINE 官方文件）。新頻道一開始是「Developing」，只有頻道管理員與測試人員的 LINE 帳號登得進去，別人被擋在 LINE 那一端、網站收不到回呼（2026-12-13，有用戶在 LINE 裡掃 QR 碼登入失敗；發布後不能改回）。改完先跑 `BASE=https://<新網域> node scripts/check-line-inapp.mjs`（網站這一端與回呼網址），再用一個不是管理員或測試人員的 LINE 帳號，在 LINE 裡掃個股頁的 QR 碼登入一次：頻道狀態只有這樣驗得到
   - GA4 資料串流
-- **安盈選股在 `stock.oingg.com`，`oingg.com` 本身是公司官網（2026-12-29，使用者：「安盈選股也會有自己的子網域。oingg.com母網域我打算直接當成公司官網了。」「安盈選股stock.oingg.com」）：** 上面「新網域要加進的地方」填的都是 `stock.oingg.com`，業務中台寄的信裡的連結也是。官網的頁面在 `app/pages/company/`，跟安盈選家一樣輸出成靜態檔（`scripts/sites/export.mjs`），Worker 是 `oingg-company`，現在只有不收錄的 workers.dev 網址；公開那天要做的寫在 `scripts/sites/wrangler.company.jsonc`
+- **安盈選股在 `stock.oingg.com`，`oingg.com` 本身是公司官網（2026-12-29，使用者：「安盈選股也會有自己的子網域。oingg.com母網域我打算直接當成公司官網了。」「安盈選股stock.oingg.com」）：** 上面「新網域要加進的地方」填的都是 `stock.oingg.com`，業務中台寄的信裡的連結也是。官網的頁面在 `app/pages/company/`，跟安盈選家一樣輸出成靜態檔（`scripts/sites/export.mjs`），頁尾的使用條款、隱私權政策、免責聲明在官網自己的網址（`/terms`、`/privacy`、`/disclaimer`，跟安盈選股同一份檔案），不用等 `stock.oingg.com` 接好；Worker 是 `oingg-company`，現在只有不收錄的 workers.dev 網址；公開那天要做的寫在 `scripts/sites/wrangler.company.jsonc`
 - **子網站：安盈總經 `macro.oingg.com`、安盈選貸 `loan.oingg.com`（2026-12-26 定案，同一個 Worker、各自的網址；程式做好了，設定是空的，清單在 `shared/utils/sub-sites.ts`）：** 跟安盈選股同一天接上，公司登記前不公開
   - `wrangler.jsonc` 的正式環境每個網址（`stock`、`macro`、`loan`）加一條 `{ "pattern": "macro.oingg.com", "custom_domain": true }`，部署時 Cloudflare 自己建 DNS 紀錄與憑證
   - 正式環境設 `NUXT_PUBLIC_MAIN_URL=https://stock.oingg.com`（安盈選股的網址，結尾不加斜線；一定要帶子網域，別的站是把第一段換掉算出來的）。設了之後安盈選股的 `/macro/…`、`/loan/…` 全部 301 過去

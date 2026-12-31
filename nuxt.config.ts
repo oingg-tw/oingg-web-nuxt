@@ -53,7 +53,7 @@ export default defineNuxtConfig({
     // /industries/sensitivity：2026-11-04 先隱藏、導到 /industries/cycle（見那一頁），導走的網址不放進網站地圖
     // /industries 與 /industries/overview：2026-11-09 產業索引先隱藏，/industries 畫殖利率分析（標準網址是 /industries/dividend），overview 導回 /industries
     // /industries/** 與 /industry/**：產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」），轉到首頁（見 routeRules）
-    exclude: ['/appearance', '/holdings', '/holdings/**', '/watchlist', '/watchlist/**', '/profile', '/account', '/account/**', '/newsletter/**', '/calendar', '/today', '/home/**', '/estate', '/estate/**', '/lease', '/lease/**', '/company', '/auth/**', '/share/**', '/industries/sensitivity', '/industries', '/industries/overview', '/industries/**', '/industry/**'],
+    exclude: ['/appearance', '/holdings', '/holdings/**', '/watchlist', '/watchlist/**', '/profile', '/account', '/account/**', '/newsletter/**', '/calendar', '/today', '/home/**', '/estate', '/estate/**', '/lease', '/lease/**', '/company', '/company/**', '/auth/**', '/share/**', '/industries/sensitivity', '/industries', '/industries/overview', '/industries/**', '/industry/**'],
     sitemaps: {
       pages: {
         includeAppSources: true,
@@ -151,7 +151,7 @@ export default defineNuxtConfig({
     // 沒加：HSTS（DEV 的 .dev 網域瀏覽器本來就只走 HTTPS；正式站的網域定了再決定，瀏覽器會記住、收不回來）、限制 script 的完整 CSP（要先用 Report-Only 觀察）
     '/**': { headers: { 'x-frame-options': 'SAMEORIGIN', 'content-security-policy': "frame-ancestors 'self'; object-src 'none'; base-uri 'self'", 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } },
     // 公司官網、安盈收租與安盈轉租的首頁和規定只有內文，不載程式（要登入時拿掉）
-    '/company': { noScripts: true },
+    '/company/**': { noScripts: true },
     '/estate': { noScripts: true },
     '/estate/rules': { noScripts: true },
     '/lease': { noScripts: true },
