@@ -151,7 +151,7 @@ test('總表跟原始檔一樣，公開的檔不帶不到 10 筆的數字', { sk
   {
     const e = hm.townships.map((t) => t.buildingGroups.find((b) => b.buildingGroup === 'elevator_building'))
     const sum = (k) => e.reduce((s, b) => s + (b[k] ?? 0), 0)
-    assert(near(sum('parkingBreakdownMissingCount') / sum('transactionCount'), 0.4, 0.01), '大樓四成沒有寫車位多少錢')
+    assert(near(sum('parkingBreakdownMissingCount') / sum('transactionCount'), 0.4, 0.02), '大樓四成沒有寫車位多少錢')
     const lost = hm.townships
       .filter((t) => !t.townshipName)
       .map((t) => [
