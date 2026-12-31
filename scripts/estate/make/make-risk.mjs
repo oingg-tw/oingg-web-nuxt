@@ -8,26 +8,14 @@ import { file, json } from '../files.mjs'
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FLOOD_SIM } from '../../../app/utils/estate/ways.ts'
-import { bands, dp } from './sink.mjs'
+import { bands } from './sink.mjs'
+import { X, Y, boxOf, inRing, meets, simplify } from './geo.mjs'
 const IN = process.argv[2]
 const DIR = file('blocks/')
 const OUT = file('risk/')
 const read = (f) => readFileSync(join(IN, f), 'utf8').replace(/^\uFEFF/, '')
-const K = 1113.2
-const COS = Math.cos((23.8 * Math.PI) / 180)
-const P = ([lon, lat]) => [(lon - 119.3) * K * COS, (25.4 - lat) * K] // 跟 make-blocks.mjs 同一個投影，一單位 100 公尺
+const P = ([lon, lat]) => [X(lon), Y(lat)]
 const n = (s) => s.replaceAll('臺', '台')
-const boxOf = (l) => l.reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [1e9, 1e9, -1e9, -1e9])
-const meets = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1]
-const inRing = (r, x, y) => {
-  let c = false
-  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
-    const [a, b] = r[i]
-    const [p, q] = r[j]
-    if (b > y !== q > y && x < ((p - a) * (y - b)) / (q - b) + a) c = !c
-  }
-  return c
-}
 const within = (rings, x, y) => rings.reduce((c, r) => c !== inRing(r, x, y), false)
 // 畫圖用的線，單位是公尺、相對那一區的左上角，都是整數，檔案才小
 const path = (l, [ox, oy], close) => {
@@ -44,7 +32,7 @@ const shape = (polys, at, e) =>
   polys
     .flatMap((p) =>
       p.rings
-        .map((r) => dp(r, e))
+        .map((r) => simplify(r, e))
         .filter((r) => r.length > 3)
         .map((r) => path(r, at, true))
     )
@@ -236,10 +224,10 @@ for (const f of readdirSync(DIR).filter((f) => f.includes('-'))) {
     out.been = layers.been
       .sort((a, b) => a.y - b.y)
       .map((p) => [
-        path(dp(p.rings[0], 0.04), at, true) +
+        path(simplify(p.rings[0], 0.04), at, true) +
           p.rings
             .slice(1)
-            .map((r) => dp(r, 0.04))
+            .map((r) => simplify(r, 0.04))
             .filter((r) => r.length > 3)
             .map((r) => path(r, at, true))
             .join(''),

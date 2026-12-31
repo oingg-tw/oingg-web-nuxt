@@ -4,11 +4,8 @@ import { file, json } from '../files.mjs'
 import { createReadStream, readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
-const K = 1113.2
-const COS = Math.cos((23.8 * Math.PI) / 180)
+import { X, Y } from './geo.mjs'
 const NUM = '零一二三四五六七八九'
-export const X = (lon) => (lon - 119.3) * K * COS
-export const Y = (lat) => (25.4 - lat) * K // 跟 make.mjs 同一個投影，一單位 100 公尺
 export const n = (s) => s.replaceAll('臺', '台')
 export const half = (s) =>
   s

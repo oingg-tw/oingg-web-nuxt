@@ -8,13 +8,10 @@ import { file, json } from '../files.mjs'
 import { createReadStream, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { join } from 'node:path'
+import { X, Y, r1 } from './geo.mjs'
 const DIR = file('blocks/')
 const read = (f) => JSON.parse(readFileSync(new URL(f, DIR), 'utf8'))
 const save = (f, d) => writeFileSync(new URL(f, DIR), JSON.stringify(d))
-const K = 1113.2
-const COS = Math.cos((23.8 * Math.PI) / 180)
-const X = (lon) => (lon - 119.3) * K * COS
-const Y = (lat) => (25.4 - lat) * K // 跟 make-blocks.mjs 同一個投影，一單位 100 公尺
 const TYPE = { apartment: 'p', mid_rise: 'e', high_rise: 'e', studio: 'e', townhouse: 'h' }
 const SINCE = '2023-12'
 const towns = json('towns.json').towns
@@ -62,7 +59,6 @@ const crowd =
 // 這三個縣沒寫陽台、卻有附屬建物的特別多（別的縣市 1～6%，這裡 23～62%），明細也看不出那一塊是陽台還是雨遮，照算會偏小，不寫
 const MIXED = /臺東縣|澎湖縣|嘉義縣/
 const PING = 3.305785
-const r1 = (v) => Math.round(v * 10) / 10
 function rooms(r, size) {
   const [main, eave, out, lot, area] = ['main_building', 'auxiliary_building', 'balcony', 'parking', 'building'].map((k) => +r[`${k}_area_sqm`] || 0)
   const net = area - lot

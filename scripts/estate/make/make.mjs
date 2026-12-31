@@ -3,9 +3,10 @@
 // 用法：node scripts/estate/make/make.mjs。in/ 裡有：map.json（鄉鎮界線、人口、所得；裡面的買賣行情 h 混進預售，不用了）、homestays.json（觀光署民宿名冊，只留用到的欄位）、
 // occupancy-2025.txt（民宿營運報表 PDF 轉的文字）、homestay-zones.csv（民宿在哪種土地），還有房價與月租，都從實價登錄算，排掉預售約和社會住宅：
 // hm-2026-08.json、rents-2026-08.json 是數據核心中臺的端點 /housing/township-metrics、/housing/township-rents 原樣，2025-09～2026-08，大樓、公寓的每坪（買和租）只算樓上，租約不到 10 份的改看三年。
-// 新竹市、嘉義市的來源只寫整個市，各區是用門牌坐標分的，分不出區的只在全市那一列（townshipUnassignedCount）。換下一期：放新的兩份、改 PERIOD，check.mjs 會說頁面上哪些字要跟著改。
+// 新竹市、嘉義市的來源只寫整個市，各區是用門牌坐標分的，分不出區的只在全市那一列（townshipUnassignedCount）。換下一期：放新的兩份、改 PERIOD，data.test.mjs 會說頁面上哪些字要跟著改。
 import { file } from '../files.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { X, Y } from './geo.mjs'
 const IN = file('in/')
 const text = (f) => readFileSync(new URL(f, IN), 'utf8').replace(/^\uFEFF/, '')
 // 不到 10 家、10 筆的只留筆數，不寫數字：這兩個 json 是公開的，一兩家民宿的收入就是那一家的收入。跟 app/utils/estate/ways.ts 的 FEW 一樣
@@ -63,9 +64,6 @@ for (const [c, t] of total) {
   if (s !== t.sold) console.log('十二個月加總跟全年差', c, s, t.sold)
 }
 console.log('鄉鎮', town.size, '縣市', total.size, '全台', year.get('全台合計'))
-
-const K = 1113.2
-const C = Math.cos((23.8 * Math.PI) / 180) // 跟地圖原型同一個投影
 const PLACE = {
   金門縣: [1.6, -950, 1080, 330, 900],
   烏坵鄉: [3, 154, 454, 640, 700],
@@ -232,8 +230,8 @@ for (const h of homes) {
   const c = n(h.PostalAddress.City)
   const t = n(h.PostalAddress.Town)
   const k = PLACE[t] ?? PLACE[c]
-  let x = (h.PositionLon - 119.3) * K * C
-  let y = (25.4 - h.PositionLat) * K
+  let x = X(h.PositionLon)
+  let y = Y(h.PositionLat)
   if (k) {
     x = (x - k[1]) * k[0] + k[3]
     y = (y - k[2]) * k[0] + k[4]

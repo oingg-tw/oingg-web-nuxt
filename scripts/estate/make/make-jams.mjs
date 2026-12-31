@@ -5,12 +5,8 @@
 import { file, json } from '../files.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { X, Y, far, metres, simplify } from './geo.mjs'
 const IN = process.argv[2]
-const K = 1113.2
-const COS = Math.cos((23.8 * Math.PI) / 180)
-const X = (lon) => (lon - 119.3) * K * COS
-const Y = (lat) => (25.4 - lat) * K
-const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
 const WAY = { southbound: '南下', northbound: '北上', eastbound: '往東', westbound: '往西' }
 const SLOTS = ['am', 'pm', 'sat', 'sun']
 const NEAR = 10
@@ -35,21 +31,6 @@ for (const [id, , , , , , , day, from, to] of rows) {
   if (!s) throw new Error('沒看過 ' + day)
   ;((when[id] ??= {})[s] ??= []).push([from, to])
 }
-const dp = (p, e) => {
-  if (p.length < 3) return p
-  let m = 0
-  let at = 0
-  const [a, b] = [p[0], p.at(-1)]
-  const L = far(a, b)
-  for (let i = 1; i < p.length - 1; i++) {
-    const d = L < 1e-6 ? far(p[i], a) : Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / L
-    if (d > m) {
-      m = d
-      at = i
-    }
-  }
-  return m > e ? [...dp(p.slice(0, at + 1), e).slice(0, -1), ...dp(p.slice(at), e)] : [a, b]
-}
 // 來源把好幾條線接成一條，接的地方有的會倒退一小段再往前（最長 170 公尺），倒退的點拿掉，方向才不會反過來
 const onward = (l) => {
   const o = []
@@ -62,17 +43,13 @@ const onward = (l) => {
   return o
 }
 const long = (l) => l.reduce((s, p, i) => (i ? s + far(p, l[i - 1]) : 0), 0)
-const metres = (l) => {
-  const o = l.map((p) => p.map((v) => Math.round(v * 100)))
-  return o.flatMap((p, i) => (i ? [p[0] - o[i - 1][0], p[1] - o[i - 1][1]] : p))
-}
 const lines = []
 const list = JSON.parse(readFileSync(join(IN, 'freeway-congestion.geojson'), 'utf8')).features.map(({ properties: p, geometry: g }) => {
   if (g.coordinates.length !== 1) throw new Error(p.shape_name + ' 不只一條線')
   if (!when[p.shape_id]) throw new Error(p.shape_name + ' 沒有時段')
   if (!WAY[p.travel_direction]) throw new Error(p.travel_direction)
   const l = onward(g.coordinates[0].map(([a, b]) => [X(a), Y(b)]))
-  const d = dp(l, 0.05)
+  const d = simplify(l, 0.05)
   const t = Object.fromEntries(
     SLOTS.filter((s) => when[p.shape_id][s]).map((s) => [
       s,

@@ -4,9 +4,8 @@
 import { file, json } from '../files.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-const K = 1113.2
-const COS = Math.cos((23.8 * Math.PI) / 180)
-const P = (lon, lat) => [(lon - 119.3) * K * COS, (25.4 - lat) * K] // 跟 make-blocks.mjs 同一個投影，一單位 100 公尺
+import { X, Y } from './geo.mjs'
+const P = (lon, lat) => [X(lon), Y(lat)]
 const cells = (l) => [...l.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map((m) => m[1]?.replaceAll('""', '"') ?? m[2])
 // 「江南街71巷95號至101號(單號)、93弄1至23號(單號)、陽光街204至218號(雙號)」→ 每一個門牌。省略的路、巷沿用前一段；沒寫單雙號的範圍，只算跟頭尾同一邊的
 export function doors(text) {

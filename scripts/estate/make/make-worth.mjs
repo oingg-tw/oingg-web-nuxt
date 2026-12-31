@@ -9,6 +9,7 @@ import { file, json } from '../files.mjs'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { floorNo } from './names.mjs'
+import { r1 } from './geo.mjs'
 const MONTHS = 36
 const FEW = 10
 export const finished = (g) => (g.y ? (g.y.slice(0, 4) - 2023) * 12 + +g.y.slice(5, 7) - 12 : -Infinity) // 第幾個月完工，0 是 2023/12
@@ -17,7 +18,6 @@ const med = (l) => {
   const m = s.length >> 1
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
 }
-const r1 = (v) => Math.round(v * 10) / 10
 const fair = (g) => g.s.filter((s, i) => s[5] && s[0] >= finished(g) && s[1] > 1 && !g.odd?.includes(i) && !g.pre?.includes(i)) // 地下室、沒寫樓層的是文字，比不出大於 1
 export function worth(list) {
   const cell = new Map()

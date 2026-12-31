@@ -1,22 +1,7 @@
 // 地層下陷的來源是等值線（線上的地方一年高度變幾公分，負的是下陷），要自己想線的哪一邊比較嚴重。這裡把線切出來的每一塊算出「一年下陷幾公分以上」，塗得出來
 // bands(線 [{ v, l: [[x, y], …] }], 陸地的外框 [[[x, y], …], …]) → { rings: [1 公分以上, 2 公分以上, 3 公分以上] 的外框, at(x, y): 0～3 }。一單位 100 公尺
+import { simplify } from './geo.mjs'
 const Z = 0.5 // 一格 50 公尺
-export const dp = (p, e) => {
-  if (p.length < 3) return p
-  let m = 0
-  let at = 0
-  const [a, b] = [p[0], p.at(-1)]
-  const L = Math.hypot(b[0] - a[0], b[1] - a[1])
-  for (let i = 1; i < p.length - 1; i++) {
-    const d =
-      L < 1e-6 ? Math.hypot(p[i][0] - a[0], p[i][1] - a[1]) : Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / L
-    if (d > m) {
-      m = d
-      at = i
-    }
-  }
-  return m > e ? [...dp(p.slice(0, at + 1), e).slice(0, -1), ...dp(p.slice(at), e)] : [a, b]
-}
 const add = (m, k, n = 1) => m.set(k, (m.get(k) ?? 0) + n)
 
 export function bands(lines, land) {
@@ -165,7 +150,7 @@ export function bands(lines, land) {
         if (r.length <= 16) continue
         const at = [...r, r[0]].map(([a, b]) => [x0 + a * Z, y0 + b * Z])
         const half = at.length >> 1
-        out.push([...dp(at.slice(0, half + 1), 0.55).slice(0, -1), ...dp(at.slice(half), 0.55)])
+        out.push([...simplify(at.slice(0, half + 1), 0.55).slice(0, -1), ...simplify(at.slice(half), 0.55)])
       }
     return out.filter((r) => r.length > 3)
   }

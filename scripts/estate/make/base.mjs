@@ -1,8 +1,8 @@
 // 還沒讀進來的那幾區也要看得到路：把每一區檔裡的街道、河、公園合起來，照 10 公里一格切。build.mjs 出檔時算，一格一個檔；拉遠了只看得出大路，全台一個檔
 import { file } from '../files.mjs'
 import { readFileSync, readdirSync } from 'node:fs'
+import { area, cut, r1, r2, simplify } from './geo.mjs'
 const TILE = 100
-const r2 = (v) => Math.round(v * 100) / 100
 const OUT = 10 // OUT：每一區的檔往外多帶 1 公里（make-blocks.mjs 的 wide）
 const split = (s) => s.match(/M[^M]+/g) ?? []
 const points = (s) => {
@@ -23,51 +23,6 @@ const path = (p, z = '', r = r2) => {
   }
   return s + z
 }
-const thin = (p, e) => {
-  if (p.length < 3) return p
-  const [a, b] = [p[0], p.at(-1)]
-  const L = Math.hypot(b[0] - a[0], b[1] - a[1])
-  let m = 0
-  let at = 0
-  for (let i = 1; i < p.length - 1; i++) {
-    const d =
-      L < 1e-6 ? Math.hypot(p[i][0] - a[0], p[i][1] - a[1]) : Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / L
-    if (d > m) {
-      m = d
-      at = i
-    }
-  }
-  return m > e ? [...thin(p.slice(0, at + 1), e).slice(0, -1), ...thin(p.slice(at), e)] : [a, b]
-}
-const area = (p) =>
-  Math.abs(
-    p.reduce((s, [x, y], i) => {
-      const [a, b] = p[(i + 1) % p.length]
-      return s + x * b - a * y
-    }, 0)
-  ) / 2
-const cut = (p, [x1, y1, x2, y2]) =>
-  [
-    [0, x1, 1],
-    [0, x2, -1],
-    [1, y1, 1],
-    [1, y2, -1]
-  ].reduce(
-    (l, [i, v, s]) =>
-      l.flatMap((q, j) => {
-        const o = l.at(j - 1)
-        const a = (q[i] - v) * s >= 0
-        const b = (o[i] - v) * s >= 0
-        const f = (v - o[i]) / (q[i] - o[i])
-        const c = () => {
-          const r = [o[0] + (q[0] - o[0]) * f, o[1] + (q[1] - o[1]) * f]
-          r[i] = v
-          return r
-        }
-        return a ? (b ? [q] : [c(), q]) : b ? [c()] : []
-      }),
-    p
-  )
 
 export function baseMap() {
   const dir = file('blocks/')
@@ -108,7 +63,6 @@ export function baseMap() {
   for (const p of main) (starts.get(id(p[0])) ?? starts.set(id(p[0]), []).get(id(p[0]))).push(p)
   const ends = new Set(main.map((p) => id(p.at(-1))))
   const used = new Set()
-  const one = (v) => Math.round(v * 10) / 10
   for (const first of [...main.filter((p) => !ends.has(id(p[0]))), ...main]) {
     if (used.has(first)) continue
     const l = [...first]
@@ -117,7 +71,7 @@ export function baseMap() {
       used.add(n)
       l.push(...n.slice(1))
     }
-    far.big += path(thin(l, 0.3), '', one)
+    far.big += path(simplify(l, 0.3), '', r1)
   }
   // 河和公園每一區都切過，切的範圍不一樣：一格挑幾區就蓋得滿，不要全部疊上去
   for (const [key, t] of tiles) {
@@ -142,8 +96,8 @@ export function baseMap() {
           if (p.length > 2) {
             t[k] += path(p, 'z')
             if (k === 'water' && area(p) > 2) {
-              const q = thin(p, 0.25)
-              if (q.length > 3) far.water += path(q, 'z', one)
+              const q = simplify(p, 0.25)
+              if (q.length > 3) far.water += path(q, 'z', r1)
             }
           }
         }

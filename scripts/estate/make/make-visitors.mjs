@@ -3,13 +3,9 @@
 // 一個景點 p 是去過的比例、f 是最喜歡的比例（第一個是全部旅客，後面照 lands，最後一種是有住民宿的）；shires 是各縣市去過的比例；home 是台灣人國內旅遊去過的，每 100 趟有幾趟
 import { file, json } from '../files.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { X, Y, r2 } from './geo.mjs'
 const [all, by, geo, trips, inn, shires] = process.argv.slice(2).map((f) => JSON.parse(readFileSync(f, 'utf8')))
 const { towns } = json('towns.json')
-const K = 1113.2
-const COS = Math.cos((23.8 * Math.PI) / 180)
-const X = (lon) => (lon - 119.3) * K * COS
-const Y = (lat) => (25.4 - lat) * K
-const r2 = (v) => Math.round(v * 100) / 100 // 跟 make-blocks.mjs 同一個投影，一單位 100 公尺
 const n = (s) => s.replaceAll('臺', '台').replaceAll('(', '（').replaceAll(')', '）').replace(/[<>&]/g, '')
 const WIDE = new Set(['235', '339', '178', '188', '198', '110', '274']) // 阿里山、太平山、武陵、溪頭、杉林溪、東北角海岸、柴山：範圍是整片山林或海岸，不拿來量房子離多遠
 // 問卷寫的是整個地方，沒有位置：標在那一區中間，也不拿來量。東北角海岸問卷列在基隆，範圍其實在新北和宜蘭

@@ -9,14 +9,10 @@
 import { file, json } from '../files.mjs'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { X, Y, r2, simplify } from './geo.mjs'
 const IN = process.argv[2]
 const DIR = file('blocks/')
 const read = (f) => readFileSync(join(IN, f), 'utf8').replace(/^\uFEFF/, '')
-const K = 1113.2
-const COS = Math.cos((23.8 * Math.PI) / 180)
-const X = (lon) => (lon - 119.3) * K * COS
-const Y = (lat) => (25.4 - lat) * K
-const r2 = (v) => Math.round(v * 100) / 100 // 跟 make-blocks.mjs 同一個投影，一單位 100 公尺
 const n = (s) => s.replaceAll('臺', '台').replaceAll('𦰡', '那').replace(/[<>&]/g, '') // 𦰡拔林的𦰡，手機字型多半沒有
 // 一張表 → 一列一個物件。引號裡可以換行
 function table(f) {
@@ -92,25 +88,9 @@ function rings(e) {
   }
   return out
 }
-const dp = (p, e) => {
-  if (p.length < 3) return p
-  let m = 0
-  let at = 0
-  const [a, b] = [p[0], p.at(-1)]
-  const L = Math.hypot(b[0] - a[0], b[1] - a[1])
-  for (let i = 1; i < p.length - 1; i++) {
-    const d =
-      L < 1e-6 ? Math.hypot(p[i][0] - a[0], p[i][1] - a[1]) : Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / L
-    if (d > m) {
-      m = d
-      at = i
-    }
-  }
-  return m > e ? [...dp(p.slice(0, at + 1), e).slice(0, -1), ...dp(p.slice(at), e)] : [a, b]
-}
 for (const e of osm('osm-tomb.json'))
   for (const l of rings(e)) {
-    const g = dp(l, 0.08)
+    const g = simplify(l, 0.08)
     if (g.length < 3) continue
     const xs = g.map((p) => p[0])
     const zs = g.map((p) => p[1])

@@ -4,13 +4,8 @@
 import { file } from '../files.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { X, Y, far, metres, r2, simplify } from './geo.mjs'
 const IN = process.argv[2]
-const K = 1113.2
-const COS = Math.cos((23.8 * Math.PI) / 180)
-const X = (lon) => (lon - 119.3) * K * COS
-const Y = (lat) => (25.4 - lat) * K
-const r2 = (v) => Math.round(v * 100) / 100
-const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
 const n = (s) => s.replaceAll('臺', '台')
 const lines = new Map()
 const key = (o) => o.operator + o.line_code
@@ -43,21 +38,6 @@ for (const r of readFileSync(join(IN, 'gov-metro-line-stations.csv'), 'utf8')
   if (same) {
     if (!same[3].includes(i)) same[3].push(i)
   } else stops.push([name, ...at.map(r2), [i]]) // 兩條線共用的一站，差不到 80 公尺的算同一站
-}
-const dp = (p, e) => {
-  if (p.length < 3) return p
-  let m = 0
-  let at = 0
-  const [a, b] = [p[0], p.at(-1)]
-  const L = far(a, b)
-  for (let i = 1; i < p.length - 1; i++) {
-    const d = L < 1e-6 ? far(p[i], a) : Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / L
-    if (d > m) {
-      m = d
-      at = i
-    }
-  }
-  return m > e ? [...dp(p.slice(0, at + 1), e).slice(0, -1), ...dp(p.slice(at), e)] : [a, b]
 }
 // 線段上每 10 公尺一點
 const walk = (l) => {
@@ -133,12 +113,8 @@ const edge = (c, land, to) => {
   }
 } // 黃的在淺色地圖上、藍的在深色地圖上都看不清楚，描一圈邊
 const LAND = ['#fbfaf6', '#333333'] /* site.css 的 --land */
-const metres = (l) => {
-  const o = l.map((p) => p.map((v) => Math.round(v * 100)))
-  return o.flatMap((p, i) => (i ? [p[0] - o[i - 1][0], p[1] - o[i - 1][1]] : p))
-}
 const out = [...lines.values()].map((o) => {
-  const d = route({ ...o, runs: [...o.runs.values()] }).map((l) => dp(l, 0.025))
+  const d = route({ ...o, runs: [...o.runs.values()] }).map((l) => simplify(l, 0.025))
   const at = []
   for (const l of d)
     walk(l).forEach((p, i) => {

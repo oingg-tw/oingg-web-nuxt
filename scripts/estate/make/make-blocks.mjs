@@ -12,14 +12,14 @@ import { file, json } from '../files.mjs'
 import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { join } from 'node:path'
-import { X, Y, floorNo, n, push, registry, rows as read, street } from './names.mjs'
+import { floorNo, n, push, registry, rows as read, street } from './names.mjs'
+import { X, Y, area, boxOf, cut, inRing, meets, r2, ringsOf, simplify } from './geo.mjs'
 const [IN, ...ONLY] = process.argv.slice(2)
 const FULL = existsSync(join(IN, 'sales.csv'))
 const OUT = file('blocks/')
 const SINCE = '2023-12'
 const MONTHS = 36
 const LEAST = 10
-const r2 = (v) => Math.round(v * 100) / 100
 const med = (a) => {
   const s = [...a].sort((x, y) => x - y)
   const l = s.length
@@ -35,18 +35,7 @@ const mode = (a) => {
 const rows = (f) => (existsSync(join(IN, f)) ? read(join(IN, f)) : [])
 
 const towns = json('towns.json').towns
-const inRing = (r, x, y) => {
-  let c = false
-  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
-    const [a, b] = r[i]
-    const [p, q] = r[j]
-    if (b > y !== q > y && x < ((p - a) * (y - b)) / (q - b) + a) c = !c
-  }
-  return c
-}
 const inside = (t, x, y) => t.rings.reduce((c, r) => c !== inRing(r, x, y), false)
-const boxOf = (l) => l.reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [1e9, 1e9, -1e9, -1e9])
-const meets = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1]
 
 const ways = []
 const edges = new Map()
@@ -81,32 +70,11 @@ const COUNTY = {
   金門縣: 'kinmen',
   連江縣: 'lienchiang'
 }
-// 地圖檔裡的界線（簡化過的），開放街圖沒有那一區時用
-const flat = (d) => {
-  const rings = []
-  let x = 0
-  let y = 0
-  for (const [, c, a] of d.matchAll(/([MLlz])([^MLlz]*)/g)) {
-    const v = (a.match(/-?[\d.]+/g) ?? []).map(Number)
-    if (c === 'M') rings.push([])
-    for (let i = 0; i < v.length; i += 2) {
-      if (c === 'l') {
-        x += v[i]
-        y += v[i + 1]
-      } else {
-        x = v[i]
-        y = v[i + 1]
-      }
-      rings.at(-1).push([x, y])
-    }
-  }
-  return rings
-}
 for (const [i, t] of towns.entries()) {
   const l = edges.get(t.t) ?? []
   const e = l.length === 1 ? l[0] : l.find((w) => w[2].some((r) => inRing(r, ...t.x)))
   t.i = i
-  t.rings = e?.[2] ?? flat(t.d)
+  t.rings = e?.[2] ?? ringsOf(t.d)
   t.box = boxOf(t.rings.flat())
   t.sales = []
   t.lost = []
@@ -179,25 +147,6 @@ for await (const r of rows(FULL ? 'sales.csv' : 'rest.csv')) {
 
 /* ---------- 名冊：組織名稱與它管的門牌 ---------- */
 const R = await registry(join(IN, 'communities.csv'))
-
-/* ---------- 底圖 ---------- */
-// 簡化（Douglas-Peucker），容許 e
-const dp = (p, e) => {
-  if (p.length < 3) return p
-  let m = 0
-  let at = 0
-  const [a, b] = [p[0], p.at(-1)]
-  const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-9
-  for (let i = 1; i < p.length - 1; i++) {
-    const d =
-      L < 1e-6 ? Math.hypot(p[i][0] - a[0], p[i][1] - a[1]) : Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / L
-    if (d > m) {
-      m = d
-      at = i
-    }
-  }
-  return m > e ? [...dp(p.slice(0, at + 1), e).slice(0, -1), ...dp(p.slice(at), e)] : [a, b]
-}
 const path = (p, z = '') =>
   p.length < 2
     ? ''
@@ -207,36 +156,6 @@ const path = (p, z = '') =>
         .map((q, i) => `l${r2(r2(q[0]) - r2(p[i][0]))},${r2(r2(q[1]) - r2(p[i][1]))}`)
         .join('') +
       z
-const area = (p) =>
-  Math.abs(
-    p.reduce((s, [x, y], i) => {
-      const [a, b] = p[(i + 1) % p.length]
-      return s + x * b - a * y
-    }, 0)
-  ) / 2
-// 大河、水庫切到這一區的範圍，不要整條帶著
-const cut = (p, [x1, y1, x2, y2]) =>
-  [
-    [0, x1, 1],
-    [0, x2, -1],
-    [1, y1, 1],
-    [1, y2, -1]
-  ].reduce(
-    (l, [i, v, s]) =>
-      l.flatMap((q, j) => {
-        const o = l.at(j - 1)
-        const a = (q[i] - v) * s >= 0
-        const b = (o[i] - v) * s >= 0
-        const f = (v - o[i]) / (q[i] - o[i])
-        const c = () => {
-          const r = [o[0] + (q[0] - o[0]) * f, o[1] + (q[1] - o[1]) * f]
-          r[i] = v
-          return r
-        }
-        return a ? (b ? [q] : [c(), q]) : b ? [c()] : []
-      }),
-    p
-  )
 
 // 只賣車位的也算進車位行情；親友、員工這類特殊關係和持分的不是行情
 for await (const r of rows('gov-parking-deals.csv'))
@@ -344,7 +263,7 @@ for (const t of towns) {
   for (const [k, name, rings, b] of ways) {
     if (!meets(b, wide)) continue
     if (KIND[k]) {
-      const p = dp(rings[0], 0.03)
+      const p = simplify(rings[0], 0.03)
       road[KIND[k]] += path(p)
       if (name && k !== 'r0') {
         const len = p.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0)
@@ -355,10 +274,10 @@ for (const t of towns) {
           o.l.push([m, len])
         }
       }
-    } else if (k === 'rail') rail += path(dp(rings[0], 0.03))
+    } else if (k === 'rail') rail += path(simplify(rings[0], 0.03))
     else
       for (const r of rings) {
-        const p = dp(cut(r, wide), 0.06)
+        const p = simplify(cut(r, wide), 0.06)
         if (p.length < 4 || area(p) < (k === 'park' ? 0.1 : 0.2)) continue
         if (k === 'park') park += path(p, 'z')
         else water += path(p, 'z')
@@ -366,7 +285,7 @@ for (const t of towns) {
   }
   const ring = t.rings
     .filter((r) => meets(boxOf(r), wide))
-    .map((r) => path(dp(r, 0.05), 'z'))
+    .map((r) => path(simplify(r, 0.05), 'z'))
     .join('')
   const cells = cell.filter(([x, y]) => meets([x * 5, y * 5, x * 5 + 5, y * 5 + 5], box))
   const q = cells.map((c) => c[2]).sort((a, b) => a - b)

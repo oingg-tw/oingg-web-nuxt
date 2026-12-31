@@ -4,13 +4,10 @@
 import { file, json } from '../files.mjs'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename } from 'node:path'
+import { X, Y } from './geo.mjs'
 const [FILE] = process.argv.slice(2)
 const day = basename(FILE).match(/\d{4}-\d{2}-\d{2}/)?.[0]
 if (!day) throw new Error('檔名要有資料截止的日期')
-const K = 1113.2
-const COS = Math.cos((23.8 * Math.PI) / 180)
-const X = (lon) => (lon - 119.3) * K * COS
-const Y = (lat) => (25.4 - lat) * K // 跟 make.mjs 同一個投影，一單位 100 公尺
 const { towns } = json('towns.json')
 const index = json('blocks/index.json').towns
 const NUM = '零一二三四五六七八九'
