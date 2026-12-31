@@ -118,6 +118,8 @@ try {
     for (const f of used) {
       const from = f === '/licenses.txt' ? 'scripts/sites/licenses.txt' : `${OUT}public${f}`
       assert(existsSync(at(from)), `${host} 用到 ${f}，沒有這個檔`)
+      // 壓縮樣式的工具會把 font-family: inherit 併進 font: 那一行，併完瀏覽器整行不認（2026-12-31：細節裡的小圖變成斜體）
+      if (f.endsWith('.css')) assert(!/font:[^;}]+ inherit[;}]/.test(text(from)), `${f} 有瀏覽器不認的 font`)
       mkdirSync(new URL('./', at(dist + f.slice(1))), { recursive: true })
       cpSync(at(from), at(dist + f.slice(1)))
     }
