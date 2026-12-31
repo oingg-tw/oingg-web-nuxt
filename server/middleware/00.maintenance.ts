@@ -6,7 +6,7 @@
 const PAGE = `<!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>網站暫停服務｜安盈選股</title>
 <style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:light-dark(#f4f1ea,#121212);color:light-dark(#303133,#e5eaf3);font:1rem/1.7 system-ui,'PingFang TC','Microsoft JhengHei',sans-serif}main{max-width:32rem;padding:2rem 1rem}h1{font-size:1.5rem;line-height:1.4;margin:0 0 .75rem}p{margin:0 0 .75rem}a{color:inherit}</style></head>
-<body><main><h1>很抱歉，網站暫停服務</h1><p>我們正在處理一個問題，處理好就會恢復，請晚一點再來。</p><p>需要協助請來信 <a href="mailto:ian.chu@oingg.com">ian.chu@oingg.com</a>。</p></main></body></html>`
+<body><main><h1>很抱歉，網站暫停服務</h1><p>我們正在處理一個問題，處理好就會恢復，請晚一點再來。</p><p>需要協助請來信 <a href="mailto:${COMPANY.email}">${COMPANY.email}</a>。</p></main></body></html>`
 
 export default defineEventHandler((event) => {
   if (!useRuntimeConfig(event).maintenance) return

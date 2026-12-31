@@ -39,7 +39,7 @@ Following the Taiwan convention: **Alt+U** top area (home), **Alt+C** main conte
 
 ## Feedback
 
-If any part of 安盈選股 is hard to use, write to **ian.chu@oingg.com**. Say which page and which assistive technology or browser you were using. We will reply as soon as we can.
+If any part of 安盈選股 is hard to use, write to **contact@oingg.com**. Say which page and which assistive technology or browser you were using. We will reply as soon as we can.
 
 ## Formal approval
 
