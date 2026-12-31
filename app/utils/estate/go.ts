@@ -27,9 +27,9 @@ import {
   view,
   wipe
 } from './map/map.js'
-import { $, W, flow, focus, fresh, get, inside, isle, keyOf, mapped, own, phone, recall, sel, ui, used } from './store.ts'
+import { $, W, flow, focus, fresh, get, inside, isle, keyOf, mapped, own, phone, recall, sel, ui, unlay, used } from './store.ts'
 import { shut } from './tiles.ts'
-import type { City, Home, Limits, Place, Road, Row, State, Town, Way, Where } from './types.ts'
+import type { City, Home, Level, Limits, Place, Renewal, Road, Row, State, Town, Way, Where } from './types.ts'
 import { WAYS, from, loose, on, renting, siteOf, state } from './ways.ts'
 
 export const PAGE = 'estate-map' // 地圖頁的 key：換一區、換做法是同一頁，不重新掛
@@ -118,7 +118,7 @@ const laidFirst = () => $('.tiles .tile[id]')?.id.slice(2) ?? ''
 export const lift = (k: string) => {
   if (!phone()) return
   if (k === 'jam') flow(false)
-  if (conds()[k]?.layer && !used(k)) delete on()[k]
+  if (conds()[k]?.layer && !used(k)) unlay(k)
 }
 // 底下那張的高度變了：從原來的位置滑過去，不要一格就換掉；地圖跟著挪，看著的地方不會被蓋住
 export async function slide(act?: () => void) {
@@ -346,25 +346,35 @@ export function step(d: number) {
     focus(b.disabled ? `${at} h2` : b)
   })
 }
-// 點開國道的一段；手機換掉底下那張，電腦在「附近」底下。null 是收起來
-export function ride(o: Road | null) {
+// 從清單選了一所學校：學區整塊放進畫面。在地圖上點「小」「中」選的不動
+export async function survey(k: Level, id: string) {
+  const l = ui.scene!.list.filter((g) => g.district?.[k]?.at.includes(id))
+  if (!l.length) return
+  roam()
+  await nextTick()
+  const [x, z] = [l.map((g) => g.x), l.map((g) => g.z)]
+  fly(frame([Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)], 40, 0.02))
+}
+// 點開國道的一段、一個都更案；手機換掉底下那張，電腦在「附近」底下。null 是收起來
+export function ride(o: Road | Renewal | null) {
   if (o && phone() && state.sel) pick(null)
   if (o) {
     if (phone()) {
       state.block.group = 'near'
-      state.tile = 'jam'
+      state.tile = 'r' in o ? 'jam' : 'renew'
     } else state.tile = 'near'
   }
+  const was = ui.road
   ui.road = o
   slide()
   nextTick(show)
-  focus(o ? '.road b' : '[name=e-jam]:checked')
+  focus(o ? '.road b' : was && 'r' in was ? '[name=e-jam]:checked' : phone() ? '#t-renew' : '#a-renew')
 }
 // 清掉：這一頁的條件全部回到不限
 export function clear() {
   state.tile = state.block.group = ''
   restart([from()])
-  Object.assign(state.block, { inner: false, type: '', lone: false, org: '', crowd: false, kind: 0, beds: '', span: 3, reg: false, jam: '' })
+  Object.assign(state.block, { inner: false, type: '', lone: false, org: '', crowd: false, kind: 0, beds: '', span: 3, reg: false, jam: '', district: { el: '', jr: '' } })
   update()
 }
 

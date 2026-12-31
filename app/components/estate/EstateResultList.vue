@@ -30,6 +30,7 @@ interface Table {
 }
 const table = computed((was?: Table): Table => {
   if (was && phone() && ui.where !== 'list') return was
+  if (was && !inside() && ui.rows[0] && isHome(ui.rows[0])) return was // 剛從一區退回來，全台的筆數還在讀，社區那張先留著
   void ui.tick
   const c = conds()
   const l = cols()

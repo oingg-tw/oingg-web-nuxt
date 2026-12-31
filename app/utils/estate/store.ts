@@ -2,8 +2,8 @@
 // ui 裡的東西整個換掉，畫面才會跟著變；只改了裡面的數字（一區有幾筆符合、災害的檔讀好了），就叫一次 fresh
 // 檔案的層次：ways → homes → store → why，底下的不叫上面的；found、cities、tiles、go 和 map/map.js 是最上面一層，彼此會互相叫（地圖一動要重算，算完要重畫），所以載入的時候不能互叫
 import { nextTick, shallowReactive } from 'vue'
-import { RISKS, SLOTS, SPOTS, conds, house, inPlace, inRisk, kind, placePage, roomed, title } from './homes.ts'
-import type { Home, Place, Road, Row, Scene, Town, Ui, Way, WayPage } from './types.ts'
+import { ANY, RISKS, SLOTS, SPOTS, attending, conds, house, inPlace, inRisk, kind, placePage, roomed, schoolOf, title, zoned } from './homes.ts'
+import type { Home, Level, Place, Road, Row, Scene, Town, Ui, Way, WayPage } from './types.ts'
 import { WAYS, fmt, from, int, loose, on, reg, renting, state } from './ways.ts'
 
 export const ui = shallowReactive<Ui>({
@@ -87,8 +87,8 @@ export const isle = (t: Town) => /金門|連江/.test(t.c)
 export const mapped = (t: Town) => from() !== 'home' || t.s[1] > 0 // 走得進去嗎：自己住要有社區可以看，放 Airbnb 的每一區都看得到週邊
 
 /* ---------- 條件動過沒有 ---------- */
-export const used = (k: string) => k in on() && on()[k] !== loose(conds()[k]!)
-export const says = (k: string) => (used(k) ? conds()[k]!.text(on()[k]!) : '不限')
+export const used = (k: string) => k in on() && (zoned(k) ? zoned(k) !== ANY : on()[k] !== loose(conds()[k]!))
+export const says = (k: string) => (!used(k) ? '不限' : zoned(k) ? schoolOf(zoned(k)) : conds()[k]!.text(on()[k]!))
 export const passes = (k: string, v: number) => (conds()[k]!.max ? v <= on()[k]! : v >= on()[k]!)
 export const towny = (k: string) => !house().includes(k) && !conds()[k]!.layer // 比的是鄉鎮市區的數字，不是一筆一筆的房子
 export const areas = () => Object.keys(on()).filter((k) => used(k) && towny(k))
@@ -104,6 +104,25 @@ export const free = () => !Object.keys(on()).some(used) && !picky() && !reg()
 /* ---------- 畫在地圖上的 ---------- */
 export const layers = () => Object.keys(conds()).filter((k) => conds()[k]!.layer && (!inside() || inPlace(zone(), k)))
 export const shownLayers = () => layers().filter((k) => k in on())
+// 拿掉一種設施；看的是學區的，下次打開回到走路幾分鐘
+export const unlay = (k: string) => {
+  delete on()[k]
+  if (zoned(k)) state.block.district[k as Level] = ''
+}
+// 正在看的是哪幾區：一區，或下載了的整個城市、租金地圖讀進來的那幾區
+const around = (): Place[] => (ui.city ? ui.scene!.parts : [ui.place!])
+// 走進一區，那裡沒有公布學區（七個縣市才有，臺中只有國中）
+export const unzoned = (k: string) => inside() && !around().some((p) => p.district?.[k as Level])
+// 可以選的學校，和學區裡有幾個社區（租金地圖是幾個門牌），多的在前面。選好的那一所在別區的，也留在最前面
+export const schools = (k: string) => {
+  const n = new Map<string, number>()
+  if (inside()) for (const g of ui.place!.list) for (const id of g.district?.[k as Level]?.at ?? []) n.set(id, (n.get(id) ?? 0) + 1)
+  const l = [...n].sort((a, b) => b[1] - a[1])
+  const now = attending(k)
+  return (now && !n.has(now) ? [[now, null] as const, ...l] : l).map(([id, n]) => ({ id, name: schoolOf(id), n }))
+}
+// 地圖上看得到的這一帶有幾個都更案；看全台是全台
+export const renewals = () => (inside() ? around().map((p) => p.town) : ui.towns).reduce((n, t) => n + (t.v ?? 0), 0)
 // 圖層清單裡的「房價」關掉：圓點、圈、牌子都收起來，只看地圖和災害、設施。條件、筆數和清單不變；清單裡選的那一個還是會標出來
 export const quiet = () => state.block.quiet
 export const hush = () => {

@@ -17,6 +17,7 @@ if (!existsSync(file('hazards/salt-1.webp')))
 if (!readFileSync(file('risk/taipei-neihu.json'), 'utf8').includes('"salt"'))
   throw new Error('沒有海砂屋，先跑 node scripts/estate/make/make-salt.mjs <名冊>（make-risk.mjs 重跑過就要再跑）')
 if (!existsSync(file('blocks/index.json'))) throw new Error('沒有 data/blocks/，先跑 node scripts/estate/make/make-blocks.mjs <原始檔資料夾>')
+if (!existsSync(file('schools/'))) throw new Error('沒有 data/schools/，先跑 node scripts/estate/make/make-schools.mjs <原始檔資料夾>')
 if (!existsSync(file('walk/'))) throw new Error('沒有 data/walk/，先跑 python scripts/estate/make/make-walk.py <taiwan.osm.pbf>')
 const freeway = json('freeway.json')
 const index = json('blocks/index.json')
@@ -199,7 +200,7 @@ const KIN = [
       .flatMap((f) => Object.keys(json('walk/' + f)))
   ),
   ...FAR
-].filter((k) => k !== 'seen')
+].filter((k) => !/^(seen|own|renew)$/.test(k)) // 都更案只看位置，不拿來篩
 // 一區的每一個社區（或有租約的門牌），每一種設施的那個位元組
 function bytes(d, walk, away, lots) {
   const spot = new Map((d.spots ?? []).map(([x, y, v]) => [`${x},${y}`, v]))
@@ -220,6 +221,22 @@ function bytes(d, walk, away, lots) {
   }
   return out
 }
+// 國小、國中的學區：全台哪幾所算一組編一個號碼（schools.json），看全台也能照一所學校數。一筆成交、一份租約兩個位元組，第幾組加 1，0 是不知道
+const LEVELS = ['el', 'jr']
+const zones = Object.fromEntries(LEVELS.map((k) => [k, { s: [], of: [], at: new Map() }]))
+function grouped(k, o) {
+  const { s, of, at } = zones[k]
+  const number = (list, v, key = v.join()) => {
+    if (!at.has(key)) at.set(key, list.push(v) - 1)
+    return at.get(key)
+  }
+  const school = o.s.map((v) => number(s, v))
+  const group = o.of.map((l) => l.map((i) => school[i]).sort((a, b) => a - b)).map((l) => number(of, l, `of ${l}`))
+  return o.m.map((i) => (i < 0 ? 0 : group[i] + 1))
+}
+const zoned = (d) => Object.fromEntries(LEVELS.map((k) => [k, d.district?.[k] ? grouped(k, d.district[k]) : d.list.map(() => 0)]))
+// 每一區有幾個都更案。檔裡多收了隔壁兩公里，照案子自己寫的那一區數
+const plans = all.towns.map((t, i) => json(`blocks/${t.s[0].replace('/', '-')}.json`).poi.renew?.filter((p) => p[4].t === i).length || undefined)
 // 一種設施在全台的位置，一百公尺一格，圖上畫小點：[x, y, x, y…]。離島照選區的地圖移過位置
 const spread = {}
 function pins(d, t) {
@@ -281,7 +298,7 @@ function rings(list, gap) {
 const under = baseMap()
 all.base = [...under.tiles.keys()]
 // 下載整個城市：每一區壓縮後幾 KB（s 的第五個）、每個縣市的版本（county 的 v，內容有變就會變）。手機照版本知道有沒有新的
-const FORM = 2 // 社區檔的欄位改了、網頁讀不懂以前下載的，就加一，舊的會當作沒有下載
+const FORM = 3 // 社區檔的欄位改了、網頁讀不懂以前下載的，就加一，舊的會當作沒有下載
 const weigh = (t) => Math.ceil(brotliCompressSync(t, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length / 1000)
 for (const site of both) {
   const to = (f) => new URL(`${site}/${f}`, DIST)
@@ -314,11 +331,19 @@ for (const site of both) {
   const rented = []
   for (const f of readdirSync(file('walk/'))) {
     if (f.endsWith('.bin')) {
-      if (site === 'rent' || !/-(inn|seen\d+)\.bin$/.test(f)) cpSync(file('walk/' + f), to(`walk/${f}`))
+      if (!f.endsWith('-renew.bin') && (site === 'rent' || !/-(inn|seen\d+)\.bin$/.test(f))) cpSync(file('walk/' + f), to(`walk/${f}`))
       continue
     }
     const d = json('blocks/' + f)
-    const { inn, seen, ...walk } = json('walk/' + f)
+    const { inn, seen, own, ...walk } = json('walk/' + f)
+    if (existsSync(file('schools/' + f))) {
+      d.district = json('schools/' + f)
+      for (const [k, o] of Object.entries(d.district)) {
+        if (o.m.length !== d.list.length || own?.[k]?.length !== d.list.length) throw new Error(`${f} 的學區是舊的，要重跑 make-schools.mjs、make-walk.py`)
+        o.w = own[k]
+        cpSync(file(`schools/${f.slice(0, -5)}-${k}.bin`), to(`walk/${f.slice(0, -5)}-zone-${k}.bin`))
+      }
+    }
     for (const k in walk) if (walk[k].m.length !== d.list.length) throw new Error(`${f} 的社區換過了，要重跑 make-walk.py`)
     sold.push(...d.list)
     if (site === 'rent') {
@@ -329,8 +354,8 @@ for (const site of both) {
       const t = all.towns[d.i]
       const open = lots.has(t.c)
       out(site, 'lease/' + f, JSON.stringify({ ...l, far: away }))
-      least.let[d.i] = { list: l.list, by: bytes(l, l.walk, away, open) }
-      least.near[d.i] = { list: d.list, by: bytes(d, { ...walk, inn, seen }, far[f], open) }
+      least.let[d.i] = { list: l.list, by: bytes(l, l.walk, away, open), zone: zoned(l) }
+      least.near[d.i] = { list: d.list, by: bytes(d, { ...walk, inn, seen }, far[f], open), zone: zoned(d) }
       pins(d, t)
     } // 二房東的租金地圖
     const body = JSON.stringify({ ...d, far: (far[f] ??= fars(d)), walk: site === 'rent' ? { ...walk, inn, seen } : walk })
@@ -354,9 +379,10 @@ for (const site of both) {
         for (const t of l) sum.update(sums[name(t)])
         return l.some((t) => t.s[1]) ? { ...c, v: `${FORM}.${sum.digest('hex').slice(0, 8)}` } : c
       }),
-      towns: all.towns.map((t) => ({
+      towns: all.towns.map((t, i) => ({
         ...t,
         j: freeway.towns[t.code] /* 附近的國道哪幾個時段會塞 */,
+        v: plans[i] /* 都更案幾案 */,
         s: [...t.s, kb[name(t)], ...(site === 'rent' ? [signed[name(t)]] : [])]
       }))
     })
@@ -390,6 +416,13 @@ for (const site of both) {
     for (const s of own ? ['rent'] : both) out(s, `near/${k}.bin`, a)
     out('rent', `let/${k}.bin`, b)
   }
+  const wide = (l) => Buffer.from(Uint16Array.from(l).buffer)
+  for (const k of LEVELS) {
+    const a = wide(sold.map(([i, j]) => (j < 0 ? 0 : least.near[i].zone[k][j])))
+    for (const s of both) out(s, `near/zone-${k}.bin`, a)
+    out('rent', `let/zone-${k}.bin`, wide(rents.map(({ i, j }) => least.let[i].zone[k][j])))
+  }
+  for (const s of both) out(s, 'schools.json', JSON.stringify(Object.fromEntries(LEVELS.map((k) => [k, { s: zones[k].s, of: zones[k].of }]))))
   for (const [k, l] of Object.entries(spread))
     if (!/^(inn|mrt|rail|hsr)$/.test(k))
       for (const s of both)

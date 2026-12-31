@@ -19,7 +19,7 @@ export const TYPES: Record<Kind, string> = { e: '電梯大樓', p: '公寓', h: 
 export const ROOMS = { r: '雅房', g: '套房' }
 export const KINDS = ['整層', '獨立套房', '分租套房', '分租雅房']
 export const LANDS = ['非都市土地', '國家公園', '休閒農業區', '國家風景區', '其他']
-// block 是每一頁共用的：哪幾種房子（TYPES 的代號連著寫，空的是不限）、只留可能獨棟的、有沒有管理組織（y、n，空的是不限）、排除同一層 3 戶以上的、租什麼（KINDS 的第幾個；這兩個只有二房東的租金地圖有）、幾房、看幾年的成交、要不要只留有機會登記民宿的；sub 是二房東租幾房來、分租成什麼。from：從哪一頁走進一區
+// block 是每一頁共用的：district 國小、國中看的是學區還是走路（homes.ts 的 zoned）、哪幾種房子（TYPES 的代號連著寫，空的是不限）、只留可能獨棟的、有沒有管理組織（y、n，空的是不限）、排除同一層 3 戶以上的、租什麼（KINDS 的第幾個；這兩個只有二房東的租金地圖有）、幾房、看幾年的成交、要不要只留有機會登記民宿的；sub 是二房東租幾房來、分租成什麼。from：從哪一頁走進一區
 // 選了什麼都在這裡，改了畫面就跟著變。一筆一筆比的時候先整理成一份規則（homes.ts 的 rules），不要每一筆都來讀：Vue 會記是誰在讀，幾萬筆就慢了
 export const state: State = reactive({
   way: 'home',
@@ -39,6 +39,7 @@ export const state: State = reactive({
     quiet: false,
     jam: '',
     risk: [],
+    district: { el: '', jr: '' },
     at: ''
   },
   sub: { n: 3, as: 'g' },

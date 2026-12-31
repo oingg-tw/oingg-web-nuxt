@@ -8,7 +8,7 @@ import { serve } from '../../sites/serve.mjs'
 const LIVE = !!process.env.LIVE
 const on = LIVE ? { home: 'https://home.oingg.com', rent: 'https://rent.oingg.com' } : { home: await serve('home'), rent: await serve('rent') }
 /* ---------- 約定：哪一頁有哪些按鈕 ---------- */
-const NEAR = ['捷運', '火車站', '高鐵站', '國道塞車', '醫院', '國小', '國中', '高中', '日照中心', '安養護理', '停車場', '車位價格']
+const NEAR = ['捷運', '火車站', '高鐵站', '國道塞車', '都更案', '醫院', '國小', '國中', '高中', '日照中心', '安養護理', '停車場', '車位價格']
 const FAR = ['殯葬設施', '宮廟', '加油站', '變電所', '高壓電塔', '垃圾處理場', '污染場址', '瓦斯分裝場', '污水處理廠']
 const RISK = ['淹水模擬', '淹水紀錄', '斷層', '山崩', '地層下陷', '海砂屋']
 const SALE = { 房子: 0, 總價: 0, 屋齡: 0, 幾房: 0, 坪數: 0, 每坪: 0, 管理組織: 0 }

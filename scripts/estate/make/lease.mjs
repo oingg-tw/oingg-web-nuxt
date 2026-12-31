@@ -25,6 +25,18 @@ function minutes(list, w, bytes, near) {
   })
   return { m, i }
 }
+// 學區：同一棟有社區的抄它的，其他的讀 50 公尺一格的那張。走路幾分鐘只有抄得到的才有
+function districts(list, o, bytes, near) {
+  const [x, y, a, b] = o.box
+  const at = list.map((g, j) => {
+    const { h, far } = near[j]
+    if (far < 0.12) return [o.m[h], o.w[h]]
+    const u = Math.floor(g.x * 2) - x
+    const v = Math.floor(g.z * 2) - y
+    return [u < 0 || v < 0 || u >= a || v >= b ? -1 : bytes[v * a + u] - 1, null]
+  })
+  return { ...o, m: at.map((v) => v[0]), w: at.map((v) => v[1]) }
+}
 export function leaseFile(d, walk, slug) {
   const { list: homes, road, water, park, rail, ...rest } = d
   const ways = /^(kinmen|lienchiang)/.test(slug) && { road, water, park, rail } // 金門、馬祖不在 base/ 裡，街道留在自己的檔
@@ -59,12 +71,15 @@ export function leaseFile(d, walk, slug) {
     return { h: best, far: m }
   })
   const bin = (k) => readFileSync(file(`walk/${slug}-${k}.bin`))
+  const district =
+    d.district && Object.fromEntries(Object.entries(d.district).map(([k, o]) => [k, districts(list, o, readFileSync(file(`schools/${slug}-${k}.bin`)), near)]))
   const { seen, ...own } = walk
   return {
     lease: 1,
     ...rest,
     ...ways,
     list,
+    ...(district && { district }),
     walk: {
       ...Object.fromEntries(
         Object.entries(own)

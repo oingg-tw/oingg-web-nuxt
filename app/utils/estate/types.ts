@@ -25,6 +25,7 @@ export interface Town extends Record<Kind, number[]> {
   s: [slug: string, homes: number, deals: number | null, lost: number, kb: number, leases?: number]
   l?: Limits
   j?: number
+  v?: number // 都更案幾案
   key?: undefined
   hit: boolean
   none: '' | 'hatch' | 'bare' | 'reg'
@@ -102,6 +103,7 @@ export interface Home {
   spots?: [Spot, number][]
   hit: boolean
   off: boolean
+  district?: Partial<Record<Level, { at: string[]; maybe: boolean; w?: (number | null)[] | null }>> // 讀哪幾所（idOf）、還要不要看門牌或性別、走過去各幾分鐘
   saved?: unknown
   town?: undefined
   c2?: undefined
@@ -119,6 +121,33 @@ export interface Summed {
   key?: undefined
 }
 export type Row = Town | Home | Summed
+
+// 國小、國中的學區（make/make-schools.mjs）：s 學校、of 哪幾所算一組、if 哪幾組還要看門牌或性別、m 每個社區是第幾組、w 走到那幾所各幾分鐘。sets 是打開網頁之後把 of 換成 idOf
+export type Level = 'el' | 'jr'
+export type School = [name: string, x: number, z: number]
+export interface District {
+  y: number | null
+  s: School[]
+  of: number[][]
+  if: number[]
+  m: number[]
+  w?: ((number | null)[] | null)[]
+  box: number[]
+  bytes?: Uint8Array
+  sets?: string[][]
+}
+// 一個都更案：n 哪一塊地、t 哪一區、d 核定年月、u 幾戶、f 樓層、c 幾個車位、l 內政部那一頁的編號
+export interface Renewal {
+  n: string
+  x: number
+  z: number
+  t: number
+  d: string
+  u?: number
+  f?: string
+  c?: number
+  l?: number
+}
 
 export interface Spot {
   n: string
@@ -149,6 +178,7 @@ export interface Place {
   box: Box
   list: Home[]
   poi: Record<string, unknown[]>
+  district?: Partial<Record<Level, District>>
   risk: string[]
   hazard?: Hazard | null
   spots?: unknown[] | null
@@ -163,6 +193,7 @@ export interface Scene {
   parts: Place[]
   list: Home[]
   poi: Record<string, unknown[]>
+  schools: Record<Level, School[]>
   risk: string[]
   spots: unknown[] | null
   step?: number[]
@@ -175,7 +206,7 @@ export interface City {
   day?: boolean
 }
 
-// 一個條件。of：第幾個數字是一筆一筆比的；layer：離哪一種設施多近
+// 一個條件。of：第幾個數字是一筆一筆比的；layer：離哪一種設施多近；flat：只看位置，不能篩
 export interface Cond {
   name(): string
   readonly short?: string
@@ -191,6 +222,7 @@ export interface Cond {
   stops?: number[]
   start?: number
   layer?: string
+  flat?: boolean
   readonly of?: number
 }
 // 用選的條件
@@ -242,6 +274,7 @@ export interface State {
     quiet: boolean
     jam: string
     risk: string[]
+    district: Record<Level, string>
     at: string
   }
 }
@@ -322,7 +355,7 @@ export interface Ui {
   missed: boolean
   jams: { month: string; list: Road[] } | null
   jamsLost: boolean
-  road: Road | null // 外國客景點；沒讀到；國道塞車；點開的那一段
+  road: Road | Renewal | null // 外國客景點；沒讀到；國道塞車；點開的那一段，或那一個都更案
   riskLost: boolean
   unread: boolean // 災害的圖、符合幾筆，沒讀到
   far: boolean

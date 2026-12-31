@@ -2,18 +2,20 @@
 <script setup lang="ts">
 import { local } from '~/utils/estate/found.ts'
 import { about, enter } from '~/utils/estate/go.ts'
-import { SLOTS, conds, leasing } from '~/utils/estate/homes.ts'
-import { areal, caught, forecast, free, hazard, inside, jammed, phone, risks, tidy, ui, zone } from '~/utils/estate/store.ts'
+import { SLOTS, conds, leasing, zoned } from '~/utils/estate/homes.ts'
+import { areal, caught, forecast, free, hazard, inside, jammed, phone, renewals, risks, tidy, ui, unzoned, zone } from '~/utils/estate/store.ts'
 import { lacks, rail, value, type Picker, type Tile } from '~/utils/estate/tiles.ts'
-import { renting } from '~/utils/estate/ways.ts'
+import { int, renting } from '~/utils/estate/ways.ts'
 
 const { x, amount } = defineProps<{ x?: Tile; amount: string }>() // amount：符合幾筆
 const small = computed(phone)
 const c = computed(() => (x ? conds()[x.id] : undefined))
 const tour = computed(() => small.value && x?.id === 'seen' && !!ui.visitors)
 const picker = computed(() => x as Picker)
-const line = computed(() => !!(x?.list || x?.risk))
-const both = computed(() => x?.id === 'size' && !renting())
+const flat = computed(() => !!c.value?.flat)
+const line = computed(() => !!(x?.list || x?.risk || flat.value))
+const school = computed(() => (small.value && /^(el|jr)$/.test(x?.id ?? '') ? x!.id : ''))
+const both = computed(() => (x?.id === 'size' && !renting()) || !!school.value)
 const name = computed(() =>
   !x
     ? ''
@@ -24,14 +26,18 @@ const name = computed(() =>
           : forecast()
         : x.risk
           ? '災害'
-          : !small.value && c.value
+          : flat.value
+            ? '2019 年以後核定'
+            : school.value && zoned(school.value)
+              ? '學區'
+              : !small.value && c.value
             ? c.value.name()
             : c.value?.layer && x.id !== 'spot'
               ? '走路'
               : x.name)
 )
 // 什麼都沒篩的時候不寫：那是全台的總數，跟打開的這一個沒有關係（使用者 2026-12-30：「46.4萬筆放在那裏意義不明」）
-const sold = computed(() => (free() || !amount ? '' : `符合 ${amount}${small.value && ui.hits.length ? ' ›' : ''}`))
+const sold = computed(() => (free() || !amount || flat.value ? '' : `符合 ${amount}${small.value && ui.hits.length ? ' ›' : ''}`))
 const mark = (v: number) => `${tidy(v)}${c.value!.unit === '%' ? '' : ' '}${c.value!.unit}`
 const ends = computed(() => {
   const o = c.value
@@ -84,7 +90,7 @@ watch(
     <EstateGuestPicker v-if="tour" />
     <div class="say" :hidden="!x || !!ui.road || !!x.items">
       <span>{{ name }}<small v-if="x?.risk && name === '災害'" class="hint">可多選</small><small v-if="x?.multi">可多選</small></span>
-      <b :aria-hidden="c ? 'true' : undefined">{{ c && !x?.list ? value(x!.id) : near }}</b>
+      <b :aria-hidden="c ? 'true' : undefined">{{ flat ? (lacks(x!) ? '' : `${int(renewals())} 案`) : c && !x?.list ? value(x!.id) : near }}</b>
       <template v-if="!tour">
         <button v-if="small" type="button" class="sold" :hidden="!sold" :disabled="!ui.hits.length" @click="enter('list')">{{ sold }}</button>
         <span v-else class="sold" :hidden="!sold">{{ sold }}</span>
@@ -92,7 +98,8 @@ watch(
     </div>
     <div class="edit" :class="{ line: line && !ui.road, both: both && !line && !ui.road }">
       <template v-if="x">
-        <EstateRoadTicket v-if="ui.road" :road="ui.road" />
+        <EstateRoadTicket v-if="ui.road && 'r' in ui.road" :road="ui.road" />
+        <EstateRenewalTicket v-else-if="ui.road" :key="ui.road.n" :plan="ui.road" />
         <template v-else-if="x.items">
           <EstateConditionItem v-for="m in x.items" :key="m.id" :x="m" />
           <a v-if="x.id === 'risk'" class="brief" href="#risk" @click.prevent="about('risk')">範圍怎麼看 ›</a>
@@ -110,13 +117,22 @@ watch(
           </p>
           <button type="button" class="brief" @click="about('risk')">怎麼看 ›</button>
         </template>
+        <template v-else-if="flat">
+          <p class="key">位置是大概的，點一個看細節</p>
+          <button type="button" class="brief" @click="about('renew')">怎麼看 ›</button>
+        </template>
+        <template v-else-if="school && zoned(school)">
+          <EstateSchoolPicker :key="school" :k="school" />
+          <EstateSchoolKind :k="school" />
+        </template>
         <template v-else>
           <EstateConditionRange :key="rail(x.id)" :k="x.id" :chart="!c?.layer" />
           <div class="ends" aria-hidden="true">
             <span v-for="(e, i) in ends" :key="i">{{ e }}</span>
           </div>
           <p v-if="x.id === 'seen' && !ui.visitors" class="small">{{ ui.missed ? '沒有載入，請再按一次' : '讀取中' }}</p>
-          <EstateAreaKind v-if="both" tight />
+          <EstateSchoolKind v-if="school" :k="school" />
+          <EstateAreaKind v-else-if="both" tight />
         </template>
       </template>
     </div>

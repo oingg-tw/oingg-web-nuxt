@@ -4,7 +4,7 @@ import { tell } from '~/utils/estate/found.ts'
 import { clear, enter, goBack, stretch, swipe } from '~/utils/estate/go.ts'
 import { $, focus, free, jam, phone, sel, ui } from '~/utils/estate/store.ts'
 import { FOLD, LAST, face, isLit, isSet, items, lacks, leaveGroup, press, rank, shut, type Tile } from '~/utils/estate/tiles.ts'
-import { state } from '~/utils/estate/ways.ts'
+import { on, state } from '~/utils/estate/ways.ts'
 
 const small = computed(phone)
 const ready = computed(() => ui.ready && !(ui.arriving && !ui.towns.length)) // 直接打開某一區的：那一區讀好才知道有哪些條件
@@ -32,7 +32,7 @@ watch([all, laid], () => {
   if (!ready.value) return
   if (state.block.group && !group.value) state.block.group = ''
   if (state.tile && !now.value) state.tile = folded.value.includes(state.tile) ? 'more' : ''
-  if (!now.value || !jam()) ui.road = null
+  if (!now.value || !(ui.road && 'r' in ui.road ? jam() : 'renew' in on())) ui.road = null
 })
 
 // 排不排得下，用一排一樣寬、看不見的（gauge）試：選好的最後才收；正開著「更多」的時候先不動，不然剛選的那一格會從手底下不見，收起來才排回外面

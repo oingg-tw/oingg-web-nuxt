@@ -1,7 +1,8 @@
 # 走路幾分鐘：照開放街圖的路，一分鐘走 80 公尺，從每一種設施一路走出去 → data/walk/（不在版控裡）
 #   <區>.json       每個社區走到最近的那一個要幾分鐘、是哪一個；外國客去過的景點是 30 分鐘內走得到的每一個
+#                   own 是國小 el、國中 jr：每個社區走到自己學區那一所（共同學區有好幾所）各要幾分鐘，走不到、超過 40 分鐘是 null
 #   <區>-<圖層>.bin  地圖塗色用：50 公尺一格，一格一個位元組，0 是走不到（超過 30 分鐘），其他是分鐘數加 1
-# 用法：python estate/make/make-walk.py <taiwan.osm.pbf> <make-poi.mjs 的原始檔資料夾>（要 osmium、numpy、scipy）。社區、設施、登記的民宿、景點換了就重跑，大約 5 分鐘
+# 用法：python estate/make/make-walk.py <taiwan.osm.pbf> <make-poi.mjs 的原始檔資料夾>（要 osmium、numpy、scipy）。社區、設施、學區（make-schools.mjs）、登記的民宿、景點換了就重跑，大約 8 分鐘
 import csv, json, math, re, sys, time
 from array import array
 from collections import Counter
@@ -137,8 +138,13 @@ for r in sheets['gov-facilities.csv']:
         at = XY({'經度': e['longitude'], '緯度': e['latitude']}); start[k].append((n, *at))
         front[tuple(map(half, at))] = e['address'] if same[e['address']] == 1 else ''
 assert not rail, rail; say('火車站', len({s[0] for s in start['rail']}), '個，高鐵站', len({s[0] for s in start['hsr']}), '個，有出入口的', have)
+# 學區的學校多半就是地圖上的「小」「中」；高中的國中部、分校另外加
+zones = {f.stem: json.loads(f.read_text('utf8')) for f in (HERE / 'schools').glob('*.json')}; assert zones, '沒有 data/schools/，先跑 make-schools.mjs'
+drawn = {(x, z): (k, i) for k in ('hi', 'jr', 'el') for i, (_, x, z) in enumerate(start[k])}
+start['own'] = list(dict.fromkeys(tuple(s) for d in zones.values() for o in d.values() for s in o['s'] if tuple(s[1:]) not in drawn)); drawn |= {(x, z): ('own', i) for i, (_, x, z) in enumerate(start['own'])}
+if not start['own']: del start['own']
 # 登記的民宿：dots.json 是選區地圖上的位置，離島移過，搬回來
-moved = {m[0]: [float(v) for v in m[1].split(',')] for m in re.findall(r'(\S+): \[([\d., -]+)\]', re.search(r'const MOVED[^=]*= \{(.*)\}', (ROOT / 'app/utils/estate/ways.ts').read_text('utf8'))[1])}; assert len(moved) == 5
+moved = {m[0]: [float(v) for v in m[1].split(',')] for m in re.findall(r'(\S+): \[([\d., -]+)\]', re.search(r'const MOVED[^=]*= \{([^}]*)\}', (ROOT / 'app/utils/estate/ways.ts').read_text('utf8'))[1])}; assert len(moved) == 5
 start['inn'] = []
 dots = read('dots.json')
 for t, l in zip(towns, dots):
@@ -190,6 +196,23 @@ for i, o in enumerate(seen):
     trips.append((on, far.astype(np.float32)))
 say('景點', len(seen))
 
+# 走到自己學區的那一所：一所學校只看附近那一塊路網，直線超過 40 分鐘的走路也到不了
+LIMIT = 40 * SPEED / 100; order_x = np.argsort(np.r_[p[:, 0], q[:, 0]], kind='stable'); every = np.vstack([p, q]); xs = every[order_x, 0]; homes_at = {}; at = 0
+for name, d in blocks.items(): homes_at[name] = slice(at, at + len(d['list'])); at += len(d['list'])
+wanted = {}  # 學校 → [(哪一區, el 或 jr, 第幾所)]
+for name, d in zones.items():
+    for k, o in d.items():
+        for j, s in enumerate(o['s']): wanted.setdefault(tuple(s[1:]), []).append((name, k, j))
+own = {}
+for (x, z), l in wanted.items():
+    k, i = drawn[(x, z)]; node = int(where[k][i]); s = every[node]
+    ids = order_x[np.searchsorted(xs, s[0] - LIMIT):np.searchsorted(xs, s[0] + LIMIT)]; ids = np.append(ids[(np.abs(every[ids, 1] - s[1]) <= LIMIT) & (ids < N)], node)
+    far = dijkstra(net[ids][:, ids], indices=len(ids) - 1, limit=LIMIT); reached = np.full(N, np.inf, np.float32); reached[ids[:-1]] = far[:-1]
+    for name, k, j in l:
+        me = homes_at[name]; m = reached[pi[me]] + pd[me]; own[name, k, j] = [int(minutes(v)) if v <= LIMIT else None for v in m]
+own = {name: {k: [[own[name, k, j][i] for j in o['of'][g]] if g >= 0 else None for i, g in enumerate(o['m'])] for k, o in d.items()} for name, d in zones.items()}
+known = [v for d in own.values() for l in d.values() for s in l if s for v in s]; say('學區的學校', len(wanted), '所，社區走得到的', sum(v is not None for v in known), '／', len(known))
+
 # ---------- 寫檔 ----------
 OUT.mkdir(exist_ok=True)
 for f in OUT.iterdir(): f.unlink()
@@ -216,5 +239,6 @@ for name, d in blocks.items():
         box = grid(f'{name}-seen{len(l)}', shade(v), x0, y0, wide)
         if box: l.append({'n': o['n'], 'box': box, 'm': {str(j): int(x) for j, x in enumerate(m) if x <= MOST}})
     if l: out['seen'] = l
+    if name in own: out['own'] = own[name]
     (OUT / f'{name}.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), 'utf8')
 size = lambda g: round(sum(f.stat().st_size for f in OUT.glob(g)) / 1e6, 1); say('json', size('*.json'), 'MB，bin', size('*.bin'), 'MB，', len(list(OUT.iterdir())), '個檔')

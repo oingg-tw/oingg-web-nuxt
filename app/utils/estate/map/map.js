@@ -1,7 +1,7 @@
 // 安盈選家、安盈收租的地圖：畫在 <svg> 和 <canvas> 上，自己管位置、放大縮小和手指，不經過 Vue（使用者 2026-12-31：「唯一例外的只有地圖邏輯」）。
 // 選了什麼條件、讀進來的資料在 ways.ts 的 state 和 store.ts 的 ui；要告訴畫面的（放大到哪裡、合成圈了沒有）也寫進 ui，元件跟著變
 // start：地圖那幾塊掛上去以後叫一次，回傳的那個在離開時叫；stage：總表到了，把鄉鎮市區放上去。伺服器也會讀這個檔，所以讀進來的時候不能碰 document
-import { CUT, LAYERS, conds, leasing, pct } from '../homes.ts'
+import { CUT, LAYERS, attending, conds, idOf, leasing, pct, zoned } from '../homes.ts'
 import { area, compose, file, prefetch, recount, relook, unpack } from '../cities.ts'
 import { light } from '../found.ts'
 import { enterPlace, follow, go, leavePlace, pick, ride } from '../go.ts'
@@ -33,6 +33,7 @@ import {
   unit,
   used
 } from '../store.ts'
+import { attend } from '../tiles.ts'
 import { FAR, int, islands, on, renting, state } from '../ways.ts'
 import { lead } from '../why.ts'
 import {
@@ -357,7 +358,7 @@ function pave(v = view) {
     ratio(),
     isDark(),
     shown,
-    set.map((k) => [on()[k], !FAR.has(k) && p.parts.map((q) => reach(q, k).filter(([, o]) => o.bytes).length)]),
+    set.map((k) => [on()[k], attending(k), !FAR.has(k) && p.parts.map((q) => reach(q, k).filter(([, o]) => o.bytes).length)]),
     risk,
     p.parts.map((q) => !!q.hazard?.at),
     state.block.land,
@@ -1101,6 +1102,8 @@ function tap(e) {
   if (inside()) {
     const lets = leasing()
     const m = land.getBoundingClientRect()
+    const sign = signAt(e.clientX - m.x, e.clientY - m.y)
+    if (sign) return sign()
     const b = bunches.find(
       (b) => Math.hypot((b.x - view.x) / view.k - e.clientX + m.x, (b.z - view.y) / view.k - e.clientY + m.y) < Math.max(b.r, lets ? 14 : 0) + 4
     )
@@ -1149,6 +1152,19 @@ function tap(e) {
   if (t) touch.more = () => deep(t)
   state.within = t?.c ?? ''
   pick(t ?? null)
+}
+// 點到學校（看學區的時候）就選那一所，點到都更案就打開它。社區的點離手指更近的，算點社區
+function signAt(x, y) {
+  const far = (a, b) => Math.hypot((a - view.x) / view.k - x, (b - view.y) / view.k - y)
+  const l = shownLayers().flatMap((k) =>
+    k === 'renew'
+      ? ui.scene.poi.renew.map(([n, a, b, , o]) => [far(a, b), () => ride({ ...o, n, x: a, z: b })])
+      : zoned(k)
+        ? ui.scene.schools[k].map((s) => [far(s[1], s[2]), () => attend(k, idOf(s))])
+        : []
+  )
+  const best = l.reduce((a, b) => (b[0] < a[0] ? b : a), [16])
+  return best[1] && (quiet() || bunches.length || !ui.scene.list.some((g) => g.hit && far(g.x, g.z) < best[0])) ? best[1] : null
 }
 // 手機看全台時鄉鎮只有幾個像素，點哪個縣市就放大到哪個縣市；台北、基隆這種小的，點到名字旁邊也算
 function countyAt(e) {

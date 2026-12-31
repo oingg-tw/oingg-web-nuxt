@@ -166,6 +166,15 @@ const here = computed(() => {
       基隆市、宜蘭縣、連江縣的成交<template v-if="!home">和租約</template>沒有門牌位置，看不到社區<template v-if="!home"
         >和月租，只看得到週邊</template>。
     </p>
+    <p id="school">
+      學區是縣市教育局的表：先看社區的門牌在哪一里、哪一鄰，再查那裡讀哪一所。只有台北、新北、桃園、台中、新竹縣市和嘉義市有；台中市國小的表沒有寫能不能轉載，沒有放。共同學區有兩所以上，可以選一所；少數還要看門牌單雙號或學生的性別，也列在一起。地圖上的顏色是照附近的門牌塗的，交界的那一兩格，以門牌查到的為準。大多是
+      115 學年度的表；新竹市和新竹縣的國小是 114，新竹縣的國中是 113，台北市的國小沒有寫是哪一年。學校額滿會改分發到別所，以學校通知為準。
+    </p>
+    <p id="renew">
+      都更案只放 2019 年以後核定、要拆掉重建的，不含危老重建，也沒有還在申請的。核定是計畫通過了，不等於已經動工，也不知道什麼時候蓋好；核定之後 50
+      公尺內有新房子完工的，當作已經蓋好，不畫。位置是照案名裡的地號找的，大多差不到 50 公尺，少數差到 100
+      公尺；大約五分之一的案子找不到位置，沒有畫，新竹市的都找不到。戶數、樓層、車位只有一部分的案子有，多半是 2025 年 6 月以後核定的。
+    </p>
     <p id="jam">
       國道塞車是高速公路局每個月公布的預測：那個月的平日、週六、週日，哪幾段、幾點到幾點常常會塞。這裡用的是
       {{
@@ -252,6 +261,18 @@ const here = computed(() => {
           >附設國中部名錄</EstateOutLink>、<EstateOutLink to="https://data.gov.tw/dataset/6089">一般高級中等學校名錄</EstateOutLink>
       </li>
       <li>
+        學區：臺北市政府教育局（2026）<EstateOutLink to="https://data.gov.tw/dataset/121151">臺北市中小學校學區</EstateOutLink>、新北市政府教育局（2026）<EstateOutLink
+          to="https://data.gov.tw/dataset/172893"
+          >新北市115學年度公立國中學區一覽表</EstateOutLink>、<EstateOutLink to="https://data.gov.tw/dataset/124829">新北市公立國小學區</EstateOutLink>、新竹市政府教育處（2025）<EstateOutLink
+          to="https://data.gov.tw/dataset/67559"
+          >新竹市114學年度國中學區</EstateOutLink>、<EstateOutLink to="https://data.gov.tw/dataset/67558">新竹市114學年度國小學區</EstateOutLink>、新竹縣政府教育局（2024）<EstateOutLink
+          to="https://data.gov.tw/dataset/109362"
+          >新竹縣各鄉鎮市國民中學學區</EstateOutLink>、（2025）<EstateOutLink to="https://data.gov.tw/dataset/109378">新竹縣各鄉鎮市國民小學學區</EstateOutLink>、嘉義市政府（2026）<EstateOutLink
+          to="https://data.gov.tw/dataset/52485"
+          >嘉義市國中小學區劃分表</EstateOutLink>
+      </li>
+      <li>都更案：內政部國土管理署（2026）<EstateOutLink to="https://data.gov.tw/dataset/8201">民間都更事業</EstateOutLink></li>
+      <li>
         安養護理：衛生福利部社會及家庭署（2026）<EstateOutLink to="https://data.gov.tw/dataset/8572">全國老人福利機構名冊</EstateOutLink>、衛生福利部護理及健康照護司（2025）<EstateOutLink to="https://data.gov.tw/dataset/115950"
           >全國開業護理機構清冊（含一般護理之家、居家護理所及產後護理之家）</EstateOutLink>、國軍退除役官兵輔導委員會（2025）<EstateOutLink to="https://data.gov.tw/dataset/139369"
           >國軍退除役官兵輔導委員會所屬安養機構現有床位數</EstateOutLink>
@@ -293,6 +314,14 @@ const here = computed(() => {
     </p>
     <p>
       日照中心和住宿式長照：衛生福利部<EstateOutLink to="https://ltcpgis.mohw.gov.tw/">長照服務地圖</EstateOutLink>，2026 年 7 月 30 日、3 月 19 日。
+    </p>
+    <p>
+      桃園市的學區：桃園市政府教育局；台中市國中的學區：臺中市政府教育局，<EstateOutLink to="https://www.east.taichung.gov.tw/862860/post"
+        >臺中市東區區公所網站</EstateOutLink>。都是 115 學年度。
+    </p>
+    <p>
+      2025 年 6 月以後核定的都更案，和戶數、樓層：內政部國土管理署<EstateOutLink to="https://twur.nlma.gov.tw/zh/">都市更新入口網</EstateOutLink>，2026
+      年 12 月 31 日。
     </p>
     <p>
       海砂屋：臺北市建築管理工程處<EstateOutLink to="https://cmo.gov.taipei/cp.aspx?n=4B7B63655A6565E9"

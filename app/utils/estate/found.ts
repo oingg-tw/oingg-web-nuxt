@@ -1,6 +1,6 @@
 // 條件一變就重算：每一區有幾筆符合、哪些社區亮起來、清單照什麼排
 import { nextTick } from 'vue'
-import { conds, crowded, house, inner, kin, kind, leasing, liftOf, match, roomed, rules, storey, summed } from './homes.ts'
+import { attending, conds, crowded, house, idOf, inner, kin, kind, leasing, liftOf, match, roomed, rules, storey, summed } from './homes.ts'
 import { wantSeen } from './cities.ts'
 import { land, middle, open, openLayers, paint, replan, show, view } from './map/map.js'
 import {
@@ -9,6 +9,7 @@ import {
   free,
   fresh,
   gaze,
+  get,
   inside,
   layers,
   own,
@@ -26,7 +27,7 @@ import {
   whereIs,
   zone
 } from './store.ts'
-import type { Home, Place, Row, Sort, Town, Way } from './types.ts'
+import type { Home, Level, Place, Row, School, Sort, Town, Way } from './types.ts'
 import { FAR, STOPS, WAYS, fmt, from, int, notch, on, quarters, reg, renting, siteOf, state } from './ways.ts'
 import { lead } from './why.ts'
 
@@ -41,8 +42,11 @@ interface Sold {
 const SOLD = '/sold.bin'
 const LET = '/let.bin'
 const BLIND = 253
-const byKind = (k: string) => `/${renting() ? 'let' : 'near'}/${k === 'seen' ? `seen${state.block.land}` : k}.bin`
-const planes = new Map<string, Uint8Array | Uint8Array[] | Sold | null>()
+// 選了學區的（zone-el、zone-jr），一筆兩個位元組：schools.json 的第幾組學校加 1，0 是不知道
+const SCHOOLS = '/schools.json'
+type Zones = Record<Level, { s: School[]; of: number[][] }>
+const byKind = (k: string) => `/${renting() ? 'let' : 'near'}/${attending(k) ? `zone-${k}` : k === 'seen' ? `seen${state.block.land}` : k}.bin`
+const planes = new Map<string, Uint8Array | Uint16Array | Uint8Array[] | Sold | Zones | null>()
 let lost = false // planes：讀好的檔，正在讀的是 null；lost：剛才沒讀到
 const sold = () => planes.get(SOLD) as Sold
 const lets = () => planes.get(LET) as Uint8Array[]
@@ -58,13 +62,14 @@ async function take(f: string) {
   planes.set(f, null)
   ui.busy = true
   try {
-    const a = await raw(f)
+    const a = f === SCHOOLS ? new Uint8Array() : await raw(f)
     const n = a.length / 6
-    if (f === SOLD) {
+    if (f === SCHOOLS) planes.set(f, await get<Zones>(f))
+    else if (f === SOLD) {
       const bin = new Uint32Array(n)
       for (let i = 0; i < n; i++) bin[i] = (a[i]! << 24) | (a[i + n]! << 16) | (a[i + 2 * n]! << 8) | a[i + 3 * n]!
       planes.set(f, { bin, more: a.subarray(4 * n, 5 * n), core: a.subarray(5 * n) })
-    } else planes.set(f, f === LET ? Array.from({ length: 6 }, (_, i) => a.subarray(i * n, i * n + n)) : a)
+    } else planes.set(f, f === LET ? Array.from({ length: 6 }, (_, i) => a.subarray(i * n, i * n + n)) : f.includes('/zone-') ? new Uint16Array(a.buffer) : a)
   } catch {
     lost = true
     unread()
@@ -142,6 +147,18 @@ function fitting(): (i: number) => unknown {
     return ok(i) && ((v >>> 21) & 63) <= total && ((v >>> 15) & 63) <= age && (room ? core[i]! : (v >>> 8) & 127) >= size && (v & 255) <= unit
   }
 }
+// 每一筆在不在選好的那一所的學區：在是 1，不在是 255，跟走路幾分鐘的檔一樣比。換一所才重算
+const belong = new Map<string, { id: string; l: Uint8Array }>()
+function within(k: Level, id: string) {
+  const f = byKind(k)
+  const old = belong.get(f)
+  if (old?.id === id) return old.l
+  const { s, of } = (planes.get(SCHOOLS) as Zones)[k]
+  const ok = of.map((g) => g.some((i) => idOf(s[i]!) === id))
+  const l = Uint8Array.from(planes.get(f) as Uint16Array, (v) => (v && ok[v - 1] ? 1 : 255))
+  belong.set(f, { id, l })
+  return l
+}
 function tally() {
   const leased = renting()
   const of = (t: Town) => (leased ? t.s[5] || null : t.s[2])
@@ -153,9 +170,13 @@ function tally() {
   const o = { ...on() }
   const { type, beds, org, span } = state.block
   const plain = !leased && !house().some(used) && !type && !beds && !org && span === 3 // plain：只看設施的，不用讀成交
-  if (!fetched([...(plain ? [] : [leased ? LET : SOLD]), ...far.map(byKind)])) return false
+  if (!fetched([...(plain ? [] : [leased ? LET : SOLD]), ...far.map(byKind), ...(far.some(attending) ? [SCHOOLS] : [])])) return false
   const ok = plain ? () => true : fitting()
-  const set = far.map((k) => [planes.get(byKind(k)) as Uint8Array, k === 'spot' ? o[k]! / 10 : o[k]!, FAR.has(k)] as const)
+  const set = far.map((k) =>
+    attending(k)
+      ? ([within(k as Level, attending(k)), 1, false] as const)
+      : ([planes.get(byKind(k)) as Uint8Array, k === 'spot' ? o[k]! / 10 : o[k]!, FAR.has(k)] as const)
+  )
   const more = state.block.lone && !leased && sold().more
   const must = reg()
   let i = 0
@@ -452,12 +473,13 @@ export function tell(): { head: string; tail: string; amount: string } {
 /* ---------- 清單 ---------- */
 // 列三個數字、手機選到的地方列四個：正在篩的先，不夠再補
 export function cols(n = 3) {
+  const close = layers().find((k) => used(k) && !attending(k)) // 選了學區的，每一個都是同一所，不用列
   if (leasing()) {
-    const near = layers().find(used) ?? 'age'
+    const near = close ?? 'age'
     return n > 3 ? ['rent', 'size', near, 'cnt'] : ['rent', ui.summary ? 'size' : near, 'cnt']
   }
   if (inside()) {
-    const near = layers().find(used)
+    const near = close
     return n === 3 ? ['unit', 'total', near ?? (used('size') ? 'size' : 'age')] : ['total', 'unit', 'age', near ?? (zone().spots ? 'spot' : 'size')]
   }
   const skip = (k: string) => k !== 'cnt' && towny(k)

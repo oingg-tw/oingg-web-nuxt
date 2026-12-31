@@ -326,7 +326,7 @@ test('走路幾分鐘：不會比直線短，嫌惡設施照直線重算一樣',
           )
         })
       for (const [k, w] of [...Object.entries(walk), ...seen.map((w, i) => ['seen' + i, w])]) {
-        const at = w.box && (await cells(k, w))
+        const at = w.box && k !== 'renew' && (await cells(k, w)) // 都更案只寫幾分鐘，地圖不塗
         const l = d.poi[k]
         d.list.forEach((g, i) => {
           if (g.x < d.box[0] || g.x > d.box[2] || g.z < d.box[1] || g.z > d.box[3]) return /* 門牌落在這一區外面的幾個，這一區的檔沒有它旁邊的設施 */
@@ -347,6 +347,7 @@ test('走路幾分鐘：不會比直線短，嫌惡設施照直線重算一樣',
                     1
             )
           }
+          if (k === 'renew') return
           const v = at?.(g) ?? 0
           const far = v ? v - 1 : 31
           n++

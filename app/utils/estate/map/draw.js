@@ -1,7 +1,7 @@
 // 畫地圖：街道、走得到的範圍、災害、設施、社區的點和牌子、國道塞車。畫哪裡、多大由 map.js 決定，條件和社區的數字在 homes.ts
 // 筆刷、暫存的畫布第一次要用才做：伺服器也會讀這個檔，那邊沒有畫面
 import { exit, highway, ui } from '../store.ts'
-import { CUT, LAYERS, conds, crowded, fair, finished, leasing, pct } from '../homes.ts'
+import { CUT, LAYERS, LEVELS, attending, conds, crowded, fair, finished, idOf, leasing, pct, planned, zoned } from '../homes.ts'
 import { FAR, WALK, YEAR, fmt, int, on, sole, state } from '../ways.ts'
 export const TINY = new Set(['lot', 'tower', 'shrine', 'inn']) // 太多了，沒放大時只畫小方塊
 const DEEP = [
@@ -49,6 +49,7 @@ export function look(d, all) {
   })
 }
 export function prepare(d) {
+  for (const o of Object.values(d.district ?? {})) o.sets = o.of.map((l) => l.map((i) => idOf(o.s[i])))
   const spot = new Map((d.spots ?? []).map(([x, y, v]) => [`${x},${y}`, v]))
   d.list.forEach((g, i) => {
     g.key = `${d.i}${d.lease ? 'r' : 'b'}${i}`
@@ -62,6 +63,10 @@ export function prepare(d) {
     for (const k in d.poi) {
       const w = d.walk[k] ?? d.far[k]
       if (w.m[i] !== null) g.near[k] = [w.m[i], w.n[w.i[i]]]
+    }
+    for (const k in d.district) {
+      const o = d.district[k]
+      if (o.m[i] >= 0) (g.district ??= {})[k] = { at: o.sets[o.m[i]], maybe: o.if.includes(o.m[i]), w: o.w?.[i] }
     }
   })
   d.paths = Object.fromEntries(['ring', 'water', 'park', 'rail'].map((k) => [k, new Path2D(d[k])]))
@@ -78,9 +83,13 @@ export function join(parts) {
   const poi = {}
   for (const k of new Set(parts.flatMap((d) => Object.keys(d.poi))))
     poi[k] = [...new Map(parts.flatMap((d) => d.poi[k] ?? []).map((o) => [`${o[1]},${o[2]},${o[0]}`, o])).values()]
+  const schools = Object.fromEntries(
+    LEVELS.map((k) => [k, [...new Map(parts.flatMap((d) => d.district?.[k]?.s ?? []).map((o) => [idOf(o), o])).values()]])
+  )
   return {
     parts,
     poi,
+    schools,
     risk: [...new Set(parts.flatMap((d) => d.risk))],
     wet: parts.reduce((n, d) => n + (d.wet ?? 0), 0),
     salt: parts.reduce((n, d) => n + (d.salt ?? 0), 0),
@@ -525,12 +534,14 @@ export function jamAt(slot, x, y, at, k) {
 }
 // 檢查（scripts/estate/check/lines.test.mjs）要知道線和名牌畫在哪裡
 export const jams = () => ({ ...ui.jams, plates, jamAt })
-// 走得到的地方：50 公尺一格，一格一個位元組（0 是走不到，其他是分鐘數加 1），打開條件才讀。[檔名, 那一層]，外國客景點是一個景點一個檔
+// 走得到的地方：50 公尺一格，一格一個位元組（0 是走不到，其他是分鐘數加 1），打開條件才讀。[檔名, 那一層]，外國客景點是一個景點一個檔；看學區的，一格是第幾組學校加 1
 export const reach = (d, k) =>
-  (k === 'seen' ? (d.walk.seen ?? []).map((w, i) => [`seen${i}`, w]).filter(([, w]) => pct(w.o) >= CUT) : [[k, d.walk[k]]]).filter(([, w]) => w?.box)
+  (zoned(k) ? [[`zone-${k}`, d.district?.[k]]] : k === 'seen' ? (d.walk.seen ?? []).map((w, i) => [`seen${i}`, w]).filter(([, w]) => pct(w.o) >= CUT) : [[k, d.walk[k]]]).filter(([, w]) => w?.box)
 // 夠近的格子畫成一張小圖，疊上去再放大
-function stain(w, most) {
-  if (w.most === most) return w.pic
+function stain(w, most, school) {
+  const key = school || most
+  if (w.most === key) return w.pic
+  const ok = school && w.sets.map((l) => l.includes(school))
   const [, , a, b] = w.box
   const c = (w.pic ??= canvas())
   c.width = a
@@ -538,10 +549,10 @@ function stain(w, most) {
   const ink = c.getContext('2d')
   const img = ink.createImageData(a, b)
   w.bytes.forEach((v, i) => {
-    if (v && v <= most + 1) img.data[i * 4 + 3] = 255
+    if (v && (ok ? ok[v - 1] : v <= most + 1)) img.data[i * 4 + 3] = 255
   })
   ink.putImageData(img, 0, 0)
-  w.most = most
+  w.most = key
   return c
 }
 export const isDark = () => +document.documentElement.classList.contains('dark')
@@ -767,7 +778,7 @@ export function streets(top, d, view, w, h, r, { shown, set, risk, back, tiles, 
   const stains = (a, part, l) => {
     for (const [, o] of reach(part, l)) {
       const [x, y, c, e] = o.box
-      a.drawImage(stain(o, on()[l]), x / 2, y / 2, c / 2, e / 2)
+      a.drawImage(stain(o, on()[l], attending(l)), x / 2, y / 2, c / 2, e / 2)
     }
   } // grey：只開一種蓋三分之一，好幾種全疊到也不超過一半，街道才看得到
   if (set.length)
@@ -1075,6 +1086,18 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, held, names, risk, 
         }
       })
   }
+  // 選好的學校、點開的都更案：大一點、外面一圈，名字一定寫。最後才畫，先把位子占住
+  const marked = shown.flatMap((l) => {
+    const o = l === 'renew' ? ui.road?.d && [planned(ui.road), ui.road.x, ui.road.z] : attending(l) && d.schools[l].find((s) => idOf(s) === attending(l))
+    return o ? [[l, ...o]] : []
+  })
+  for (const m of marked) {
+    const [x, y] = px(m[2], m[3])
+    const tw = wide(m[1], '700 13px') + 6
+    const under = bunches.some((b) => Math.abs(px(b.x, b.z)[0] - x) < b.r + tw && Math.abs(px(b.x, b.z)[1] - y - 27) < b.r + 10)
+    m.push(tw, under ? -27 : 27) // 名字寫在底下，底下有圈就寫在上面
+    boxes.push([x, y, 14, 14], [x, y + m[5], tw, 10])
+  }
   const above = []
   const tracks = shown.filter((l) => nets[l])
   const hidden = (x, y, tw) => y > low - 16 || (y > low - 44 && (low < h ? x + tw > w - 190 : x - tw < 330)) // above：捷運、鐵路的車站和線的名牌畫在社區的點上面；hidden：會被底下那張、資料來源那一格蓋住
@@ -1083,14 +1106,15 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, held, names, risk, 
     const [, letter, color] = LAYERS[l]
     const q = square(l, k)
     const rail = nets[l]?.lines
-    const all = rail ? nets[l].stops : d.poi[l]
-    for (const [n, a, b] of all) {
+    const all = rail ? nets[l].stops : zoned(l) ? d.schools[l] : d.poi[l] // 看學區的時候只畫有學區的，私立的不畫
+    for (const [n, a, b, , o] of all) {
       const [x, y] = px(a, b)
       if (!inView(x, y)) continue
       boxes.push(near ? [x, y, q, q] : [x, y, 1, 1])
-      if ((near && l !== 'tower' && l !== 'inn') || (l in NETS && k < 0.3)) signs.push([n, a, b, color, l])
+      if (((near && l !== 'tower' && l !== 'inn') || ((l in NETS || zoned(l)) && k < 0.3)) && !marked.some((m) => m[2] === a && m[3] === b))
+        signs.push([l === 'renew' ? planned(o) : n, a, b, color, l])
     }
-    ;(rail ? above : list).push({
+    ;(rail || l === 'renew' ? above : list).push({
       key: l,
       draw: (ink, at, v) => {
         const q = square(l, v.k)
@@ -1460,6 +1484,30 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, held, names, risk, 
     ((w + h + 180) * 180) / 5200
   )
   list.push(...counts, ...top5)
+  for (const [l, n, a, b, tw, dy] of marked)
+    add(`marked ${l} ${n} ${a},${b},${dy}`, (ink, at) => {
+      const [x, y] = at(a, b)
+      const [, letter, color] = LAYERS[l]
+      const box = (m, r, fill) => {
+        ink.beginPath()
+        ink.roundRect(x - m, y - m, m * 2, m * 2, r)
+        ink.fillStyle = fill
+        ink.fill()
+      }
+      box(14.5, 7, fg)
+      box(13, 6, card)
+      box(11, 5, color)
+      ink.fillStyle = '#fff'
+      ink.font = `700 14px ${font}`
+      ink.fillText(letter, x, y + 0.5)
+      ink.beginPath()
+      ink.roundRect(x - tw, y + dy - 10, tw * 2, 20, 6)
+      ink.fillStyle = card
+      ink.fill()
+      ink.fillStyle = fg
+      ink.font = `700 13px ${font}`
+      ink.fillText(n, x, y + dy + 0.5)
+    })
   if (chosen) tag(chosen, true)
   return { list, many }
 }

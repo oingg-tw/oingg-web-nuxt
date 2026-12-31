@@ -5,11 +5,11 @@ import { nextTick } from 'vue'
 import { wantSeen } from './cities.ts'
 import { update } from './found.ts'
 import { lift, ride, slide, switchTo } from './go.ts'
-import { RISKS, SLOTS, conds, groupOf, house, inPlace, inner, picks } from './homes.ts'
+import { ANY, RISKS, SLOTS, conds, groupOf, house, inPlace, inner, picks, zoned } from './homes.ts'
 import { isDark, veils } from './map/draw.js'
 import { calm, openLayers, show } from './map/map.js'
-import { $, flow, focus, hazy, hush, inside, jam, jammed, phone, quiet, risky, says, ui, used, zone } from './store.ts'
-import type { Option, Way } from './types.ts'
+import { $, flow, focus, hazy, hush, inside, jam, jammed, phone, quiet, risky, says, ui, unlay, used, zone } from './store.ts'
+import type { Level, Option, Way } from './types.ts'
 import { FAR, FLOOD_SIM, SUB, WAYS, from, loose, on, renting, state } from './ways.ts'
 
 // 一格：一個條件、一種設施、一種災害、用選的（list），或好幾個合成的一組（items）。must：一定要選一個，不算在篩
@@ -159,7 +159,7 @@ export const lacks = (x: Tile) =>
           ? ''
           : /^(lot|spot)$/.test(x.id)
             ? '這裡沒有資料'
-            : FAR.has(x.id)
+            : FAR.has(x.id) || x.id === 'renew'
               ? '圖上沒有'
               : '附近沒有'
 export const isSet = (x: Tile): boolean =>
@@ -193,7 +193,7 @@ export function face(x: Tile): { text?: string; alone?: boolean; any?: boolean }
           : ''
     }
   }
-  if (x.risk || x.price || x.jam) return {}
+  if (x.risk || x.price || x.jam || conds()[x.id]?.flat) return {}
   const now = String(x.now ?? '')
   const v = !x.list
     ? value(x.id)
@@ -214,7 +214,7 @@ export async function press(x: Tile) {
   } // 手機的
   const was = state.tile
   const from = conds()[x.id]?.start
-  const undo = phone() && was === x.id && !!from && on()[x.id] === from
+  const undo = phone() && was === x.id && !!from && on()[x.id] === from && !zoned(x.id)
   const retry =
     (x.id === 'seen' && ui.missed) || (!!x.risk && (inside() ? !ui.place!.hazard : !(veils as Record<string, unknown>)[`${x.id}-${isDark()}`]))
   ui.riskLost = false
@@ -230,7 +230,7 @@ export async function press(x: Tile) {
     if (x.id === 'risk' && !risky().length) hazy(state.tile)
     $('.tiles')!.scrollLeft = 0
   } else state.tile = was === x.id && !retry && !x.risk ? '' : x.id
-  if (undo) delete on()[x.id]
+  if (undo) unlay(x.id)
   turned(was, undo)
   await nextTick()
   const now = $(`#t-${state.tile || x.id}`) ?? $('.tiles .out')
@@ -286,8 +286,17 @@ export function toggle(x: Tile) {
   if (x.price) hush()
   else if (x.risk) hazy(k)
   else if (x.jam) flow(!jam())
-  else if (k in o) delete o[k]
+  else if (k in o) unlay(k)
   else o[k] = conds()[k]!.start ?? loose(conds()[k]!)
+  update()
+}
+// 國小、國中：看走路幾分鐘，還是看學區；選一所（空的是不限）
+export function zoneBy(k: string, yes: boolean) {
+  state.block.district[k as Level] = yes ? ANY : ''
+  update()
+}
+export function attend(k: string, id: string) {
+  state.block.district[k as Level] = id || ANY
   update()
 }
 // 拉桿的 key：換了地方、換了一種坪數就重開一根，刻度照新的

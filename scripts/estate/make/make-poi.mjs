@@ -3,10 +3,11 @@
 //   gov-facilities.csv  捷運站、醫院、學校、宮廟…（政府資料後台整理，一筆一個點，沒有位置的留空）
 //   gov-parking-lots.csv 全國的路外停車場（同一個後台整理）
 //   gov-care.csv        全國的日照中心、安養與養護機構、護理之家、住宿式長照（同一個後台整理），還有其他五種長照，沒用
+//   gov-renewals.csv    全國的都市更新案（同一個後台整理，位置是從地號推的）
 //   osm-far.json        開放街圖的加油站、變電所、高壓電塔；osm-tomb.json 公墓的範圍。政府的變電所只寫到路名、公墓多半只有地號、沒有電塔。
 //                       各一次 Overpass 查詢：area["ISO3166-1"="TW"][admin_level=2]->.t; (nwr[amenity=fuel](area.t); nwr[power=substation](area.t); node[power=tower](area.t);); out tags geom qt;
 //                       和 (wr[landuse=cemetery](area.t); wr[amenity=grave_yard](area.t);); out body geom qt;
-import { file, json } from '../files.mjs'
+import { file, json, rowsOf } from '../files.mjs'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { X, Y, r2, simplify } from './geo.mjs'
@@ -14,38 +15,7 @@ const IN = process.argv[2]
 const DIR = file('blocks/')
 const read = (f) => readFileSync(join(IN, f), 'utf8').replace(/^\uFEFF/, '')
 const n = (s) => s.replaceAll('臺', '台').replaceAll('𦰡', '那').replace(/[<>&]/g, '') // 𦰡拔林的𦰡，手機字型多半沒有
-// 一張表 → 一列一個物件。引號裡可以換行
-function table(f) {
-  const l = read(f)
-  const rows = [[]]
-  let c = ''
-  let q = false
-  for (let i = 0; i < l.length; i++) {
-    const h = l[i]
-    if (q) {
-      if (h === '"') {
-        if (l[i + 1] === '"') {
-          c += '"'
-          i++
-        } else q = false
-      } else c += h
-    } else if (h === '"') q = true
-    else if (h === ',') {
-      rows.at(-1).push(c)
-      c = ''
-    } else if (h === '\n') {
-      rows.at(-1).push(c)
-      c = ''
-      rows.push([])
-    } else if (h !== '\r') c += h
-  }
-  rows.at(-1).push(c)
-  const [head, ...data] = rows.filter((r) => r.length > 1)
-  return data.map((r) => {
-    if (r.length !== head.length) throw new Error(`${f} 有一列欄數不對：${r.join().slice(0, 80)}`)
-    return Object.fromEntries(head.map((k, i) => [k, r[i]]))
-  })
-}
+const table = (f) => rowsOf(read(f), f)
 
 const KIND = { 捷運站: 'mrt', 輕軌站: 'mrt', 火車站: 'rail', 高鐵站: 'hsr', 醫院: 'hosp', 國小: 'el', 國中: 'jr', 高中: 'hi' }
 // 棄置場址不放：含已經清完的，標出來會冤枉那塊地。變電所只到路名，用開放街圖的
@@ -171,6 +141,50 @@ function own(s) {
     }
   }
 }
+
+// 都更案：2019 年以後核定、拆掉重建、找得到位置的。核定以後旁邊 50 公尺內有新的房子完工，當作已經蓋好，不放（2018 年以前核定的一半以上是這樣）
+// 名字只留「中山段 1928 地號等 45 筆」。最後一格 { t 哪一區, d 核定年月, u 幾戶, f 樓層, c 幾個車位, l 內政部那一頁的編號 }，沒有的就沒有那一項
+const homes = new Map()
+for (const d of blocks.values())
+  for (const g of d.list) {
+    const k = `${Math.floor(g.x)},${Math.floor(g.z)}`
+    if (g.y) homes.set(k, [...(homes.get(k) ?? []), g])
+  }
+const built = (x, z, day) =>
+  [-1, 0, 1].some((a) =>
+    [-1, 0, 1].some((b) =>
+      homes.get(`${Math.floor(x) + a},${Math.floor(z) + b}`)?.some((g) => g.y > day.slice(0, 7) && Math.hypot(g.x - x, g.z - z) < 0.5)
+    )
+  )
+const SITE = 'https://twur.nlma.gov.tw/zh/urban/rebuild/view/'
+const tale = { 放上去: 0, 蓋好了: 0, 沒有位置: 0 } // 新竹市的都沒有位置
+for (const r of table('gov-renewals.csv')) {
+  const day = r.business_plan_approval_date
+  if (r.renewal_type !== 'reconstruction' || day < '2019') continue
+  if (!r.longitude) {
+    tale.沒有位置++
+    continue
+  }
+  const x = X(+r.longitude)
+  const z = Y(+r.latitude)
+  if (built(x, z, day)) {
+    tale.蓋好了++
+    continue
+  }
+  const t = towns.findIndex((o) => o.c === n(r.county_name) && o.t === n(r.township_name))
+  const name = n(r.renewal_project_name)
+    .replace(/^.{0,4}?.{2}[縣市](.{1,3}?[鄉鎮市區])?/, '')
+    .replace(/[（(][^）)]*[）)]/g, '')
+    .replace(/(土地)?(都市更新|都市計畫|都市事業|更新事業|事業計畫).*$/, '')
+    .replace(/(?<=\p{Script=Han})(?=\d)|(?<=\d)(?=\p{Script=Han})/gu, ' ')
+    .trim()
+  const link = r.renewal_project_page_url
+  if (t < 0 || !name || name.length > 60 || /案|計畫/.test(name) || (link && !/^\d+$/.test(link.replace(SITE, ''))))
+    throw new Error(`都更案讀不懂：${r.renewal_project_name}，${link}`)
+  poi.push(['renew', name, r2(x), r2(z), 0, { t, d: day.slice(0, 7), u: +r.planned_unit_count || undefined, f: r.planned_floors_text || undefined, c: +r.planned_car_space_count || undefined, l: link ? +link.replace(SITE, '') : undefined }])
+  tale.放上去++
+}
+console.log('都更案', tale)
 
 const count = {}
 for (const [k] of poi) count[k] = (count[k] ?? 0) + 1
