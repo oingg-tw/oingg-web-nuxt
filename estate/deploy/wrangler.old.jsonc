@@ -1,9 +1,0 @@
-// 舊網址 estate.oingg.com、house.oingg.com 轉到現在的兩個站（old.js）。上線：pnpm dlx wrangler@4 deploy --config estate/deploy/wrangler.old.jsonc
-{
-  "name": "oingg-estate-old",
-  "main": "./old.js",
-  "compatibility_date": "2026-12-01",
-  "workers_dev": false,
-  "preview_urls": false,
-  "routes": [{ "pattern": "estate.oingg.com", "custom_domain": true }, { "pattern": "house.oingg.com", "custom_domain": true }]
-}

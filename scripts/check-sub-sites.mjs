@@ -19,7 +19,7 @@ for (const sub of SUB_SITES) {
   }
 }
 const mainSite = siteOf('/')
-for (const path of ['/', '/macros', '/loans', '/stock/2330', '/api/macro', '/?a=/loan']) {
+for (const path of ['/', '/macros', '/loans', '/homes', '/company-news', '/stock/2330', '/api/macro', '/?a=/loan']) {
   assert.equal(siteOf(path).name, '安盈選股', path)
   assert.equal(shownPath(path, mainSite), path)
   assert.equal(insidePath(path, mainSite), path)
@@ -28,13 +28,18 @@ for (const path of ['/', '/macros', '/loans', '/stock/2330', '/api/macro', '/?a=
 const MAIN = 'https://stock.oingg.com'
 assert.equal(siteOfHost('loan.oingg.com', MAIN).name, '安盈選貸')
 assert.equal(siteOfHost('stock.oingg.com', MAIN).name, '安盈選股')
+assert.equal(siteOfHost('oingg.com', MAIN).name, '蔓馥金融科技')
+assert.equal(siteOfHost('home.oingg.com', MAIN).name, '安盈選家')
 assert.equal(siteOfHost('macro.oingg.com', '').name, '安盈選股', '沒有分開')
-assert.equal(otherSiteUrl('/macro/inflation', 'stock.oingg.com', MAIN), 'https://macro.oingg.com/inflation')
-assert.equal(otherSiteUrl('/stock/2330', 'macro.oingg.com', MAIN), 'https://stock.oingg.com/stock/2330')
-assert.equal(otherSiteUrl('/loan', 'macro.oingg.com', MAIN), 'https://loan.oingg.com/')
-assert.equal(otherSiteUrl('/stock/2330', 'stock.oingg.com', MAIN), null)
-assert.equal(otherSiteUrl('/macro', 'macro.oingg.com', MAIN), null)
-assert.equal(otherSiteUrl('/macro', 'stock.oingg.com', ''), null, '沒有分開')
+assert.equal(otherSiteUrl('/macro/inflation', mainSite, MAIN), 'https://macro.oingg.com/inflation')
+assert.equal(otherSiteUrl('/stock/2330', siteOf('/macro'), MAIN), 'https://stock.oingg.com/stock/2330')
+assert.equal(otherSiteUrl('/loan', siteOf('/macro'), MAIN), 'https://loan.oingg.com/')
+assert.equal(otherSiteUrl('/stock/2330', mainSite, MAIN), null)
+assert.equal(otherSiteUrl('/macro', siteOf('/macro'), MAIN), null)
+assert.equal(otherSiteUrl('/macro', mainSite, ''), null, '沒有分開')
+assert.equal(otherSiteUrl('/company', siteOf('/home'), MAIN), 'https://oingg.com/')
+assert.equal(publicUrl('/rent/rules', '', 'http://stock.localhost:3000'), 'http://rent.localhost:3000/rules')
+assert.equal(publicUrl('/company', '', 'http://stock.localhost:3000'), 'http://localhost:3000/')
 assert.equal(publicUrl('/macro/inflation', 'https://dev.example', MAIN), 'https://macro.oingg.com/inflation')
 assert.equal(publicUrl('/macro/inflation', 'https://dev.example', ''), 'https://dev.example/macro/inflation')
 assert.equal(publicUrl('/rank', MAIN, MAIN), 'https://stock.oingg.com/rank')

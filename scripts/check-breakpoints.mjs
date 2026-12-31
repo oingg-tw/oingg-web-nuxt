@@ -14,6 +14,8 @@ import { join, relative } from 'node:path'
 const ROOT = new URL('../app/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
 const SHELL = '(min-width: 1280px), (min-width: 1024px) and (orientation: landscape)'
 const PAGE = new Set(['min-width: 768px'])
+// 有自己一套外觀的網站（shared/utils/sub-sites.ts 的 own）的樣式檔，和讀同一條的程式：不在 App 外框裡，換版面的寬度照自己的內容（地圖 900、官網卡片 1024），其他幾條照樣要守
+const OWN_SITES = new Set(['assets/css/company.css', 'assets/css/estate.css', 'utils/estate/go.ts'])
 // 檔案 → 這個檔案另外可以用的條件（整串）與理由
 const ALLOWED = {
   'assets/css/element-plus.css': { 'not all and (min-width: 340px)': '日期面板是浮在畫面上的彈出層，量的是視窗' },
@@ -48,7 +50,7 @@ for (const file of walk(ROOT).filter(path => /\.(vue|css|ts)$/.test(path))) {
     const where = `${rel}  @${kind} ${condition}`
     if (/\(\s*(width|height)\s*[<>=]/.test(condition)) problems.push(`${where}：範圍語法舊 Safari 讀不懂，寫 min-width（以下用 not）`)
     if (/max-width/.test(condition)) problems.push(`${where}：寬度只寫 min-width，以下寫 not（@media not all and (min-width: …)、@container not (min-width: …)）`)
-    if (kind !== 'media' || condition === SHELL || ALLOWED[rel]?.[condition]) continue
+    if (kind !== 'media' || OWN_SITES.has(rel) || condition === SHELL || ALLOWED[rel]?.[condition]) continue
     for (const [feature] of condition.matchAll(/(min|max)-width:\s*[\d.]+(px|rem|em)/g)) {
       if (!PAGE.has(feature)) problems.push(`${where}：視窗寬只有 768 與外框那一條；元件自己的排法用 @container，特例寫進 ALLOWED`)
     }

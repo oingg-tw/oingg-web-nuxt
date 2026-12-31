@@ -8,7 +8,8 @@ export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('render:before', (context) => {
     const { event } = context
     const site = siteOfHost(getRequestHost(event), mainUrl)
-    const show = (path: string) => { event._path = event.node.req.url = path }
+    // 這一頁的 routeRules（noScripts）照換過的路徑重找
+    const show = (path: string) => { event._path = event.node.req.url = path; delete event.context._nitro?.routeRules }
     if (event.path.startsWith('/__nuxt')) {
       // 錯誤頁是伺服器自己發的 /__nuxt_error?url=讀者開的網址，要換的是那個 url：換了才畫成那個網站的錯誤頁
       const { pathname, searchParams } = new URL(event.path, 'http://localhost')
@@ -16,7 +17,7 @@ export default defineNitroPlugin((nitroApp) => {
       if (!site.prefix || !url || siteOf(url) === site) return
       searchParams.set('url', insidePath(url, site))
       show(`${pathname}?${searchParams}`)
-    } else if (siteOf(event.path).prefix) {
+    } else if (siteOf(event.path).prefix && !site.own) { // 安盈收租自己有一頁叫 /rent（當二房東），不能當成多寫了站名
       context.response = { statusCode: 301, headers: { location: publicUrl(event.path, '', mainUrl) } }
     } else if (site.prefix) {
       show(insidePath(event.path, site))

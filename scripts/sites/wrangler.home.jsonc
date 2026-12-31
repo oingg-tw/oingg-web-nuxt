@@ -1,0 +1,13 @@
+// 安盈選家（https://home.oingg.com）：只有靜態檔，沒有程式在跑，跟安盈選股的 Worker 分開。安盈收租在 wrangler.rent.jsonc，兩個一起上線
+// 上線：node scripts/estate/build.mjs && node scripts/sites/export.mjs && node scripts/estate/check/all.mjs && pnpm dlx wrangler@4 deploy --config scripts/sites/wrangler.home.jsonc && pnpm dlx wrangler@4 deploy --config scripts/sites/wrangler.rent.jsonc
+// 要在有 scripts/estate/data/ 的電腦上線（不進版控，怎麼產生在 scripts/estate/make/make-blocks.mjs 開頭）；沒有的話 build.mjs 會停下來
+// 2026-12-28 以前是一個站，叫安盈選房；舊網址 estate.oingg.com、house.oingg.com 由 wrangler.estate-old.jsonc 轉過來
+// 退回上一版：pnpm dlx wrangler@4 rollback --name oingg-estate；整站撤下：pnpm dlx wrangler@4 delete --name oingg-estate
+{
+  "name": "oingg-estate",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "home.oingg.com", "custom_domain": true }],
+  "assets": { "directory": "../../dist/home", "not_found_handling": "404-page" }
+}

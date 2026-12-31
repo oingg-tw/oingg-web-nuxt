@@ -7,8 +7,7 @@ export default {
   history: (base) => {
     const { mainUrl } = useRuntimeConfig().public
     if (!mainUrl) return null
-    const { host } = useRequestURL()
-    const site = siteOfHost(host, mainUrl)
+    const site = useHostSite()
     const history = import.meta.client ? createWebHistory(base) : createMemoryHistory(base)
     return {
       base: history.base,
@@ -18,7 +17,7 @@ export default {
       replace: (to, data) => history.replace(shownPath(to, site), data),
       go: history.go,
       listen: callback => history.listen((to, from, info) => callback(insidePath(to, site), insidePath(from, site), info)),
-      createHref: path => otherSiteUrl(path, host, mainUrl) ?? history.createHref(shownPath(path, site)),
+      createHref: path => otherSiteUrl(path, site, mainUrl) ?? history.createHref(shownPath(path, site)),
       destroy: history.destroy
     }
   }

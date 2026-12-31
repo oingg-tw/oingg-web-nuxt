@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { NuxtError } from '#app'
 import App from './app.vue'
+import OwnError from './own/error.vue'
 
 // 錯誤頁（2026-09-19）：不認得的網址、代號、過期的分享連結，或上游讀不到。狀態碼照錯誤本身（404、503），頁面給幾個入口，不是死路。版面是首頁那一個
 //（頁首與頁尾、沒有側欄）。包在 app.vue 裡（2026-12-15）：Nuxt 顯示錯誤頁時不掛它，以前這一頁沒有深色與文字大小、標題沒有站名、按「登入」沒有反應
@@ -35,7 +36,8 @@ function goHome() {
 </script>
 
 <template>
-  <App>
+  <OwnError v-if="site.own" />
+  <App v-else>
     <NuxtLayout name="landing">
       <div class="error-page">
         <h1 class="error-page__title">{{ title }}</h1>

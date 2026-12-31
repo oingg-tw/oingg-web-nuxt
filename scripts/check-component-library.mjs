@@ -11,6 +11,7 @@
 //      - 沒有人用的元件要刪
 //      - 新的元件要有兩處以上在用；只有一處用的寫在那一頁裡，真的要拆出來就在 SINGLE_USE 寫理由
 //      - 當時那 59 個在 SINGLE_USE_BASELINE，用到第二處或刪掉就要從名單拿掉，名單只會變短
+//      - 公司官網、安盈選家、安盈收租的元件也在這裡（2026-12-31，使用者：「非得創造一個新的資料夾?」）。整個網站只有一兩頁，一段一個檔，只看有沒有人用，不看幾處
 //      動手前先找：pnpm components 表格（列出名稱或說明裡有「表格」的元件、幾處在用、是什麼）。說明是元件檔開頭註解的第一句
 // 不開瀏覽器，跑在 pnpm selfcheck。
 import { readFileSync, readdirSync, statSync } from 'node:fs'
@@ -60,6 +61,8 @@ const SINGLE_USE = {
   StockCalculations: '個股頁外殼 StockPageShell 的一段（這一頁的數字怎麼算出來的）：自己讀資料、展開才讀計算過程，寫進外殼會蓋過骨架的順序',
   HoldingsTraits: '持股分析頁的第二段：兩張九宮格、加權指標表與標籤自己一整塊，寫進那一頁會跟產業分布混在一起（2026-12-22 前分享頁也用）'
 }
+// 有自己一套外觀的網站（shared/utils/sub-sites.ts 的 own）：元件在 components/<名字>/，樣式只有 assets/css/<名字>.css 一個檔
+const OWN_SITES = ['company', 'estate']
 // 2026-12-22 盤點時只有一處用的。不加新的，只會變短
 const SINGLE_USE_BASELINE = new Set(`
 AccountNav AccountNewsletterSample AppLoadFailureDialog AppMobileHeader AppNavMenu AppQuotaDialog AppSystemHealthBanner BlogChart
@@ -120,7 +123,7 @@ const components = walk(COMPONENTS).filter(path => path.endsWith('.vue')).map((p
   const name = basename(path, '.vue')
   const mention = new RegExp(`(?:<|\\b)(?:Lazy)?${name}\\b`)
   const lead = readFileSync(path, 'utf8').match(/^(?:\/\/|<!--)\s*(.+)$/m)?.[1] ?? '（檔案開頭沒有說明）'
-  return { name, uses: sources.filter(source => source.path !== path && mention.test(source.code)).length, lead: lead.replace(/（\d{4}-[^）]*）?/, '').slice(0, 70) }
+  return { name, site: OWN_SITES.includes(basename(dirname(path))), uses: sources.filter(source => source.path !== path && mention.test(source.code)).length, lead: lead.replace(/（\d{4}-[^）]*）?/, '').slice(0, 70) }
 })
 const keyword = process.argv[2]
 if (keyword) {
@@ -130,10 +133,10 @@ if (keyword) {
 }
 
 const problems = []
-for (const { name, uses } of components) {
+for (const { name, site, uses } of components) {
   const listed = SINGLE_USE_BASELINE.has(name) || SINGLE_USE[name]
   if (!uses) problems.push(`${name}：沒有人用，刪掉`)
-  else if (uses === 1 && !listed) problems.push(`${name}：只有一處用。先用 pnpm components <關鍵字> 找現成的；沒有就寫在那一頁裡，真的要拆才在 SINGLE_USE 寫理由`)
+  else if (uses === 1 && !listed && !site) problems.push(`${name}：只有一處用。先用 pnpm components <關鍵字> 找現成的；沒有就寫在那一頁裡，真的要拆才在 SINGLE_USE 寫理由`)
   else if (uses > 1 && listed) problems.push(`${name}：已經有 ${uses} 處在用，從 SINGLE_USE／SINGLE_USE_BASELINE 拿掉`)
 }
 for (const name of [...SINGLE_USE_BASELINE, ...Object.keys(SINGLE_USE)]) if (!components.some(component => component.name === name)) problems.push(`${name}：已經沒有這個元件，從 SINGLE_USE／SINGLE_USE_BASELINE 拿掉`)
@@ -148,6 +151,7 @@ for (const file of walk(COMPONENTS).filter(path => path.endsWith('.vue'))) {
 
 for (const file of walk(ROOT).filter(path => /\.(vue|css)$/.test(path))) {
   const rel = relative(ROOT, file).replaceAll('\\', '/')
+  if (OWN_SITES.some(site => rel === `assets/css/${site}.css`)) continue // 沒有 Element、沒有 .app-card，外觀自己一套
   const source = readFileSync(file, 'utf8')
   const css = file.endsWith('.css') ? source : [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(match => match[1]).join('\n')
   // 這個檔案裡放在控制項上的 class（<el-button class="x">）：選擇器寫 .x 也是在改控制項

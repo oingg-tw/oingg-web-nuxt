@@ -1,12 +1,27 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 const onCloudflare = process.env.NITRO_PRESET === 'cloudflare_module'
+// 輸出安盈選家、安盈收租、公司官網的靜態檔（scripts/sites/export.mjs）：只打包這三站的頁面。放在自己的資料夾，開著的 dev server 不受影響
+const exporting = !!process.env.EXPORT_SITES
 
 export default defineNuxtConfig({
+  ...(exporting && {
+    buildDir: '.nuxt-sites',
+    hooks: {
+      'pages:extend': (pages) => { pages.splice(0, pages.length, ...pages.filter(({ path }) => /^\/(home|rent|company)\b/.test(path))) },
+      // 最外層與錯誤頁換成 app/own/ 的，我們的外掛只留換網址的那一支：登入、Element Plus 的修正這三站用不到
+      'app:resolve': (app) => {
+        app.mainComponent = '~/own/app.vue'
+        app.errorComponent = '~/own/error.vue'
+        app.layouts = Object.fromEntries(['estate', 'company'].map(name => [name, app.layouts[name]!]))
+        app.plugins = app.plugins.filter(({ src }) => src.includes('node_modules') || src.includes('sub-sites'))
+      }
+    }
+  }),
   compatibilityDate: '2025-07-15',
   // 部署的建置代號就是提交（2026-12-22）：/_nuxt/builds/latest.json 看得到網站跑的是哪一版，check-plan-parity 的結果檔寫它。本機沒有這個變數，照 Nuxt 隨機產生
   buildId: process.env.WORKERS_CI_COMMIT_SHA,
   // 部落格文章 2026-11-20 起在業務中台（管理站寫、人按發布），經 /api/cached 讀；@nuxt/content、content/blog 與 D1 都拿掉了
-  modules: ['@element-plus/nuxt', '@nuxtjs/robots', '@nuxtjs/sitemap'],
+  modules: exporting ? [] : ['@element-plus/nuxt', '@nuxtjs/robots', '@nuxtjs/sitemap'],
   // 正式網址（2026-12-29，使用者：「安盈選股stock.oingg.com」；oingg.com 留給公司官網），還沒接上，網站只有 DEV（見 CLAUDE.md 的 Facts the code doesn't show）。@nuxtjs/robots 與
   // @nuxtjs/sitemap 靠它寫絕對網址（sitemap 的 <loc>、robots.txt 的 Sitemap: 那一行）
   site: {
@@ -38,7 +53,7 @@ export default defineNuxtConfig({
     // /industries/sensitivity：2026-11-04 先隱藏、導到 /industries/cycle（見那一頁），導走的網址不放進網站地圖
     // /industries 與 /industries/overview：2026-11-09 產業索引先隱藏，/industries 畫殖利率分析（標準網址是 /industries/dividend），overview 導回 /industries
     // /industries/** 與 /industry/**：產業索引 2026-12-06 整個先隱藏（使用者：「整個產業索引功能請先註解掉。」），轉到首頁（見 routeRules）
-    exclude: ['/appearance', '/holdings', '/holdings/**', '/watchlist', '/watchlist/**', '/profile', '/account', '/account/**', '/newsletter/**', '/calendar', '/today', '/auth/**', '/share/**', '/industries/sensitivity', '/industries', '/industries/overview', '/industries/**', '/industry/**'],
+    exclude: ['/appearance', '/holdings', '/holdings/**', '/watchlist', '/watchlist/**', '/profile', '/account', '/account/**', '/newsletter/**', '/calendar', '/today', '/home/**', '/rent', '/rent/**', '/company', '/auth/**', '/share/**', '/industries/sensitivity', '/industries', '/industries/overview', '/industries/**', '/industry/**'],
     sitemaps: {
       pages: {
         includeAppSources: true,
@@ -76,13 +91,14 @@ export default defineNuxtConfig({
   //（0.07～0.16）。放進全站 CSS，第一次繪製就是對的高度。
   // 本站的全站樣式分三個檔（2026-10-21）：main.css（版面與共用元件）→ theme.css（顏色）→ element-plus.css（Element Plus 的修正）。
   // 順序有意義：同特異性時後面的贏，Element Plus 的修正要蓋過前兩個
-  css: ['vue-echarts/style.css', '~/assets/css/main.css', '~/assets/css/theme.css', '~/assets/css/element-plus.css'],
+  css: exporting ? ['~/assets/css/theme.css'] : ['vue-echarts/style.css', '~/assets/css/main.css', '~/assets/css/theme.css', '~/assets/css/element-plus.css'],
   // 所有 CSS 的 font-size 在建置時換成 rem（Freego CS2140401C，見那個檔案）；Nuxt 預設的 autoprefixer、cssnano 照樣接在後面
-  postcss: { plugins: { './postcss-font-size-rem.mjs': {} } },
+  postcss: { plugins: { './postcss-font-size-rem.mjs': {}, './postcss-site-scope.mjs': {} } },
   // 連結只在滑鼠移上去或鍵盤聚焦時預先載入，不是一出現在畫面上就載（2026-10-16 DEV 的 Lighthouse）：ETF 篩選結果每一列都連到
   // 有圖表的 ETF 個別頁、頁首有外觀設定，可見即預載讓每一頁一進來就抓下並執行 575 KiB 的 ECharts（ETF 篩選頁 479 KiB 沒用到），
   // 跟這一頁真正要的資源搶頻寬與 CPU。滑過去才載，點下去時多半已經載好
   experimental: {
+    ...(exporting && { appManifest: false, speculationRules: false }), // 用不到版本清單；後者寫的是 /rent、/company，在各站自己的網址上對不到
     defaults: {
       nuxtLink: { prefetchOn: { visibility: false, interaction: true } }
     }
@@ -123,6 +139,7 @@ export default defineNuxtConfig({
     externals: { inline: ['echarts', 'zrender', 'vue-echarts', 'lodash-es'] },
     // base 是 KV 鍵的前綴：鍵永遠不過期，改了回應形狀而舊值讀不懂時換一個（v2：2026-10-30 Go／TS 退場、拿掉讀舊鍵的並存；
     // v3：2026-11-03 數量改成 JSON 數字，讀取端不再收字串）
+    ...(exporting && { output: { dir: '.output-sites' } }),
     ...(onCloudflare && { storage: { cache: { driver: 'cloudflare-kv-binding', binding: 'CACHE', base: 'v3' } }, cloudflare: { deployConfig: true } })
   },
   // 篩選區首頁拿掉（2026-10-16 使用者：「screener 這一個畫面是多的，我希望預設就是跑到 screener/common 就好」）。站內連結都直接指向
@@ -133,6 +150,10 @@ export default defineNuxtConfig({
     // Firebase 的 Browser key 要看 Referer）；/share/** 的 strict-origin 比較具體，蓋過這裡。
     // 沒加：HSTS（DEV 的 .dev 網域瀏覽器本來就只走 HTTPS；正式站的網域定了再決定，瀏覽器會記住、收不回來）、限制 script 的完整 CSP（要先用 Report-Only 觀察）
     '/**': { headers: { 'x-frame-options': 'SAMEORIGIN', 'content-security-policy': "frame-ancestors 'self'; object-src 'none'; base-uri 'self'", 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } },
+    // 公司官網、安盈收租的首頁和規定只有內文，不載程式（要登入時拿掉）
+    '/company': { noScripts: true },
+    '/rent': { noScripts: true },
+    '/rent/rules': { noScripts: true },
     '/screener': { redirect: { to: '/screener/common', statusCode: 301 } },
     // 今日摘要 2026-11-30 從持股管理搬到我的股票（/holdings/today 只在 DEV 上了幾個小時）
     '/holdings/today': { redirect: { to: '/today', statusCode: 301 } },

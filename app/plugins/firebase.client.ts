@@ -4,6 +4,7 @@ import { getAuth, onIdTokenChanged, type User } from 'firebase/auth'
 export default defineNuxtPlugin((nuxtApp) => {
   const { firebase: firebaseConfig } = useRuntimeConfig().public
 
+  if (!firebaseConfig.apiKey) return // 靜態輸出的網站（scripts/sites/export.mjs）沒有登入
   const app = initializeApp(firebaseConfig)
   const auth = getAuth(app)
   // 驗證信、重設密碼信與 Google 登入視窗用中文（2026-12-28；不設就照專案的預設，是英文）

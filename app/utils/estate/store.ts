@@ -1,0 +1,73 @@
+// 畫面共用的資料：讀進來的、算好的、打開了什麼。選了什麼條件在 ways.ts 的 state。
+// ui 裡的東西整個換掉，畫面才會跟著變；只改了裡面的數字（一區有幾筆符合、災害的檔讀好了），就叫一次 fresh
+import { nextTick, shallowReactive } from 'vue'
+import { RISKS, SLOTS, SPOTS, conds, house, inPlace, inRisk, kind, placePage, roomed, title } from './homes.ts'
+import type { Home, Place, Road, Row, Scene, Town, Ui, Way, WayPage } from './types.ts'
+import { WAYS, fmt, from, int, loose, on, reg, renting, state } from './ways.ts'
+
+export const ui = shallowReactive<Ui>({
+  ready: false, phone: false, base: '', arriving: false, failed: false, towns: [], county: [], dots: [], ends: [], term: '', place: null, sides: [], scene: null, city: null,
+  glow: [], hits: [], rows: [], found: { some: false, sum: false, note: '', legend: {} }, by: null, summary: false, whole: false,
+  visitors: null, missed: false, jams: null, jamsLost: false, road: null, riskLost: false, unread: false, far: false, away: false, seep: false, many: false,
+  where: 'map', tall: false, busy: false, coming: null, status: '', storable: false, jobs: new Map(), have: new Map(), tick: 0, loads: 0
+})
+export const fresh = () => { ui.tick++ }
+export const phone = () => ui.phone
+
+/* ---------- 讀檔、找畫面上的東西 ---------- */
+export const load = (f: string, o?: RequestInit) => fetch(ui.base + f, o).then((r) => r.ok ? r : Promise.reject(new Error(`${f} ${r.status}`)))
+export const get = <T = any>(f: string): Promise<T> => load(f).then((r) => r.json()), raw = async (f: string) => new Uint8Array(await (await load(f)).arrayBuffer())
+export const $ = <T extends Element = HTMLElement>(s: string, root: ParentNode = document) => root.querySelector<T>(s)
+// 畫面換好了才找得到要聚焦的東西
+export const focus = (s: string | HTMLElement | null | undefined) => nextTick(() => (typeof s === 'string' ? $(s) : s)?.focus({ preventScroll: true }))
+
+/* ---------- 在看哪裡 ---------- */
+export const inside = () => state.way === 'blocks', own = () => state.way === 'home', buy = () => state.way.startsWith('buy'), sub = () => state.way.startsWith('rent'), day = () => state.way.endsWith('day')
+export const W = (): WayPage => inside() ? { ...placePage(ui.place!.town), desc: '', few: () => '', conds: conds() } : WAYS[state.way as Way]
+export const zone = (): Place | Scene => (ui.city ? ui.scene : ui.place)! // 條件和清單比的是哪些社區
+export const deals = () => own() || buy(), inns = () => /day|any/.test(from()), abroad = () => from() !== 'home' // deals：看全台時每一區都寫有幾筆成交（要買的）；inns：有沒有在看日租，看得到登記的民宿；abroad：看得到外國客景點（安盈收租每一頁都有）
+export const whereIs = () => !ui.city ? ui.place!.town.t : ui.whole ? ui.city.c! : '畫面上' // 清單和筆數算的是哪裡
+export const unit = () => renting() ? '份' : '筆', big = (n: number) => n >= 1e4 ? `${fmt(n / 1e4)}萬` : int(n), tidy = (v: number) => Number.isInteger(v) ? int(v) : fmt(v)
+export const keyOf = (t: Row) => t.key ?? t.c + t.t, isHome = (t: Row): t is Home => !!t.key, called = (t: Row) => isHome(t) ? title(t) : t.c + t.t
+export const sel = () => (inside() ? zone().list as Row[] : ui.towns as Row[]).find((t) => keyOf(t) === state.sel) as Town | Home | undefined
+export const isle = (t: Town) => /金門|連江/.test(t.c), mapped = (t: Town) => from() !== 'home' || t.s[1] > 0 // 走得進去嗎：自己住要有社區可以看，放 Airbnb 的每一區都看得到週邊
+
+/* ---------- 條件動過沒有 ---------- */
+export const used = (k: string) => k in on() && on()[k] !== loose(conds()[k]!), says = (k: string) => used(k) ? conds()[k]!.text(on()[k]!) : '不限'
+export const passes = (k: string, v: number) => conds()[k]!.max ? v <= on()[k]! : v >= on()[k]!
+export const towny = (k: string) => !house().includes(k) && !conds()[k]!.layer // 比的是鄉鎮市區的數字，不是一筆一筆的房子
+export const areas = () => Object.keys(on()).filter((k) => used(k) && towny(k))
+export const picky = () => Object.keys(on()).some((k) => used(k) && !towny(k)) || !!state.block.type || !!state.block.org || (renting() ? state.block.crowd || !!kind() : state.block.span !== 3) || (!!state.block.beds && roomed()) // 要一筆一筆比的條件（房子、離設施幾分鐘）有沒有動過
+export const counted = () => deals() || (!inside() && picky()) // 看全台時數得出每一區有幾筆成交、幾份租約
+export const free = () => !Object.keys(on()).some(used) && !picky() && !reg()
+
+/* ---------- 畫在地圖上的 ---------- */
+export const layers = () => Object.keys(conds()).filter((k) => conds()[k]!.layer && (!inside() || inPlace(zone(), k))), shownLayers = () => layers().filter((k) => k in on())
+// 圖層清單裡的「房價」關掉：圓點、圈、牌子都收起來，只看地圖和災害、設施。條件、筆數和清單不變；清單裡選的那一個還是會標出來
+export const quiet = () => state.block.quiet, hush = () => { state.block.quiet = !state.block.quiet }
+// 正在看哪幾種災害範圍，可以一起開
+export const risky = () => state.block.risk, risks = () => Object.keys(RISKS).filter((k) => risky().includes(k) && (!inside() || zone().risk.includes(k)))
+export const hazy = (k: string) => { const l = risky(); ui.riskLost = false; state.block.risk = l.includes(k) ? l.filter((x) => x !== k) : [...l, k] }
+// 圖例要說的：這一帶有哪幾條斷層、有沒有畫過淹水的範圍、是不是台北市；這幾種災害的範圍裡有幾個社區
+export const hazard = () => { if (!inside()) return null; const l = ui.city ? ui.scene!.parts : [ui.place!], f = l.flatMap((p) => p.hazard?.fault ?? []); return { faults: f.length || (!ui.city && ui.place!.hazard?.fault) ? [...new Set(f.map(([n]) => n))] : null, been: l.some((p) => p.hazard?.been), taipei: ui.place!.town.c === '台北市' } }
+export const areal = () => risks().filter((k) => !SPOTS.has(k) && (k !== 'wet' || hazard()!.been)), caught = (l: string[]) => ui.hits.filter((g) => l.some((k) => inRisk(g as Home, k))).length
+// 國道塞車：這一帶有哪幾個時段（build.mjs 寫在 towns.json 的 j），打開時從有的那個開始
+export const jammed = () => (inside() ? (ui.city ? ui.scene!.parts : [ui.place!]).map((p) => p.town) : ui.towns).reduce((m, t) => m | (t.j ?? 0), 0), jam = () => jammed() ? state.block.jam : ''
+export const flow = (yes: boolean) => { state.block.jam = yes ? (SLOTS.find((_, i) => jammed() >> i & 1) ?? SLOTS[0]!)[0] : ''; ui.road = null }
+export const forecast = () => { const [y, m] = ui.jams?.month.split('-') ?? []; return ui.jamsLost ? '沒有載入，請再按一次' : !ui.jams ? '讀取中' : `${y} 年 ${+m!} 月預測` }
+export const highway = (o: Road) => `國${o.r}${o.h ? '高架' : ''}`, exit = (o: Road) => `${o.b}${o.q ? '出口' : ''}`
+// 外國客去過的景點，看全台的時候。gaze：只是看外國客去哪裡，還沒拉走路幾分鐘；blank：不上色、不寫筆數，只看地圖上的點
+export const seeing = () => !!ui.visitors && !inside() && 'seen' in on(), gaze = () => seeing() && !used('seen'), blank = () => gaze() || quiet()
+// 選哪一種旅客。有住民宿的排第二個（檔裡在最後，不然還開著舊頁的人會讀到別種旅客的數字）
+export const guests = () => { const v = ui.visitors!, l = [['全部', v.n] as const, ...v.lands].map(([name, n], i) => ({ i, name, n })); return [l[0]!, l.at(-1)!, ...l.slice(1, -1)] }
+export const guestName = () => { const n = state.block.land ? ui.visitors!.lands[state.block.land - 1]![0] : ''; return n === '有住民宿' ? '有住民宿的' : n }
+export const ranking = () => `/rent/attractions${'seen' in on() && ui.visitors && state.block.land ? `?from=${encodeURIComponent(ui.visitors.lands[state.block.land - 1]![0])}` : ''}`
+
+/* ---------- 記住調過的條件 ---------- */
+// 調過的條件、填過的數字、打過的勾：同一個分頁裡重新整理、換頁都還在，關掉就沒了。改了這幾樣的長相就換一個名字
+const KEEP = ['block', 'on', 'sub', 'typed', 'tab', 'tile'] as const, BOX = 'estate-12'
+export function recall(signal: AbortSignal) {
+  let old = null; try { old = JSON.parse(sessionStorage.getItem(BOX)!); if (old) for (const k of KEEP) if (k === 'block') Object.assign(state.block, old.block); else if (old[k] !== undefined) (state as any)[k] = old[k] } catch { /* 瀏覽器不給存就用一開始的 */ }
+  for (const n of ['visibilitychange', 'pagehide']) addEventListener(n, () => { try { sessionStorage.setItem(BOX, JSON.stringify(Object.fromEntries(KEEP.map((k) => [k, state[k]])))) } catch { /* 同上 */ } }, { signal })
+  return !!old
+}

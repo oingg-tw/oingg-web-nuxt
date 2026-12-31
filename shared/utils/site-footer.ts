@@ -2,8 +2,8 @@
 //「做不到共用元件嗎？然後用PROPS傳送FONT-SIZE」）。公司資料、標籤、順序都只在這裡，長相在 app/assets/css/site-footer.css；每個網站都呼叫這一支，不另外寫標籤，也不抄。
 // 三塊，順序固定：公司（每站一樣）→ links（這個網站自己的連結，最後面自動接「聯絡我們」）→ notes（這個網站非寫不可的話，一項一段，越短越好）。
 // size 是這個網站的字級（rem，不傳就 0.875rem）；其他傳進來的（id、class…）放在 <footer> 上。顏色與寬度各站用 --foot-* 給。
-//   靜態網站與月輪（oingg-model-lab-py 的 web/pages.mjs 直接讀這個檔）：siteFooter({ links, notes, size })，得到 HTML；links、notes 是寫好的 HTML，只放自己寫的字
-//   Nuxt：SharedFooter.vue 多傳一個 Vue 的 h，得到同樣的畫面，連結照樣是 NuxtLink
+//   月輪（oingg-model-lab-py 的 web/pages.mjs 直接讀這個檔）：siteFooter({ links, notes, size })，得到 HTML；links、notes 是寫好的 HTML，只放自己寫的字
+//   Nuxt：SharedFooter.vue 和 SharedSiteFooter.vue（選家、收租、官網）多傳一個 Vue 的 h，得到同樣的畫面，連結照樣是 NuxtLink
 export const COMPANY = { legalName: '蔓馥金融科技股份有限公司', taxId: '62008576', email: 'ian.chu@oingg.com' }
 
 type Attrs = Record<string, string | undefined>

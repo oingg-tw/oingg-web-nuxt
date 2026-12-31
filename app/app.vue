@@ -7,8 +7,13 @@ import zhTw from 'element-plus/es/locale/lang/zh-tw'
 
 // Mounted once, app-wide, so the mode/color → <html> sync (see useAppTheme.ts) is live from
 // the very first page regardless of which one that happens to be.
-useAppTheme()
-useAppThemeSync()
+// 有自己樣式的網站（安盈選家、安盈收租、公司官網）不套外觀設定
+const router = useRouter()
+const { own } = siteOf(router.currentRoute.value.path)
+if (!own) {
+  useAppTheme()
+  useAppThemeSync()
+}
 
 // Same reasoning as useAppTheme() immediately above — real bug found live 2026-09-16 while
 // verifying 字型大小 on a page other than /appearance: useTextScale()'s own useHead() call only
@@ -19,7 +24,7 @@ useAppThemeSync()
 // in main.css (`html[data-text-scale='...']`) actually apply everywhere, not just on the one
 // page with the control that changes it — the same "app.vue never unmounts" reason the sync
 // composables below live here.
-useTextScale()
+if (!own) useTextScale()
 
 // 所有彈窗垂直置中（2026-10-20，使用者：「記一筆交易希望可以垂直置中，貼底很像做錯」）。Element Plus 預設離頂 15vh，加上 main.css
 // 的 85vh 上限，高的彈窗剛好貼到畫面底；原本是一個個加 align-center，漏了七個。要自己定位的（篩選條件的手機底部面板）寫 :align-center="false"
@@ -47,7 +52,6 @@ const elLocale = { ...zhTw, el: { ...zhTw.el, table: { ...zhTw.el.table,
 // `title: '安盈選股'` fallback is handed to this template as the title chunk for title-less
 // pages, which rendered as「安盈選股｜安盈選股」on first try (confirmed live on /screener).
 // 子網站的頁面掛自己的站名（shared/utils/sub-sites.ts），錯誤頁也是
-const router = useRouter()
 useHead({
   titleTemplate: (title?: string) => (title && title !== '安盈選股' ? `${title}｜${siteOf(router.currentRoute.value.path).name}` : '安盈選股')
 })
@@ -79,11 +83,13 @@ onMounted(() => {
           <NuxtPage />
         </NuxtLayout>
       </slot>
-      <UserLoginDialog />
-      <AppPostLoginLoader />
-      <AppLoadFailureDialog />
-      <AppQuotaDialog />
-      <AppConsentBanner />
+      <template v-if="!own">
+        <UserLoginDialog />
+        <AppPostLoginLoader />
+        <AppLoadFailureDialog />
+        <AppQuotaDialog />
+        <AppConsentBanner />
+      </template>
     </div>
   </el-config-provider>
 </template>
