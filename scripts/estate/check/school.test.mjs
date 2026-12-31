@@ -130,19 +130,24 @@ test('學區：社區的細節寫讀哪一所、走路幾分鐘、是不是最�
   await done(p)
 })
 
-test('學區：有條件的寫出來，不說可以選一所', async () => {
-  const p = await open('/new-taipei/yonghe')
-  await p.locator('.hits tbody button', { hasText: /./ }).first().waitFor()
-  const rows = p.locator('.hits tbody button')
-  let s = ''
-  for (let i = 0; i < 20 && !s.includes('身分證尾數'); i++) {
-    await rows.nth(i).click()
-    s = bare(await text(p, '.card'))
-    await p.keyboard.press('Escape')
-    await p.waitForTimeout(150)
+test('學區：有條件的寫出來，不說可以選一所；好幾所同一句的只寫一次', async () => {
+  for (const [url, word, want] of [
+    ['/new-taipei/yonghe', '身分證尾數', /國中永和國中、福和國中永和國中：身分證尾數單號福和國中：身分證尾數雙號走路約/],
+    ['/new-taipei/tamsui', '剛調整過', /國小新市國小、淡海國小、育英國小里鄰剛調整過，請問學校走路約/]
+  ]) {
+    const p = await open(url)
+    await p.locator('.hits tbody button', { hasText: /./ }).first().waitFor()
+    const rows = p.locator('.hits tbody button')
+    let s = ''
+    for (let i = 0; i < 20 && !s.includes(word); i++) {
+      await rows.nth(i).click()
+      s = bare(await text(p, '.card'))
+      await p.keyboard.press('Escape')
+      await p.waitForTimeout(150)
+    }
+    assert.match(s, want)
+    await done(p)
   }
-  assert.match(s, /國中永和國中、福和國中永和國中：身分證尾數單號福和國中：身分證尾數雙號走路約/)
-  await done(p)
 })
 
 test('學區：沒有公布的縣市按不下去，走路照常', async () => {

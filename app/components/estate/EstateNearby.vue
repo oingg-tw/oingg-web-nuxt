@@ -30,7 +30,11 @@ const zones = computed<Fact[]>(() =>
         LAYERS[k]![0],
         names.join('、'),
         [
-          ...(o.cond ? names.flatMap((s, i) => (o.cond![i] ? [names.length > 1 ? `${s}：${o.cond![i]}` : o.cond![i]] : [])) : [names.length > 1 && '共同學區，可以選一所']),
+          ...(!o.cond
+            ? [names.length > 1 && '共同學區，可以選一所']
+            : new Set(o.cond).size === 1
+              ? [o.cond[0]]
+              : o.cond.map((s, i) => s && `${names[i]}：${s}`)),
           walk && `走路約 ${walk}`,
           !!near && !same && `最近的是${near}，不是這裡的學區`
         ]
