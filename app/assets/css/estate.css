@@ -1860,7 +1860,7 @@ figcaption {
     border-left: 1px solid var(--frame);
   }
 }
-/* 電腦（跟 app.js 的 wide 一樣）：左邊一欄是清單，點了換成那個地方；條件一排在地圖上面，點了在底下打開 */
+/* 電腦（跟 store.ts 的 wide 一樣）：左邊一欄是清單，點了換成那個地方；條件一排在地圖上面，點了在底下打開 */
 @media (min-width: 900px) and (min-height: 480px) {
   .app {
     min-height: 520px;
@@ -2245,7 +2245,7 @@ figcaption {
   margin: 0;
 }
 /* 收租站的規定、外國客景點：一般的文字頁 */
-/* 安盈收租的首頁。深色那一條跟安盈選股、安盈總經的首頁同一組顏色（theme.css 的 --app-band-*），深淺色都一樣。這裡的名字不能跟地圖用到的一樣（check.mjs 會查） */
+/* 安盈收租的首頁。深色那一條跟安盈選股、安盈總經的首頁同一組顏色（theme.css 的 --app-band-*），深淺色都一樣。這裡的名字不能跟地圖用到的一樣（pages.test.mjs 會查） */
 .start {
   --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   min-height: calc(100vh - 48px);

@@ -523,7 +523,7 @@ export function jamAt(slot, x, y, at, k) {
     })
     .reduce((a, b) => (b[1] < a[1] ? b : a), [null, Infinity])
 }
-// 檢查（scripts/estate/check/check.mjs）要知道線和名牌畫在哪裡
+// 檢查（scripts/estate/check/lines.test.mjs）要知道線和名牌畫在哪裡
 export const jams = () => ({ ...ui.jams, plates, jamAt })
 // 走得到的地方：50 公尺一格，一格一個位元組（0 是走不到，其他是分鐘數加 1），打開條件才讀。[檔名, 那一層]，外國客景點是一個景點一個檔
 export const reach = (d, k) =>

@@ -94,7 +94,7 @@ jobs:
           cat server.log
           echo "::error::正式伺服器 30 秒內沒有回 200"
           exit 1
-      # 不需要伺服器的自我檢查；清單在 package.json 的 selfcheck，跟 .githooks/pre-push 共用
+      # 不需要伺服器的自我檢查；清單在 scripts/selfcheck.mjs，跟 .githooks/pre-push 共用
       - run: pnpm selfcheck
 
   # Workers 版開機測試（2026-10-28，使用者「請加上測試」）：DEV 跑在 Cloudflare Workers，上面的 Node 版開機測試抓不到只在 workerd 才炸的

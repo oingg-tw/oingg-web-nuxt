@@ -1,5 +1,6 @@
 // 畫面共用的資料：讀進來的、算好的、打開了什麼。選了什麼條件在 ways.ts 的 state。
 // ui 裡的東西整個換掉，畫面才會跟著變；只改了裡面的數字（一區有幾筆符合、災害的檔讀好了），就叫一次 fresh
+// 檔案的層次：ways → homes → store → why，底下的不叫上面的；found、cities、tiles、go 和 map/map.js 是最上面一層，彼此會互相叫（地圖一動要重算，算完要重畫），所以載入的時候不能互叫
 import { nextTick, shallowReactive } from 'vue'
 import { RISKS, SLOTS, SPOTS, conds, house, inPlace, inRisk, kind, placePage, roomed, title } from './homes.ts'
 import type { Home, Place, Road, Row, Scene, Town, Ui, Way, WayPage } from './types.ts'

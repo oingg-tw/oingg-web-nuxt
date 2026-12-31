@@ -1,5 +1,5 @@
 // 七個頁面：自己住，和當房東的六種做法（自己買 buy／當二房東 rent × 不限／日租／月租）。每一頁比什麼、有什麼規定都寫在這裡。
-// 瀏覽器裡的畫面、build.mjs（資料檔）、pages.mjs（標題和說明）都讀這個檔，所以這裡不能碰 document
+// 瀏覽器裡的畫面和 build.mjs（資料檔）都讀這個檔，所以這裡不能碰 document
 import { reactive } from 'vue'
 import type { Cond, Kind, On, Option, State, Town, Way, WayPage } from './types.ts'
 

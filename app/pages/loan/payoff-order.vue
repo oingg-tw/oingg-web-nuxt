@@ -2,7 +2,7 @@
 import type { LoanInput } from '~/utils/my-loans'
 
 // 安盈選貸：好幾筆貸款，先還哪一筆（2026-12-26）。貸款從「我的貸款」帶過來，讀者只填每個月總共能還多少。只比利息與時間，不寫該不該借、該不該還
-const { mine, loans, figures, pending } = useMyLoans()
+const { mine, figures, pending } = useMyLoans()
 
 // 還沒填完的算不了，不放進來，底下寫有幾筆
 const owed = computed(() => figures.value.flatMap(({ minimum, ...loan }) => (minimum === null ? [] : [{ ...loan, minimum }])))

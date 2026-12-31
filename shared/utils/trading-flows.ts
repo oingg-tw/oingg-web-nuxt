@@ -127,7 +127,7 @@ export async function dailyRowsBack<T extends { tradeDate: string }>(read: (quer
   return start === from ? rows : read({ from: start })
 }
 
-export const RECENT_DAYS = 10
+const RECENT_DAYS = 10
 // 由舊到新排好，取最後幾天、新的在前
 export const recentDays = <T extends { tradeDate: string }>(entries: T[]): T[] =>
   [...entries].sort((a, b) => a.tradeDate.localeCompare(b.tradeDate)).slice(-RECENT_DAYS).reverse()
