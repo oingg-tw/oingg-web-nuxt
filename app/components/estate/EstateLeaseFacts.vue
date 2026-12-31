@@ -1,6 +1,6 @@
 <!-- 租金地圖上的一個門牌：月租的中位數，和近一年在那裡簽的每一份租約 -->
 <script setup lang="ts">
-import { conds, kind, ym } from '~/utils/estate/homes.ts'
+import { conds, kind, ym, zoningFact } from '~/utils/estate/homes.ts'
 import { ui } from '~/utils/estate/store.ts'
 import type { Home } from '~/utils/estate/types.ts'
 import { KINDS, TYPES, fmt, int } from '~/utils/estate/ways.ts'
@@ -62,6 +62,6 @@ const floor = (v: string | number) => (v === '全' ? '整棟' : String(v).length
   </table>
   <p class="small">月租不含車位。{{ all.length > 40 ? '只列最近 40 份。' : '' }}</p>
   <h3 class="cap">跟鄰居</h3>
-  <EstateFacts :rows="[['管理組織', g.org === undefined ? '沒有資料' : g.org ? '有' : '沒有', '實價登錄寫的']]" />
+  <EstateFacts :rows="[...zoningFact(g), ['管理組織', g.org === undefined ? '沒有資料' : g.org ? '有' : '沒有', '實價登錄寫的']]" />
   <EstateNearby :g="g" />
 </template>

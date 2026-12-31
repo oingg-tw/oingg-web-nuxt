@@ -15,7 +15,13 @@ const RED = ['#b3123f', '#f08aa0']
 const HATCH = ['#8a3fb0', '#c99ae0']
 const SINK = ['#e07b18', '#f0a050']
 const SUNK = [0.34, 0.55, 0.75]
-export const TONE = { DEEP, RED, HATCH, SINK, SUNK } // 圖例（EstateMark、EstateRiskKey）、看全台的那張災害圖（scripts/estate/make/make-hazards.mjs）也用這一組
+const ZONE = [
+  ['#f1dd94', '#4b4226'],
+  ['#e58f86', '#82403c'],
+  ['#a98cc9', '#62508a']
+] // 都市計畫的住宅區、商業區、工業區
+export const ZONED = [1990, 90, 820, 740] // 看全台那張分區圖的位置 [左, 上, 寬, 高]，只有台北市、新北市
+export const TONE = { DEEP, RED, HATCH, SINK, SUNK, ZONE } // 圖例（EstateMark、EstateRiskKey）、看全台的那張災害圖（scripts/estate/make/make-hazards.mjs）也用這一組
 const canvas = () => document.createElement('canvas')
 export const once = (make) => {
   let v
@@ -52,6 +58,7 @@ export function prepare(d) {
   for (const o of Object.values(d.district ?? {})) o.sets = o.of.map((l) => l.map((i) => idOf(o.s[i])))
   const spot = new Map((d.spots ?? []).map(([x, y, v]) => [`${x},${y}`, v]))
   d.list.forEach((g, i) => {
+    g.zoning = d.zoning?.[i]
     g.key = `${d.i}${d.lease ? 'r' : 'b'}${i}`
     g.of = d
     g.age = g.y ? Math.max(0, YEAR - +g.y.slice(0, 4)) : null
@@ -111,7 +118,8 @@ export const prepareRisk = (h) => ({
   been: h.been?.map(([p, ...at]) => [new Path2D(p), ...at]),
   fault: h.fault?.map(([n, p]) => [n, new Path2D(p)]),
   slide: h.slide && new Path2D(h.slide),
-  sink: h.sink?.map((p) => new Path2D(p))
+  sink: h.sink?.map((p) => new Path2D(p)),
+  zoning: h.zoning?.map((p) => new Path2D(p))
 })
 const probe = once(() => canvas().getContext('2d')) // 只拿來問一個點在不在範圍裡
 let lines = {} // 山崩是斜線，淹過的範圍是橫線：線的粗細照螢幕算，放大縮小都一樣
@@ -142,7 +150,12 @@ function hazard(ink, h, k, dark, px, r) {
   ink.translate(...h.at)
   ink.scale(0.01, 0.01)
   const red = RED[+dark]
-  if (k === 'flood') {
+  if (k === 'zoning')
+    h.zoning.forEach((p, i) => {
+      ink.fillStyle = ZONE[i][+dark]
+      ink.fill(p)
+    })
+  else if (k === 'flood') {
     h.flood.forEach((p, i) => {
       ink.fillStyle = DEEP[i][+dark]
       ink.fill(p, 'evenodd')
@@ -310,11 +323,25 @@ export function tags(ink, list, px, boxes, free, font, dark) {
 /* ---------- 地圖：底圖、圖層、社區的點與價錢牌 ---------- */
 // 街道、範圍是一張底圖（streets），點、牌子、字是一份清單（pins）：放大縮小時底圖整張跟著縮放，清單上的每一格照原來的大小畫在新的位置，map.js 隔一會兒才重挑一次哪些放得下
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n)
-const ringOf = (l) => {
-  const p = new Path2D()
-  for (let i = 0; i < l.length; i += 2) p.lineTo(l[i], l[i + 1])
-  p.closePath()
-  return p
+// 公墓、工業區的範圍：一區幾百塊合成一筆，一次塗、一次描，舊手機一塊一塊來要多等一秒。方向轉成一樣的，疊到的地方才不會變成洞
+const lots = new WeakMap()
+const lotsOf = (l) => {
+  if (!lots.has(l)) {
+    const p = new Path2D()
+    for (const [, , , r] of l)
+      if (r) {
+        const n = r.length
+        let turn = 0
+        for (let i = 0; i < n; i += 2) turn += r[i] * r[(i + 3) % n] - r[i + 1] * r[(i + 2) % n]
+        for (let i = 0; i < n; i += 2) {
+          const j = turn > 0 ? i : n - 2 - i
+          p[i ? 'lineTo' : 'moveTo'](r[j], r[j + 1])
+        }
+        p.closePath()
+      }
+    lots.set(l, p)
+  }
+  return lots.get(l)
 }
 const area = once(canvas)
 const lit = once(canvas)
@@ -555,6 +582,28 @@ function stain(w, most, school) {
   w.most = key
   return c
 }
+// 工業區往外量的那一圈：一區幾百塊、幾千個轉角，每拖一次重畫一次太慢，先畫成 20 公尺一格的小圖留著貼
+const belts = new WeakMap()
+function belt(l, m) {
+  let b = belts.get(l)
+  if (b?.m === m) return b
+  const xs = l.flatMap(([, , , r]) => r.filter((_, i) => i % 2 === 0))
+  const zs = l.flatMap(([, , , r]) => r.filter((_, i) => i % 2))
+  const least = (n) => n.reduce((a, c) => Math.min(a, c), Infinity) - m
+  const most = (n) => n.reduce((a, c) => Math.max(a, c), -Infinity) + m
+  const [x, z] = [least(xs), least(zs)]
+  b = { m, x, z, w: most(xs) - x, h: most(zs) - z, pic: b?.pic ?? canvas() }
+  b.pic.width = Math.ceil(b.w * 5)
+  b.pic.height = Math.ceil(b.h * 5)
+  const ink = b.pic.getContext('2d')
+  ink.setTransform(b.pic.width / b.w, 0, 0, b.pic.height / b.h, (-x * b.pic.width) / b.w, (-z * b.pic.height) / b.h)
+  ink.lineJoin = 'round'
+  ink.lineWidth = m * 2
+  ink.stroke(lotsOf(l))
+  ink.fill(lotsOf(l))
+  belts.set(l, b)
+  return b
+}
 export const isDark = () => +document.documentElement.classList.contains('dark')
 const WET = ['#d3e0e6', '#1b2a33']
 const GREEN = ['#eaefe0', '#2f3a30']
@@ -638,6 +687,7 @@ export function streets(top, d, view, w, h, r, { shown, set, risk, back, tiles, 
     dark,
     shown.includes('spot'),
     shown.includes('tomb'),
+    shown.includes('indu'),
     shown.includes('seen') && state.block.land,
     risk,
     parts.map((p) => !!p.hazard?.at),
@@ -677,9 +727,13 @@ export function streets(top, d, view, w, h, r, { shown, set, risk, back, tiles, 
     wash('water', WET[dark])
     if (shown.includes('tomb')) {
       ink.fillStyle = dark ? '#5b4351' : '#c9b5c0'
-      for (const [, , , ring] of d.poi.tomb) if (ring) ink.fill(ringOf(ring))
+      ink.fill(lotsOf(d.poi.tomb))
     }
-    for (const n of ['sink', 'flood', 'edge', 'been', 'fault', 'slide'])
+    if (shown.includes('indu')) {
+      ink.fillStyle = ZONE[2][+dark]
+      ink.fill(lotsOf(d.poi.indu))
+    }
+    for (const n of ['zoning', 'sink', 'flood', 'edge', 'been', 'fault', 'slide'])
       if (risk.includes({ edge: 'sink', been: 'wet' }[n] ?? n))
         for (const p of parts)
           if (p.hazard?.at && (p.hazard[n] || (n === 'edge' && p.hazard.sink))) {
@@ -803,6 +857,12 @@ export function streets(top, d, view, w, h, r, { shown, set, risk, back, tiles, 
         const a = paint(
           area(),
           (a) => {
+            if (l === 'indu') {
+              if (!part.poi.indu?.length) return
+              const b = belt(part.poi.indu, m(l))
+              a.drawImage(b.pic, b.x, b.z, b.w, b.h)
+              return
+            }
             const p = new Path2D()
             for (const [, x, z, ring] of part.poi[l] ?? [])
               if (!ring) {
@@ -811,12 +871,10 @@ export function streets(top, d, view, w, h, r, { shown, set, risk, back, tiles, 
               }
             a.fill(p)
             a.lineWidth = m(l) * 2
-            for (const [, , , ring] of part.poi[l] ?? [])
-              if (ring) {
-                const p = ringOf(ring)
-                a.stroke(p)
-                a.fill(p)
-              }
+            if (part.poi[l]) {
+              a.stroke(lotsOf(part.poi[l]))
+              a.fill(lotsOf(part.poi[l]))
+            }
           },
           dark ? '#000' : '#666'
         )
@@ -824,6 +882,10 @@ export function streets(top, d, view, w, h, r, { shown, set, risk, back, tiles, 
         all.globalAlpha = 0.5
         all.drawImage(area(), 0, 0)
         a.drawImage(lit(), 0, 0)
+        if (shown.includes('indu') && part.poi.indu) {
+          a.setTransform(1 / k, 0, 0, 1 / k, -view.x / k, -view.y / k)
+          a.fill(lotsOf(part.poi.indu))
+        } // 工業區自己不蓋灰，紫色才看得到
         if (drain) stamp(part, area(), 1, 'saturation')
         stamp(part, area(), grey)
       }
@@ -866,9 +928,10 @@ export function scatter({ shown, risk, jam }) {
   const card = css('--card')
   const list = []
   plates = []
-  for (const n of ['sink', 'flood', 'wet', 'slide', 'fault', 'salt']) {
+  for (const n of ['zoning', 'sink', 'flood', 'wet', 'slide', 'fault', 'salt']) {
     const pic = risk.includes(n) && veils[`${n}-${dark}`]
-    if (pic?.width) list.push({ key: `veil ${n}`, draw: (ink, at, v) => ink.drawImage(pic, ...at(0, 0), 2800 / v.k, 4000 / v.k) })
+    const [a, b, c, e] = n === 'zoning' ? ZONED : [0, 0, 2800, 4000]
+    if (pic?.width) list.push({ key: `veil ${n}`, draw: (ink, at, v) => ink.drawImage(pic, ...at(a, b), c / v.k, e / v.k) })
   }
   if (shown.some((k) => nets[k]))
     list.push({
@@ -1102,7 +1165,7 @@ export function pins(ink, d, view, w, h, { shown, sel, hits, held, names, risk, 
   const tracks = shown.filter((l) => nets[l])
   const hidden = (x, y, tw) => y > low - 16 || (y > low - 44 && (low < h ? x + tw > w - 190 : x - tw < 330)) // above：捷運、鐵路的車站和線的名牌畫在社區的點上面；hidden：會被底下那張、資料來源那一格蓋住
   for (const l of shown) {
-    if (l === 'spot' || l === 'seen') continue
+    if (l === 'spot' || l === 'seen' || l === 'indu') continue // 工業區是整塊塗的，一塊地一個牌子會滿街都是
     const [, letter, color] = LAYERS[l]
     const q = square(l, k)
     const rail = nets[l]?.lines

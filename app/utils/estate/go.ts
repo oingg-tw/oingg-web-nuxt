@@ -374,7 +374,7 @@ export function ride(o: Road | Renewal | null) {
 export function clear() {
   state.tile = state.block.group = ''
   restart([from()])
-  Object.assign(state.block, { inner: false, type: '', lone: false, org: '', crowd: false, kind: 0, beds: '', span: 3, reg: false, jam: '', district: { el: '', jr: '' } })
+  Object.assign(state.block, { inner: false, type: '', lone: false, org: '', zoning: '', crowd: false, kind: 0, beds: '', span: 3, reg: false, jam: '', district: { el: '', jr: '' } })
   update()
 }
 

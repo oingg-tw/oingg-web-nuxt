@@ -517,6 +517,7 @@ for (const [url, o] of [
     assert.equal(await told(p), before, '拉回最左邊就是不限')
     for (const [k, v] of [
       ['el', 10],
+      ['indu', 5],
       ['tomb', 6],
       ['gas', 3],
       ['shrine', 3]

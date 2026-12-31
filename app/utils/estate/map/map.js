@@ -25,6 +25,7 @@ import {
   picky,
   quiet,
   raw,
+  painted,
   risks,
   seeing,
   sel,
@@ -325,7 +326,7 @@ function pave(v = view) {
   const s = turn ? sheets[1] : old
   const shown = there ? shownLayers() : []
   const set = ui.city && v.k > FAINT ? [] : shown.filter((k) => k in LAYERS && used(k))
-  const risk = there ? risks() : []
+  const risk = there ? painted() : []
   const left = fading - performance.now()
   // 上一張還在淡入，就等它淡完。這時候換，會擦掉底下還看得到的那一張，整張街道閃一下（使用者 2026-12-30：「手機版拖曳地圖時會閃動」）
   if (turn && left > 0) {
@@ -683,7 +684,7 @@ const tells = (t) => {
 function points(low) {
   const l = shownLayers().filter((k) => near() || !phone() || !TINY.has(k))
   const inn = l.includes('inn')
-  return [...scatter({ shown: l, risk: risks(), jam: jam() }), ...(inn ? [homes()] : []), ...(seeing() ? spots(low) : [])]
+  return [...scatter({ shown: l, risk: painted(), jam: jam() }), ...(inn ? [homes()] : []), ...(seeing() ? spots(low) : [])]
 }
 // 打開才讀的：設施在哪裡、捷運和鐵路的線、災害的圖
 export function openLayers() {
@@ -711,7 +712,7 @@ export function openLayers() {
     }
   if (inside()) openRisk()
   else
-    for (const k of risks()) {
+    for (const k of painted()) {
       const f = `${k}-${isDark()}`
       if (veils[f]) continue
       const pic = (veils[f] = new Image())
@@ -1174,9 +1175,9 @@ function countyAt(e) {
   return far(g) < 20 ? g : (e.target.t?.zone ?? (far(g) < 44 ? g : null))
 }
 
-// 災害範圍的檔打開才讀，讀不到就再按一次
+// 災害範圍、都市計畫分區的檔打開才讀，讀不到就再按一次
 function openRisk() {
-  const l = risks()
+  const l = painted()
   if (l.length) for (const p of ui.scene.parts) if (!p.hazard && l.some((k) => p.risk.includes(k)) && inSight(p)) loadRisk(p)
 }
 function loadRisk(p) {

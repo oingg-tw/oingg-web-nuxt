@@ -311,6 +311,23 @@ a {
 .seg :disabled {
   cursor: default;
 }
+/* 分區在地圖上的顏色 */
+:is(.seg, .say) .bar {
+  display: inline-block;
+  width: 22px;
+  height: 5px;
+  margin: 0 0 4px;
+  border-radius: 3px;
+  background: var(--a);
+  box-shadow: 0 0 0 1px rgb(128 128 128 / 0.45);
+}
+.say .bar {
+  margin: 0 5px 0 0;
+  vertical-align: 3px;
+}
+:where(.dark) :is(.seg, .say) .bar {
+  background: var(--b);
+}
 
 /* 地圖 */
 .map {

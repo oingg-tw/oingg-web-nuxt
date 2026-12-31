@@ -18,7 +18,7 @@ for (const name of ['台中市豐原區', '台南市永康區', '台北市北投
     const before = await now()
     assert.deepEqual(
       d.risk,
-      ['flood', 'wet', 'fault', 'slide', 'sink', 'salt'].filter((k) => h[k]),
+      ['flood', 'wet', 'fault', 'slide', 'sink', 'salt', 'zoning'].filter((k) => h[k]),
       name
     )
     const out = await p.evaluate(

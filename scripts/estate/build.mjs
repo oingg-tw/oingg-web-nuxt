@@ -6,14 +6,17 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { file, json } from './files.mjs'
 import { apart } from './make/apart.mjs'
 import { baseMap } from './make/base.mjs'
+import { edge } from './make/geo.mjs'
 import { leaseFile, period } from './make/lease.mjs'
+import { zoneAt, zonesOf } from './make/zoning.mjs'
 import { APART, FAR, FLOOD_SIM, islands, STOPS, WALK, YEAR, notch } from '../../app/utils/estate/ways.ts'
 const DIST = new URL('../../dist/', import.meta.url)
 const both = ['home', 'rent']
+const ZONED = /^(new-)?taipei-/ // 有都市計畫分區圖的：台北市、新北市。分區畫在災害的檔裡，打開才讀
 const out = (site, f, t) => writeFileSync(new URL(`${site}/${f}`, DIST), t)
 if (!existsSync(file('risk/'))) throw new Error('沒有 data/risk/，先跑 node scripts/estate/make/make-risk.mjs <原始檔資料夾>')
-if (!existsSync(file('hazards/salt-1.webp')))
-  throw new Error('沒有看全台的災害圖，先跑 node scripts/estate/make/make-hazards.mjs（make-salt.mjs 之後）')
+if (!existsSync(file('hazards/zoning-1.webp')))
+  throw new Error('沒有看全台的災害圖，先跑 node scripts/estate/make/make-hazards.mjs（make-salt.mjs、make-zones.mjs 之後）')
 if (!readFileSync(file('risk/taipei-neihu.json'), 'utf8').includes('"salt"'))
   throw new Error('沒有海砂屋，先跑 node scripts/estate/make/make-salt.mjs <名冊>（make-risk.mjs 重跑過就要再跑）')
 if (!existsSync(file('blocks/index.json'))) throw new Error('沒有 data/blocks/，先跑 node scripts/estate/make/make-blocks.mjs <原始檔資料夾>')
@@ -144,22 +147,7 @@ for (const f of readdirSync(file('blocks/'))) {
       .find(([a, x, z, l]) => !a || /[<>&]/.test(a) || !Number.isFinite(x + z) || (l && (l.length < 6 || l.length % 2 || !l.every(Number.isFinite))))
   if (bad || !d.ring) throw new Error(`data/blocks/${f} 的內容不對：${JSON.stringify(bad ?? '沒有範圍').slice(0, 160)}`)
 }
-// 每個社區離每一種嫌惡設施最近的那一個走路幾分鐘，出檔時先算好，手機不用一個一個比。公墓有範圍，量到最近的那一邊（平方）；在裡面是 0
-function edge(l, x, y) {
-  let m = Infinity
-  let c = false
-  for (let i = 0; i < l.length; i += 2) {
-    const j = (i + 2) % l.length
-    const a = l[i]
-    const b = l[i + 1]
-    const u = l[j] - a
-    const v = l[j + 1] - b
-    const t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1)))
-    m = Math.min(m, (a + t * u - x) ** 2 + (b + t * v - y) ** 2)
-    if (b > y !== l[j + 1] > y && x < (u * (y - b)) / v + a) c = !c
-  }
-  return c ? 0 : m
-}
+// 每個社區離每一種嫌惡設施最近的那一個走路幾分鐘，出檔時先算好，手機不用一個一個比。公墓、工業區有範圍，量到最近的那一邊；在裡面是 0
 const fars = (d) =>
   Object.fromEntries(
     Object.entries(d.poi)
@@ -210,12 +198,13 @@ function bytes(d, walk, away, lots) {
     out[k] = d.list.map(f)
   }
   for (const k of KIN)
-    if (FAR.has(k)) of(k, (_, i) => (away[k] ? Math.min(BLIND - 1, away[k].m[i]) : AWAY))
+    if (FAR.has(k)) of(k, (_, i) => (away[k] ? Math.min(BLIND - 1, away[k].m[i]) : k === 'indu' && !d.zoning ? BLIND : AWAY))
     else of(k, (_, i) => (k === 'lot' && !lots ? BLIND : Math.min(NONE, walk[k]?.m[i] ?? NONE)))
   of('spot', (g) => {
     const v = spot.get(`${Math.floor(g.x / 5)},${Math.floor(g.z / 5)}`)
     return v ? Math.min(BLIND - 1, Math.ceil(v / 10)) : BLIND
   })
+  of('zoning', (_, i) => (!d.zoning ? BLIND : typeof d.zoning[i] === 'number' ? d.zoning[i] : 0)) // 在哪一種分區
   for (let n = 0; n <= drawn.lands.length; n++) {
     const on = (walk.seen ?? []).filter((w) => Math.round(drawn.list.find((o) => o.n === w.n).p[n]) >= 5)
     of(`seen${n}`, (_, i) => Math.min(NONE, ...on.map((w) => w.m[i] ?? NONE)))
@@ -314,6 +303,7 @@ for (const site of both) {
   for (const f of readdirSync(file('risk/'))) {
     const h = json('risk/' + f)
     if (h.been) h.been = h.been.map(([p, y, ...at]) => [p, y, bounds(p), ...at])
+    if (ZONED.test(f)) h.zoning = zonesOf(json('blocks/' + f), h.at)
     writeFileSync(to('risk/' + f), JSON.stringify(h))
   }
   mkdirSync(to('base/'))
@@ -345,10 +335,15 @@ for (const site of both) {
         cpSync(file(`schools/${f.slice(0, -5)}-${k}.bin`), to(`walk/${f.slice(0, -5)}-zone-${k}.bin`))
       }
     }
+    if (ZONED.test(f)) {
+      d.risk = [...d.risk, 'zoning']
+      d.zoning = d.list.map(zoneAt)
+    }
     for (const k in walk) if (walk[k].m.length !== d.list.length) throw new Error(`${f} 的社區換過了，要重跑 make-walk.py`)
     sold.push(...d.list)
     if (site === 'rent') {
       const l = leaseFile(d, { ...walk, inn, seen }, f.slice(0, -5))
+      if (d.zoning) l.zoning = l.list.map(zoneAt)
       signed[f] = l.list.reduce((n, g) => n + g.s.length, 0)
       rented.push(...l.list)
       const away = fars(l)

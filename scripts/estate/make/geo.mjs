@@ -88,6 +88,33 @@ export const simplify = (p, e) => {
   }
   return m > e ? [...simplify(p.slice(0, at + 1), e).slice(0, -1), ...simplify(p.slice(at), e)] : [a, b]
 }
+// 一圈 [x, y, x, y…] 離一點多遠（平方），量到最近的那一邊；在裡面是 0
+export function edge(l, x, y) {
+  let m = Infinity
+  let c = false
+  for (let i = 0; i < l.length; i += 2) {
+    const j = (i + 2) % l.length
+    const a = l[i]
+    const b = l[i + 1]
+    const u = l[j] - a
+    const v = l[j + 1] - b
+    const t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1)))
+    m = Math.min(m, (a + t * u - x) ** 2 + (b + t * v - y) ** 2)
+    if (b > y !== l[j + 1] > y && x < (u * (y - b)) / v + a) c = !c
+  }
+  return c ? 0 : m
+}
+// 畫圖用的線，單位是公尺、相對那一區的左上角，都是整數，檔案才小
+export const path = (l, [ox, oy], close) => {
+  const q = l.map(([x, y]) => [Math.round((x - ox) * 100), Math.round((y - oy) * 100)])
+  let s = `M${q[0]}`
+  for (let i = 1; i < q.length - (close ? 1 : 0); i++) {
+    const u = q[i][0] - q[i - 1][0]
+    const v = q[i][1] - q[i - 1][1]
+    if (u || v) s += `l${u},${v}`
+  }
+  return s + (close ? 'z' : '')
+}
 // 一串點 → [第一點, 差, 差…]，公尺，都是整數
 export const metres = (l) => {
   const o = l.map((p) => p.map((v) => Math.round(v * 100)))

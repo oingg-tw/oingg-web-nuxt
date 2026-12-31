@@ -1,9 +1,9 @@
 <!-- 圖例：顏色、點、牌子是什麼意思。放大到哪裡、街道透出來多少由地圖告訴它（ui 的 seep、many，和 map.js 寫在這上面的 --veil） -->
 <script setup lang="ts">
-import { shades } from '~/utils/estate/map/draw.js'
-import { leasing } from '~/utils/estate/homes.ts'
+import { TONE, shades } from '~/utils/estate/map/draw.js'
+import { ZONES, leasing } from '~/utils/estate/homes.ts'
 import { about } from '~/utils/estate/go.ts'
-import { areal, caught, free, gaze, inside, phone, quiet, risks, seeing, shownLayers, tidy, ui, zone } from '~/utils/estate/store.ts'
+import { areal, caught, free, gaze, inside, painted, phone, quiet, risks, seeing, shownLayers, tidy, ui, zone } from '~/utils/estate/store.ts'
 import { WAYS, from, int, on, state } from '~/utils/estate/ways.ts'
 
 const there = computed(inside)
@@ -32,6 +32,11 @@ const keys = computed(() => {
       <li v-else-if="visitors" class="round"><i />受訪旅客去過幾 %，圈越大越多</li>
       <li v-if="parking" class="scale">
         車位幾萬<template v-for="[, a, b, text] in parking" :key="text"><i :style="{ '--a': a, '--b': b }" />{{ text }}</template>
+      </li>
+      <li v-if="!small && painted().includes('zoning')" class="key">
+        分區
+        <template v-for="([a, b], i) in TONE.ZONE" :key="i"
+          ><span><i :style="{ '--a': a, '--b': b }" />{{ ZONES[i + 1] }}</span>{{ ' ' }}</template>
       </li>
       <li v-if="ui.riskLost && !small" class="key">沒有載入，請再按一次</li>
       <li v-for="{ k, n } in keys" v-else :key="k" class="key"><EstateRiskKey :of="k" />{{ n === null ? '' : `・${int(n)} 個社區在範圍裡` }}</li>

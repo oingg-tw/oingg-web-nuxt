@@ -3,6 +3,7 @@
 import { local } from '~/utils/estate/found.ts'
 import { about, enter } from '~/utils/estate/go.ts'
 import { SLOTS, conds, leasing, zoned } from '~/utils/estate/homes.ts'
+import { TONE } from '~/utils/estate/map/draw.js'
 import { areal, caught, forecast, free, hazard, inside, jammed, phone, renewals, risks, tidy, ui, unzoned, zone } from '~/utils/estate/store.ts'
 import { lacks, rail, value, type Picker, type Tile } from '~/utils/estate/tiles.ts'
 import { int, renting } from '~/utils/estate/ways.ts'
@@ -89,7 +90,7 @@ watch(
   <div class="drop" role="group" :class="{ tour }" :aria-label="x?.name" :hidden="!x">
     <EstateGuestPicker v-if="tour" />
     <div class="say" :hidden="!x || !!ui.road || !!x.items">
-      <span>{{ name }}<small v-if="x?.risk && name === '災害'" class="hint">可多選</small><small v-if="x?.multi">可多選</small></span>
+      <span>{{ name }}<small v-if="x?.risk && name === '災害'" class="hint">可多選</small><small v-if="x?.multi">可多選</small><small v-if="small && x?.id === 'zoning' && !lacks(x)"><template v-if="ui.riskLost">沒有載入，請再按一次</template><template v-else><i class="bar" :style="{ '--a': TONE.ZONE[2]![0], '--b': TONE.ZONE[2]![1] }" />工業區</template></small></span>
       <b :aria-hidden="c ? 'true' : undefined">{{ flat ? (lacks(x!) ? '' : `${int(renewals())} 案`) : c && !x?.list ? value(x!.id) : near }}</b>
       <template v-if="!tour">
         <button v-if="small" type="button" class="sold" :hidden="!sold" :disabled="!ui.hits.length" @click="enter('list')">{{ sold }}</button>

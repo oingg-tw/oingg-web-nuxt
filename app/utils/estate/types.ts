@@ -84,6 +84,7 @@ export interface Home {
   s: Deal[]
   gap?: number
   org?: boolean
+  zoning?: number | string
   c?: boolean
   v?: [middle: number, spread: number, deals: number, near?: boolean]
   odd?: Set<Deal>
@@ -264,6 +265,7 @@ export interface State {
     type: string
     lone: boolean
     org: string
+    zoning: string
     crowd: boolean
     kind: number
     beds: string

@@ -48,12 +48,13 @@ const ORDER = [
   'beds',
   'size',
   'unit',
+  'zoning',
   'org',
   'more',
   'span'
 ]
-const ALONE = new Set(['own', 'mode', 'kind', 'type', 'crowd', 'beds', 'span']) // ALONE：答案自己就看得懂，不寫名字
-export const FOLD = ['org', 'unit', 'size', 'beds', 'crowd', 'age', 'type', 'total', 'rent'] // 電腦排不下的時候，照這個順序收進「更多」
+const ALONE = new Set(['own', 'mode', 'kind', 'type', 'crowd', 'beds', 'zoning', 'span']) // ALONE：答案自己就看得懂，不寫名字
+export const FOLD = ['org', 'unit', 'size', 'zoning', 'beds', 'crowd', 'age', 'type', 'total', 'rent'] // 電腦排不下的時候，照這個順序收進「更多」
 export const rank = ({ id }: Tile) => (ORDER.indexOf(id) + 99) % 99
 export const LAST = 98 // LAST：排在一條線後面的那幾組
 const cond = (id: string): Tile => ({ id, name: conds()[id]!.short ?? conds()[id]!.name() })
@@ -145,19 +146,21 @@ export function items(): Tile[] {
 export const lacks = (x: Tile) =>
   !inside()
     ? ''
-    : x.risk
+    : x.risk || x.id === 'zoning'
       ? zone().risk.includes(x.id)
         ? ''
-        : x.id === 'salt'
-          ? '只有台北市有名冊'
-          : '圖上沒有'
+        : x.id === 'zoning'
+          ? '這裡沒有資料'
+          : x.id === 'salt'
+            ? '只有台北市有名冊'
+            : '圖上沒有'
       : x.jam
         ? jammed()
           ? ''
           : '這一帶沒有列'
         : !conds()[x.id]?.layer || inPlace(zone(), x.id) || (x.id === 'seen' && !ui.visitors)
           ? ''
-          : /^(lot|spot)$/.test(x.id)
+          : /^(lot|spot)$/.test(x.id) || (x.id === 'indu' && !zone().risk.includes('zoning'))
             ? '這裡沒有資料'
             : FAR.has(x.id) || x.id === 'renew'
               ? '圖上沒有'
@@ -168,13 +171,15 @@ export const isSet = (x: Tile): boolean =>
 export const isLit = (x: Tile): boolean =>
   x.price
     ? !quiet()
-    : x.jam
-      ? !!jam()
-      : x.risk
-        ? risky().includes(x.id)
-        : x.items
-          ? x.items.some((i) => !i.price && isLit(i))
-          : !!conds()[x.id]?.layer && x.id in on()
+    : x.id === 'zoning'
+      ? !!state.block.zoning
+      : x.jam
+        ? !!jam()
+        : x.risk
+          ? risky().includes(x.id)
+          : x.items
+            ? x.items.some((i) => !i.price && isLit(i))
+            : !!conds()[x.id]?.layer && x.id in on()
 export const value = (k: string) => says(k).replace('走路 ', '')
 // 名字後面寫什麼。alone：只寫答案，名字給讀屏器；any：不限，也只給讀屏器
 export function face(x: Tile): { text?: string; alone?: boolean; any?: boolean } {
@@ -231,6 +236,7 @@ export async function press(x: Tile) {
     $('.tiles')!.scrollLeft = 0
   } else state.tile = was === x.id && !retry && !x.risk ? '' : x.id
   if (undo) unlay(x.id)
+  if (x.id === 'zoning' && was === x.id && state.block.zoning === ANY) state.block.zoning = ''
   turned(was, undo)
   await nextTick()
   const now = $(`#t-${state.tile || x.id}`) ?? $('.tiles .out')
@@ -271,6 +277,8 @@ function turned(was: string, undo = false) {
     if (c?.layer) on()[k] ??= c.start ?? loose(c)
     if (k === 'jam' && !jam()) flow(true)
   }
+  // 分區打開就塗顏色，沒選哪一種的，再點一次跟著拿掉；點旁邊、往下滑收起來的留著
+  if (k === 'zoning') state.block.zoning ||= ANY
   slide()
   if (sifts || !inside()) update()
   else {
@@ -286,6 +294,7 @@ export function toggle(x: Tile) {
   if (x.price) hush()
   else if (x.risk) hazy(k)
   else if (x.jam) flow(!jam())
+  else if (k === 'zoning') state.block.zoning = state.block.zoning ? '' : ANY
   else if (k in o) unlay(k)
   else o[k] = conds()[k]!.start ?? loose(conds()[k]!)
   update()

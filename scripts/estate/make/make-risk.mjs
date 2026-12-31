@@ -9,7 +9,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path'
 import { FLOOD_SIM } from '../../../app/utils/estate/ways.ts'
 import { bands } from './sink.mjs'
-import { X, Y, boxOf, inRing, meets, simplify } from './geo.mjs'
+import { X, Y, boxOf, inRing, meets, path, simplify } from './geo.mjs'
 const IN = process.argv[2]
 const DIR = file('blocks/')
 const OUT = file('risk/')
@@ -17,17 +17,6 @@ const read = (f) => readFileSync(join(IN, f), 'utf8').replace(/^\uFEFF/, '')
 const P = ([lon, lat]) => [X(lon), Y(lat)]
 const n = (s) => s.replaceAll('臺', '台')
 const within = (rings, x, y) => rings.reduce((c, r) => c !== inRing(r, x, y), false)
-// 畫圖用的線，單位是公尺、相對那一區的左上角，都是整數，檔案才小
-const path = (l, [ox, oy], close) => {
-  const q = l.map(([x, y]) => [Math.round((x - ox) * 100), Math.round((y - oy) * 100)])
-  let s = `M${q[0]}`
-  for (let i = 1; i < q.length - (close ? 1 : 0); i++) {
-    const u = q[i][0] - q[i - 1][0]
-    const v = q[i][1] - q[i - 1][1]
-    if (u || v) s += `l${u},${v}`
-  }
-  return s + (close ? 'z' : '')
-}
 const shape = (polys, at, e) =>
   polys
     .flatMap((p) =>

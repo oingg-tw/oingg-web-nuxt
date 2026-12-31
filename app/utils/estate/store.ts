@@ -2,7 +2,7 @@
 // ui 裡的東西整個換掉，畫面才會跟著變；只改了裡面的數字（一區有幾筆符合、災害的檔讀好了），就叫一次 fresh
 // 檔案的層次：ways → homes → store → why，底下的不叫上面的；found、cities、tiles、go 和 map/map.js 是最上面一層，彼此會互相叫（地圖一動要重算，算完要重畫），所以載入的時候不能互叫
 import { nextTick, shallowReactive } from 'vue'
-import { ANY, RISKS, SLOTS, SPOTS, attending, conds, house, inPlace, inRisk, kind, placePage, roomed, schoolOf, title, zoned } from './homes.ts'
+import { ANY, RISKS, SLOTS, SPOTS, attending, conds, house, inPlace, inRisk, kind, placePage, roomed, schoolOf, title, zoned, zoning } from './homes.ts'
 import type { Home, Level, Place, Road, Row, Scene, Town, Ui, Way, WayPage } from './types.ts'
 import { WAYS, fmt, from, int, loose, on, reg, renting, state } from './ways.ts'
 
@@ -96,6 +96,7 @@ export const picky = () =>
   Object.keys(on()).some((k) => used(k) && !towny(k)) ||
   !!state.block.type ||
   !!state.block.org ||
+  !!zoning() ||
   (renting() ? state.block.crowd || !!kind() : state.block.span !== 3) ||
   (!!state.block.beds && roomed()) // 要一筆一筆比的條件（房子、離設施幾分鐘）有沒有動過
 export const counted = () => deals() || (!inside() && picky()) // 看全台時數得出每一區有幾筆成交、幾份租約
@@ -131,6 +132,8 @@ export const hush = () => {
 // 正在看哪幾種災害範圍，可以一起開
 export const risky = () => state.block.risk
 export const risks = () => Object.keys(RISKS).filter((k) => risky().includes(k) && (!inside() || zone().risk.includes(k)))
+// 底圖上塗顏色的：災害範圍，和打開了的都市計畫分區
+export const painted = () => [...risks(), ...(state.block.zoning && (!inside() || zone().risk.includes('zoning')) ? ['zoning'] : [])]
 export const hazy = (k: string) => {
   const l = risky()
   ui.riskLost = false

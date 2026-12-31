@@ -2,7 +2,7 @@
 // 一區一個檔（make/make-blocks.mjs 算的）：list 社區 { a 門牌, nm 名稱, o 幾個門牌, k 大樓 e／公寓 p／透天 h, n 樓層, y 完工年月, x、z 位置, s 成交, gap 透天離最近的門牌幾公尺, org 有沒有管理組織, v 成交行情, odd、pre 哪幾筆是特殊交易、預售 }，一區的 trend 是每個月的行情（make/make-worth.mjs）；
 // 一筆成交 [第幾個月（2023-12 是 0）, 樓層, 坪數, 房數, 總價, 每坪, 車位, 1 是那個門號有一層 3 戶以上, 室內幾坪, 其中陽台幾坪（0 是沒有分開寫）, 公設比 %]，總價與車位是萬元；室內是主建物加陽台，算不出來的就沒有後三個，公設比算不出來的沒有最後一個；車位 0 是沒有、-1 是有但價錢沒分開寫，這種每坪是 0
 // 二房東走進去看的是租約（make/lease.mjs）：一個門牌一個，s 換成租約，第五個是月租、第六個是租什麼
-import type { Cond, Deal, Home, Level, Option, Place, Renewal, Scene, School, Spot, Summed, Town, Way, WayPage } from './types.ts'
+import type { Cond, Deal, Fact, Home, Level, Option, Place, Renewal, Scene, School, Spot, Summed, Town, Way, WayPage } from './types.ts'
 import { APART, FAR, FEW, KINDS, KINDS_OF, REG, STOPS, TYPE, WAYS, fmt, from, int, on, renting, start, state } from './ways.ts'
 
 /* ---------- 圖層 ---------- */
@@ -21,6 +21,7 @@ export const LAYERS: Record<string, [name: string, sign: string, color: string]>
   care: ['日照中心', '日', '#a34d7c'],
   nurse: ['安養護理', '養', '#3a4699'],
   lot: ['停車場', 'P', '#4c6177'],
+  indu: ['工業區', '工', '#5f4a86'],
   tomb: ['殯葬設施', '殯', '#5a3247'],
   shrine: ['宮廟', '廟', '#5a3247'],
   gas: ['加油站', '油', '#5a3247'],
@@ -63,6 +64,13 @@ export const idOf = ([n, x, z]: School) => `${n}@${x},${z}`
 export const schoolOf = (id: string) => id.split('@')[0]!
 export const zoned = (k: string) => state.block.district[k as Level] ?? ''
 export const attending = (k: string) => (zoned(k) === ANY ? '' : zoned(k))
+// 都市計畫的分區，只有台北市、新北市有圖（make/make-zones.mjs）。選了哪一種，沒選、只塗顏色是 0；社區的 g.zoning 是 1～3，其他的是分區的名字，0 是圖上沒有，沒有資料的縣市是空的
+export const ZONES = ['圖上查不到', '住宅區', '商業區', '工業區']
+export const zoning = () => +state.block.zoning || 0
+export const zoningFact = (g: Home): Fact[] =>
+  g.zoning === undefined
+    ? []
+    : [['都市計畫', typeof g.zoning === 'string' ? g.zoning : ZONES[g.zoning]!, `${g.of.town.c}${g.of.town.c === '台北市' ? ' 2025 年 1 月' : ' 2026 年 2 月'}的分區圖`]]
 // 外國客去過的景點（data/visitors.json，跟選區的地圖共用）：p 是比例，第一個是全部旅客，後面照 lands 的順序；g 是範圍或路段，沒有的只有中心點
 export const pct = (o: Spot) => Math.round(o.p[state.block.land]!)
 export const CUT = 5 // 5% 以上才拿來量離多遠
@@ -145,9 +153,9 @@ export const SPAN = MONTHS
 
 /* ---------- 條件 ---------- */
 const high = (v: number) => (v ? `${v} 樓以下` : '不要')
-// start：打開那一種設施，拉桿先停在這裡（使用者 2026-12-30：「就是只給預設值，不說為什麼」）。數字是趨勢實驗室給的：捷運走路超過 20 分鐘、公墓超過 6 分鐘房價就沒差（公墓 12-31 改的），其他量不出來的一律 10。宮廟、加油站滿街都是，10 分鐘外板橋只剩 1%、37% 的社區，從 3 開始。外國客景點、民宿不在他給的裡面，打開只看位置，不篩；都更案永遠只看位置（flat）
+// start：打開那一種設施，拉桿先停在這裡（使用者 2026-12-30：「就是只給預設值，不說為什麼」）。數字是趨勢實驗室給的：捷運走路超過 20 分鐘、公墓超過 6 分鐘房價就沒差（公墓 12-31 改的），其他量不出來的一律 10；工業區是設計圖上定的 5。宮廟、加油站滿街都是，10 分鐘外板橋只剩 1%、37% 的社區，從 3 開始。外國客景點、民宿不在他給的裡面，打開只看位置，不篩；都更案永遠只看位置（flat）
 const by = (k: string): Cond => ({
-  start: { mrt: 20, tomb: 6, shrine: 3, gas: 3, seen: 0, inn: 0, renew: 0 }[k] ?? 10,
+  start: { mrt: 20, indu: 5, tomb: 6, shrine: 3, gas: 3, seen: 0, inn: 0, renew: 0 }[k] ?? 10,
   flat: k === 'renew',
   name: () => `離${LAYERS[k]![0]}`,
   short: LAYERS[k]![0],
@@ -349,6 +357,20 @@ export const picks = (): Option[] => [
       state.block.org = v
     }
   },
+  {
+    id: 'zoning',
+    name: '分區',
+    list: [
+      ['', '不限'],
+      [1, '住宅區'],
+      [2, '商業區']
+    ],
+    now: zoning() || '',
+    // 打開就塗顏色，選回不限也還塗著
+    set: (v) => {
+      state.block.zoning = v || ANY
+    }
+  },
   ...(renting()
     ? []
     : [
@@ -414,6 +436,7 @@ export interface Rules {
   type: string
   lone: boolean
   org: string
+  zoning: number
   beds: string
   crowd: boolean
   lets: boolean
@@ -435,6 +458,7 @@ export function rules(keys: string[] = []): Rules {
     type,
     lone: lone && !lets,
     org,
+    zoning: zoning(),
     beds: roomed() ? beds : '',
     crowd: crowd && lets,
     lets,
@@ -446,12 +470,16 @@ export function rules(keys: string[] = []): Rules {
 }
 // 是不是要的那一種房子
 export const kin = (g: Home, r: Rules) =>
-  (!r.type || r.type.includes(g.k)) && (!r.lone || g.k !== 'h' || g.gap! >= APART) && (!r.org || g.org === (r.org === 'y'))
+  (!r.type || r.type.includes(g.k)) && (!r.lone || g.k !== 'h' || g.gap! >= APART) && (!r.org || g.org === (r.org === 'y')) && (!r.zoning || g.zoning === r.zoning)
 export function match(g: Home, r: Rules) {
   const { o, c, used, of } = r
   const cap = r.floors.includes(liftOf(g)) ? o[liftOf(g)]! : Infinity
   const ok = (k: string, v: number | null) =>
-    v === null ? FAR.has(k) : c[k]!.max ? v <= o[k]! : v >= o[k]! /* 隔壁區附近一處都沒有的嫌惡設施，算夠遠 */
+    v === null
+      ? FAR.has(k) && (k !== 'indu' || g.zoning !== undefined) /* 隔壁區附近一處都沒有的嫌惡設施，算夠遠；沒有分區圖的縣市不知道哪裡是工業區 */
+      : c[k]!.max
+        ? v <= o[k]!
+        : v >= o[k]!
   const lately = g.s.filter(r.lets ? (s) => s[5] === r.what : (s) => s[0] >= r.since)
   g.off = !kin(g, r) || (r.lets && !lately.length)
   if (g.off) {

@@ -4,13 +4,14 @@
 //   gov-parking-lots.csv 全國的路外停車場（同一個後台整理）
 //   gov-care.csv        全國的日照中心、安養與養護機構、護理之家、住宿式長照（同一個後台整理），還有其他五種長照，沒用
 //   gov-renewals.csv    全國的都市更新案（同一個後台整理，位置是從地號推的）
+// 工業區讀 data/zoning.json，先跑 make-zones.mjs
 //   osm-far.json        開放街圖的加油站、變電所、高壓電塔；osm-tomb.json 公墓的範圍。政府的變電所只寫到路名、公墓多半只有地號、沒有電塔。
 //                       各一次 Overpass 查詢：area["ISO3166-1"="TW"][admin_level=2]->.t; (nwr[amenity=fuel](area.t); nwr[power=substation](area.t); node[power=tower](area.t);); out tags geom qt;
 //                       和 (wr[landuse=cemetery](area.t); wr[amenity=grave_yard](area.t);); out body geom qt;
 import { file, json, rowsOf } from '../files.mjs'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { X, Y, r2, simplify } from './geo.mjs'
+import { X, Y, area, boxOf, r2, simplify } from './geo.mjs'
 const IN = process.argv[2]
 const DIR = file('blocks/')
 const read = (f) => readFileSync(join(IN, f), 'utf8').replace(/^\uFEFF/, '')
@@ -32,7 +33,7 @@ const FAR = [
 const lots = table('gov-parking-lots.csv')
 const many = {}
 for (const r of lots) many[n(r.county_name)] = (many[n(r.county_name)] ?? 0) + 1
-const SOME = { lot: new Set(Object.keys(many).filter((c) => many[c] >= 30)) } // 停車場只有縣市報上去的：不到 30 處的縣市整層不列，免得那幾個（或隔壁縣市的）看起來像全部
+const SOME = { lot: new Set(Object.keys(many).filter((c) => many[c] >= 30)), indu: new Set(['台北市', '新北市']) } // 停車場只有縣市報上去的：不到 30 處的縣市整層不列，免得那幾個（或隔壁縣市的）看起來像全部
 const poi = []
 const add = (k, name, x, z, ring) => poi.push([k, name, r2(x), r2(z), ...(ring ? [ring] : [])])
 const close = (l, x, z, m) => l.some((p) => Math.hypot(p[2] - x, p[3] - z) < m)
@@ -185,6 +186,17 @@ for (const r of table('gov-renewals.csv')) {
   tale.放上去++
 }
 console.log('都更案', tale)
+
+const works = json('zoning.json')
+  .filter(([k]) => k === 3)
+  .map(([, l]) => {
+    const p = Array.from({ length: l.length / 2 }, (_, i) => [l[i * 2], l[i * 2 + 1]])
+    return { l, b: boxOf(p), size: area(p) }
+  })
+// 不到 500 平方公尺、一百公尺內又沒有別的工業區的，是圖上切剩的碎片（最小的 28），不能讓周圍五分鐘都算太近
+const scrap = ({ b, size }) => size < 0.05 && !works.some((o) => o.size >= 0.05 && o.b[0] < b[2] + 1 && o.b[2] > b[0] - 1 && o.b[1] < b[3] + 1 && o.b[3] > b[1] - 1)
+for (const o of works) if (!scrap(o)) add('indu', '工業區', (o.b[0] + o.b[2]) / 2, (o.b[1] + o.b[3]) / 2, o.l)
+console.log('工業區的碎片不算', works.filter(scrap).length, '塊')
 
 const count = {}
 for (const [k] of poi) count[k] = (count[k] ?? 0) + 1

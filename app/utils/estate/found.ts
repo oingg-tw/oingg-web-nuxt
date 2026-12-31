@@ -1,6 +1,6 @@
 // 條件一變就重算：每一區有幾筆符合、哪些社區亮起來、清單照什麼排
 import { nextTick } from 'vue'
-import { attending, conds, crowded, house, idOf, inner, kin, kind, leasing, liftOf, match, roomed, rules, storey, summed } from './homes.ts'
+import { attending, conds, crowded, house, idOf, inner, kin, kind, leasing, liftOf, match, roomed, rules, storey, summed, zoning } from './homes.ts'
 import { wantSeen } from './cities.ts'
 import { land, middle, open, openLayers, paint, replan, show, view } from './map/map.js'
 import {
@@ -147,8 +147,16 @@ function fitting(): (i: number) => unknown {
     return ok(i) && ((v >>> 21) & 63) <= total && ((v >>> 15) & 63) <= age && (room ? core[i]! : (v >>> 8) & 127) >= size && (v & 255) <= unit
   }
 }
-// 每一筆在不在選好的那一所的學區：在是 1，不在是 255，跟走路幾分鐘的檔一樣比。換一所才重算
+// 每一筆在不在選好的那一所的學區、那一種分區：在是 1，不在是 255，跟走路幾分鐘的檔一樣比。換一所才重算
 const belong = new Map<string, { id: string; l: Uint8Array }>()
+function lying(want: number) {
+  const f = byKind('zoning')
+  const old = belong.get(f)
+  if (old?.id === String(want)) return old.l
+  const l = (planes.get(f) as Uint8Array).map((v) => (v === BLIND ? BLIND : v === want ? 1 : 255))
+  belong.set(f, { id: String(want), l })
+  return l
+}
 function within(k: Level, id: string) {
   const f = byKind(k)
   const old = belong.get(f)
@@ -170,13 +178,16 @@ function tally() {
   const o = { ...on() }
   const { type, beds, org, span } = state.block
   const plain = !leased && !house().some(used) && !type && !beds && !org && span === 3 // plain：只看設施的，不用讀成交
-  if (!fetched([...(plain ? [] : [leased ? LET : SOLD]), ...far.map(byKind), ...(far.some(attending) ? [SCHOOLS] : [])])) return false
+  const area = zoning()
+  if (!fetched([...(plain ? [] : [leased ? LET : SOLD]), ...far.map(byKind), ...(far.some(attending) ? [SCHOOLS] : []), ...(area ? [byKind('zoning')] : [])]))
+    return false
   const ok = plain ? () => true : fitting()
   const set = far.map((k) =>
     attending(k)
       ? ([within(k as Level, attending(k)), 1, false] as const)
       : ([planes.get(byKind(k)) as Uint8Array, k === 'spot' ? o[k]! / 10 : o[k]!, FAR.has(k)] as const)
   )
+  if (area) set.push([lying(area), 1, false])
   const more = state.block.lone && !leased && sold().more
   const must = reg()
   let i = 0
@@ -240,8 +251,11 @@ export const barring = () => {
   if (!inside() || ui.hits.length) return ''
   const t = ui.place!.town
   const c = conds()
+  const blind = zoning() ? '分區' : used('indu') ? '工業區' : ''
   return reg() && !t.b[0]
     ? `${t.t}還沒有登記的民宿`
+    : blind && !ui.place!.risk.includes('zoning')
+      ? `${t.t}沒有${blind}的資料`
     : suiting()(t) === true
       ? ''
       : `${t.t}的${areas()

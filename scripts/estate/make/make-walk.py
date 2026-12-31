@@ -13,7 +13,7 @@ from scipy.sparse.csgraph import connected_components, dijkstra
 from scipy.spatial import cKDTree
 HERE = Path(__file__).parent.parent / 'data'; ROOT = Path(__file__).parents[3]; KEPT = ROOT / 'shared/data/estate'; OUT = HERE / 'walk'; K = 1113.2; COS = math.cos(23.8 * math.pi / 180)  # 跟 make-blocks.mjs 同一個投影，一單位 100 公尺
 SPEED, MOST, STEP, CELL = 80, 30, .2, .5  # 一分鐘幾公尺、最多算幾分鐘、路每 20 公尺切一點、一格 50 公尺
-FAR = {'tomb', 'shrine', 'gas', 'sub', 'tower', 'waste', 'dirt', 'lpg', 'sewage'}  # 嫌惡設施不照路算：味道、噪音不會繞路
+FAR = {'indu', 'tomb', 'shrine', 'gas', 'sub', 'tower', 'waste', 'dirt', 'lpg', 'sewage'}  # 嫌惡設施不照路算：味道、噪音不會繞路
 read = lambda f: json.loads((KEPT / f).read_text('utf8'))
 said = time.time()
 def say(*a): print(f'{time.time() - said:5.0f} 秒', *a, flush=True)

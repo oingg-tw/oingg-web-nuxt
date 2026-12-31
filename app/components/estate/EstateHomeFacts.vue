@@ -1,6 +1,6 @@
 <!-- 一個社區：多少錢、行情、幾坪、跟鄰居隔多遠、附近、災害，和每一筆成交 -->
 <script setup lang="ts">
-import { apart, conds, core, middle, plates, ym } from '~/utils/estate/homes.ts'
+import { apart, conds, core, middle, plates, ym, zoningFact } from '~/utils/estate/homes.ts'
 import { ui } from '~/utils/estate/store.ts'
 import type { Fact, Home } from '~/utils/estate/types.ts'
 import { APART, FEW, FLOOD_SIM, TYPES, fmt, from, int } from '~/utils/estate/ways.ts'
@@ -50,10 +50,11 @@ const size = computed(() => {
           ).filter(([n, , v]) => v || n === 'own')
   }
 })
-// 跟鄰居隔多遠、一層幾戶、有沒有管理組織
+// 在哪一種分區、跟鄰居隔多遠、一層幾戶、有沒有管理組織
 const door = computed<Fact[]>(() => {
   const shared = g.s.filter((s) => s[7]).length
   return [
+    ...zoningFact(g),
     house.value
       ? [
           '最近的門牌',

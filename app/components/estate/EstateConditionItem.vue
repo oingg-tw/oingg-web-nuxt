@@ -7,8 +7,8 @@ import { int, on, renting } from '~/utils/estate/ways.ts'
 
 const { x } = defineProps<{ x: Tile }>()
 const plain = computed(() => x.risk || x.price || x.jam)
-const layered = computed(() => plain.value || conds()[x.id]?.layer)
-const lit = computed(() => (plain.value ? isLit(x) : x.id in on()))
+const layered = computed(() => plain.value || x.id === 'zoning' || conds()[x.id]?.layer)
+const lit = computed(() => (plain.value || x.id === 'zoning' ? isLit(x) : x.id in on()))
 const slider = computed(() => !plain.value && !x.list && !conds()[x.id]?.flat && (lit.value || !layered.value))
 const school = computed(() => /^(el|jr)$/.test(x.id))
 const picker = computed(() => x as Picker)
@@ -24,7 +24,7 @@ const none = computed(() => lacks(x))
       <input v-if="layered" :id="`a-${x.id}`" type="checkbox" role="switch" :checked="!!lit" @change="toggle(x)" />
     </component>
     <EstateRoads v-if="x.jam && lit" :x="picker" />
-    <EstateConditionOptions v-else-if="x.list && !x.jam" :x="picker" />
+    <EstateConditionOptions v-else-if="x.list && !x.jam && (lit || !layered)" :x="picker" />
     <template v-if="slider">
       <EstateAreaKind v-if="x.id === 'size' && !renting()" />
       <EstateGuestPicker v-if="x.id === 'seen'" />

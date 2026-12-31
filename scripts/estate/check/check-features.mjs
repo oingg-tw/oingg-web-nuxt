@@ -9,10 +9,10 @@ const LIVE = !!process.env.LIVE
 const on = LIVE ? { home: 'https://home.oingg.com', rent: 'https://rent.oingg.com' } : { home: await serve('home'), rent: await serve('rent') }
 /* ---------- 約定：哪一頁有哪些按鈕 ---------- */
 const NEAR = ['捷運', '火車站', '高鐵站', '國道塞車', '都更案', '醫院', '國小', '國中', '高中', '日照中心', '安養護理', '停車場', '車位價格']
-const FAR = ['殯葬設施', '宮廟', '加油站', '變電所', '高壓電塔', '垃圾處理場', '污染場址', '瓦斯分裝場', '污水處理廠']
+const FAR = ['工業區', '殯葬設施', '宮廟', '加油站', '變電所', '高壓電塔', '垃圾處理場', '污染場址', '瓦斯分裝場', '污水處理廠']
 const RISK = ['淹水模擬', '淹水紀錄', '斷層', '山崩', '地層下陷', '海砂屋']
-const SALE = { 房子: 0, 總價: 0, 屋齡: 0, 幾房: 0, 坪數: 0, 每坪: 0, 管理組織: 0 }
-const LEASE = { 租什麼: 0, 月租: 0, 房子: 0, 樓層: ['有電梯', '沒電梯'], 一層幾戶: 0, 屋齡: 0, 幾房: 0, 坪數: 0, 管理組織: 0 }
+const SALE = { 房子: 0, 總價: 0, 屋齡: 0, 幾房: 0, 坪數: 0, 每坪: 0, 分區: 0, 管理組織: 0 }
+const LEASE = { 租什麼: 0, 月租: 0, 房子: 0, 樓層: ['有電梯', '沒電梯'], 一層幾戶: 0, 屋齡: 0, 幾房: 0, 坪數: 0, 分區: 0, 管理組織: 0 }
 const INN = ['一間房年收', '民宿', '住滿', '每晚']
 const SPLIT = ['租幾房來', '分租成', '收的是付的', '付給房東', '一間套房']
 const around = (word, ...more) => ({ 附近: [word, ...more, ...NEAR], 嫌惡設施: [word, ...FAR], 災害: [word, ...RISK] })
@@ -210,11 +210,11 @@ const spots = new Map(sale.spots.map(([x, y, v]) => [`${x},${y}`, v]))
 const near = (d, k, v) => (g, i) =>
   k === 'spot'
     ? spots.get(`${Math.floor(g.x / 5)},${Math.floor(g.z / 5)}`) <= v
-    : KEY.far.includes(k)
+    : k === 'indu' || KEY.far.includes(k)
       ? (d.far[k]?.m[i] ?? Infinity) >= v
       : (d.walk[k]?.m[i] ?? Infinity) <= v
 const sum = (d, ok, one = () => true) => d.list.reduce((n, g, i) => n + (ok(g, i) ? g.s.filter((s) => one(s, g)).length : 0), 0)
-const cnt = (p) => p.evaluate((name) => [...document.querySelectorAll('.t')].find((e) => e.t.t === name).t.cnt, TOWN)
+const cnt = (p, name = TOWN) => p.evaluate((name) => [...document.querySelectorAll('.t')].find((e) => e.t.t === name).t.cnt, name)
 const drag = (p, k, v) =>
   p.locator(`#c-${k}`).evaluate((e, v) => {
     e.value = e.stops ? e.stops.indexOf(v) : v
@@ -232,7 +232,7 @@ const changed = async (p, before, say) => {
   for (let i = 0; i < 40 && (await map(p)) === before; i++) await p.waitForTimeout(200)
   assert.notEqual(await map(p), before, say)
 } // 線上的檔要下載一下
-const START = { mrt: 20, tomb: 6, shrine: 3, gas: 3 }
+const START = { mrt: 20, indu: 5, tomb: 6, shrine: 3, gas: 3 }
 const KEY = {
   near: ['mrt', 'rail', 'hsr', 'hosp', 'el', 'jr', 'hi', 'care', 'nurse', 'lot', 'spot'],
   far: ['tomb', 'shrine', 'gas', 'sub', 'tower', 'waste', 'dirt', 'lpg', 'sewage'],
@@ -269,6 +269,43 @@ await Promise.all(
         await p.keyboard.press('Escape')
         await settled(p)
       }
+    // 分區和工業區只有台北市、新北市有圖，拿中和區數；北屯不知道，不能寫 0
+    {
+      const at = towns.find((t) => t.t === '中和區').s[0].replace('/', '-')
+      const z = await file(site === 'home' ? `${on.home}/blocks/${at}.json` : `${on.rent}/lease/${at}.json`)
+      await p.click('#t-far')
+      const before = await map(p)
+      await p.click('#a-indu')
+      await settled(p)
+      await changed(p, before, `${site} 看全台打開工業區，地圖沒有變`)
+      assert.equal(await cnt(p, '中和區'), sum(z, near(z, 'indu', START.indu), one), `${site} 中和區離工業區`)
+      assert.equal(await cnt(p), null)
+      await p.click('#a-indu')
+      await p.keyboard.press('Escape')
+      await settled(p)
+      const plain = await map(p)
+      if (await p.locator('#t-zoning').count()) await p.click('#t-zoning')
+      else {
+        await p.click('#t-more')
+        await p.click('#a-zoning')
+      } // 收租的條件多，收在「更多」裡
+      await settled(p)
+      await changed(p, plain, `${site} 看全台打開分區，地圖沒有變`)
+      for (const k of [1, 2]) {
+        await p.locator('.drop label', { has: p.locator(`[name=e-zoning][value="${k}"]`) }).click()
+        await settled(p)
+        assert.equal(await cnt(p, '中和區'), sum(z, (_, i) => z.zoning[i] === k, one), `${site} 中和區分區 ${k}`)
+        assert.equal(await cnt(p), null)
+      }
+      await p.keyboard.press('Escape')
+      await p.click('.wipe')
+      await settled(p)
+      if (site === 'rent') {
+        await p.click('#t-near')
+        await p.click('#a-inn')
+        await p.keyboard.press('Escape')
+      }
+    }
     // 國道塞車、房價（租金）的開關
     await p.click('#t-near')
     const before = await map(p)
