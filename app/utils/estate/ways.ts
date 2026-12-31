@@ -12,6 +12,7 @@ export const FEW = 10 // 不到 10 家或 10 筆的當作沒有資料
 // 嫌惡設施不照路算：味道、噪音不會繞路，隔著河的焚化爐照路算反而像很遠。用直線乘 1.3，也就是一分鐘約直線 62 公尺
 export const FAR = new Set(['indu', 'tomb', 'shrine', 'gas', 'sub', 'tower', 'waste', 'dirt', 'lpg', 'sewage'])
 export const WALK = 80 / 1.3
+export const MAPPED: Record<string, string> = { 台北市: '2025 年 1 月', 新北市: '2026 年 2 月', 台中市: '2025 年' } // 有都市計畫分區圖的縣市，和那張圖是什麼時候的。多一個縣市：make-zones.mjs 的檔名、draw.js 的 ZONED、EstateSources.vue 的出處也要加
 // 淹水模擬圖（水利署的淹水潛勢圖）：水災潛勢資料公開辦法第 8 條寫「僅供防救災使用」，使用者 2026-12-28 同意放，頁面上那句限制要留著。
 // 要拿掉就改成 false，重跑 make/make-risk.mjs、build.mjs，圖、社區細節、說明和出處會一起消失
 export const FLOOD_SIM = true

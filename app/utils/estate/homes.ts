@@ -3,7 +3,7 @@
 // 一筆成交 [第幾個月（2023-12 是 0）, 樓層, 坪數, 房數, 總價, 每坪, 車位, 1 是那個門號有一層 3 戶以上, 室內幾坪, 其中陽台幾坪（0 是沒有分開寫）, 公設比 %]，總價與車位是萬元；室內是主建物加陽台，算不出來的就沒有後三個，公設比算不出來的沒有最後一個；車位 0 是沒有、-1 是有但價錢沒分開寫，這種每坪是 0
 // 二房東走進去看的是租約（make/lease.mjs）：一個門牌一個，s 換成租約，第五個是月租、第六個是租什麼
 import type { Cond, Deal, Fact, Home, Level, Option, Place, Renewal, Scene, School, Spot, Summed, Town, Way, WayPage } from './types.ts'
-import { APART, FAR, FEW, KINDS, KINDS_OF, REG, STOPS, TYPE, WAYS, fmt, from, int, on, renting, start, state } from './ways.ts'
+import { APART, FAR, FEW, KINDS, KINDS_OF, MAPPED, REG, STOPS, TYPE, WAYS, fmt, from, int, on, renting, start, state } from './ways.ts'
 
 /* ---------- 圖層 ---------- */
 // 名稱、地圖上的字、顏色。前面是「離它多近」，FAR 那幾個是嫌惡設施，「離它多遠以外」
@@ -64,13 +64,13 @@ export const idOf = ([n, x, z]: School) => `${n}@${x},${z}`
 export const schoolOf = (id: string) => id.split('@')[0]!
 export const zoned = (k: string) => state.block.district[k as Level] ?? ''
 export const attending = (k: string) => (zoned(k) === ANY ? '' : zoned(k))
-// 都市計畫的分區，只有台北市、新北市有圖（make/make-zones.mjs）。選了哪一種，沒選、只塗顏色是 0；社區的 g.zoning 是 1～3，其他的是分區的名字，0 是圖上沒有，沒有資料的縣市是空的
+// 都市計畫的分區，只有 MAPPED 那幾個縣市有圖（make/make-zones.mjs）。選了哪一種，沒選、只塗顏色是 0；社區的 g.zoning 是 1～3，其他的是分區的名字，0 是圖上沒有，沒有資料的縣市是空的
 export const ZONES = ['圖上查不到', '住宅區', '商業區', '工業區']
 export const zoning = () => +state.block.zoning || 0
 export const zoningFact = (g: Home): Fact[] =>
   g.zoning === undefined
     ? []
-    : [['都市計畫', typeof g.zoning === 'string' ? g.zoning : ZONES[g.zoning]!, `${g.of.town.c}${g.of.town.c === '台北市' ? ' 2025 年 1 月' : ' 2026 年 2 月'}的分區圖`]]
+    : [['都市計畫', typeof g.zoning === 'string' ? g.zoning : ZONES[g.zoning]!, `${g.of.town.c} ${MAPPED[g.of.town.c]}的分區圖`]]
 // 外國客去過的景點（data/visitors.json，跟選區的地圖共用）：p 是比例，第一個是全部旅客，後面照 lands 的順序；g 是範圍或路段，沒有的只有中心點
 export const pct = (o: Spot) => Math.round(o.p[state.block.land]!)
 export const CUT = 5 // 5% 以上才拿來量離多遠

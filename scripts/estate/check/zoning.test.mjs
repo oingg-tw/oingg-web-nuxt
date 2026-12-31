@@ -1,4 +1,4 @@
-// 都市計畫的分區：只有台北市、新北市。社區是哪一種跟畫的圖一樣；打開就塗、再點就拿掉；選一種，筆數跟檔案一樣
+// 都市計畫的分區：只有台北市、新北市、台中市。社區是哪一種跟畫的圖一樣；打開就塗、再點就拿掉；選一種，筆數跟檔案一樣
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { BASE, PHONE, bare, blocks, done, first, int, leases, letting, list, live, on, open, opt, still, text, told, town } from './kit.mjs'
@@ -7,7 +7,7 @@ const file = (t) => `${BASE}/risk/${t.s[0].replace('/', '-')}.json`
 const NAMES = ['住宅區', '商業區', '工業區']
 
 test('每個社區在哪一種分區，跟畫的圖一樣；沒有圖的縣市整個沒有', async () => {
-  for (const name of ['新北市中和區', '台北市中山區']) {
+  for (const name of ['新北市中和區', '台北市中山區', '台中市西屯區']) {
     const t = town(name)
     const d = await blocks(t)
     const h = await (await fetch(file(t))).json()
@@ -84,7 +84,8 @@ for (const size of [undefined, PHONE])
       seen['台北市中山區'],
       want.reduce((n, g) => n + g.s.length, 0)
     )
-    assert.equal(seen['台中市北屯區'], null, '沒有分區圖的地方，不能說沒有')
+    assert.ok(seen['台中市北屯區'] > 100, '台中也有圖')
+    assert.equal(seen['桃園市桃園區'], null, '沒有分區圖的地方，不能說沒有')
     await done(p)
   })
 

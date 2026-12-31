@@ -1,9 +1,9 @@
-// 看全台時的災害範圍和都市計畫分區：把 data/risk/ 每一區的合成一張圖，一種災害、深淺色各一張（data/hazards/<種類>-0.webp 淺色、-1 深色）。一格 200 公尺，分區只有台北市、新北市，一格 50 公尺；走進一區才畫細的
+// 看全台時的災害範圍和都市計畫分區：把 data/risk/ 每一區的合成一張圖，一種災害、深淺色各一張（data/hazards/<種類>-0.webp 淺色、-1 深色）。一格 200 公尺，分區一格 50 公尺，有圖的縣市一塊一塊往下排（draw.js 的 ZONED）；走進一區才畫細的
 // 用法：node scripts/estate/make/make-hazards.mjs（make-risk.mjs、make-salt.mjs、make-zones.mjs 之後；要有 playwright）
 import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { TONE, ZONED } from '../../../app/utils/estate/map/draw.js'
-import { islands } from '../../../app/utils/estate/ways.ts'
+import { MAPPED, islands } from '../../../app/utils/estate/ways.ts'
 import { file, json } from '../files.mjs'
 const KINDS = ['flood', 'wet', 'fault', 'slide', 'sink', 'salt']
 const W = 1400
@@ -85,31 +85,40 @@ for (const t of towns) {
     [h, ring, islands(t)]
   )
 }
-// 都市計畫分區：住宅區、商業區、工業區，只畫台北市、新北市裡面的
+// 都市計畫分區：住宅區、商業區、工業區，只畫有圖的縣市裡面的
 await p.evaluate(
-  ([lots, clip, [x, y, w, h], ZONE]) => {
+  ([lots, clip, parts, ZONE]) => {
     for (const d of [0, 1]) {
       const c = document.createElement('canvas')
-      c.width = w * 2
-      c.height = h * 2
+      c.width = Math.max(...parts.map((p) => p[2])) * 2
+      c.height = parts.reduce((s, p) => s + p[3], 0) * 2
       const ink = (inks[`zoning-${d}`] = c.getContext('2d'))
-      ink.setTransform(2, 0, 0, 2, -x * 2, -y * 2)
-      ink.clip(new Path2D(clip))
-      for (const [k, ...rings] of lots) {
-        ink.fillStyle = ZONE[k - 1][d]
+      let top = 0
+      for (const [x, y, w, h] of parts) {
+        ink.save()
         ink.beginPath()
-        for (const l of rings) {
-          for (let i = 0; i < l.length; i += 2) ink[i ? 'lineTo' : 'moveTo'](l[i], l[i + 1])
-          ink.closePath()
+        ink.rect(0, top, w * 2, h * 2)
+        ink.clip()
+        ink.setTransform(2, 0, 0, 2, -x * 2, top - y * 2)
+        ink.clip(new Path2D(clip))
+        for (const [k, ...rings] of lots) {
+          ink.fillStyle = ZONE[k - 1][d]
+          ink.beginPath()
+          for (const l of rings) {
+            for (let i = 0; i < l.length; i += 2) ink[i ? 'lineTo' : 'moveTo'](l[i], l[i + 1])
+            ink.closePath()
+          }
+          ink.fill()
         }
-        ink.fill()
+        ink.restore()
+        top += h * 2
       }
     }
   },
   [
     json('zoning.json').filter((z) => typeof z[0] === 'number'),
     towns
-      .filter((t) => /^(台北|新北)市$/.test(t.c))
+      .filter((t) => MAPPED[t.c])
       .map((t) => t.d)
       .join(''),
     ZONED,

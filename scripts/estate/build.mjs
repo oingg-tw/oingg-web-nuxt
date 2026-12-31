@@ -9,11 +9,10 @@ import { baseMap } from './make/base.mjs'
 import { edge } from './make/geo.mjs'
 import { leaseFile, period } from './make/lease.mjs'
 import { zoneAt, zonesOf } from './make/zoning.mjs'
-import { APART, FAR, FLOOD_SIM, islands, STOPS, WALK, YEAR, notch } from '../../app/utils/estate/ways.ts'
+import { APART, FAR, FLOOD_SIM, MAPPED, islands, STOPS, WALK, YEAR, notch } from '../../app/utils/estate/ways.ts'
 const DIST = new URL('../../dist/', import.meta.url)
 const SITES = ['home', 'estate', 'lease']
 const DEALS = ['home', 'estate'] // 看成交的；安盈轉租看的是租約
-const ZONED = /^(new-)?taipei-/ // 有都市計畫分區圖的：台北市、新北市。分區畫在災害的檔裡，打開才讀
 const out = (site, f, t) => writeFileSync(new URL(`${site}/${f}`, DIST), t)
 if (!existsSync(file('risk/'))) throw new Error('沒有 data/risk/，先跑 node scripts/estate/make/make-risk.mjs <原始檔資料夾>')
 if (!existsSync(file('hazards/zoning-1.webp')))
@@ -26,6 +25,7 @@ if (!existsSync(file('walk/'))) throw new Error('沒有 data/walk/，先跑 pyth
 const freeway = json('freeway.json')
 const index = json('blocks/index.json')
 const all = json('towns.json')
+const ZONED = new Set(all.towns.flatMap((t, i) => (MAPPED[t.c] ? [`${index.towns[i][0].replace('/', '-')}.json`] : []))) // 有都市計畫分區圖的。分區畫在災害的檔裡，打開才讀
 apart(all.towns)
 // s：[網址, 幾個社區（0 是沒有這一頁）, 幾筆成交（數不出來是 null）, 幾筆沒有坐標]
 const rest = json('blocks/rest.json')
@@ -306,7 +306,7 @@ for (const site of SITES) {
   for (const f of readdirSync(file('risk/'))) {
     const h = json('risk/' + f)
     if (h.been) h.been = h.been.map(([p, y, ...at]) => [p, y, bounds(p), ...at])
-    if (ZONED.test(f)) h.zoning = zonesOf(json('blocks/' + f), h.at)
+    if (ZONED.has(f)) h.zoning = zonesOf(json('blocks/' + f), h.at)
     writeFileSync(to('risk/' + f), JSON.stringify(h))
   }
   mkdirSync(to('base/'))
@@ -338,7 +338,7 @@ for (const site of SITES) {
         cpSync(file(`schools/${f.slice(0, -5)}-${k}.bin`), to(`walk/${f.slice(0, -5)}-zone-${k}.bin`))
       }
     }
-    if (ZONED.test(f)) {
+    if (ZONED.has(f)) {
       d.risk = [...d.risk, 'zoning']
       d.zoning = d.list.map(zoneAt)
     }

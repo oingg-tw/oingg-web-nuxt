@@ -272,17 +272,23 @@ await Promise.all(
         await p.keyboard.press('Escape')
         await settled(p)
       }
-    // 分區和工業區只有台北市、新北市有圖，拿中和區數；北屯不知道，不能寫 0
+    // 分區和工業區只有台北、新北、台中有圖，拿中和區和北屯數；桃園區不知道，不能寫 0
     {
       const at = towns.find((t) => t.t === '中和區').s[0].replace('/', '-')
-      const z = await file(site === 'home' ? `${on.home}/blocks/${at}.json` : `${on.lease}/lease/${at}.json`)
+      const both = [
+        ['中和區', await file(site === 'home' ? `${on.home}/blocks/${at}.json` : `${on.lease}/lease/${at}.json`)],
+        [TOWN, d]
+      ]
+      const tally = async (say, ok) => {
+        for (const [name, z] of both) assert.equal(await cnt(p, name), sum(z, ok(z), one), `${site} ${name}${say}`)
+        assert.equal(await cnt(p, '桃園區'), null)
+      }
       await p.click('#t-far')
       const before = await map(p)
       await p.click('#a-indu')
       await settled(p)
       await changed(p, before, `${site} 看全台打開工業區，地圖沒有變`)
-      assert.equal(await cnt(p, '中和區'), sum(z, near(z, 'indu', START.indu), one), `${site} 中和區離工業區`)
-      assert.equal(await cnt(p), null)
+      await tally('離工業區', (z) => near(z, 'indu', START.indu))
       await p.click('#a-indu')
       await p.keyboard.press('Escape')
       await settled(p)
@@ -297,8 +303,7 @@ await Promise.all(
       for (const k of [1, 2]) {
         await p.locator('.drop label', { has: p.locator(`[name=e-zoning][value="${k}"]`) }).click()
         await settled(p)
-        assert.equal(await cnt(p, '中和區'), sum(z, (_, i) => z.zoning[i] === k, one), `${site} 中和區分區 ${k}`)
-        assert.equal(await cnt(p), null)
+        await tally(`分區 ${k}`, (z) => (_, i) => z.zoning[i] === k)
       }
       await p.keyboard.press('Escape')
       await p.click('.wipe')

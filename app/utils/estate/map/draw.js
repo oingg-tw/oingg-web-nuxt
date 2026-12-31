@@ -20,7 +20,10 @@ const ZONE = [
   ['#e58f86', '#82403c'],
   ['#a98cc9', '#62508a']
 ] // 都市計畫的住宅區、商業區、工業區
-export const ZONED = [1990, 90, 820, 740] // 看全台那張分區圖的位置 [左, 上, 寬, 高]，只有台北市、新北市
+export const ZONED = [
+  [1990, 90, 820, 640],
+  [1200, 1090, 850, 440]
+] // 看全台那張分區圖：台北和新北、台中各一塊 [左, 上, 寬, 高]，在圖檔裡從上往下排，免得中間的空白也佔舊手機的記憶體
 export const TONE = { DEEP, RED, HATCH, SINK, SUNK, ZONE } // 圖例（EstateMark、EstateRiskKey）、看全台的那張災害圖（scripts/estate/make/make-hazards.mjs）也用這一組
 const canvas = () => document.createElement('canvas')
 export const once = (make) => {
@@ -930,8 +933,12 @@ export function scatter({ shown, risk, jam }) {
   plates = []
   for (const n of ['zoning', 'sink', 'flood', 'wet', 'slide', 'fault', 'salt']) {
     const pic = risk.includes(n) && veils[`${n}-${dark}`]
-    const [a, b, c, e] = n === 'zoning' ? ZONED : [0, 0, 2800, 4000]
-    if (pic?.width) list.push({ key: `veil ${n}`, draw: (ink, at, v) => ink.drawImage(pic, ...at(a, b), c / v.k, e / v.k) })
+    let top = 0
+    for (const [a, b, c, e] of pic?.width ? (n === 'zoning' ? ZONED : [[0, 0, 2800, 4000]]) : []) {
+      const cut = n === 'zoning' ? [0, top, c * 2, e * 2] : [0, 0, pic.width, pic.height]
+      top += e * 2
+      list.push({ key: `veil ${n} ${b}`, draw: (ink, at, v) => ink.drawImage(pic, ...cut, ...at(a, b), c / v.k, e / v.k) })
+    }
   }
   if (shown.some((k) => nets[k]))
     list.push({

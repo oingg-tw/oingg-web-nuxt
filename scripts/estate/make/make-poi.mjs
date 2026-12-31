@@ -11,6 +11,7 @@
 import { file, json, rowsOf } from '../files.mjs'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { MAPPED } from '../../../app/utils/estate/ways.ts'
 import { X, Y, area, boxOf, r2, simplify } from './geo.mjs'
 const IN = process.argv[2]
 const DIR = file('blocks/')
@@ -33,7 +34,7 @@ const FAR = [
 const lots = table('gov-parking-lots.csv')
 const many = {}
 for (const r of lots) many[n(r.county_name)] = (many[n(r.county_name)] ?? 0) + 1
-const SOME = { lot: new Set(Object.keys(many).filter((c) => many[c] >= 30)), indu: new Set(['台北市', '新北市']) } // 停車場只有縣市報上去的：不到 30 處的縣市整層不列，免得那幾個（或隔壁縣市的）看起來像全部
+const SOME = { lot: new Set(Object.keys(many).filter((c) => many[c] >= 30)), indu: new Set(Object.keys(MAPPED)) } // 停車場只有縣市報上去的：不到 30 處的縣市整層不列，免得那幾個（或隔壁縣市的）看起來像全部
 const poi = []
 const add = (k, name, x, z, ring) => poi.push([k, name, r2(x), r2(z), ...(ring ? [ring] : [])])
 const close = (l, x, z, m) => l.some((p) => Math.hypot(p[2] - x, p[3] - z) < m)
