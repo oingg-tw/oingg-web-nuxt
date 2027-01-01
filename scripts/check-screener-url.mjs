@@ -1,11 +1,12 @@
 // 篩選狀態放進網址的編碼與解析（app/utils/screener-url.ts，2026-10-22）。網址是任何人都能改的輸入：格式不對的要略過，不能讓頁面拿去查
 import assert from 'node:assert/strict'
 import { decodeScreenerQuery, encodeScreenerQuery, sameFilters } from '../app/utils/screener-url.ts'
-import { EX_DIVIDEND_MONTH_OPTIONS, amountInputScale, compareFieldValues, findScreenerOption, formatScreenerValue, isColumnOnly, wireFilters, wireValue } from '../app/utils/screener-value.ts'
+import { EX_DIVIDEND_MONTH_OPTIONS, amountInputScale, amountInputUnit, compareFieldValues, findScreenerOption, formatScreenerValue, isColumnOnly, wireFilters, wireValue } from '../app/utils/screener-value.ts'
 import { perShareText } from '../app/utils/dividend-event.ts'
+import { volumeLots } from '../app/utils/trading-flows-text.ts'
 import { formatSignificantDigits, groupThousands, minusSign } from '../shared/utils/number-format.ts'
 
-Object.assign(globalThis, { formatSignificantDigits, groupThousands, minusSign, perShareText }) // screener-value.ts 讀自動匯入
+Object.assign(globalThis, { formatSignificantDigits, groupThousands, minusSign, perShareText, volumeLots }) // screener-value.ts 讀自動匯入
 
 // 來回一趟不變
 const state = {
@@ -83,6 +84,13 @@ assert.equal(amountInputScale('nonManagerialEmployeeSalaryMean.FY', '元'), null
 assert.equal(amountInputScale('eps.TTM', '元'), null)
 assert.equal(amountInputScale('roe.TTM', '%'), null)
 assert.equal(amountInputScale(null, '元'), null)
+// 20 日均量：上游是股，用張填、寫成張；別的股數照舊
+assert.equal(amountInputUnit(amountInputScale('volumeMa20.EOD', '股')), '張')
+assert.equal(amountInputUnit(amountInputScale('marketCap.EOD', '元')), '億')
+assert.equal(amountInputScale('outstandingCommonShares.EOD', '股'), null)
+assert.equal(formatScreenerValue(34736000, '股', 'volumeMa20.EOD'), '34,736 張')
+assert.equal(formatScreenerValue(2600, '股', 'volumeMa20.EOD'), '2.6 張')
+assert.equal(formatScreenerValue(2.572, '%', 'turnoverRateMa20.EOD'), '2.57%')
 assert.equal(formatScreenerValue(5000, '千元', 'bankAssets.Q'), '500萬')
 assert.equal(formatScreenerValue(14906745192, '元', 'marketCap.Q'), '149.1億')
 assert.deepEqual(['2027-01-05', '2026-12-15', '2026-11-30'].sort(compareFieldValues), ['2026-11-30', '2026-12-15', '2027-01-05'])

@@ -110,7 +110,7 @@ export const METRIC_COPY: Record<string, MetricCopy> = {
   },
 
   eps: {
-    pin: 'cf8d3f3f5e31',
+    pin: 'cbdd2b9a7d9d',
     definition:
       // 2026-11-27 重讀：頁面的期別照型錄給（單季、近四季、年度），原本只寫兩種。年度是年報公告的基本每股盈餘、上游直接讀不重算；
       // 分割類事件的還原年度也有（實測 6415 2021 年度 15.38，公告時是面額變更前的數字）。

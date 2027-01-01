@@ -15,7 +15,7 @@ interface EtfFilterField {
   field: string
   label: string
   // date：條件面板不能設，只列下一次股利事件日（DATE_COLUMN）當欄位；成立日有「成立年數」涵蓋（業務中台 045159d），收盤價交易日、淨值日是資料日期
-  // history：一串逐年的值（expenseRatioHistory、annualReturnHistory），只能當欄位、不能排序，不放進挑選面板
+  // history：一串逐年的值（feeHistory、annualReturnHistory），只能當欄位、不能排序，不放進挑選面板
   kind: 'numeric' | 'categorical' | 'date' | 'history'
   // 類別欄位的選項：原本全是字串（"true"、"7"），數據中台 2026-11-03 起照型別給（布林、整數）
   values?: (string | number | boolean)[]

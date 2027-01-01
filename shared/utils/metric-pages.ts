@@ -536,6 +536,8 @@ export const METRIC_PAGE_ALIASES: Record<string, string> = {
   riverPeRatio: 'pe-ratio', outstandingCommonShares: 'share-count-growth', bias5d: 'moving-averages', bias20d: 'moving-averages', bias60d: 'moving-averages',
   // 日、週技術指標八支（2026-12-25）
   dailyKdK: 'technical-indicators', dailyKdD: 'technical-indicators', weeklyKdK: 'technical-indicators', weeklyKdD: 'technical-indicators', rsi14: 'technical-indicators', macdDif: 'technical-indicators', macdDifEma9: 'technical-indicators', macdHistogram: 'technical-indicators',
+  // 成交量的四支（2027-01-01，只有上市、上櫃公司有值）
+  turnoverRate: 'volume', volumeMa20: 'volume', turnoverRateMa20: 'volume', mfi14: 'technical-indicators',
   exDividendMonths: 'dividend-fill',
   // 沒有自己的頁、只在那一頁「數字怎麼算出來的」列出來的（2026-12-25，使用者：「溯源通知 web 補上介面」，pageCalculations）：格子點過去就展開那一列。
   // 股價波動頁做好後，volatility1y、idiosyncraticVolatility1m、beta 換過去
@@ -590,6 +592,7 @@ const METRIC_SECTIONS: Record<string, string> = {
   closeAboveMa60Months: 'stock-above-ma60',
   weeklyMacdDifPositive: 'stock-weekly-dif',
   rsi14: 'stock-rsi',
+  mfi14: 'stock-mfi',
   macdDif: 'stock-macd', macdDifEma9: 'stock-macd', macdHistogram: 'stock-macd'
 }
 

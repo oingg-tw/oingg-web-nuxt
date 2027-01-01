@@ -78,6 +78,7 @@ const SPECIAL_FIELDS: Record<string, string> = {
   'cash-cycle': 'cashConversionCycle.TTM',
   'kd': 'dailyKdK.EOD',
   'rsi': 'rsi14.EOD',
+  'mfi': 'mfi14.EOD',
   'macd': 'macdDif.EOD'
 }
 function fieldOf(slug: string): string | null {

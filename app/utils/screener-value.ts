@@ -54,10 +54,14 @@ export function formatScreenerValue(raw: string | number | null | undefined, uni
   if (field === 'dividendYield.EOD' && raw === 0) return NO_DIVIDEND_TEXT
   // 同股東月曆：最多 4 位小數（2330 申報的是 7.00000137），0 是「－」（除權、發股票的那一次沒有現金）
   if (field?.startsWith('nextDividendCashPerShare.')) return perShareText(raw)
+  // 週轉率固定兩位小數，同成交量頁（上游給四位，尾巴的 0 省掉就對不齊）
+  if (field?.startsWith('turnoverRate')) return `${raw.toFixed(2)}%`
   if (unit === '%') return minusSign(`${raw}%`)
   // 貝他固定兩位小數（2026-11-16，使用者：「這個屬於前端顯示web 所以不是交給數據中台」）：富邦（MoneyDJ）、玩股網、Yahoo Finance 都寫
   // 1.14、0.99 這樣。數據中台給四位、尾巴的 0 會省掉（0.084），欄位對不齊、看起來比估計得出的還精確。只改顯示，排序與篩選照原值
   if (field?.startsWith('beta.')) return minusSign(raw.toFixed(2))
+  // 成交量 20 日平均：上游給股，照成交量頁寫成張（2027-01-01）
+  if (field?.startsWith(LOTS_METRIC)) return volumeLots(raw / 1000)
   // 千元先換成元再進位到萬／億／兆（2026-12-13：國泰金的資產總額 14,906,745,192 千元寫成「149.1億」，實際是 14.91兆）
   // 元最多四位小數（2026-12-16）：每股股利是公司公告的原始小數位，2330 是 7.00000137
   const value = unit === '千元' ? Math.round(raw * 1000) : unit === '元' ? Number(raw.toFixed(4)) : raw
@@ -70,9 +74,11 @@ export function formatScreenerValue(raw: string | number | null | undefined, uni
 // 型錄沒標哪些是總額（元也用在每股數字、ETF 的淨值與員工薪資的平均數、中位數）：千元的都是總額，元的列在這裡（普通股四支、ETF 四支）。
 // shortcut: 元的總額是網站列的，型錄有標記時改讀型錄
 const YUAN_TOTALS = new Set(['marketCap', 'liveMarketCap', 'ncav', 'nonManagerialEmployeeSalaryTotal', 'aum', 'netFlow', 'dcaAmount', 'statutoryAumThreshold'])
-export const AMOUNT_INPUT_UNIT = '億'
+// 成交量 20 日平均用張填（上游是股）
+const LOTS_METRIC = 'volumeMa20.'
+export const amountInputUnit = (scale: number) => (scale === 1000 ? '張' : '億')
 export const amountInputScale = (fieldId: string | null | undefined, unit: string | null | undefined): number | null =>
-  unit === '千元' ? 1e5 : unit === '元' && YUAN_TOTALS.has(fieldId?.split('.')[0] ?? '') ? 1e8 : null
+  fieldId?.startsWith(LOTS_METRIC) ? 1000 : unit === '千元' ? 1e5 : unit === '元' && YUAN_TOTALS.has(fieldId?.split('.')[0] ?? '') ? 1e8 : null
 
 // 只能當欄位、不能當條件：特別股的發行日（columnOnly）與型錄的日期型欄位（kind: 'date'，2026-12-09 數據中台的下一次股利日期；
 // 使用者定第一版只排序和顯示）。日期原樣顯示 YYYY-MM-DD、照字串排（compareFieldValues），第一下從近到遠（SharedMetricTable 的 sortOrdersFor）。

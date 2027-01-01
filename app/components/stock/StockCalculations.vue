@@ -11,9 +11,9 @@ const { data, error, refresh } = useFetch<StockCalculation[]>(() => `/api/stock/
 watchLoadFailure(() => `stock-calculations:${props.code}:${props.slug}`, () => error.value, refresh, { scope: 'section' })
 const question = computed(() => (findMetricPage(props.slug) ? `跟${props.topic}有關的其他數字怎麼算出來的？` : '這一頁的數字怎麼算出來的？'))
 
-// 分（0／1 或 0～3 的計數）不寫單位；千元 formatScreenerValue 已經換成元。數字跟單位之間空一格，已經縮成萬、億、兆的不空
+// 分（0／1 或 0～3 的計數）不寫單位；千元 formatScreenerValue 已經換成元；股照股寫，不換成張（打開的明細和說明都是股）。數字跟單位之間空一格，已經縮成萬、億、兆的不空
 function valueText(row: StockCalculation): string {
-  const text = row.values.map(value => formatScreenerValue(value, row.unit, `${row.code}.${row.timeframe}`, row.options)).join('、')
+  const text = row.values.map(value => formatScreenerValue(value, row.unit, row.unit === '股' ? undefined : `${row.code}.${row.timeframe}`, row.options)).join('、')
   const unit = row.options || row.unit === '%' || row.unit === '分' ? '' : (row.unit ?? '').replace('千元', '元')
   return `${unit ? `${text}${/\d$/.test(text) ? ' ' : ''}${unit}` : text}${row.isLowerBound ? '以上' : ''}`
 }

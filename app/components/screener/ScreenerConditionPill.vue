@@ -57,7 +57,7 @@ const categoricalText = computed(() => {
   return `${props.exclude ? '排除' : '包含'} ${shown}`
 })
 
-// 金額總數寫萬／億／兆，同結果表格的格子（amountInputScale）；其他照原值
+// 金額總數寫萬／億／兆、成交量寫張，同結果表格的格子（amountInputScale）；其他照原值
 const fieldUnit = computed(() => (props.fieldId ? locateFieldInSchema(props.categories, props.fieldId)?.field.unit : null) ?? '')
 const bound = (value: number) => (amountInputScale(props.fieldId, fieldUnit.value) ? formatScreenerValue(value, fieldUnit.value, props.fieldId ?? '') : String(value))
 const rangeText = computed(() => {
