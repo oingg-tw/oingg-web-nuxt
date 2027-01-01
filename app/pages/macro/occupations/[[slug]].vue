@@ -97,7 +97,7 @@ const columns: SortableColumn<OccupationEntry>[] = [
 const heading = computed(() => (me.value ? `${name.value}一年領多少？` : '各種工作一年領多少？'))
 const breadcrumbs = computed(() => [{ label: '首頁', to: '/macro' }, { label: '職業薪水', to: LIST }, ...(me.value ? [{ label: name.value, to: `${LIST}/${me.value.slug}` }] : [])])
 useHubPageSeo({
-  title: () => (me.value ? `${name.value}薪水：平均年薪 ${payText(me.value.pay)} 萬元` : '各職業平均薪水：200 種工作一年領多少'),
+  title: () => (me.value ? `${name.value}薪水：平均年薪 ${payText(me.value.pay)} 萬元` : '各職業平均薪水：200 多種工作一年領多少'),
   description: () => clampDescription(me.value
     ? `${payAnswer.value}${moveAnswer.value}${me.value.change === null ? '' : `兩年${changeWords(me.value.change)}。`}資料來源：勞動部職類別薪資調查。`
     : `${payAnswer.value}選自己的工作，看薪水排在哪裡、換一個行業差多少、兩年加了多少。資料來源：勞動部職類別薪資調查。`),
