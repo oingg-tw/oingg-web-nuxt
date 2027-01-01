@@ -1,7 +1,7 @@
 // 跟鄰居有關的三樣，寫回 blocks/ 每一區的檔和 rest.json：gap 透天離最近的門牌幾公尺、org 有沒有管理組織、一筆成交的第八格 1 是那個門號有一層 3 戶以上
 // 還有室內坪數，一筆成交再多三格：室內（主建物加陽台）幾坪、其中陽台幾坪（0 是沒有分開寫，不是沒有陽台）、公設比 %（算不出來就沒有這一格）；室內算不出來的三格都沒有
 // 用法：node scripts/estate/make/make-doors.mjs <原始檔資料夾>。換過社區（make-blocks.mjs）要重跑。資料夾裡有：
-//   sales-5y.csv           政府資料後台給的，跟做社區用的那份同一批，多了 nearest_door_plate_distance_m、主建物、附屬建物、陽台、車位的面積和一次賣幾戶
+//   sales-5y.csv           政府資料後台給的，跟做社區用的那份同一批，多了 door_plate、nearest_door_plate_distance_m、主建物、附屬建物、陽台、車位的面積和一次賣幾戶
 //   multi-unit-floors.csv  數據核心中臺給的：買賣和租約的地址裡，同一層出現過 3 戶以上的門牌。沒列到的是沒有資料，不是戶數少。沒有這個檔就留著上次的
 // 來源的 one_unit_per_floor 不用：四成的公寓隔壁門號很可能共用樓梯，說不出一層一戶
 import { file, json } from '../files.mjs'
@@ -30,19 +30,7 @@ const cells = (l) => {
   return [...o, c]
 }
 
-// 門牌的寫法兩邊不一樣（里鄰、全形、幾段），整理成同一種再比，到「號」為止
-const NUM = '零一二三四五六七八九'
-const half = (s) =>
-  s
-    .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65248))
-    .replace(/[－–—]/g, '-')
-    .replace(/\s/g, '')
-const street = (a) =>
-  half(a)
-    .replace(/(\d)段/g, (_, d) => NUM[d] + '段')
-    .replace(/^.{1,4}[里村](?=.{2,}(路|街|大道|段))/, '')
-    .replace(/^\d+鄰/, '')
-    .replace(/號.*$/, '號')
+// 兩邊的門牌都是政府資料後台統一寫法的 door_plate（2027-01-01 起），直接比，不自己清 address。空的是看不出門牌、或一次寫好幾個，不比
 const UNITS = join(process.argv[2], 'multi-unit-floors.csv')
 const crowd =
   existsSync(UNITS) &&
@@ -52,7 +40,7 @@ const crowd =
       .split(/\r?\n/)
       .slice(1)
       .map(cells)
-      .map(([c, t, , a]) => (c + t).replaceAll('臺', '台') + street(a))
+      .map(([c, t, , a]) => (c + t).replaceAll('臺', '台') + a)
   )
 
 // 坪數拆開來。一次賣好幾戶的、三塊加起來比總面積還大的不算；有車位卻沒寫幾坪的，算不出公設比；透天沒有公設
@@ -120,7 +108,8 @@ for await (const l of createInterface({ input: createReadStream(join(process.arg
       'auxiliary_building_area_sqm',
       'balcony_area_sqm',
       'parking_area_sqm',
-      'building_count'
+      'building_count',
+      'door_plate'
     ])
       if (!head.includes(h)) throw new Error(`沒有 ${h} 這一欄`)
     continue
@@ -180,7 +169,8 @@ for await (const l of createInterface({ input: createReadStream(join(process.arg
     if (
       k !== 'h' &&
       crowd &&
-      crowd.has(towns[best.i].c + towns[best.i].t + street(r.address.replace(r.county_name, '').replace(r.township_name, '')))
+      r.door_plate &&
+      crowd.has(towns[best.i].c + towns[best.i].t + r.door_plate)
     ) {
       best.s[7] = 1
       packed++
