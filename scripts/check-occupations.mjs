@@ -1,4 +1,4 @@
-// 職業薪水頁（/macro/occupations）：每種職業的網址與俗名不重複、切給一頁的資料、樓層與房間的面積、搜尋。數字是編的，只看邏輯。
+// 職業薪水頁（/macro/occupations）與公務員、警察、老師、軍人的月薪頁：每種職業的網址與俗名不重複、切給一頁的資料、樓層與房間的面積、搜尋。數字是編的，只看邏輯。
 // 有新一年的資料時加上來源的職業名稱清單（一行一個），會列出還沒取名的：node scripts/check-occupations.mjs 名稱.txt
 // Run: node scripts/check-occupations.mjs（pnpm selfcheck 會跑）
 import assert from 'node:assert/strict'
@@ -7,7 +7,7 @@ import { groupThousands, minusSign } from '../shared/utils/number-format.ts'
 import { searchKey } from '../app/utils/search-text.ts'
 import { industryNameOf, OCCUPATION_NAMES, occupationNameOf } from '../server/utils/occupation-names.ts'
 
-Object.assign(globalThis, { groupThousands, minusSign, searchKey, industryNameOf, occupationNameOf, swrCache: () => ({}), defineCachedFunction: read => read, TTL_STATIC: 0 })
+Object.assign(globalThis, { groupThousands, minusSign, searchKey, industryNameOf, occupationNameOf, swrCache: () => ({}), defineCachedFunction: read => read, TTL_DAILY: 0, TTL_STATIC: 0 })
 const { occupationPageOf } = await import('../server/utils/occupations.ts')
 const { average, changeText, changeWords, fitName, neighbours, payChangeChart, payFloors, peopleText, pinAt, rooms, searchOccupations, shareBelow } = await import('../app/utils/occupation-chart.ts')
 
@@ -80,4 +80,39 @@ for (const x of [2, 180, 358]) { const pin = pinAt(x, 100, 10, '我・護理師 
 
 // 搜尋：俗名、原文、其他說法都對得到，名稱開頭的在前
 assert.deepEqual(['護士', '護理', '機長', '廢棄物', '獸醫', ' ', '太空人'].map(text => searchOccupations(rows, text).map(row => row.slug)), [['nurse'], ['nurse'], ['pilot'], ['waste-collector'], ['veterinarian'], [], []])
+
+// 公務員、警察、老師、軍人：照薪級表，由高到低；現在沒有人的官階不列
+Object.assign(globalThis, { payText: value => (value / 1e4).toFixed(1) })
+const { publicPayPageOf } = await import('../server/utils/public-pay.ts')
+const { firstGrade, gradeTitle, isLargest, monthlyPays, payPaths, payRange, payRangeShort, payScale, PUBLIC_PAY_KINDS, searchPublicPay } = await import('../app/utils/public-pay.ts')
+const grade = (publicEmployeeType, gradeName, bases, allowance, publicServantCount = null) => ({ publicEmployeeType, gradeName, paySteps: bases.map(base => ({ monthlyBaseSalaryNtd: base, monthlyProfessionalAllowanceNtd: allowance, monthlyBasePlusAllowanceNtd: allowance === null ? null : base + allowance })), monthlySupervisoryAllowanceNtd: null, publicServantCount, averageServiceYears: null })
+const paySource = {
+  effectiveFrom: '2026-07-01', publicServantCountYear: 2025,
+  publicEmployeeTypes: [...Map.groupBy([
+    grade('civil_servant', '委任第三職等', [21220, 24290, 31560], 23750, 7767), grade('civil_servant', '薦任第六職等', [29270, 40760], 27890, 22821), grade('civil_servant', '薦任第七職等', [31560, 44970], 28830, 44222),
+    grade('police', '警佐四階', [17390, 21220], 23690, 0), grade('police', '警佐三階', [21990, 48030], 23750, 9449),
+    grade('school_teacher', '學士', [25050, 54160], 25080), grade('university_teacher', '講師', [29270, 54160], 37580),
+    grade('volunteer_military', '二等兵', [10870], 18280), grade('volunteer_military', '少尉', [22750, 29650], 22750), grade('volunteer_military', '少將', [46500, 60290], 41800), grade('volunteer_military', '一級上將', [109520], null)
+  ], row => row.publicEmployeeType)].map(([publicEmployeeType, grades]) => ({ publicEmployeeType, grades }))
+}
+const payPage = type => publicPayPageOf(paySource, type)
+const civil = payPage('civil-servant'), soldier = payPage('soldier'), teacher = payPage('teacher'), [civilKind, , teacherKind, soldierKind] = PUBLIC_PAY_KINDS
+for (const type of ['nurse', '', 'toString']) assert.equal(payPage(type), null, type)
+assert.deepEqual([civil.grades.map(row => row.name), civil.peopleYear, teacher.peopleYear], [['薦任七職等', '薦任六職等', '委任三職等'], 2025, null])
+assert.deepEqual(payPage('police-officer').grades.map(row => row.name), ['警佐三階'])
+assert.deepEqual(teacher.grades.map(row => [row.name, row.groupTitle, gradeTitle(row)]), [['講師', '大學', '講師'], ['大學畢業', '國小到高中', '大學畢業的老師']])
+assert.deepEqual(soldier.grades.map(row => row.group), ['將', '尉', '士兵'])
+assert.deepEqual([firstGrade(civil, civilKind).name, firstGrade(teacher, teacherKind).name, firstGrade(soldier, soldierKind).name], ['薦任七職等', '大學畢業', '少尉'])
+assert.ok(isLargest(civil, civil.grades[0]) && !isLargest(civil, civil.grades[1]) && !isLargest(soldier, soldier.grades[0]))
+// 沒有加給資料的（上將）不列；只有一級的不寫範圍
+assert.deepEqual([payRange(civil.grades[0]), payRangeShort(civil.grades[0]), payRange(soldier.grades[2]), payRangeShort(soldier.grades[2])], ['60,390～73,800 元', '6.0～7.4', '29,150 元', '2.9'])
+for (const payPageOf of [civil, soldier, teacher]) { const scale = payScale(payPageOf.grades); for (const row of payPageOf.grades) { const { left, right } = scale.bar(row); assert.ok(left >= 0 && right >= 0 && left + right <= 100.01, row.name) } }
+// 一直在同一階：一年一級；軍人的平線畫到服役年限；拿來比的跟自己同一條就不重複畫，名字不互相壓到
+const ensign = payPaths(soldier.grades[1], soldier.references), own = payPaths(civil.grades[1], civil.references)
+assert.deepEqual([ensign.paths.length, ensign.paths.at(-1).mine, ensign.paths.at(-1).flatTo], [4, true, 44])
+assert.deepEqual(own.paths.map(path => path.label), ['老師・大學畢業', '公務員・普考', '薦任六職等'])
+assert.deepEqual(own.paths.at(-1).points.split(' ').length, monthlyPays(civil.grades[1]).length)
+const tops = ensign.paths.filter(path => !path.mine).map(path => path.labelTop).sort((a, b) => a - b)
+assert.ok(tops.every((top, index) => !index || top - tops[index - 1] >= 7), String(tops))
+assert.deepEqual(['老師', '國小', '員警', '公務員', '志願役', '護士', ' '].map(text => searchPublicPay(text).map(kind => kind.type)), [['teacher'], ['teacher'], ['police-officer'], ['civil-servant'], ['soldier'], [], []])
 console.log('check-occupations: ok')

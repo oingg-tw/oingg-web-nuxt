@@ -61,16 +61,19 @@ const changeAnswer = computed(() => {
 const keyword = ref('')
 const autocompleteRef = ref<{ $el?: Node, focus?: () => void } | null>(null)
 useAutocompleteActiveDescendantFix(autocompleteRef)
-type Option = { slug: string; name: string; source: string; value: string }
+type Option = { to: string; name: string; source: string; value: string }
 function suggest(text: string, callback: (options: Option[]) => void) {
-  const found = searchOccupations(occupations.value, text).map(row => ({ slug: row.slug, name: flatName(row.name), source: row.source, value: flatName(row.name) }))
-  const missing = /公務|公教|軍|警|老師|教師|教授|消防/.test(text) ? '公務員、軍警和學校老師不在這份調查裡' : `找不到「${text.trim()}」，換個說法試試`
-  callback(found.length || !text.trim() ? found : [{ slug: '', name: missing, source: '', value: text }])
+  // 公務員、警察、老師、軍人不在這份調查裡，另外一頁用官方的薪級表寫
+  const found = [
+    ...searchPublicPay(text).map(({ type, label }) => ({ to: publicPayPath(type), name: label, source: '照官方薪級表', value: label })),
+    ...searchOccupations(occupations.value, text).map(row => ({ to: `${LIST}/${row.slug}`, name: flatName(row.name), source: row.source, value: flatName(row.name) }))
+  ]
+  callback(found.length || !text.trim() ? found : [{ to: '', name: `找不到「${text.trim()}」，換個說法試試`, source: '', value: text }])
 }
 function pick(option: Record<string, unknown>) {
-  if (!option.slug) return
+  if (!option.to) return
   keyword.value = ''
-  void navigateTo(`${LIST}/${option.slug}`)
+  void navigateTo(String(option.to))
 }
 // 按「換一個」回到全部職業，資料到了、輸入框畫出來以後把游標放進去
 let refocus = false
@@ -202,7 +205,7 @@ useHubPageSeo({
     <section class="stock-page-section" aria-labelledby="occupation-guide">
       <h2 id="occupation-guide" class="stock-page-section__title">這些數字怎麼來的？</h2>
       <p v-if="me" class="hub-answer">{{ name }}在勞動部的調查裡叫「{{ me.source }}」。</p>
-      <p class="hub-answer">勞動部每年抽大約 1 萬家公司來問，不是問每一個人。只有領薪水的全時員工，不含自己當老闆和接案的人，也沒有農林漁牧業、政府機關和各級學校。</p>
+      <p class="hub-answer">勞動部每年抽大約 1 萬家公司來問，不是問每一個人。只有領薪水的全時員工，不含自己當老闆和接案的人，也沒有農林漁牧業、政府機關和各級學校。<template v-for="(other, index) in PUBLIC_PAY_KINDS" :key="other.type">{{ index ? '、' : '' }}<NuxtLink :to="publicPayPath(other.type)" class="hub-inline-link">{{ other.label }}</NuxtLink></template>的薪水另外照官方薪級表寫。</p>
       <p class="hub-answer">薪水是一整年的平均，含獎金，不含加班費和免稅的伙食津貼。少數人領很多時會把平均拉高。「兩年加了」沒有扣掉物價上漲。不到 1,000 人的職業，數字容易忽高忽低，不拿來跟別的比；不到 100 人的沒有列。</p>
     </section>
 

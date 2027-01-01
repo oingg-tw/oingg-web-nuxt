@@ -111,6 +111,8 @@ const ROUTES = [
   // 職業薪水（2027-01-01）：總表收在「打開表格」裡；一種職業的頁面連回那張表，自己沒有表
   { path: '/macro/occupations', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
   { path: '/macro/occupations/nurse', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0 },
+  { path: '/macro/occupations/civil-servant', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
+  { path: '/macro/occupations/teacher', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
   // 新手專區（2026-12-04 改版）：首頁是七堂課；舊版的指標教學頁、六組、指標辭典 2026-12-06 淘汰（下面的轉址）
   { path: '/learn', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0 },
   // 七堂課：每一堂的開場、每一步、小結各一頁（假設的店，沒有個股列表；小結連到台積電的指標頁）

@@ -38,6 +38,8 @@ export default defineEventHandler(async () => {
   // 職業薪水一種一頁（2027-01-01）
   const salaries = await settle(getOccupationSalaries())
   for (const row of salaries ? occupationPageOf(salaries, null)!.occupations : []) macroPaths.push(`/macro/occupations/${row.slug}`)
+  // 公務員、警察、老師、軍人照薪級表另外寫
+  for (const type of ['civil-servant', 'police-officer', 'teacher', 'soldier']) macroPaths.push(`/macro/occupations/${type}`)
   for (const path of [...macroPaths, ...LOAN_NAV_ITEMS.map(item => item.to)]) urls.push({ loc: publicUrl(path, '', mainUrl) })
 
   // 特別股每檔四個面向（2026-10-18；後綴同 app/utils/preferred-stock.ts 的 PREFERRED_FACETS）
