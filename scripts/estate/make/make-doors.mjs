@@ -30,7 +30,7 @@ const cells = (l) => {
   return [...o, c]
 }
 
-// 兩邊的門牌都是政府資料後台統一寫法的 door_plate（2027-01-01 起），直接比，不自己清 address。空的是看不出門牌、或一次寫好幾個，不比
+// 兩邊的門牌都是政府資料後台統一寫法的 door_plate（2027-01-01 起），直接比，不自己清 address。空的是看不出門牌、或一次寫好幾個，不比；有「?」的是來源弄丟了一個字，也不比
 const UNITS = join(process.argv[2], 'multi-unit-floors.csv')
 const crowd =
   existsSync(UNITS) &&
@@ -40,6 +40,7 @@ const crowd =
       .split(/\r?\n/)
       .slice(1)
       .map(cells)
+      .filter(([, , , a]) => !a.includes('?'))
       .map(([c, t, , a]) => (c + t).replaceAll('臺', '台') + a)
   )
 

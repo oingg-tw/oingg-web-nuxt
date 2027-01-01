@@ -19,11 +19,14 @@ const mode = (a) => {
   for (const v of a) m.set(v, (m.get(v) ?? 0) + 1)
   return [...m].sort((p, q) => q[1] - p[1])[0][0]
 }
+// 「?」是來源弄丟、查不出來的一個字，畫面寫成「○」
 const plate = (s) =>
   s
+    .replace(/\?/g, '○')
     .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65248))
     .replace(/\s/g, '')
     .replace(/(\d)段/g, (_, d) => NUM[d] + '段')
+const whole = (a) => !a.includes('○')
 const floor = (f) => {
   if (!f || f === '全') return f
   const t = f.split(/[，,、]/)[0].replace(/層.*$/, '')
@@ -114,7 +117,7 @@ for (const d of doors.values()) {
     d.z,
     d.t,
     d.k,
-    mode(d.a),
+    mode(d.a.some(whole) ? d.a.filter(whole) : d.a),
     nm,
     known.length ? mode(known) : '',
     org === 'true' ? 1 : org === 'false' ? 0 : -1,
