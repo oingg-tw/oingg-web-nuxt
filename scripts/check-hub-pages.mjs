@@ -108,6 +108,9 @@ const ROUTES = [
   { path: '/macro/purchasing-managers-index', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
   { path: '/macro/export-orders', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 2 },
   { path: '/macro/housing', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
+  // 職業薪水（2027-01-01）：總表收在「打開表格」裡；一種職業的頁面連回那張表，自己沒有表
+  { path: '/macro/occupations', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 1 },
+  { path: '/macro/occupations/nurse', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0 },
   // 新手專區（2026-12-04 改版）：首頁是七堂課；舊版的指標教學頁、六組、指標辭典 2026-12-06 淘汰（下面的轉址）
   { path: '/learn', stockLinksMin: 0, industryLinksMin: 0, tablesMin: 0 },
   // 七堂課：每一堂的開場、每一步、小結各一頁（假設的店，沒有個股列表；小結連到台積電的指標頁）
@@ -125,6 +128,7 @@ const STATUS_CASES = [
   // { path: '/industry/99-x', status: 404 },
   // 不在總經註冊表裡的網址 404（2026-10-11 刪掉的頁 2026-11-24 加回來，用原本的網址）
   { path: '/macro/nope', status: 404 },
+  { path: '/macro/occupations/nope', status: 404 },
   // 股票風險溢酬 2026-12-05 拿掉，舊網址 301 到安盈總經首頁
   { path: '/macro/equity-risk-premium', status: 301, location: '/macro' },
   // 景氣時鐘 2026-12-26 從首頁搬回自己的網址

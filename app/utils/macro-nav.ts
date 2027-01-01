@@ -16,6 +16,7 @@ export const MACRO_NAV_ITEMS: MacroNavNode[] = [
   page('export-orders'),
   page('inflation', '物價與就業'),
   page('unemployment'),
+  { label: '職業薪水', to: '/macro/occupations' },
   page('policy-rate', '利率與資金'),
   page('bond-yield'),
   page('money-supply'),

@@ -10,7 +10,7 @@ const names = `
   growth-log-scale screener-url screener-held trading-halt audit-opinion audit-and-funds regulatory-events shareholders
   receivables-aging note-details price-direction rank-nav preset-changes cold-start-timing business-shapes release-notes
   record-deploy reit-nav etf-month metric-page-links home-agenda quadrants search-text dividend-event capital-increases
-  screener-strategies capital-reductions disposal-gain trading-flows macro-series sub-sites loan-math loan-rates
+  screener-strategies capital-reductions disposal-gain trading-flows macro-series occupations sub-sites loan-math loan-rates
   market-alerts lookback-window company-profile cash-dividend-card housing-card null-reason swr-cache chart-empty
   margin-cap lighthouse-seo stock-news newsletter deploy-guard six-dimensions cyclicality ulcer-index factor-history
   moving-averages technical-indicators option-groups metric-index construction-profile financial-profile holdings-digest

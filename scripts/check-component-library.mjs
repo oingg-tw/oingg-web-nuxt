@@ -53,6 +53,8 @@ function targetsControl(selector, classes) {
 
 // 只有一處用、但有理由自己一個檔的元件：名稱 → 理由
 const SINGLE_USE = {
+  MacroOccupationFloors: '職業薪水頁的樓層圖：自己量寬度、切房間、走進一層，寫進那一頁會跟另外三張圖混在一起',
+  MacroOccupationQuadrant: '職業薪水頁的薪水×加薪圖：自己量寬度的一張 SVG，理由同上',
   MacroSeriesSection: '總經參考序列頁的一段（問題、答句、走勢圖）：同一頁畫兩次（外銷訂單與海關進出口、買賣移轉與住宅建照），各有自己的期間選單',
   AppSubSiteHeader: '子網站（安盈總經、安盈選貸）的頁首，全站外殼 AppShell 的一段：跟 AppHeaderMenu、AppMobileHeader 一樣自己量高度，寫進外殼會跟另外兩條混在一起',
   ScreenerRangeEditor: '設定範圍那一步的內容：期別、常用範圍、上下限的換算、選項與它的搜尋；寫進 ScreenerConditionPanel 會跟條件清單、選指標那兩步混在一起',
