@@ -4,11 +4,12 @@ const etfData = await useEtf()
 const { code, data, shortName } = etfData
 
 const months = computed(() => [...(data.value?.liquidity ?? [])].reverse())
+const hasNoTradeDays = computed(() => months.value.some(row => row.noTradeDays))
 const answer = computed(() => {
   const latest = months.value[0]
   if (!latest) return null
   const [year, month] = latest.month.split('-')
-  return `${shortName.value}（${code.value}）${year} 年 ${Number(month)} 月平均每個交易日成交 ${groupThousands(latest.averageDailyLots)} 張、金額 ${formatMoney(latest.averageDailyValue)}（${latest.tradingDays} 個交易日）。`
+  return `${shortName.value}（${code.value}）${year} 年 ${Number(month)} 月平均每個交易日成交 ${reitLots(latest.averageDailyLots)}、金額 ${formatMoney(latest.averageDailyValue)}（${latest.tradingDays} 個交易日${latest.noTradeDays ? `，其中 ${latest.noTradeDays} 天沒有成交` : ''}）。`
 })
 </script>
 
@@ -22,6 +23,7 @@ const answer = computed(() => {
             <th scope="col">月份</th>
             <th scope="col" class="seo-table__num">日均成交金額</th>
             <th scope="col" class="seo-table__num">日均成交張數</th>
+            <th v-if="hasNoTradeDays" scope="col" class="seo-table__num">沒有成交的日數</th>
             <th scope="col" class="seo-table__num">交易日數</th>
           </tr>
         </thead>
@@ -29,12 +31,13 @@ const answer = computed(() => {
           <tr v-for="row in months" :key="row.month">
             <th scope="row">{{ row.month }}</th>
             <td class="seo-table__num">{{ formatMoney(row.averageDailyValue) }}</td>
-            <td class="seo-table__num">{{ groupThousands(row.averageDailyLots) }} 張</td>
+            <td class="seo-table__num">{{ reitLots(row.averageDailyLots) }}</td>
+            <td v-if="hasNoTradeDays" class="seo-table__num">{{ row.noTradeDays }}</td>
             <td class="seo-table__num">{{ row.tradingDays }}</td>
           </tr>
         </tbody>
       </SharedTable>
-      <p class="hub-answer">分割之後（例如一拆四）張數會變多、金額不變，比較不同年份時看金額。</p>
+      <p class="hub-answer">分割之後（例如一拆四）張數會變多、金額不變，比較不同年份時看金額。{{ hasNoTradeDays ? '沒有成交的日子算 0，一起平均。' : '' }}</p>
     </StockQuestionSection>
   </EtfPage>
 </template>

@@ -7,6 +7,7 @@ import type { StockSeriesPage, StockSeriesResponse } from '#shared/types/stock-s
 import type { MetricProvenanceResponse } from '#shared/types/metric-provenance'
 import type { RiverCellsByTimeframe, RiverLatest, RiverLatestByTimeframe, RiverMissing } from '#shared/types/stock-metric-page'
 import type { RiverKind, RiverTimeframe } from '#shared/utils/metric-pages'
+import type { ReitDailyPrice } from '#shared/utils/reit-nav'
 
 // Per-symbol 業務中台 data behind the /stock/:code pages, each wrapped in Nitro's
 // defineCachedFunction (2026-09-19, the SEO build). Why a server cache layer instead of the
@@ -209,19 +210,16 @@ export const cachedDividendHistory = defineCachedFunction(
 // rather than leaving a blank.
 export const DAILY_PRICE_ROWS = 2000
 
-interface DailyClose {
-  tradeDate: string
-  close: number
-  // 股數；ETF 成交量頁用（2026-10-18）
-  volume?: number | null
-}
+// 整天沒成交的交易日也有一列，close 是 null：填息跳過它，ETF 的每月日均成交要把它算進交易日數（2027-01-01）。volume 是股數
+type DailyPrice = ReitDailyPrice
+type DailyClose = DailyPrice & { close: number }
 
-export const cachedDailyCloses = defineCachedFunction(
-  async (symbol: string): Promise<DailyClose[]> => {
-    const response = await businessFetch<{ entries: DailyClose[] }>(`/stocks/${symbol}/daily-price-history`, { query: { limit: DAILY_PRICE_ROWS } })
-    return [...(response.entries ?? [])].filter(isRealClose).sort((a, b) => a.tradeDate.localeCompare(b.tradeDate))
+export const cachedDailyPrices = defineCachedFunction(
+  async (symbol: string): Promise<DailyPrice[]> => {
+    const response = await businessFetch<{ entries: DailyPrice[] }>(`/stocks/${symbol}/daily-price-history`, { query: { limit: DAILY_PRICE_ROWS } })
+    return [...(response.entries ?? [])].sort((a, b) => a.tradeDate.localeCompare(b.tradeDate))
   },
-  { name: 'stock-daily-closes', getKey: symbol => symbol, ...swrCache(TTL_FUNDAMENTALS, TTL_STATIC) }
+  { name: 'stock-daily-prices', getKey: symbol => symbol, ...swrCache(TTL_FUNDAMENTALS, TTL_STATIC) }
 )
 
 // 填息 per cash-dividend event — see DividendFillEvent for what is compared and why.
@@ -238,7 +236,8 @@ export const cachedDailyCloses = defineCachedFunction(
 // depending on where the new year falls, and the reader is counting sessions whether they say so
 // or not. The ex-date itself is day 1, as in 數據中台's 填權息天數 (exDividendFillDays:「除權息當天收盤就回到算 1 天」): this page counted
 // it as day 0 until 2026-12-21, so 中華電's 2026-07-09 fill read 11 here and 12 in the screener.
-export function computeDividendFills(history: DividendHistoryResponse | null, daily: DailyClose[]): DividendFillEvent[] {
+export function computeDividendFills(history: DividendHistoryResponse | null, prices: DailyPrice[]): DividendFillEvent[] {
+  const daily = prices.filter((day): day is DailyClose => isRealClose(day))
   if (!history?.entries?.length || !daily.length) return []
   const firstDate = daily[0]!.tradeDate
 
@@ -463,7 +462,7 @@ export async function runStockSeriesPlan(symbol: string, page: StockSeriesPage):
       })
     ),
     plan.dividendHistory ? settle(cachedDividendHistory(symbol)) : Promise.resolve(undefined),
-    plan.dividendFills ? settle(cachedDailyCloses(symbol)) : Promise.resolve(undefined)
+    plan.dividendFills ? settle(cachedDailyPrices(symbol)) : Promise.resolve(undefined)
   ])
   const groups: StockSeriesResponse['groups'] = {}
   for (const [name, series] of groupResults) groups[name] = series

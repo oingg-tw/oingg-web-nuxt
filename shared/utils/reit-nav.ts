@@ -38,7 +38,7 @@ export function reitNavMonths(entries: ReitDailyNav[]): ReitNavMonthRow[] {
 
 // 成交量（2026-11-23，對照 S-REITs 指南之後先做的流動性）：每日行情（GET /stocks/{symbol}/daily-price-history）併成每月一列。上游每個
 // 交易日都有一列，沒成交的那天 close 是 null（有時帶幾百股零股的 volume，不算）。日均除以當月全部交易日、沒成交的日子算 0：台灣 REITs
-// 2022 年有一個月 22 個交易日裡 13 天沒成交（01004T，2026-11 量的），只除有成交的日子（ETF 的算法）會把那種月份算得像天天有人買賣
+// 2022 年有一個月 22 個交易日裡 13 天沒成交（01004T，2026-11 量的），只除有成交的日子會把那種月份算得像天天有人買賣。ETF 的成交量頁也用這一支（2027-01-01）
 export interface ReitDailyPrice {
   tradeDate: string
   close: number | null

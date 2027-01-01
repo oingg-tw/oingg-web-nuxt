@@ -98,7 +98,8 @@ export interface EtfPageResponse {
   distributions: EtfDistributions | null
   // 2026-10-18 ETF 面向頁：每次配息的填息（同個股的 computeDividendFills）與每月成交。日線讀不到時兩者都是 null
   fills: DividendFillEvent[] | null
-  liquidity: EtfLiquidityMonth[] | null
+  // 每個月的日均成交（舊到新）。金額不受分割影響（0050 2025-06 一拆四之後張數變四倍、金額不變），所以圖畫金額、表兩個都列
+  liquidity: import('../utils/reit-nav').ReitLiquidityMonthRow[] | null
   // 第二批（2026-10-18）：每月快照歷史、每月折溢價、集保股權分散。讀不到是 null
   monthly: EtfMonthlyPoint[] | null
   premium: EtfPremiumMonth[] | null
@@ -145,14 +146,6 @@ export interface ShareholdingDistribution {
 // change 是那一天比三個月前多幾個百分點（型錄的 foreignHoldingChange3m；剛上櫃不滿三個月是 null）
 export interface ForeignHolding { date: string; pct: number; change: number | null; months: { month: string; pct: number }[] }
 export interface StockHolders extends ShareholdingDistribution { foreignHolding: ForeignHolding | null }
-
-// 每個月的日均成交（舊到新）。成交金額不受分割影響（0050 2025-06 一拆四之後張數變四倍、金額不變），所以圖畫金額、表兩個都列
-export interface EtfLiquidityMonth {
-  month: string
-  tradingDays: number
-  averageDailyValue: number
-  averageDailyLots: number
-}
 
 // GET /stocks/preferred-stocks 的一列（28 檔）
 export interface PreferredStockEntry {

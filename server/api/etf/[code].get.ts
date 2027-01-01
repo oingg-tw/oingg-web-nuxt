@@ -1,5 +1,5 @@
 import type { DividendHistoryResponse } from '#shared/types/dividend-history'
-import type { EtfDistributions, EtfLiquidityMonth, EtfPageResponse } from '#shared/types/screener-detail'
+import type { EtfDistributions, EtfPageResponse } from '#shared/types/screener-detail'
 
 // GET /api/etf/:code — ETF 個別頁（/etf/{代號} 底下每個面向共用，2026-10-15；10-18 從 /screener/etf 搬來並拆成面向）在伺服器端要的一切：
 // 基本資料、最新收盤價、配息紀錄，以及從日線算的填息與每月成交。代號大小寫都收（網址是小寫，業務中台 要大寫）。基本資料讀不到就是這檔
@@ -8,18 +8,6 @@ import type { EtfDistributions, EtfLiquidityMonth, EtfPageResponse } from '#shar
 const asDividendHistory = (distributions: EtfDistributions | null): DividendHistoryResponse | null => (distributions
   ? { entries: [{ events: distributions.entries.flatMap(event => (event.distributionPerUnit === null ? [] : [{ exDividendDate: event.exDividendDate, cashDividend: event.distributionPerUnit, stockDividend: null }])) }] } as DividendHistoryResponse
   : null)
-
-// 每月日均成交。只算有成交的日子（cachedDailyCloses 已去掉收盤 0 的無成交日）；成交量 null 的日子不算
-// ponytail: ETF 幾乎天天有成交，無成交日不計入分母；要給冷門 ETF 看「幾天沒成交」時再把那些日子算進來
-function monthlyLiquidity(daily: { tradeDate: string; close: number; volume?: number | null }[]): EtfLiquidityMonth[] {
-  const traded = daily.flatMap(day => (day.volume == null ? [] : [{ tradeDate: day.tradeDate, value: day.close * day.volume, shares: day.volume }]))
-  return [...Map.groupBy(traded, day => day.tradeDate.slice(0, 7))].map(([month, days]) => ({
-    month,
-    tradingDays: days.length,
-    averageDailyValue: Math.round(days.reduce((sum, day) => sum + day.value, 0) / days.length),
-    averageDailyLots: Math.round(days.reduce((sum, day) => sum + day.shares, 0) / days.length / 1000)
-  }))
-}
 
 export default defineEventHandler(async (event): Promise<EtfPageResponse> => {
   const code = requireEtfSymbol(event)
@@ -30,7 +18,7 @@ export default defineEventHandler(async (event): Promise<EtfPageResponse> => {
     }),
     settle(cachedEtfDistributions(code)),
     settle(cachedLatestClose(code)),
-    settle(cachedDailyCloses(code)),
+    settle(cachedDailyPrices(code)),
     settle(cachedEtfMonthlyHistory(code)),
     settle(cachedEtfPremiumMonths(code)),
     settle(cachedShareholdingDistribution(code)),
@@ -42,7 +30,7 @@ export default defineEventHandler(async (event): Promise<EtfPageResponse> => {
     distributions,
     quote,
     fills: daily?.length ? computeDividendFills(asDividendHistory(distributions), daily) : null,
-    liquidity: daily?.length ? monthlyLiquidity(daily) : null,
+    liquidity: daily?.length ? reitLiquidityMonths(daily) : null,
     monthly: monthly?.length ? monthly.map(withoutSitcaOnly) : null,
     premium: premium?.length ? premium : null,
     holders: holders?.weeks.length ? holders : null,
