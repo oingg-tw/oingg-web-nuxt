@@ -173,11 +173,14 @@ const PERIOD_SORT_ORDER: Record<string, number> = {
   ETF_1Y: 25,
   ETF_3Y: 26,
   ETF_5Y: 27,
-  ETF_10Y: 28
+  ETF_10Y: 28,
+  ETF_LATEST: 29
 }
 
 export function periodSortRank(period: string): number {
-  return PERIOD_SORT_ORDER[period] ?? Object.keys(PERIOD_SORT_ORDER).length
+  // 年份新的在前，都排在「最新年度」後面
+  const year = yearOfPeriod(period)
+  return PERIOD_SORT_ORDER[period] ?? Object.keys(PERIOD_SORT_ORDER).length + (year === null ? 0 : 3000 - year)
 }
 
 // 預設落在哪個期別：沒列的照排序最前面的那個。河道位置（2026-10-21）預設 5 年，跟河流圖預設的「近5年」是同一格位置
@@ -204,7 +207,7 @@ const UNLABELLED_PERIODS = new Set(['snapshot'])
 
 export function formatPeriodLabel(period: string): string | null {
   if (UNLABELLED_PERIODS.has(period)) return null
-  const label = (TIMEFRAME_LABELS as Record<string, string | undefined>)[period]
+  const label = timeframeLabel(period) === period ? undefined : timeframeLabel(period)
   if (!label && import.meta.dev) {
     console.warn(`[filters] no display label mapped for period "${period}" — add one to shared/utils/timeframe-labels.ts`)
   }

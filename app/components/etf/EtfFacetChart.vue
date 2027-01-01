@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { LineChartEntry, LineSeriesSpec } from '~/components/stock/StockMultiSeriesLineChart.vue'
-import type { AnnualReturnYear, EtfPageResponse, ExpenseRatioYear } from '#shared/types/screener-detail'
+import type { AnnualReturnYear, EtfFeeYear, EtfPageResponse } from '#shared/types/screener-detail'
 import type { EtfFacetKey } from '~/utils/etf-pages'
 // ETF 每個面向的那一張圖（2026-10-18）：面向頁與速覽首頁畫的是同一張（同個股：指標頁的圖就是速覽格子裡的圖）。外殼是 SharedChartCard，
 // 有時間軸的接 useChartPeriod；速覽把標題傳進 #header。填息沒有圖（同個股填息頁，只有表）
@@ -59,8 +59,8 @@ const lineSpec = computed<LineSpec | null>(() => {
         : { entries, series: [bars], unit: '元', format: yuan, perYear: 12 }
     }
     case 'expenses': {
-      const history = values.expenseRatioHistory
-      const entries = Array.isArray(history) ? (history as ExpenseRatioYear[]).map(entry => ({ label: String(entry.year), values: { value: { value: entry.expenseRatio } } })) : []
+      const history = values.feeHistory
+      const entries = Array.isArray(history) ? (history as EtfFeeYear[]).flatMap(entry => (entry.expenseRatio === null ? [] : [{ label: String(entry.year), values: { value: { value: entry.expenseRatio } } }])) : []
       return entries.length ? { entries, series: [{ code: 'value', name: '總費用率', lineType: 'solid', symbol: 'circle', format: pct }], unit: '%', format: pct, perYear: 1 } : null
     }
     case 'returns': {

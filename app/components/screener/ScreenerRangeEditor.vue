@@ -31,6 +31,8 @@ const props = defineProps<{
   scale?: number | null
 }>()
 
+const MANY_PERIODS = 8
+
 const emit = defineEmits<{
   reset: []
   'update:fieldId': [fieldId: string]
@@ -219,7 +221,18 @@ defineExpose({ reset })
     <template v-if="periods.length > 1">
       <span class="range-editor__label" aria-hidden="true">期別</span>
       <!-- 期別是「選一個」，用全站的分段切換（.app-radio-fill），不是一排晶片 -->
+      <!-- 一年一個期別的有二十幾個（ETF 費用率），分段切換放不下，改用下拉 -->
+      <select
+        v-if="periods.length > MANY_PERIODS"
+        class="app-select"
+        aria-label="期別"
+        :value="currentFieldId ?? ''"
+        @change="event => emit('update:fieldId', (event.target as HTMLSelectElement).value)"
+      >
+        <option v-for="option in periods" :key="option.fieldId" :value="option.fieldId">{{ option.label }}</option>
+      </select>
       <el-radio-group
+        v-else
         :model-value="currentFieldId ?? ''"
         class="range-editor__periods app-radio-fill"
         aria-label="期別"

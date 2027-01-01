@@ -310,6 +310,14 @@ const displayedIndicators = computed<IndicatorEntry[]>(() => {
     return searchOrderedMetrics.value.flatMap(metric => {
       // 英文縮寫也算（2026-10-20）：搜「ROE」原本只在中欄找到指標，右欄卻是空的、沒有東西可以點
       const nameMatches = metricNameMatches(metric, query)
+      // 一年一個期別的（ETF 費用率，二十幾年）只列最新年度，不然搜「費用」出來上百列；打了年份（總費用率2023）就列那一年。
+      // 加進表格之後也能從表頭換年份
+      if (metric.fields.some(field => yearOfPeriod(field.period) !== null)) {
+        const [, name, year] = /^(.+?)\s*(\d{4})年?$/.exec(query) ?? []
+        const asked = name && metricNameMatches(metric, name) ? metric.fields.find(field => yearOfPeriod(field.period) === Number(year)) : undefined
+        const field = asked ?? (nameMatches ? defaultPeriodField(metric.key, metric.fields) : undefined)
+        return field ? entriesOf([field], metric.key, metricDisplayName(metric)) : []
+      }
       const matchingFields = bySort(metric.fields.filter(field => nameMatches || fieldMatchesQuery(metric.key, metricDisplayName(metric), field, query)))
       return entriesOf(matchingFields, metric.key, metricDisplayName(metric))
     })

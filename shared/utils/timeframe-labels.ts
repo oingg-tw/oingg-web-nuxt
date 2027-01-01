@@ -39,10 +39,18 @@ export const TIMEFRAME_LABELS = {
   ETF_1Y: '1年',
   ETF_3Y: '3年',
   ETF_5Y: '5年',
-  ETF_10Y: '10年'
+  ETF_10Y: '10年',
+  // ETF 費用率（2027-01-01）：沒有指定年份的那一格是各檔最新的完整年度，指定年份的是 ETF_Y2025（timeframeLabel）
+  ETF_LATEST: '最新年度'
 } as const satisfies Record<string, string>
 
 // 期別代碼查名稱（2026-12-09：指標歷史的期別多了 3Y_FY 這種 N 年期，型別是樣板字串，不能直接拿來查上面那張表）；沒對到就回代碼本身
 export function timeframeLabel(timeframe: string): string {
-  return (TIMEFRAME_LABELS as Record<string, string | undefined>)[timeframe] ?? timeframe
+  return (TIMEFRAME_LABELS as Record<string, string | undefined>)[timeframe] ?? (yearOfPeriod(timeframe) === null ? timeframe : `${yearOfPeriod(timeframe)}年`)
+}
+
+// 年份當期別的代碼（ETF_Y2025 → 2025）；年份一年多一個，不寫進上面那張表
+export function yearOfPeriod(period: string): number | null {
+  const year = /^ETF_Y(\d{4})$/.exec(period)?.[1]
+  return year ? Number(year) : null
 }

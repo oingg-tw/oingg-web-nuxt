@@ -49,7 +49,7 @@ const FIELD_FACETS: [RegExp, EtfFacetKey][] = [
   [/^riskLevel$/, 'profile'],
   [/^(return|annualizedReturn|annualReturnHistory)/, 'returns'],
   [/^(trailing12MonthDistributionYieldPct|distributionFrequency|exDividendMonths)$|^nextDividend/, 'distributions'],
-  [/^(expenseRatio|trailing12MonthExpenseRatio)|FeeRate$|^(commissionRate|transactionTaxRate)$/, 'expenses']
+  [/^(expenseRatio|trailing12MonthExpenseRatio)|FeeRate(\d{4})?$|^(commissionRate|transactionTaxRate)(\d{4})?$/, 'expenses']
 ]
 export const etfFieldFacet = (field: string): EtfFacetKey | null => FIELD_FACETS.find(([pattern]) => pattern.test(field))?.[1] ?? null
 

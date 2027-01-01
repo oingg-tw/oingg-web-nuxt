@@ -2,7 +2,7 @@ import type { FilterCriterion, ScreenerResultRow } from '~/composables/screener/
 import type { ColumnPresetTemplate } from '~/composables/screener/useScreenerColumnPresets'
 import type { SnapshotMetric, UniverseQuery, UniverseResult, UniverseSource, UniverseTemplate } from '~/composables/screener/useUniverseScreener'
 import type { ScreenerResultTableColumn } from '~/components/shared/SharedMetricTable.vue'
-import type { ExpenseRatioYear } from '#shared/types/screener-detail'
+import type { EtfFeeYear } from '#shared/types/screener-detail'
 import type { EtfMonths } from '#shared/utils/etf-month'
 
 // ETF 篩選的資料來源（2026-10-15 三組篩選重新設計）。型錄 GET /etf-screener/filters、查詢 POST /etf-screener，都是 業務中台。
@@ -25,6 +25,8 @@ interface EtfFilterField {
   measureKey?: string
   measureDisplayName?: string
   window?: string
+  // 可以指定年份的費用率才有：有哪幾年，由新到舊（2027-01-01）
+  years?: number[]
 }
 
 interface EtfFilterCategory {
@@ -46,7 +48,7 @@ interface EtfScreenerRow {
   // 基金月報的月份（"2026-09"）；一次回應每列都是同一個月。集保戶數與月增率的月份是 custodyYearMonth（etfFieldMonth）
   yearMonth?: string | null
   custodyYearMonth?: string | null
-  values: Record<string, EtfValue | ExpenseRatioYear[]>
+  values: Record<string, EtfValue | EtfFeeYear[]>
 }
 
 interface EtfScreenerResponse {
@@ -76,13 +78,17 @@ const LABEL_OVERRIDES: Record<string, string> = {
 }
 
 // 第一下由小到大：費用類，越低越是多數人要找的（同普通股的本益比）；下一次股利從近到遠
-const ASCENDING_FIRST = /^(expenseRatio\d*|trailing12MonthExpenseRatioPct|managementFeeRate|custodianFeeRate|guaranteeFeeRate|otherFeeRate|commissionRate|transactionTaxRate|etfTradingFeeRate|nextDividendEventDate)$/
+const ASCENDING_FIRST = /^((expenseRatio|managementFeeRate|custodianFeeRate|guaranteeFeeRate|otherFeeRate|commissionRate|transactionTaxRate|etfTradingFeeRate)\d*|trailing12MonthExpenseRatioPct|nextDividendEventDate)$/
 
-// 歷年總費用率不放進挑選面板（二十幾個同名欄位會淹掉其他），只用在「費用歷史」欄位組合，一年一欄（expenseRatio2025…，畫面自己的
-// 欄位 id，存檔與網址照舊）。2026-11-04 起上游只給一整串 expenseRatioHistory（[{ year, expenseRatio }]，只列有值的完整年度）：送出時
-// 這幾欄合成它一欄、回來再展開（toRow）；上游不能拿它排序，這幾欄只排已載入的列。年份從今天算：最近的完整年度是台北的去年，
-// 往前 25 年（今年的費用看近 12 個月）
-const EXPENSE_RATIO_YEAR = /^expenseRatio(\d{4})$/
+// 費用率可以指定年份（2027-01-01，使用者：「ETF 費用欄位 需要有自己的選項 可以自己設定看哪一年的費用 就跟 個股有些可以選單季 TTM 一樣」）：
+// 一支費用率一列，期別是「最新年度」或某一年。欄位 id 是上游欄位名接年份（managementFeeRate2024；expenseRatio2025 是 2026-09 起就有的，
+// 存檔與網址照舊）。欄位合成一欄 feeHistory 送出、回來再展開（toRow）；條件送 { field, year }，排序送 sortField＋sortYear。有哪幾年看型錄的 years
+const FEE_YEAR = /^(expenseRatio|managementFeeRate|custodianFeeRate|guaranteeFeeRate|otherFeeRate|commissionRate|transactionTaxRate|etfTradingFeeRate)(\d{4})$/
+const feeYearOf = (field: string): { field: string, year: number } | null => {
+  const [, base, year] = FEE_YEAR.exec(field) ?? []
+  return base ? { field: base, year: Number(year) } : null
+}
+// 「費用歷史」欄位組合：一年一欄的總費用率，從台北的去年往前 25 年；型錄還沒有的年份不畫（knownField）
 const LAST_FULL_YEAR = new Date(Date.now() + 8 * 3600_000).getUTCFullYear() - 1
 const EXPENSE_RATIO_YEARS = Array.from({ length: 25 }, (_, index) => LAST_FULL_YEAR - index)
 const TRAILING_EXPENSE = ['trailing12MonthExpenseRatioPct', 'trailing12MonthExpenseRatioMonths']
@@ -117,15 +123,16 @@ const COLUMN_TEMPLATES: ColumnPresetTemplate[] = [
   // 年化報酬率（2026-11-23，使用者：「etf 欄位要加上不同持續時間的年化報酬率」）接在累積報酬後面；集保戶數與月增率接在受益人數後面
   { key: 'performance', name: '績效表現', description: '近 3 月到近 10 年的累積報酬率，以及近 3、5、10 年的年化報酬率', fieldKeys: shown(['return3m', 'return6m', 'returnYtd', 'return1y', 'return2y', 'return3y', 'return5y', 'return10y', 'annualizedReturn3y', 'annualizedReturn5y', 'annualizedReturn10y']) },
   { key: 'size', name: '規模與資金', description: '規模、受益人數、集保戶數與月增率、淨申購、定期定額與市占率', fieldKeys: shown(['aum', 'holders', 'custodyAccountCount', 'custodyAccountCountMonthlyChangeRate', 'netFlow', 'dcaAmount', 'dcaAccountCount', 'marketShareRate']) },
-  { key: 'cost', name: '費用歷史', description: `${LAST_FULL_YEAR} 年到 ${LAST_FULL_YEAR - 24} 年每一年的總費用率`, fieldKeys: shown([...TRAILING_EXPENSE, ...EXPENSE_RATIO_YEARS.map(year => `expenseRatio${year}`)]) }
+  { key: 'cost', name: '費用歷史', description: '每一個完整年度的總費用率，新的在前', fieldKeys: shown([...TRAILING_EXPENSE, ...EXPENSE_RATIO_YEARS.map(year => `expenseRatio${year}`)]) }
 ]
 
 function valueLabel(field: string, value: string): string {
   return VALUE_LABELS[field]?.[value] ?? value
 }
 
+// 可以選年份的費用率，年份寫在期別，名稱裡的「（最新完整年度）」不重複寫
 function displayLabel(field: EtfFilterField): string {
-  return LABEL_OVERRIDES[field.field] ?? field.label
+  return LABEL_OVERRIDES[field.field] ?? (field.years ? field.label.replace('（最新完整年度）', '') : field.label)
 }
 
 function formatValue(field: EtfFilterField | undefined, raw: string | number | null | undefined): string {
@@ -175,7 +182,7 @@ export function useEtfSource(): UniverseSource {
     category.categoryDisplayName,
     index,
     withMeasures(category.fields
-      .filter(field => (field.kind !== 'date' || field.field === DATE_COLUMN) && field.kind !== 'history' && !EXPENSE_RATIO_YEAR.test(field.field) && field.field !== 'expenseRatioHistory' && !SITCA_ONLY_ETF_FIELDS.has(field.field)))
+      .filter(field => (field.kind !== 'date' || field.field === DATE_COLUMN) && field.kind !== 'history' && !SITCA_ONLY_ETF_FIELDS.has(field.field)))
   )))
   const categories = computed(() => (currentUser.value ? withHeldCondition(catalogCategories.value, heldPortfolios.value, snapshotFieldId(HELD_FIELD_ID)) : catalogCategories.value))
 
@@ -183,6 +190,7 @@ export function useEtfSource(): UniverseSource {
   function withMeasures(fields: EtfFilterField[]): SnapshotMetric[] {
     const measures = new Map<string, SnapshotMetric>()
     return fields.flatMap((field) => {
+      if (field.years?.length) return [{ ...snapshotMetricOf(field), periods: [{ field: field.field, period: 'ETF_LATEST' }, ...field.years.map(year => ({ field: `${field.field}${year}`, period: `ETF_Y${year}` }))] }]
       if (!field.measureKey || !field.window) return [snapshotMetricOf(field)]
       const period = { field: field.field, period: `ETF_${field.window}` }
       const measure = measures.get(field.measureKey)
@@ -211,45 +219,50 @@ export function useEtfSource(): UniverseSource {
     const field = snapshotField(fieldId)
     // 業務中台 不能排這一欄，只排已載入的列（同普通股）；欄名同普通股的回應
     if (field === HELD_FIELD_ID) return { field: fieldId, label: '持有帳戶', format: raw => (raw === null || raw === undefined ? '－' : String(raw)), sortable: 'client' }
-    const year = EXPENSE_RATIO_YEAR.exec(field)?.[1]
-    const meta = fieldsByKey.value.get(field)
-    const name = year ? `總費用率 ${year}` : meta ? displayLabel(meta) : LABEL_OVERRIDES[field] ?? field
+    const feeYear = feeYearOf(field)
+    const meta = fieldsByKey.value.get(feeYear?.field ?? field)
+    const base = meta ? displayLabel(meta) : LABEL_OVERRIDES[field] ?? field
+    const name = feeYear && meta ? `${base} ${feeYear.year}` : base
     const facet = etfFieldFacet(field)
     return {
       field: fieldId,
-      // 總費用率的年份不用「（2025）」：型錄欄名自己有括號（淨申購（申購-贖回）），開關拿掉的只有月份（periodSuffix）
+      // 費用率的年份不用「（2025）」：型錄欄名自己有括號（淨申購（申購-贖回）），開關拿掉的只有月份（periodSuffix）
       // 基金月報的欄位（規模與資金、報酬率）寫上月份，才不會跟逐日的收盤價看成同一天；集保戶數寫集保的月份。月份要等查詢回來，欄位物件早就建好了，所以用 getter
       get label() {
         const month = facet === 'size' || facet === 'returns' ? etfFieldMonth(field, reportMonths.value) : null
         return month ? `${name} ${month}` : name
       },
-      format: raw => formatValue(meta ?? (year ? { field, label: '', kind: 'numeric', unit: '%' } : undefined), raw),
-      sortable: year ? 'client' : 'server',
+      format: raw => formatValue(meta, raw),
+      sortable: 'server',
       ascendingFirst: ASCENDING_FIRST.test(field)
     }
   }
 
-  // 每年一欄的總費用率不在型錄裡（見 run）；型錄讀不到的時候不判斷
+  // 指定年份的費用率看型錄有沒有那一年；型錄讀不到的時候不判斷
   // 公會獨有的欄位一律當成不存在，型錄還沒讀到時也一樣（不然第一次查詢會把它帶出去）
   function knownField(fieldId: string): boolean {
     const field = snapshotField(fieldId)
     if (SITCA_ONLY_ETF_FIELDS.has(field)) return false
-    return field === HELD_FIELD_ID || EXPENSE_RATIO_YEAR.test(field) || !catalog.value || fieldsByKey.value.has(field)
+    if (field === HELD_FIELD_ID || !catalog.value) return true
+    const feeYear = feeYearOf(field)
+    return feeYear ? !!fieldsByKey.value.get(feeYear.field)?.years?.includes(feeYear.year) : fieldsByKey.value.has(field)
   }
 
   // 排除（exclude）兩種都直接送（analysis-ts 17079ab，本機與 DEV 2026-10-15 都上線）。對 null 的處理不同，照上游：類別型排除保留 null
   // （2026-10-15 量：排除掛牌分類「槓桿型」＝322 檔＝339−17，含 40 檔沒有分類的），數字型排除 null 一律不留（不知道 null 在不在範圍外）
   function toEtfFilter({ field, ...filter }: FilterCriterion) {
     const exclude = filter.exclude ? { exclude: true } : {}
+    const feeYear = feeYearOf(field)
+    if (feeYear) return { ...feeYear, min: filter.min, max: filter.max, ...exclude }
     return filter.values
       ? { field, values: filter.values.map(wireValue), ...exclude }
       : { field, min: filter.min, max: filter.max, ...exclude }
   }
 
   function toRow(row: EtfScreenerRow): ScreenerResultRow {
-    // 逐年總費用率展開成每年一欄（費用歷史的 expenseRatio2025…）；沒有那一年的值就沒有那一格（畫面寫「－」）
-    const { expenseRatioHistory, ...values } = row.values
-    const years = Array.isArray(expenseRatioHistory) ? expenseRatioHistory.map(entry => [`expenseRatio${entry.year}`, entry.expenseRatio] as const) : []
+    // 逐年費用率展開成每年一欄（managementFeeRate2024…）；沒有那一年的值就沒有那一格（畫面寫「－」）
+    const { feeHistory, ...values } = row.values
+    const years = Array.isArray(feeHistory) ? feeHistory.flatMap(({ year, ...rates }) => Object.entries(rates).map(([field, rate]) => [`${field}${year}`, rate] as const)) : []
     return {
       symbol: row.symbol,
       name: row.companyName || row.symbol,
@@ -265,9 +278,9 @@ export function useEtfSource(): UniverseSource {
     // 型錄沒有的欄位不送：業務中台對不認得的欄位整個查詢回 400（例如存起來的欄位組合用到上游已拿掉的欄位，或新欄位還沒上到這個環境）。
     // 濾完一欄都不剩（存了空的欄位組合、或組合裡的欄位上游全拿掉了）就改用預設欄位：沒有條件又沒有欄位，業務中台回 400
     //「"filters" or "columns" must have at least one item」，一進頁面就跳錯誤（2026-10-18）
-    // 每年一欄的總費用率不在型錄裡：合成一欄 expenseRatioHistory 送出，回來在 toRow 展開
+    // 指定年份的費用率合成一欄 feeHistory 送出，回來在 toRow 展開
     const known = (fields: string[]) => fields.filter(field => knownField(field))
-    const columns = [...new Set(known(query.columns).map(field => (EXPENSE_RATIO_YEAR.test(field) ? 'expenseRatioHistory' : field)))]
+    const columns = [...new Set(known(query.columns).map(field => (feeYearOf(field) ? 'feeHistory' : field)))]
     const body: Record<string, unknown> = {
       columns: (columns.length ? columns : known(DEFAULT_COLUMNS.map(snapshotField))).map(field => ({ field })),
       page: query.page,
@@ -281,11 +294,14 @@ export function useEtfSource(): UniverseSource {
     if (query.symbols) body.symbols = query.symbols
     // 預設順序是規模由大到小（2026-10-31，使用者：「ETF 篩選 希望預設排序按照規模」）：沒選排序就照規模排，表頭不標箭頭。業務中台只排
     // 請求裡有的欄位（sortField 不在 columns 回 400），這一組的欄位沒有規模時多帶這一欄，畫面上不會多出來
-    // 某一年的總費用率不能當 sortField（上游回 400）：存檔或舊書籤帶著的，照預設的規模排（畫面上那幾欄只排已載入的列）；上游拿掉的欄位一樣
-    const sort = query.sort && knownField(query.sort.field) && !EXPENSE_RATIO_YEAR.test(query.sort.field) ? query.sort : { field: 'aum', order: 'desc' }
+    // 上游拿掉的欄位照預設的規模排。指定年份的費用率：sortField 是欄位、sortYear 是年份
+    const wanted = query.sort && knownField(query.sort.field) ? query.sort : { field: 'aum', order: 'desc' }
+    const sortFee = feeYearOf(wanted.field)
+    const sort = { ...wanted, field: sortFee?.field ?? wanted.field }
     const sentColumns = body.columns as { field: string }[]
     if (!sentColumns.some(column => column.field === sort.field) && sort.field !== 'symbol') sentColumns.push({ field: sort.field })
     body.sortField = sort.field
+    if (sortFee) body.sortYear = sortFee.year
     body.order = sort.order
     const response = await (currentUser.value ? authedFetch : apiFetch)<EtfScreenerResponse>('/etf-screener', { method: 'POST', body })
     // 有列才換：照這次回應的月份，不留上一次的（集保的月份上游還沒給時是 null，欄名改寫 yearMonth）
@@ -316,7 +332,7 @@ export function useEtfSource(): UniverseSource {
       return facet ? `${etfFacetPath(symbol, facet)}${isEtfCustodyField(field) ? '#etf-custody' : ''}` : null
     },
     sortMode: 'server',
-    // 「顯示期別」關掉時拿掉的是下面 label 寫上的月份（比照普通股，2026-12-22）；總費用率的年份是欄位本身的意思，不在裡面
+    // 「顯示期別」關掉時拿掉的是下面 label 寫上的月份（比照普通股，2026-12-22）；費用率的年份是欄位本身的意思，不在裡面
     periodSuffix: / \d{4}-\d\d$/
   }
 }

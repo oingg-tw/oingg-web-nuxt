@@ -4,6 +4,8 @@
 //   - 設定範圍：累積報酬率的期別照期間排、預設 1年；年化報酬率 3年、5年、10年，預設 5年
 //   - 換成 3年、填下限、完成：送出的條件欄位照舊是上游欄位名 return3y（已存的條件、欄位組合不用換）
 //   - 下一次股利三欄（2026-12-15）：選條件時不列、新增欄位時列，格子寫日期、中文的種類與最多 4 位小數的金額；成立日兩邊都不列
+//   - 費用率選年份（2027-01-01，使用者：「ETF 費用欄位 需要有自己的選項 可以自己設定看哪一年的費用」）：一支一列、期別是下拉（最新年度與每一年），
+//     條件送 { field, year }、欄位合成 feeHistory、排序送 sortYear，格子是那一年的數字；搜尋不把每一年都列出來
 // Run: 本機 dev（:3000）開著，node scripts/check-etf-measures.mjs（BASE= 換伺服器）
 import { chromium } from 'playwright'
 
@@ -14,8 +16,19 @@ const check = (cond, label, detail = '') => { console.log(`  ${cond ? 'PASS' : '
 const measure = (measureKey, measureDisplayName) => (field, label, window) => ({ field, label, kind: 'numeric', unit: '%', measureKey, measureDisplayName, window })
 const cumulative = measure('cumulativeReturn', '累積報酬率')
 const annualized = measure('annualizedReturn', '年化報酬率')
+const YEARS = Array.from({ length: 12 }, (_, index) => 2025 - index)
 const CATALOG = {
   entries: [
+    {
+      categoryKey: 'cost',
+      categoryDisplayName: '費用',
+      fields: [
+        { field: 'expenseRatio', label: '總費用率', kind: 'numeric', unit: '%', years: YEARS },
+        { field: 'feeHistory', label: '費用率（歷年）', kind: 'history', unit: '%' },
+        { field: 'managementFeeRate', label: '經理費率（最新完整年度）', kind: 'numeric', unit: '%', years: YEARS },
+        { field: 'feeBreakdownYear', label: '費用率細項年度', kind: 'numeric', unit: '年' }
+      ]
+    },
     { categoryKey: 'size', categoryDisplayName: '規模與資金', fields: [{ field: 'aum', label: '規模', kind: 'numeric', unit: '億元' }] },
     {
       categoryKey: 'basic',
@@ -48,7 +61,7 @@ await page.route('**/api/cached/etf-screener/filters*', route => route.fulfill({
 await page.route('**/api/core/etf-screener', async (route) => {
   if (route.request().method() !== 'POST') return route.continue()
   queries.push(JSON.parse(route.request().postData() ?? '{}'))
-  const row = { symbol: '00936', fundName: null, companyName: '範例', issuerName: '', category: null, values: { aum: 100, nextDividendEventDate: '2026-12-15', nextDividendEventKind: 'exDividend', nextDividendCashPerShare: 0.1200001 } }
+  const row = { symbol: '00936', fundName: null, companyName: '範例', issuerName: '', category: null, values: { aum: 100, managementFeeRate: 0.9, feeHistory: [{ year: 2023, expenseRatio: 0.43, managementFeeRate: 0.32 }, { year: 2024, expenseRatio: 0.42, managementFeeRate: null }], nextDividendEventDate: '2026-12-15', nextDividendEventKind: 'exDividend', nextDividendCashPerShare: 0.1200001 } }
   return route.fulfill({ json: { count: 1, page: 1, pageSize: 20, totalPages: 1, entries: [row] } })
 })
 
@@ -106,6 +119,47 @@ await page.waitForTimeout(600)
 await page.locator('.indicator-dialog__category', { hasText: '基本資料' }).click()
 await page.waitForTimeout(300)
 check((await metricLabels()).join('、') === '成立年數、下一次股利事件日、下一次股利事件、下一次股利每股現金', '新增欄位時列下一次股利三欄，不列成立日', (await metricLabels()).join('、'))
+
+
+// 費用率選年份
+await page.goto(`${base}/screener/etf`, { waitUntil: 'networkidle', timeout: 180000 })
+await page.waitForTimeout(1500)
+await openCategory('費用')
+check((await metricLabels()).join('、') === '總費用率、經理費率、費用率細項年度', '費用一支一列，名稱不帶「（最新完整年度）」', (await metricLabels()).join('、'))
+await page.locator('.indicator-dialog__metric', { hasText: '經理費率' }).click()
+await page.waitForTimeout(800)
+const years = page.locator('.range-editor select')
+check((await years.locator('option').allInnerTexts()).slice(0, 3).join('、') === '最新年度、2025年、2024年', '期別是下拉：最新年度、再來新到舊', (await years.locator('option').allInnerTexts()).join('、'))
+await years.selectOption({ label: '2023年' })
+await page.waitForTimeout(300)
+await page.locator('.range-editor .el-input-number input').last().fill('0.5')
+await page.getByRole('button', { name: '完成' }).click()
+await page.waitForTimeout(1500)
+check(queries.at(-1)?.filters?.some(filter => filter.field === 'managementFeeRate' && filter.year === 2023 && filter.min === 0.5), '條件送 { field, year }', JSON.stringify(queries.at(-1)?.filters))
+check(await page.locator('.screener-shell__setup .condition-pill', { hasText: '經理費率' }).filter({ hasText: '2023年' }).count() === 1, '膠囊寫出年份', (await page.locator('.screener-shell__setup .condition-pill').allInnerTexts()).join())
+
+await page.goto(`${base}/screener/etf?c=managementFeeRate2023,managementFeeRate2024,expenseRatio2023,expenseRatio2001&sort=managementFeeRate2023:asc`, { waitUntil: 'networkidle', timeout: 180000 })
+await page.waitForTimeout(1500)
+const sent = queries.at(-1)
+check(sent.columns.map(column => column.field).join() === 'feeHistory,managementFeeRate' && sent.sortField === 'managementFeeRate' && sent.sortYear === 2023 && sent.order === 'asc', '欄位合成 feeHistory，排序送 sortYear', JSON.stringify(sent))
+const heads = (await page.locator('.el-table__header th').allInnerTexts()).map(text => text.replace(/\s+/g, ''))
+const fees = (await page.locator('.el-table__body tbody tr').first().locator('td').allInnerTexts()).map(text => text.trim())
+check(fees.slice(2, 5).join('、') === '0.32%、－、0.43%', '格子是那一年的數字，沒公布寫「－」，型錄沒有的年份（2001）不畫', `${heads.join('|')} → ${fees.join('|')}`)
+await page.locator('.el-table__header th', { hasText: '經理費率' }).first().locator('button').first().click()
+await page.waitForTimeout(500)
+const menu = (await page.locator('[role=menu]').innerText()).split('\n').map(text => text.trim())
+check(menu.includes('最新年度') && menu.includes('2022年'), '表頭選單可以換年份', menu.join('、'))
+await page.keyboard.press('Escape')
+
+await page.getByRole('button', { name: '欄位設定' }).click()
+await page.waitForTimeout(600)
+await page.getByRole('button', { name: '＋ 新增欄位' }).click()
+await page.waitForTimeout(600)
+const found = async (text) => { await page.locator('.indicator-dialog__search input').fill(text); await page.waitForTimeout(400); return (await page.locator('.indicator-dialog__item-label').allInnerTexts()).map(label => label.trim()).join('、') }
+const byName = await found('經理費')
+check(byName === '經理費率（最新年度）', '搜尋名稱只列最新年度', byName)
+const byYear = await found('經理費率2021')
+check(byYear === '經理費率（2021年）', '打了年份就列那一年', byYear)
 
 await browser.close()
 console.log(failures ? `\nFAIL ${failures}` : '\nALL PASS')

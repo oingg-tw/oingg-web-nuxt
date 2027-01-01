@@ -31,16 +31,24 @@ export interface EtfDetail {
   delistingDate?: string | null
   // 集保戶數與月增率的年月（集保結算所，2026-12-14 起；跟月報誰先出不一定，見 etfFieldMonth）
   custodyYearMonth?: string | null
-  // expenseRatioHistory、annualReturnHistory 是陣列，其他都是單一值
-  values: Record<string, EtfValue | ExpenseRatioYear[] | AnnualReturnYear[]>
+  // feeHistory、annualReturnHistory 是陣列，其他都是單一值
+  values: Record<string, EtfValue | AnnualReturnYear[] | EtfFeeYear[]>
   // 集保（基金資訊觀測站）的基金基本資料（2026-11-21）；集保還沒收錄的新 ETF 是 null。asOfDate 也是 values.riskLevel 的日期
   fundProfile?: { asOfDate: string; manager: string | null; custodianBank: string | null; distributionRule: string | null; investRegion: string | null; investTarget: string | null } | null
 }
 
-// 逐年總費用率（數據中台 b7a196e，2026-11-04，取代 expenseRatio2001～2026 各一欄）：只列有值的完整年度，由舊到新
-export interface ExpenseRatioYear {
+// 逐年的每一項費用率（2027-01-01，數據選股中台 feeHistory；使用者：「ETF 費用欄位 需要有自己的選項 可以自己設定看哪一年的費用」），
+// 由舊到新；那一年沒公布的是 null
+export interface EtfFeeYear {
   year: number
-  expenseRatio: number
+  expenseRatio: number | null
+  managementFeeRate: number | null
+  custodianFeeRate: number | null
+  guaranteeFeeRate: number | null
+  otherFeeRate: number | null
+  commissionRate: number | null
+  transactionTaxRate: number | null
+  etfTradingFeeRate: number | null
 }
 
 // 各年度報酬率（數據中台 annualReturnHistory，2026-11-23）：FundClear 公布的日曆年度含息報酬率，由舊到新、只列有值的年份
