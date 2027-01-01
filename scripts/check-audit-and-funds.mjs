@@ -1,7 +1,7 @@
 // 查核與資金頁（app/utils/audit-and-funds.ts，2026-12-22）：換會計師的判斷、年×季的格子、答句、兩條占比的加總、五年合計。
 // 用 DEV 2026-12-22 的 8444、5871、2723 實測值。Run: node scripts/check-audit-and-funds.mjs
 import assert from 'node:assert/strict'
-import { CASH_SHARE, DEBT_SHARE, accountantChangeText, accountantChanges, auditAndFundsAnswer, flowAnswer, flowCodes, flowYears, opinionYears, shortOpinion, withFundShares } from '../app/utils/audit-and-funds.ts'
+import { CASH_SHARE, DEBT_SHARE, accountantChangeText, accountantChanges, auditAndFundsAnswer, flowAnswer, flowCodes, flowYears, officerChangeAnswer, officerChangeRows, officerNoteText, officerRoleText, opinionYears, shortOpinion, withFundShares } from '../app/utils/audit-and-funds.ts'
 
 const wide = String.fromCharCode(0x3000)
 const entry = (fiscalYear, fiscalQuarter, opinion, accountants, reportKind = 'review') => ({ fiscalYear, fiscalQuarter, reportKind, opinion, accountants, reviewAuditDate: null })
@@ -48,4 +48,14 @@ assert.equal(flowAnswer(flowYears([flow(2024, 4, -8.88, 0.82, 0), flow(2025, 4, 
 assert.equal(flowAnswer(rows, yuan, flowCodes(true)), '2024～2025 年合計，每股賺 0.81 元、發出現金股利 6.50 元。')
 // 有一年沒有數字的那一項不寫合計
 assert.equal(flowAnswer(flowYears([flow(2024, 4, null, 1, 0), flow(2025, 4, 1, 1, 0)]), yuan), '2024～2025 年合計，收進營業現金 2.00 元、發出現金股利 0.00 元。')
+
+// 主管異動：同一天同一職務併成一筆，寫得出原因的為準；不認得的職務不列
+const officer = (announcementDate, role, changeReason = null, hasSuccessor = null) => ({ announcementDate, role, changeReason, hasSuccessor })
+const officerRows = officerChangeRows([officer('2024-06-04', 'chairman'), officer('2024-06-04', 'chairman', 'retirement', true), officer('2024-06-04', 'spokesperson'), officer('2023-12-19', 'chairman'), officer('2022-07-01', 'general_manager', 'personal', false)])
+assert.deepEqual(officerRows, [officer('2024-06-04', 'chairman', 'retirement', true), officer('2022-07-01', 'general_manager', 'personal', false)])
+assert.equal(officerChangeAnswer(officerRows, '2008-01-02', '台積電'), '最近一次是 2024-06-04 公告的董事長異動（退休）。2008 年以來公告過 2 次。')
+assert.equal(officerChangeAnswer(officerRows.slice(1), '2008-01-02', '台泥'), '最近一次是 2022-07-01 公告的總經理異動（個人因素），公告時還沒有接任的人。2008 年以來公告過 1 次。')
+assert.equal(officerChangeAnswer([officer('2024-11-11', 'financial_officer', 'reassignment', true), officer('2024-11-11', 'accounting_officer', 'personal', false)], '2008-01-02', '台泥'), '最近一次是 2024-11-11 公告的財務主管、會計主管異動，公告時會計主管還沒有接任的人。2008 年以來公告過 2 次。')
+assert.equal(officerChangeAnswer([], '2008-01-02', '台泥'), '2008 年以來查不到台泥更換董事長、總經理或財務、會計、內部稽核主管的公告。')
+assert.deepEqual(officerRows.map(row => [officerRoleText(row), officerNoteText(row)]), [['董事長', '退休'], ['總經理', '個人因素；公告時還沒有接任的人']])
 console.log('PASS: audit and funds')

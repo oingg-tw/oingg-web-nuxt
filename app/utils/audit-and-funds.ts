@@ -98,3 +98,49 @@ export function flowAnswer(years: MetricsHistoryEntry[], yuan: (value: number) =
   ].filter(Boolean)
   return parts.length ? `${years.at(-1)!.fiscalYear}～${years[0]!.fiscalYear} 年合計，${parts.join('、')}。` : null
 }
+
+// 董事長、總經理與財務、會計、內部稽核主管的異動（2027-01-01；數據中台整理公開資訊觀測站的重大訊息，2008 年起）。不列姓名（2026-11-23 的規則）
+export interface OfficerChange { announcementDate: string, role: string, changeReason: string | null, hasSuccessor: boolean | null }
+export interface OfficerChanges { dataSince: string, entries: OfficerChange[] }
+const OFFICER_ROLES: Record<string, string> = { chairman: '董事長', general_manager: '總經理', financial_officer: '財務主管', accounting_officer: '會計主管', internal_audit_officer: '內部稽核主管' }
+const CHANGE_REASONS: Record<string, string> = {
+  reassignment: '職務調整',
+  term_ended_or_reelected: '任期屆滿或改選',
+  appointed: '新任',
+  personal: '個人因素',
+  resigned_unspecified: '辭職，沒寫原因',
+  retirement: '退休',
+  dismissed: '解任',
+  laid_off: '資遣',
+  deceased: '逝世',
+  other: '其他'
+}
+export const officerRoleText = (change: OfficerChange) => OFFICER_ROLES[change.role]!
+const officerReasonText = (change: OfficerChange) => CHANGE_REASONS[change.changeReason ?? ''] ?? null
+// 職務底下的小字：原因，還沒有人接任時才寫
+export const officerNoteText = (change: OfficerChange) => [officerReasonText(change), change.hasSuccessor === false ? '公告時還沒有接任的人' : null].filter(Boolean).join('；')
+
+// 同一天同一個職務公告兩則的併成一筆（台積電 2024-06-04 的董事長：股東會前後各一則），寫得出原因的那一則為準。不認得的職務不列；原因和接任都
+// 沒有的也不列，看不出有沒有換人（台積電 2021-07-26 是同一個人連任）
+export function officerChangeRows(entries: OfficerChange[]): OfficerChange[] {
+  const rows: OfficerChange[] = []
+  for (const entry of entries.filter(item => OFFICER_ROLES[item.role])) {
+    const same = rows.find(row => row.announcementDate === entry.announcementDate && row.role === entry.role)
+    if (!same) rows.push({ ...entry })
+    else {
+      same.changeReason ??= entry.changeReason
+      same.hasSuccessor ??= entry.hasSuccessor
+    }
+  }
+  return rows.filter(row => row.changeReason || row.hasSuccessor !== null)
+}
+
+// 答句：最近一次是哪一天、哪個職務、為什麼；同一天換好幾個的一起寫
+export function officerChangeAnswer(rows: OfficerChange[], since: string, name: string): string {
+  const latest = rows[0]
+  if (!latest) return `${since.slice(0, 4)} 年以來查不到${name}更換董事長、總經理或財務、會計、內部稽核主管的公告。`
+  const sameDay = rows.filter(row => row.announcementDate === latest.announcementDate)
+  const reason = sameDay.length === 1 ? officerReasonText(latest) : null
+  const open = sameDay.filter(row => row.hasSuccessor === false).map(officerRoleText)
+  return `最近一次是 ${latest.announcementDate} 公告的${sameDay.map(officerRoleText).join('、')}異動${reason ? `（${reason}）` : ''}${open.length ? `，公告時${sameDay.length > 1 ? open.join('、') : ''}還沒有接任的人` : ''}。${since.slice(0, 4)} 年以來公告過 ${rows.length} 次。`
+}

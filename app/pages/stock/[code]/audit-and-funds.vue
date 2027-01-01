@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { OfficerChanges } from '~/utils/audit-and-funds'
 import type { AuditOpinions } from '~/utils/audit-opinion'
 import type { FactItem } from '~/components/shared/SharedFactList.vue'
 import type { InsiderTransfers } from '~/utils/insider-transfers'
@@ -18,12 +19,13 @@ const optional = <T,>(path: string, query?: Record<string, number>) => useAsyncD
   () => apiFetch<T>(`/stocks/${code.value}/${path}`, { baseURL: BUSINESS_CACHED_BASE, query }).catch(() => null),
   { watch: [code] }
 )
-const [{ data: detail }, { data: audit }, { data: series }, { data: pledge }, { data: transfers }] = await Promise.all([
+const [{ data: detail }, { data: audit }, { data: series }, { data: pledge }, { data: transfers }, { data: officers }] = await Promise.all([
   useCompanyProfileDetail(code),
   optional<AuditOpinions>('audit-opinions'),
   useFetch<StockSeriesResponse>(() => `/api/stock/${code.value}/series`, { query: { page: 'audit-and-funds' }, key: () => `stock-series-audit-and-funds-${code.value}`, watch: [code] }),
   optional<{ entries: { yearMonth: string, pledgePct: number | null }[] }>('pledge-ratio-history', { limit: 1 }),
-  optional<InsiderTransfers>('insider-transfers', { limit: 100 })
+  optional<InsiderTransfers>('insider-transfers', { limit: 100 }),
+  optional<OfficerChanges>('officer-changes')
 ])
 // 上游讀不到時伺服器回 200、那一組是 null
 watchLoadFailure(() => `stock-audit-and-funds:${code.value}`, () => (series.value && Object.values(series.value.groups).some(group => group === null) ? new Error('series unavailable') : null), () => refreshNuxtData(`stock-series-audit-and-funds-${code.value}`))
@@ -31,6 +33,10 @@ watchLoadFailure(() => `stock-audit-and-funds:${code.value}`, () => (series.valu
 const opinions = computed(() => audit.value?.entries ?? [])
 const years = computed(() => opinionYears(opinions.value))
 const auditText = computed(() => auditAndFundsAnswer(opinions.value, { name: detail.value?.auditingFirm ?? null, auditors: [detail.value?.auditor1 ?? null, detail.value?.auditor2 ?? null] }))
+
+// 主管異動：讀不到不畫；很多次的只列最近 10 次
+const OFFICER_ROWS = 10
+const officerRows = computed(() => officerChangeRows(officers.value?.entries ?? []))
 
 const balance = computed(() => withFundShares(series.value?.groups.Q_FUNDS_40?.entries ?? []))
 const latestBalance = computed(() => balance.value.findLast(entry => entry.values[CASH_SHARE]?.value != null) ?? null)
@@ -102,7 +108,7 @@ const { breadcrumbs } = useStockPageSeo({
   noindex: computed(() => !hasContent.value)
 })
 const footer = computed(() => ({
-  sources: ['公開資訊觀測站：會計師查核（核閱）報告、財務報告、董監事持股質押、內部人持股轉讓事前申報'],
+  sources: ['公開資訊觀測站：會計師查核（核閱）報告、重大訊息（主管異動）、財務報告、董監事持股質押、內部人持股轉讓事前申報'],
   links: [
     { to: `${base.value}/profile`, label: '基本資料' },
     { to: `${base.value}/cash-flow-composition`, label: '現金流量的組成' },
@@ -111,6 +117,7 @@ const footer = computed(() => ({
 }))
 const GUIDE = computed(() => [
   '這一頁列會計師對每一期財報的意見，和公司申報的現金、借款、股利等數字，不做評等。查核是會計師逐項驗證後表示意見，核閱的程序比較少，所以季報大多是核閱、年報是查核。季報寫「保留」多半是部分子公司的財報沒有經過會計師核閱；「加註」是無保留、另外加了強調事項或其他事項的段落；「繼續經營疑慮」是會計師寫明公司繼續經營的能力有重大不確定性。同一家事務所內的簽證會計師本來就會定期輪調。',
+  '主管異動是公司在公開資訊觀測站公告的董事長、總經理與財務、會計、內部稽核主管更換，原因照公告的寫法分類；同一個人續任、更正、代子公司公告和看不出有沒有換人的不列，也不列姓名。',
   '現金與短期投資是現金及約當現金加流動金融資產；有息負債是短期借款、一年內到期的長期負債、長期借款與應付公司債，都是占總資產的比率。營業現金是本業收進的現金，自由現金再扣掉資本支出；股利是除息日落在那一年的現金股利。每股數字都換算成今天的股數。'
 ])
 </script>
@@ -142,6 +149,24 @@ const GUIDE = computed(() => [
       </SharedTable>
     </StockQuestionSection>
     <StockQuestionSection v-else-if="!hasContent" id="stock-audit" :question="`誰查核${stockShortName}的財報，意見是什麼？`" :answer="emptyAnswer" />
+
+    <StockQuestionSection v-if="officers" id="stock-officers" :question="`${stockShortName}換過哪些主管？`" :answer="officerChangeAnswer(officerRows, officers.dataSince, stockShortName)">
+      <SharedTable v-if="officerRows.length" :label="`${stockShortName} ${code} 董事長、總經理與財務、會計、內部稽核主管的異動`">
+        <thead>
+          <tr>
+            <th scope="col">公告日</th>
+            <th scope="col">職務</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in officerRows.slice(0, OFFICER_ROWS)" :key="`${row.announcementDate}${row.role}`">
+            <th scope="row">{{ row.announcementDate }}</th>
+            <td>{{ officerRoleText(row) }}<span class="seo-table__sub">{{ officerNoteText(row) }}</span></td>
+          </tr>
+        </tbody>
+      </SharedTable>
+      <p v-if="officerRows.length > OFFICER_ROWS" class="hub-answer">列出最近 {{ OFFICER_ROWS }} 次。</p>
+    </StockQuestionSection>
 
     <StockQuestionSection v-if="latestBalance" id="stock-funds" :question="`${stockShortName}手上的現金多，還是借款多？`" :answer="fundsText">
       <StockRatioLinesChart page="audit-and-funds" :entries="balance" />
