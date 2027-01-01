@@ -13,7 +13,7 @@ const names = `
   screener-strategies capital-reductions disposal-gain trading-flows macro-series occupations sub-sites loan-math loan-rates
   market-alerts lookback-window company-profile cash-dividend-card housing-card null-reason swr-cache chart-empty
   margin-cap lighthouse-seo stock-news newsletter deploy-guard six-dimensions cyclicality ulcer-index factor-history
-  moving-averages technical-indicators option-groups metric-index construction-profile financial-profile holdings-digest
+  moving-averages etf-price technical-indicators option-groups metric-index construction-profile financial-profile holdings-digest
   preferred-ratings learn-routes business-group blog-chart watchlist-import restore-order
 `
   .trim()

@@ -9,7 +9,7 @@ export const STOCK_DOCUMENTS = ['/audit-and-funds', '/six-dimensions', '/cyclica
   // 照型錄自動開的指標頁（metric-pages.ts 的 findAutoMetric）：同一個版型，兩頁當代表（列數多的一頁、一年一列的一頁）
   '/ev-ebitda', '/revenue-cagr']
 const STOCK_OTHERS = ['/profile', '/holders', '/insider-transfers', '/news', '/announcements', '/volume', '/margin-trading', '/institutional-trades', '/receivables-aging', '/non-operating-composition']
-const ETF_FACETS = ['', '/distributions', '/distribution-composition', '/distribution-fill', '/expenses', '/returns', '/size', '/premium-discount', '/liquidity', '/holders', '/profile']
+const ETF_FACETS = ['', '/price', '/distributions', '/distribution-composition', '/distribution-fill', '/expenses', '/returns', '/size', '/premium-discount', '/liquidity', '/holders', '/profile']
 export const ALL_ROUTES = [
   '/', '/stock/2330', '/stock/2330/roe', '/stock/2330/pe-ratio', '/stock/2330/eps', '/stock/7711/shareholder-yield',
   // 銀行與金控的版本（2026-11-20）：財報三率只畫純益率，淨收益組成只有它們有

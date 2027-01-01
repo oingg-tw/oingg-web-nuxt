@@ -9,6 +9,8 @@ import type { EtfDistributionComposition } from '#shared/types/screener-detail'
 // 文案底線（投信投顧法）：只陳述數字，不寫推薦、便宜、貴；配息不等於報酬（收益平準金、資本利得都是本金的一部分）。
 export const ETF_FACETS = [
   { key: 'overview', label: '指標速覽', suffix: '' },
+  // 價格走勢（2027-01-01，使用者：「ETF個別頁面 沒有價格歷史?」）：資料自己一支（useEtfPrice），圖是 EtfPriceChart
+  { key: 'price', label: '價格走勢', suffix: '/price' },
   { key: 'distributions', label: '配息', suffix: '/distributions' },
   { key: 'composition', label: '配息組成', suffix: '/distribution-composition' },
   { key: 'fill', label: '填息', suffix: '/distribution-fill' },
@@ -41,7 +43,8 @@ export const etfFacetPath = (code: string, key: EtfFacetKey) => `${etfPath(code)
 // 不在這裡：整列本來就連到速覽
 const FIELD_FACETS: [RegExp, EtfFacetKey][] = [
   [/^(aum|holders|custodyAccountCount|custodyAccountCountMonthlyChangeRate|netFlow|dcaAmount|dcaAccountCount|marketShareRate|statutoryAumThreshold|belowStatutoryThreshold)$/, 'size'],
-  [/^(nav|navDate|close|premiumDiscountPct|tradeDate)$/, 'premium'],
+  [/^(close|tradeDate)$/, 'price'],
+  [/^(nav|navDate|premiumDiscountPct)$/, 'premium'],
   // 風險等級（2026-11-21）連到基本資料，日期與其他集保欄位都在那一頁
   [/^riskLevel$/, 'profile'],
   [/^(return|annualizedReturn|annualReturnHistory)/, 'returns'],

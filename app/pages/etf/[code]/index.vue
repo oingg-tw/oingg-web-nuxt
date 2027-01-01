@@ -5,7 +5,7 @@ import type { FactItem } from '~/components/shared/SharedFactList.vue'
 // 只放圖表卡片（2026-10-18，使用者：「指標速覽 只要圖表卡片就好。不要文字說明 "什麼樣的 ETF？"」）：基本資料那一段與最新數字的表拿掉，
 // 那句介紹只留在 meta description。同一天補一張「基本資料」卡片當第一格（「如果這個文字說明是必要的 那就做一個卡片給他」）：追蹤哪個指數、
 // 主動或被動、哪家投信、成立多久、多久配一次，圖表都看不出來。規模、受益人數、淨值、折溢價各有自己的圖，卡片不重複列。不做釘選：面向全部畫出來
-const etfData = await useEtf()
+const [etfData, { page: price }] = await Promise.all([useEtf(), useEtfPrice()])
 const { code, data, etf, values, text, num, shortName } = etfData
 
 const description = computed(() => {
@@ -14,7 +14,7 @@ const description = computed(() => {
   const fundType = text('fundType')
   const aum = num('aum')
   const style = etf.value.trackingIndex ? `被動式 ETF，追蹤「${etf.value.trackingIndex}」` : values.value.isActive === true ? '主動式 ETF' : ' ETF'
-  return `${shortName.value}（${code.value}）是${etf.value.issuerName ? `${etf.value.issuerName}發行的` : '一檔'}${style}${fundType ? `，基金類型為${fundType}` : ''}${aum !== null ? `；規模 ${formatMoney(aum)}` : ''}。配息、配息組成、填息、費用、含息報酬率、規模、折溢價、成交量與持有人結構的圖。`
+  return `${shortName.value}（${code.value}）是${etf.value.issuerName ? `${etf.value.issuerName}發行的` : '一檔'}${style}${fundType ? `，基金類型為${fundType}` : ''}${aum !== null ? `；規模 ${formatMoney(aum)}` : ''}。價格走勢、配息、配息組成、填息、費用、含息報酬率、規模、折溢價、成交量與持有人結構的圖。`
 })
 
 const MARKETS: Record<string, string> = { sii: '上市', otc: '上櫃' }
@@ -53,11 +53,18 @@ const labelOf = (key: string) => ETF_FACETS.find(facet => facet.key === key)!.la
           </template>
           <SharedFactList :items="facts" :label="`${shortName}的基本資料`" />
         </SharedChartCard>
-        <EtfFacetChart v-for="facet in chartFacets" :key="facet" :data="data" :facet="facet">
-          <template #header>
-            <h3 class="etf-quick-view__title"><NuxtLink :to="etfFacetPath(code, facet)" class="hub-inline-link">{{ labelOf(facet) }}</NuxtLink></h3>
-          </template>
-        </EtfFacetChart>
+        <template v-for="facet in chartFacets" :key="facet">
+          <EtfPriceChart v-if="facet === 'price' && price" :page="price">
+            <template #header>
+              <h3 class="etf-quick-view__title"><NuxtLink :to="etfFacetPath(code, facet)" class="hub-inline-link">{{ labelOf(facet) }}</NuxtLink></h3>
+            </template>
+          </EtfPriceChart>
+          <EtfFacetChart v-else-if="facet !== 'price'" :data="data" :facet="facet">
+            <template #header>
+              <h3 class="etf-quick-view__title"><NuxtLink :to="etfFacetPath(code, facet)" class="hub-inline-link">{{ labelOf(facet) }}</NuxtLink></h3>
+            </template>
+          </EtfFacetChart>
+        </template>
       </div>
     </section>
   </EtfPage>

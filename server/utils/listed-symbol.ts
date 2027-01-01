@@ -16,6 +16,13 @@ import type { H3Event } from 'h3'
 // Two other files hold the same regex and keep it: __sitemap__/stocks.get.ts filters a list
 // (`continue`, not `throw`) and hub-data.ts filters the directory, where its own comment records
 // that 興櫃 codes are four digits too. Same pattern, different question — not copies of this.
+// ETF 頁的兩支（/api/etf/:code 與 /price）：代號大小寫都收（網址是小寫，業務中台要大寫）
+export function requireEtfSymbol(event: H3Event): string {
+  const code = (getRouterParam(event, 'code') ?? '').toUpperCase()
+  if (!/^\d{4,6}[A-Z]?$/.test(code)) throw createError({ statusCode: 400, statusMessage: 'code must be an ETF symbol' })
+  return code
+}
+
 export function requireListedSymbol(event: H3Event): string {
   const code = getRouterParam(event, 'code') ?? ''
   if (!/^\d{4}$/.test(code)) throw createError({ statusCode: 400, statusMessage: 'code must be a four-digit listed symbol' })

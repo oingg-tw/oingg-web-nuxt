@@ -7,7 +7,7 @@ import type { EtfFacetKey } from '~/utils/etf-pages'
 const props = defineProps<{
   data: EtfPageResponse
   // annualReturns：含息報酬率頁的第二張圖（各年度報酬率，2026-11-23），不是一個面向
-  facet: Exclude<EtfFacetKey, 'overview' | 'fill' | 'profile'> | 'annualReturns'
+  facet: Exclude<EtfFacetKey, 'overview' | 'price' | 'fill' | 'profile'> | 'annualReturns'
 }>()
 
 const isDesktop = useIsDesktop()
